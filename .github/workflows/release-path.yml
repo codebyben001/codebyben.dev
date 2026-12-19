@@ -75,3 +75,9 @@ jobs:
         env:
           CODEBYBEN_REPOS: ${{ github.workspace }}
         run: node codebyben.dev/catalog/release-path.mjs
+      - name: Run the invented benchmark
+        env:
+          CODEBYBEN_REPOS: ${{ github.workspace }}
+        run: |
+          node codebyben.dev/catalog/benchmark.mjs > /tmp/benchmarks.json
+          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync("/tmp/benchmarks.json","utf8")); const b=JSON.parse(fs.readFileSync("codebyben.dev/catalog/public/benchmarks.json","utf8")); if (JSON.stringify(a)!==JSON.stringify(b)) { console.error("benchmark drifted"); process.exit(1);} console.log("benchmark matches");'

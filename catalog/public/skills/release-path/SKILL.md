@@ -39,4 +39,5 @@ node catalog/release-path.mjs
 Stages: Define, Research, Triage, Spec, Implement, Security check, Review, Eval, Migration approval, Staging QA, Improve.
 Order: CtxPack, runcard, Baton, Foundry, AgentScope, TraceCanvas, CaseQuay, Hold, EvalBench, PlugKit, Redline.
 Definition: https://codebyben.dev/definition.yaml
+Start: https://codebyben.dev/skills/start/SKILL.md
 Plugin: https://codebyben.dev/plugin

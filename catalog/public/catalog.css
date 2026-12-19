@@ -409,6 +409,15 @@ details.more {
   margin-top: 22px;
 }
 
+h2 + .artifact,
+.hero-block + .pack {
+  margin-top: 12px;
+}
+
+.artifact {
+  max-width: 720px;
+}
+
 .limit {
   margin-top: 18px;
 }

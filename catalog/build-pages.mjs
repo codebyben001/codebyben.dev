@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // Rebuild the public catalog pages from one tool list.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const benchmarks = JSON.parse(readFileSync(join(root, "benchmarks.json"), "utf8"));
 
 const tools = [
   {
@@ -563,6 +566,12 @@ function write(rel, html) {
   writeFileSync(path, html);
 }
 
+function writeRepo(rel, text) {
+  const path = join(repoRoot, rel);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+}
+
 function page(title, description, path, current, main) {
   return `${head(title, description, path)}${nav(current)}<main id="main">${main}</main>${foot()}`;
 }
@@ -574,7 +583,7 @@ write(
     "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/learnings">See the learnings</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/guide">Use the pack</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -639,10 +648,13 @@ write(
   "plugin.html",
   page(
     "Plugin",
-    "Load the CodeByBen skills pack and start with the release-path skill.",
+    "Install the CodeByBen skills pack, then start from a rambling request.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Give an agent the shared definition.</h1><p>Three steps. The samples stay scripted.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Load the shared definition</b><p>Point the agent at <a href="/definition.yaml">definition.yaml</a> and <a href="/skills/plugin.json">plugin.json</a>.</p></div></li><li><span class="n">02</span><div><b>Start with the path</b><p>The first skill is <a href="/skills/release-path/SKILL.md">release-path</a>. It follows the stages in order.</p></div></li><li><span class="n">03</span><div><b>Stop at the gate</b><p>A person decides the migration. No skill merges or deploys.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Install the pack, then ramble.</h1><p>Pick one install route for each agent. The start skill can be invoked on its own. The samples stay scripted.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Use the command for the agent you have. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
+claude plugin install codebyben-skills@codebyben</pre><p class="note">This pack is not in the official Claude marketplace. The marketplace command installs it from this repository.</p><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
+codex plugin add codebyben-skills@codebyben</pre><h2>GitHub Copilot</h2><pre class="artifact">copilot plugin marketplace add codebyben001/codebyben.dev
+copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Cursor, OpenCode, Windsurf, Amp, and other agents</h2><pre class="artifact">npx skills@latest add codebyben001/codebyben.dev</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again. <a href="/guide">Step-by-step guide</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -664,10 +676,10 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Load the plugin</a>. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/release-path/SKILL.md"><span class="dot">00</span><span class="who"><b>Release path</b><small>Start here</small></span></a></li>${tools
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Install the plugin</a>. Start with <a href="/skills/start/SKILL.md">start</a>. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Ramble, then run the checks</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">01</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">02</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
       .map(
         (tool, index) =>
-          `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 1).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
+          `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 3).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
       )
       .join("")}</ol>`,
   ),
@@ -680,8 +692,20 @@ write(
       name: "codebyben-release-path",
       description:
         "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
-      start: "https://codebyben.dev/skills/release-path/SKILL.md",
+      start: "https://codebyben.dev/skills/start/SKILL.md",
       skills: [
+        {
+          name: "start",
+          url: "https://codebyben.dev/skills/start/SKILL.md",
+        },
+        {
+          name: "next",
+          url: "https://codebyben.dev/skills/next/SKILL.md",
+        },
+        {
+          name: "setup",
+          url: "https://codebyben.dev/skills/setup/SKILL.md",
+        },
         {
           name: "release-path",
           url: "https://codebyben.dev/skills/release-path/SKILL.md",
@@ -823,8 +847,179 @@ node catalog/release-path.mjs
 Stages: ${stages.map((stage) => stage.name).join(", ")}.
 Order: ${tools.map((tool) => tool.name).join(", ")}.
 Definition: https://codebyben.dev/definition.yaml
+Start: https://codebyben.dev/skills/start/SKILL.md
 Plugin: https://codebyben.dev/plugin
 `,
+);
+
+write(
+  "skills/start/SKILL.md",
+  `---
+name: start
+description: Use when someone rambles about a change, a release, a migration, a review, a plugin, or what to do next. Restate the request, run the shared checks that apply, stop at the human gate, and name the next build.
+---
+
+# Start
+
+This is the entry point. The user does not need to name a tool.
+
+## When
+
+Use this for an unstructured request about shipping, checking, reviewing, installing the pack, or continuing the work.
+
+## Run
+
+1. Restate the request in one sentence.
+2. Read the shared definition at https://codebyben.dev/definition.yaml.
+3. If the tool checkouts sit beside codebyben.dev, run the release path and the benchmark:
+
+\`\`\`
+bash catalog/prepare-release-path.sh
+node catalog/release-path.mjs
+node catalog/benchmark.mjs
+\`\`\`
+
+4. If those checkouts are missing, read the published samples and say the local commands were not run.
+5. Walk only the stages the request touches. Do not skip the migration gate.
+6. Stop. Do not merge or deploy.
+7. Follow the next skill and report one next build.
+
+## Expect
+
+- One restated request
+- Decision BLOCK on the invented migration
+- No live model was scored
+- One next build
+
+## Stop
+
+- Do not ask the user to name each tool.
+- Do not merge or deploy.
+- Do not scan a system the user is not authorized to test.
+- A person makes the release decision.
+- If the request is only "what should we build next", use the next skill.
+
+Plugin: https://codebyben.dev/plugin
+`,
+);
+
+write(
+  "skills/next/SKILL.md",
+  `---
+name: next
+description: Use after a release check, or when someone asks what to build next. Name one next build from the shared path and the last benchmark. Do not merge or deploy.
+---
+
+# Next
+
+Name one next build. Do not hand back a list.
+
+## When
+
+A check has finished, or the user asks what to build next.
+
+## Run
+
+1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
+2. If that sample is still blocked, the next build is not a ship. The missing evidence is a checkpoint that includes the late write. A person still decides.
+3. If the user asks what this pack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate.
+4. Say why that item is next, and what would make it done.
+
+## Expect
+
+- One next build
+- The reason it is next
+- The stop condition
+
+## Stop
+
+- Do not merge or deploy.
+- Do not treat the invented benchmark as a live-model score.
+- Do not start a new product.
+- A person makes the release decision.
+
+Benchmark: https://codebyben.dev/benchmarks
+`,
+);
+
+write(
+  "skills/setup/SKILL.md",
+  `---
+name: setup
+description: Use once after the CodeByBen pack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
+---
+
+# Setup
+
+Run this once after install.
+
+## When
+
+The pack was just installed, or the start skill did not load.
+
+## Run
+
+1. Confirm \`skills/start/SKILL.md\` is installed for this agent.
+2. Tell the user to describe the change in ordinary language.
+3. Open the start skill.
+
+## Expect
+
+- The start skill is present
+- No questionnaire
+
+## Stop
+
+- Do not merge or deploy.
+- Do not install a second copy of the same skills in the same agent.
+
+Plugin: https://codebyben.dev/plugin
+`,
+);
+
+write(
+  "guide.html",
+  page(
+    "Guide",
+    "Install the pack, describe the change, and stop at the human gate.",
+    "/guide",
+    "",
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the pack in six steps.</h1></header><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Open <a href="/plugin">the plugin page</a> and run the command for one agent. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Ramble. Name the change, the worry, or the question. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path when the tool checkouts are present.</p></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+  ),
+);
+
+write(
+  "steps.html",
+  page(
+    "Steps",
+    "Every stage on the shared release path, in order.",
+    "/steps",
+    "",
+    `<header class="hero-block"><p class="kicker">Steps</p><h1>Every stage, in order.</h1></header><div class="story"><p>Start reads these stages. A stage can stop the sample. Implement and staging QA are named because this site does not run them. The migration gate is where a person decides.</p></div><ol class="pack">${stages
+      .map(
+        (stage) =>
+          `<li><span class="n">${stage.n}</span><div><b>${esc(stage.name)}</b><p>${esc(stage.question)} ${esc(stage.summary)}</p><p><strong>Continue when</strong> ${esc(stage.continueWhen)}</p><p><strong>Stop when</strong> ${esc(stage.stopWhen)}</p></div></li>`,
+      )
+      .join("")}</ol><p><a href="/path">Read the walkthrough</a>.</p>`,
+  ),
+);
+
+write(
+  "benchmarks.html",
+  page(
+    "Benchmarks",
+    "Invented scripted cases comparing a one-signal reading with the shared path.",
+    "/benchmarks",
+    "",
+    `<header class="hero-block"><p class="kicker">Invented benchmark</p><h1>What a one-signal reading misses.</h1></header><div class="story"><p>These cases are invented and scripted. Each failure case has a one-signal reading that would let the sample through. The shared path reads the check that actually stops it.</p><p>On this run, the one-signal reading would ship ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failure cases. The shared path stopped ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases}. The ${benchmarks.controlCases} control cases stayed clear. The release decision is block. No live model was scored.</p><p>${esc(benchmarks.limit)}</p></div><table class="compare"><thead><tr><th>Case</th><th>One-signal reading</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
+      .map(
+        (item) =>
+          `<tr><td>${esc(item.question)}</td><td>${esc(item.naive)}</td><td>${esc(item.path)}</td></tr>`,
+      )
+      .join(
+        "",
+      )}</tbody></table><p class="note"><a href="/benchmarks.json">Open the saved results</a>. Rerun with <code>node catalog/benchmark.mjs</code> when the tool checkouts are present.</p>`,
+  ),
 );
 
 const sitemap = [
@@ -835,6 +1030,9 @@ const sitemap = [
   "/method",
   "/skills",
   "/plugin",
+  "/guide",
+  "/steps",
+  "/benchmarks",
   "/alternatives",
   "/comparison",
   ...tools.flatMap((tool) => [
@@ -849,5 +1047,126 @@ write(
   "sitemap-0.xml",
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemap}</urlset>`,
 );
+
+const skillNames = ["start", "next", "setup", "release-path", ...tools.map((tool) => tool.id)];
+for (const name of skillNames) {
+  writeRepo(
+    `skills/${name}/SKILL.md`,
+    readFileSync(join(root, "skills", name, "SKILL.md"), "utf8"),
+  );
+}
+
+const pluginSkills = skillNames.map((name) => `./skills/${name}`);
+writeRepo(
+  ".claude-plugin/plugin.json",
+  `${JSON.stringify(
+    {
+      name: "codebyben-skills",
+      version: "1.0.0",
+      description:
+        "CodeByBen skills for one shared release path. Start from a rambling request, run the checks, and stop at the human gate.",
+      author: { name: "CodeByBen", url: "https://codebyben.dev" },
+      homepage: "https://codebyben.dev/plugin",
+      repository: "https://github.com/codebyben001/codebyben.dev",
+      license: "MIT",
+      keywords: ["release", "skills", "eval", "review"],
+      skills: pluginSkills,
+    },
+    null,
+    2,
+  )}\n`,
+);
+writeRepo(
+  ".claude-plugin/marketplace.json",
+  `${JSON.stringify(
+    {
+      name: "codebyben",
+      owner: { name: "CodeByBen", url: "https://codebyben.dev" },
+      description: "CodeByBen skills as an installable plugin.",
+      plugins: [
+        {
+          name: "codebyben-skills",
+          source: "./",
+          version: "1.0.0",
+          description:
+            "Start from a rambling request, run the shared release checks, and stop at the human gate.",
+          category: "engineering",
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
+);
+writeRepo(
+  ".codex-plugin/plugin.json",
+  `${JSON.stringify(
+    {
+      name: "codebyben-skills",
+      version: "1.0.0",
+      description:
+        "CodeByBen skills for one shared release path. Start from a rambling request, run the checks, and stop at the human gate.",
+      author: { name: "CodeByBen", url: "https://codebyben.dev" },
+      homepage: "https://codebyben.dev/plugin",
+      repository: "https://github.com/codebyben001/codebyben.dev",
+      license: "MIT",
+      skills: "./skills/",
+    },
+    null,
+    2,
+  )}\n`,
+);
+writeRepo(
+  ".agents/plugins/marketplace.json",
+  `${JSON.stringify(
+    {
+      name: "codebyben",
+      interface: { displayName: "CodeByBen" },
+      plugins: [
+        {
+          name: "codebyben-skills",
+          source: { source: "local", path: "./" },
+          policy: { installation: "AVAILABLE", authentication: "ON_USE" },
+          category: "Productivity",
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
+);
+writeRepo(
+  "plugin.json",
+  `${JSON.stringify(
+    {
+      name: "codebyben-skills",
+      version: "1.0.0",
+      description:
+        "CodeByBen skills for one shared release path. Samples are scripted. No live model was scored.",
+      skills: "./skills/",
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+const formatted = spawnSync(
+  "pnpm",
+  [
+    "exec",
+    "prettier",
+    "--write",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".agents/plugins",
+    "plugin.json",
+    "skills",
+    "catalog/public",
+  ],
+  { cwd: repoRoot, encoding: "utf8" },
+);
+if (formatted.status !== 0) {
+  throw new Error(formatted.stderr || "prettier failed");
+}
 
 console.log(`wrote ${tools.length} tools`);

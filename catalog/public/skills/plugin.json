@@ -1,8 +1,20 @@
 {
   "name": "codebyben-release-path",
   "description": "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
-  "start": "https://codebyben.dev/skills/release-path/SKILL.md",
+  "start": "https://codebyben.dev/skills/start/SKILL.md",
   "skills": [
+    {
+      "name": "start",
+      "url": "https://codebyben.dev/skills/start/SKILL.md"
+    },
+    {
+      "name": "next",
+      "url": "https://codebyben.dev/skills/next/SKILL.md"
+    },
+    {
+      "name": "setup",
+      "url": "https://codebyben.dev/skills/setup/SKILL.md"
+    },
     {
       "name": "release-path",
       "url": "https://codebyben.dev/skills/release-path/SKILL.md"

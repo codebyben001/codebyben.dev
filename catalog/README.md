@@ -12,7 +12,7 @@ The homepage puts the migration checks in one shared definition, then walks defi
 - Human board: `/docs/<tool>`
 - Agent skill: `/agents/<tool>` and `/skills/<tool>/SKILL.md`
 
-`/plugin` and `/skills/plugin.json` are the skills pack. `elements.txt` names the definition, loop, stage, rail, board, block, skill, and plugin. TraceCanvas stays the interactive canvas at `/tracecanvas`.
+`/plugin` is the install guide. `/guide` is the step-by-step use. `/steps` lists every stage. `/benchmarks` scores the invented cases. The installable skills live in the repository `skills/` directory. `elements.txt` names the definition, loop, stage, rail, board, block, skill, and plugin. TraceCanvas stays the interactive canvas at `/tracecanvas`.
 
 Listed tools: Hold, runcard, TraceCanvas, Foundry, Baton, EvalBench, CaseQuay, AgentScope, PlugKit, Redline, CtxPack.
 

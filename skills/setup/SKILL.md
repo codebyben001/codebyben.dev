@@ -1,0 +1,30 @@
+---
+name: setup
+description: Use once after the CodeByBen pack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
+---
+
+# Setup
+
+Run this once after install.
+
+## When
+
+The pack was just installed, or the start skill did not load.
+
+## Run
+
+1. Confirm `skills/start/SKILL.md` is installed for this agent.
+2. Tell the user to describe the change in ordinary language.
+3. Open the start skill.
+
+## Expect
+
+- The start skill is present
+- No questionnaire
+
+## Stop
+
+- Do not merge or deploy.
+- Do not install a second copy of the same skills in the same agent.
+
+Plugin: https://codebyben.dev/plugin

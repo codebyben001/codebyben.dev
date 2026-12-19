@@ -45,6 +45,9 @@ describe("catalog release path", () => {
     expect(sitemap).toContain("https://codebyben.dev/plugin");
     expect(sitemap).toContain("https://codebyben.dev/definition");
     expect(sitemap).toContain("https://codebyben.dev/learnings");
+    expect(sitemap).toContain("https://codebyben.dev/guide");
+    expect(sitemap).toContain("https://codebyben.dev/steps");
+    expect(sitemap).toContain("https://codebyben.dev/benchmarks");
   });
 
   it("publishes the shared definition and the factory learnings", () => {
@@ -69,6 +72,19 @@ describe("catalog release path", () => {
     expect(elements).toContain("rail");
     expect(skill).toContain("Decision BLOCK");
     expect(plugin).toContain("release-path");
+    expect(plugin).toContain("/skills/start/SKILL.md");
+    const start = readFileSync("skills/start/SKILL.md", "utf8");
+    const next = readFileSync("skills/next/SKILL.md", "utf8");
+    const pluginPage = readFileSync("catalog/public/plugin.html", "utf8");
+    const benchmarks = readFileSync("catalog/public/benchmarks.html", "utf8");
+    expect(start).toContain("name: start");
+    expect(start).not.toContain("disable-model-invocation");
+    expect(next).toContain("one next build");
+    expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
+    expect(pluginPage).toContain("claude plugin marketplace add codebyben001/codebyben.dev");
+    expect(benchmarks).toContain("No live model was scored.");
+    expect(benchmarks).toContain("11 of 11");
+    expect(readFileSync(".claude-plugin/marketplace.json", "utf8")).toContain("codebyben-skills");
     expect(canvas).toContain("/tracecanvas-assets/app.mjs");
     expect(canvas).toContain('id="scene"');
     for (const tool of tools) {

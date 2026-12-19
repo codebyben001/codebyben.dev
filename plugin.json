@@ -1,0 +1,6 @@
+{
+  "name": "codebyben-skills",
+  "version": "1.0.0",
+  "description": "CodeByBen skills for one shared release path. Samples are scripted. No live model was scored.",
+  "skills": "./skills/"
+}
