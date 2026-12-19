@@ -15,7 +15,11 @@ An agent must be checked by the effect it produces.
 
 ## Run
 
+Checkout directory: `redline`
+
 ```
+git clone https://github.com/codebyben001/redline.git
+cd redline
 pnpm install
 pnpm build
 npx redline scan --target demo:vulnerable --pack injection

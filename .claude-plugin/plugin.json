@@ -20,11 +20,11 @@
     "./skills/baton",
     "./skills/foundry",
     "./skills/agentscope",
+    "./skills/plugkit",
+    "./skills/redline",
     "./skills/tracecanvas",
     "./skills/casequay",
     "./skills/hold",
-    "./skills/evalbench",
-    "./skills/plugkit",
-    "./skills/redline"
+    "./skills/evalbench"
   ]
 }

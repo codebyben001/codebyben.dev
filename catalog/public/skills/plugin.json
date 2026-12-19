@@ -1,5 +1,5 @@
 {
-  "name": "codebyben-release-path",
+  "name": "codebyben-skills",
   "description": "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
   "start": "https://codebyben.dev/skills/start/SKILL.md",
   "skills": [
@@ -40,6 +40,14 @@
       "url": "https://codebyben.dev/skills/agentscope/SKILL.md"
     },
     {
+      "name": "plugkit",
+      "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
+    },
+    {
+      "name": "redline",
+      "url": "https://codebyben.dev/skills/redline/SKILL.md"
+    },
+    {
       "name": "tracecanvas",
       "url": "https://codebyben.dev/skills/tracecanvas/SKILL.md"
     },
@@ -54,14 +62,6 @@
     {
       "name": "evalbench",
       "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
-    },
-    {
-      "name": "plugkit",
-      "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
-    },
-    {
-      "name": "redline",
-      "url": "https://codebyben.dev/skills/redline/SKILL.md"
     }
   ]
 }

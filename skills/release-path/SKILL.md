@@ -15,9 +15,10 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-From a directory that holds the tool checkouts beside codebyben.dev:
+Run these commands from the site checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
 
 ```
+export CODEBYBEN_REPOS=/path/to/tool-checkouts
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 ```
@@ -37,7 +38,7 @@ node catalog/release-path.mjs
 - A person makes the release decision.
 
 Stages: Define, Research, Triage, Spec, Implement, Security check, Review, Eval, Migration approval, Staging QA, Improve.
-Order: CtxPack, runcard, Baton, Foundry, AgentScope, TraceCanvas, CaseQuay, Hold, EvalBench, PlugKit, Redline.
+Order: CtxPack, runcard, Baton, Foundry, AgentScope, PlugKit, Redline, TraceCanvas, CaseQuay, Hold, EvalBench.
 Definition: https://codebyben.dev/definition.yaml
 Start: https://codebyben.dev/skills/start/SKILL.md
 Plugin: https://codebyben.dev/plugin

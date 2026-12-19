@@ -15,7 +15,11 @@ A spec and a reviewer disagree about required text.
 
 ## Run
 
+Checkout directory: `foundry`
+
 ```
+git clone https://github.com/codebyben001/foundry.git
+cd foundry
 node scripts/rejected-workflow.mjs
 pnpm install
 pnpm run build

@@ -15,7 +15,14 @@ A checkpoint card must pass before a person reviews the resume.
 
 ## Run
 
+Checkout directory: `runcard`
+
 ```
+git clone https://github.com/codebyben001/runcard.git
+cd runcard
+STALE=$(mktemp -d)
+cp examples/checkpoint/rejected.json "$STALE/checkpoint.json"
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
 ```
 
