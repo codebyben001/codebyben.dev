@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Foundry · Human doc — CodeByBen</title><meta name="description" content="Run the greeting fixture and the rejected-marker handoff."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/docs/foundry"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Foundry · Human doc — CodeByBen"><meta property="og:description" content="Run the greeting fixture and the rejected-marker handoff."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/docs/foundry"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for building, tracing and testing software agents."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Foundry · Human doc — CodeByBen"><meta name="twitter:description" content="Run the greeting fixture and the rejected-marker handoff."><meta name="twitter:image" content="https://codebyben.dev/og/codebyben.png"><meta name="twitter:image:alt" content="CodeByBen. Tools for building, tracing and testing software agents."><!-- Keep examples readable even if the external CSS request fails. --><style>
+      .frame, main, article, .hero, .section {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+      pre, output {
+        box-sizing: border-box;
+        max-inline-size: 100%;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      table {
+        max-inline-size: 100%;
+      }
+    </style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><a href="/#projects">Projects</a><a href="/method">Method</a><a href="#contact">Contact</a></nav><main id="main"><article><div class="kicker"><a href="/foundry">Foundry</a> / Human doc · Run locally</div><h1>Foundry docs</h1><p class="lede">Run the greeting fixture and the rejected-marker handoff.</p><h2>Try it</h2><p>Clone the repository. Validate the recorded rejected workflow with Node.js 22.6 or later. Then install, build, and run both fixtures with the mock provider.</p><p><a class="cta-link" href="/foundry">Open Foundry →</a></p><h2>What to look for</h2><pre class="artifact">Valid fixture: mark-impl -&gt; request_changes -&gt; human_review
+
+Greeting module  succeeded
+provider mock
+tasks 2/2
+gate scope  passed
+gate patch  passed
+gate node --test  passed
+gate review  passed
+
+Incomplete marker  failed
+gate review  failed
+handoff review rejected FIXME(foundry), which the spec still requires</pre><h2>Decision</h2><p>Accept the greeting patch only after the command gate and the review both pass. On the rejected run, keep the diff and stop. Ask the spec owner to resolve the conflict. Removing <code>FIXME(foundry)</code> would violate the spec.</p><h2>Run locally</h2><p>Use Node.js 22.6 or later and pnpm 10. The mock provider needs no API key. The greeting command runs <code>node --test</code> on your machine.</p><pre class="artifact">git clone https://github.com/codebyben001/foundry.git
+cd foundry
+node scripts/rejected-workflow.mjs
+pnpm install
+pnpm run build
+pnpm foundry run examples/greeting/SPEC.md --provider mock
+pnpm foundry run examples/rejected/SPEC.md --provider mock</pre><p>A successful greeting run prints <code>next foundry pr --out</code> and writes <code>run.json</code>. <code>foundry pr --local</code> commits that patch. Live providers are optional and CLI-only.</p><p class="limit"><small>The hosted demo does not run test commands or open a pull request. Command gates are unsandboxed. Read a spec before you run it. On 2026-12-19 the public Foundry host returned HTTP 500.</small></p><p class="back-links"><a href="/foundry">← Foundry walkthrough</a><span aria-hidden="true"> · </span><a href="/agents/foundry">Agent reference →</a><span aria-hidden="true"> · </span><a href="/#projects">All 10 projects</a></p></article></main><footer id="contact" tabindex="-1" aria-label="Contact"><a href="/#projects">All projects</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>

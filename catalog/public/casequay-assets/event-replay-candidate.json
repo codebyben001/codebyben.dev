@@ -1,0 +1,43 @@
+{
+  "config": "candidate-v1",
+  "usage": "unknown",
+  "snapshot": "65959bdb81c4947db2c56c484a1712672fe84fd2e1525b13b4fae7f32e3bdbef",
+  "results": [
+    {
+      "id": "dedupe",
+      "stage": "research",
+      "visibility": "d0da5dd6253b2b672799c9c561fe9c6753a5ddf1b5685f6c293b41a9a430d14c",
+      "value": "idempotency"
+    },
+    {
+      "id": "dedupe",
+      "stage": "review",
+      "visibility": "26b02023f640c99a81298d9f7722fa5e9670a12087590a8c419e5c8a305738d6",
+      "value": "retryable-dropped"
+    },
+    {
+      "id": "dedupe",
+      "stage": "fix",
+      "visibility": "40b7e0b7816a13705a2ba27a4f622dd401c2e92cf028a70c0535262767fdc162",
+      "value": "if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };"
+    },
+    {
+      "id": "retry",
+      "stage": "research",
+      "visibility": "b02d6c2a6c249d23976d7d98038f5178a69d8d6028a1e1b6a51ec4e236b8a5ee",
+      "value": "retry"
+    },
+    {
+      "id": "retry",
+      "stage": "review",
+      "visibility": "0df602f9a29b95d84f361aecb69b3107edeec938aa39c8df267d8fedb0d15de9",
+      "value": "duplicate-risk"
+    },
+    {
+      "id": "retry",
+      "stage": "fix",
+      "visibility": "dc687aeaed1024b559073b1a236a4bda879272071ab3d3605592a9bae8b0825a",
+      "value": "if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };"
+    }
+  ]
+}

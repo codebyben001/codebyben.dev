@@ -30,14 +30,14 @@ describe("preview copy", () => {
     expect(writing.title).toBe("What a passing score can hide");
     expect(writing.link).toBe("See the two regressions");
     expect(contact.body).toContain("Staff Software Engineer roles");
-    expect(contact.github).toBe("GitHub: https://github.com/benslamahassen");
+    expect(contact.github).toBe("GitHub: https://github.com/codebyben001");
   });
 
   it("keeps Foundry and AgentScope behind flags that default off", () => {
     expect(preview.foundry.enabled).toBe(false);
     expect(preview.agentscope.enabled).toBe(false);
-    expect(preview.foundry.url).toBe("https://github.com/benslamahassen/foundry");
-    expect(preview.agentscope.url).toBe("https://github.com/benslamahassen/agentscope");
+    expect(preview.foundry.url).toBe("https://github.com/codebyben001/foundry");
+    expect(preview.agentscope.url).toBe("https://github.com/codebyben001/agentscope");
     const cards = workCards();
     expect(cards).toHaveLength(1);
     expect(cards[0]?.title).toBe("Catching a regression · EvalBench");
@@ -59,7 +59,7 @@ describe("preview copy", () => {
     expect(preview.evalbenchComparisonUrl).toBe(
       "https://evalbench-preview.benslamahassen5-cloudflare.workers.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
     );
-    expect(preview.evalbenchSampleUrl).toBe("https://github.com/benslamahassen/evalbench#fixture");
+    expect(preview.evalbenchSampleUrl).toBe("https://github.com/codebyben001/evalbench#fixture");
     expect(comparisonRows.map((row) => row.id)).toEqual(["json-pointer", "semver-compare"]);
     expect(comparisonRows.every((row) => row.baselinePassed && !row.candidatePassed)).toBe(true);
     expect(showWriting(comparisonRows)).toBe(true);

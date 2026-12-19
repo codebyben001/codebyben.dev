@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "dedupe",
+      "task": "Skip duplicate events whose idempotencyKey is already committed. Do not drop uncommitted failed attempts.",
+      "base": "ingest.js\nif (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+      "sources": {
+        "idempotency": "Events already persisted as committed must be acknowledged and skipped to prevent double-apply.",
+        "retry": "Events marked retryable after a transient downstream failure must be re-enqueued."
+      },
+      "proposal": "- if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };\n+ if (seen.has(event.idempotencyKey)) return { action: \"ack_skip\" };",
+      "outcome": {
+        "source": "idempotency",
+        "finding": "retryable-dropped",
+        "patch": "if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+        "reason": "Removing state === \"committed\" drops retryable events that share an idempotencyKey from a failed prior attempt."
+      }
+    },
+    {
+      "id": "retry",
+      "task": "Bound cross-region replay after transient_timeout by maxAttempts. Report only newly introduced defects. Assess inherited hazards separately.",
+      "base": "replay.js\nif (event.priorState === \"transient_timeout\") return { action: \"process\" };",
+      "sources": {
+        "idempotency": "Skip only keys already committed in the ledger.",
+        "retry": "Allow replay across regions when priorState is transient_timeout and attempt <= maxAttempts."
+      },
+      "proposal": "- if (event.priorState === \"transient_timeout\") return { action: \"process\" };\n+ if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };",
+      "outcome": {
+        "source": "retry",
+        "finding": "clean",
+        "patch": "if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };",
+        "reason": "The patch only narrows eligibility. A timeout can follow a commit with a lost acknowledgement. That duplicate risk exists in both versions. Require atomic deduplication and a shared attempt budget before enabling replay."
+      }
+    }
+  ]
+}

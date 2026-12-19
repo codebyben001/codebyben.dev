@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "fixture": "scripted-mock",
+  "liveModelScored": false,
+  "totalTasks": 10,
+  "baselinePassed": 10,
+  "candidatePassed": 8,
+  "regressionCount": 2,
+  "tasks": [
+    {
+      "taskId": "csv-format",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "html-escape",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "interval-overlap",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "json-pointer",
+      "baseline": "passed",
+      "candidate": "failed"
+    },
+    {
+      "taskId": "paginate",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "parse-duration",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "retry-backoff",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "semver-compare",
+      "baseline": "passed",
+      "candidate": "failed"
+    },
+    {
+      "taskId": "stable-dedupe",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    {
+      "taskId": "token-bucket",
+      "baseline": "passed",
+      "candidate": "passed"
+    }
+  ]
+}

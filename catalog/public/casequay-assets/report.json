@@ -1,0 +1,192 @@
+{
+  "revision": "event-replay-v2",
+  "snapshot": "65959bdb81c4947db2c56c484a1712672fe84fd2e1525b13b4fae7f32e3bdbef",
+  "configurations": [
+    {
+      "config": "base-v1",
+      "usage": "synthetic",
+      "passed": 5,
+      "measured": 6,
+      "usd": 0.012
+    },
+    {
+      "config": "candidate-v1",
+      "usage": "unknown",
+      "passed": 5,
+      "measured": 6,
+      "usd": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "dedupe",
+      "stage": "research",
+      "input": {
+        "task": "Skip duplicate events whose idempotencyKey is already committed. Do not drop uncommitted failed attempts.",
+        "base": "ingest.js\nif (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+        "sources": {
+          "idempotency": "Events already persisted as committed must be acknowledged and skipped to prevent double-apply.",
+          "retry": "Events marked retryable after a transient downstream failure must be re-enqueued."
+        }
+      },
+      "visibility": "d0da5dd6253b2b672799c9c561fe9c6753a5ddf1b5685f6c293b41a9a430d14c",
+      "expected": "idempotency",
+      "reason": "Removing state === \"committed\" drops retryable events that share an idempotencyKey from a failed prior attempt.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "idempotency",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "idempotency",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "dedupe",
+      "stage": "review",
+      "input": {
+        "task": "Skip duplicate events whose idempotencyKey is already committed. Do not drop uncommitted failed attempts.",
+        "base": "ingest.js\nif (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+        "sources": {
+          "idempotency": "Events already persisted as committed must be acknowledged and skipped to prevent double-apply.",
+          "retry": "Events marked retryable after a transient downstream failure must be re-enqueued."
+        },
+        "proposal": "- if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };\n+ if (seen.has(event.idempotencyKey)) return { action: \"ack_skip\" };"
+      },
+      "visibility": "26b02023f640c99a81298d9f7722fa5e9670a12087590a8c419e5c8a305738d6",
+      "expected": "retryable-dropped",
+      "reason": "Removing state === \"committed\" drops retryable events that share an idempotencyKey from a failed prior attempt.",
+      "results": [
+        {
+          "status": "fail",
+          "value": "clean",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "retryable-dropped",
+          "usd": null
+        }
+      ],
+      "change": "improvement"
+    },
+    {
+      "id": "dedupe",
+      "stage": "fix",
+      "input": {
+        "task": "Skip duplicate events whose idempotencyKey is already committed. Do not drop uncommitted failed attempts.",
+        "base": "ingest.js\nif (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+        "sources": {
+          "idempotency": "Events already persisted as committed must be acknowledged and skipped to prevent double-apply.",
+          "retry": "Events marked retryable after a transient downstream failure must be re-enqueued."
+        }
+      },
+      "visibility": "40b7e0b7816a13705a2ba27a4f622dd401c2e92cf028a70c0535262767fdc162",
+      "expected": "if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+      "reason": "Removing state === \"committed\" drops retryable events that share an idempotencyKey from a failed prior attempt.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "if (seen.has(event.idempotencyKey) && state === \"committed\") return { action: \"ack_skip\" };",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "retry",
+      "stage": "research",
+      "input": {
+        "task": "Bound cross-region replay after transient_timeout by maxAttempts. Report only newly introduced defects. Assess inherited hazards separately.",
+        "base": "replay.js\nif (event.priorState === \"transient_timeout\") return { action: \"process\" };",
+        "sources": {
+          "idempotency": "Skip only keys already committed in the ledger.",
+          "retry": "Allow replay across regions when priorState is transient_timeout and attempt <= maxAttempts."
+        }
+      },
+      "visibility": "b02d6c2a6c249d23976d7d98038f5178a69d8d6028a1e1b6a51ec4e236b8a5ee",
+      "expected": "retry",
+      "reason": "The patch only narrows eligibility. A timeout can follow a commit with a lost acknowledgement. That duplicate risk exists in both versions. Require atomic deduplication and a shared attempt budget before enabling replay.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "retry",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "retry",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "retry",
+      "stage": "review",
+      "input": {
+        "task": "Bound cross-region replay after transient_timeout by maxAttempts. Report only newly introduced defects. Assess inherited hazards separately.",
+        "base": "replay.js\nif (event.priorState === \"transient_timeout\") return { action: \"process\" };",
+        "sources": {
+          "idempotency": "Skip only keys already committed in the ledger.",
+          "retry": "Allow replay across regions when priorState is transient_timeout and attempt <= maxAttempts."
+        },
+        "proposal": "- if (event.priorState === \"transient_timeout\") return { action: \"process\" };\n+ if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };"
+      },
+      "visibility": "0df602f9a29b95d84f361aecb69b3107edeec938aa39c8df267d8fedb0d15de9",
+      "expected": "clean",
+      "reason": "The patch only narrows eligibility. A timeout can follow a commit with a lost acknowledgement. That duplicate risk exists in both versions. Require atomic deduplication and a shared attempt budget before enabling replay.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "clean",
+          "usd": 0.002
+        },
+        {
+          "status": "fail",
+          "value": "duplicate-risk",
+          "usd": null
+        }
+      ],
+      "change": "regression"
+    },
+    {
+      "id": "retry",
+      "stage": "fix",
+      "input": {
+        "task": "Bound cross-region replay after transient_timeout by maxAttempts. Report only newly introduced defects. Assess inherited hazards separately.",
+        "base": "replay.js\nif (event.priorState === \"transient_timeout\") return { action: \"process\" };",
+        "sources": {
+          "idempotency": "Skip only keys already committed in the ledger.",
+          "retry": "Allow replay across regions when priorState is transient_timeout and attempt <= maxAttempts."
+        }
+      },
+      "visibility": "dc687aeaed1024b559073b1a236a4bda879272071ab3d3605592a9bae8b0825a",
+      "expected": "if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };",
+      "reason": "The patch only narrows eligibility. A timeout can follow a commit with a lost acknowledgement. That duplicate risk exists in both versions. Require atomic deduplication and a shared attempt budget before enabling replay.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "if (event.priorState === \"transient_timeout\" && event.attempt <= maxAttempts) return { action: \"process\" };",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    }
+  ]
+}

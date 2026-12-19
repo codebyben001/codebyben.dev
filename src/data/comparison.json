@@ -1,6 +1,6 @@
 {
   "source": {
-    "repository": "https://github.com/benslamahassen/evalbench",
+    "repository": "https://github.com/codebyben001/evalbench",
     "revision": "cf0a6199dd229f00ae11d5453889a0cfcd5b03da",
     "baseline": "samples/mock-reference.jsonl",
     "candidate": "samples/mock-incomplete.jsonl",

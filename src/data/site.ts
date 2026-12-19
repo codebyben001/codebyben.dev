@@ -4,7 +4,7 @@ export const site = {
   name: "Hassen Ben Slama",
   url: "https://codebyben.dev",
   description: "I build AI products and the tools engineers use to ship them.",
-  github: "https://github.com/benslamahassen",
+  github: "https://github.com/codebyben001",
 } as const;
 
 export const hero = {
@@ -23,14 +23,14 @@ export const proof = {
 export const preview = {
   evalbenchComparisonUrl:
     "https://evalbench-preview.benslamahassen5-cloudflare.workers.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
-  evalbenchSampleUrl: "https://github.com/benslamahassen/evalbench#fixture",
+  evalbenchSampleUrl: "https://github.com/codebyben001/evalbench#fixture",
   foundry: {
     enabled: false,
-    url: "https://github.com/benslamahassen/foundry",
+    url: "https://github.com/codebyben001/foundry",
   },
   agentscope: {
     enabled: false,
-    url: "https://github.com/benslamahassen/agentscope",
+    url: "https://github.com/codebyben001/agentscope",
   },
 } as const;
 
@@ -44,7 +44,7 @@ export const work = {
   },
   foundry: {
     title: "Reviewing an agent's patch · Foundry",
-    body: "Follow a spec into parallel tasks and see why a patch stops for review. Deterministic mock. The hosted demo does not run test commands or open a pull request.",
+    body: "Follow a spec into a task graph and a patch. A required marker the reviewer rejects stops for a person. The hosted demo does not run test commands or open a pull request.",
     inspect: "Inspect the stopped run",
   },
   agentscope: {
@@ -82,7 +82,7 @@ export const writing = {
 export const contact = {
   heading: "Get in touch",
   body: "I'm interested in Staff Software Engineer roles where I can build AI products and improve how teams ship them.",
-  github: "GitHub: https://github.com/benslamahassen",
+  github: "GitHub: https://github.com/codebyben001",
 } as const;
 
 export type ComparisonRow = (typeof comparison.rows)[number];

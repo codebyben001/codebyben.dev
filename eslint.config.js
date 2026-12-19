@@ -13,6 +13,7 @@ export default tseslint.config(
       "blob-report/**",
       "worker-configuration.d.ts",
       "public/og/**",
+      "catalog/public/**",
     ],
   },
   ...tseslint.configs.recommended,

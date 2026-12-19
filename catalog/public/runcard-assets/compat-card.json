@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "schema-cutover-compat",
+  "spec": "Confirm the captured dual-read compatibility report reports compat_status=pass before human cutover review.",
+  "paths": ["compat-report.json"],
+  "checks": {
+    "compat-status": {"kind": "json_field_equals", "path": "compat-report.json", "field": "compat_status", "expected": "pass"}
+  },
+  "stages": [
+    {"id": "frame", "kind": "plan", "objective": "State the dual-read invariant and rollback trigger.", "evidence": ["scoped-handoff"]},
+    {"id": "change", "kind": "implement", "needs": ["frame"], "objective": "Capture compatibility status without running migrations.", "evidence": ["candidate-diff"]},
+    {"id": "check", "kind": "verify", "needs": ["change"], "checks": ["compat-status"], "evidence": ["check-report"]},
+    {"id": "review", "kind": "review", "needs": ["check"], "objective": "Review the captured evidence and decide whether to proceed to cutover.", "evidence": ["review-note"]}
+  ]
+}
