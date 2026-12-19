@@ -50,6 +50,12 @@ describe("catalog release path", () => {
     expect(sitemap).toContain("https://codebyben.dev/benchmarks");
   });
 
+  it("keeps the catalog 404 page out of search indexes", () => {
+    const page = readFileSync("catalog/public/404.html", "utf8");
+    expect(page).toContain('name="robots" content="noindex, follow"');
+    expect(page).not.toContain('name="robots" content="index, follow"');
+  });
+
   it("publishes the shared definition and the factory learnings", () => {
     const definition = readFileSync("catalog/public/definition.html", "utf8");
     const yaml = readFileSync("catalog/public/definition.yaml", "utf8");
