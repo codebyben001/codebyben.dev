@@ -1,0 +1,22 @@
+CodeByBen elements
+
+rail
+The connected picture of the eleven checks. A line joins each station to the next, and the path ends at Block.
+
+station
+One tool on the rail. The number is its place. The short word is its only job. The right-hand mark is what the invented sample showed.
+
+board
+The visible result of one check. Read the board before any command. Human docs are boards.
+
+block
+The release decision for this invented migration. A person still decides. No tool merges or deploys.
+
+skill
+The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
+
+plugin
+The skills pack. Start at the release-path skill, then open a tool skill only for that station.
+
+limit
+A boundary that stays true on every page: invented data, scripted samples, no live model score.

@@ -1,0 +1,333 @@
+:root {
+  color-scheme: light dark;
+}
+
+.frame,
+main,
+article {
+  overflow-wrap: normal;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+nav a,
+.navlinks a,
+.brand {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.brand,
+nav a.brand:first-child {
+  margin-right: auto;
+  letter-spacing: -0.04em;
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav .navlinks a,
+nav .navlinks a:first-child {
+  margin-right: 0;
+  letter-spacing: normal;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.navlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.navlinks a {
+  text-decoration: none;
+}
+
+.navlinks a[aria-current="page"] {
+  color: var(--accent);
+}
+
+.hero-block {
+  padding: 32px 0 4px;
+}
+
+.hero-block h1 {
+  max-width: 16ch;
+}
+
+.hero-block p {
+  max-width: 42ch;
+  color: var(--soft);
+}
+
+.rail {
+  list-style: none;
+  max-width: 720px;
+  margin: 28px 0 0;
+  padding: 0;
+}
+
+.rail li {
+  position: relative;
+}
+
+.rail li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 46px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line);
+}
+
+.rail a,
+.rail .stop {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(8ch, 18ch);
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  text-decoration: none;
+}
+
+.rail a:hover .who b,
+.rail a:focus-visible .who b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rail .dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--accent);
+  font: 400 12px/1 IBM Plex Mono, monospace;
+}
+
+.rail .who b {
+  display: block;
+  font: 400 30px/1 Instrument Serif, serif;
+}
+
+.rail .who small,
+.rail .saw {
+  color: var(--soft);
+  font: 400 13px/1.35 IBM Plex Mono, monospace;
+}
+
+.rail .saw {
+  text-align: right;
+}
+
+.skills-rail a {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+.rail .stop .dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.rail .stop .who b {
+  color: var(--accent);
+}
+
+.decision {
+  max-width: 720px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+
+.decision strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font: 400 32px/1 Instrument Serif, serif;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: 22px 0 10px;
+}
+
+.steps a,
+.steps a:first-child {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 0;
+  border: 1px solid var(--line);
+  letter-spacing: normal;
+  text-decoration: none;
+  font: 400 11px/1 IBM Plex Mono, monospace;
+}
+
+.steps a[aria-current="step"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 8px 0 0;
+  color: var(--soft);
+  font: 400 13px/1.4 IBM Plex Mono, monospace;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.tile {
+  min-width: 0;
+  min-height: 148px;
+  padding: 18px;
+  background: var(--wash);
+  border-top: 3px solid var(--line);
+}
+
+.tile.bad {
+  border-top-color: var(--accent);
+}
+
+.tile h2,
+.tile h3 {
+  margin: 0 0 10px;
+  font-size: 32px;
+}
+
+.tile p,
+.tile li {
+  margin: 0;
+  font: 400 15px/1.45 IBM Plex Mono, monospace;
+}
+
+.tile ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.next {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.skill {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.skill section {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.skill h2 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.pack {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.pack .n {
+  color: var(--accent);
+  font: 400 13px/1.4 IBM Plex Mono, monospace;
+}
+
+details.more {
+  margin-top: 22px;
+}
+
+.limit {
+  margin-top: 18px;
+}
+
+@media (width <= 760px) {
+  .hero-block {
+    padding-top: 22px;
+  }
+
+  .brand,
+  nav a.brand:first-child {
+    font-size: 21px;
+  }
+
+  .rail a,
+  .rail .stop {
+    grid-template-columns: 44px minmax(0, 1fr) minmax(7ch, 12ch);
+    gap: 10px 12px;
+  }
+
+  .skills-rail a {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .rail .saw {
+    text-align: right;
+  }
+
+  .rail .who b {
+    font-size: 26px;
+  }
+
+  .board {
+    grid-template-columns: 1fr;
+  }
+
+  .navlinks {
+    width: 100%;
+  }
+}
+
+@media (width <= 420px) {
+  .brand,
+  nav a.brand:first-child {
+    font-size: 20px;
+  }
+}

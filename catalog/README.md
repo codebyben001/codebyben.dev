@@ -6,11 +6,13 @@ The repository root builds a private preview. That preview is not the public cat
 
 Serve `catalog/public` locally. Pretty URLs such as `/hold` need a server that maps extensionless paths to `.html` files.
 
-Each listed tool has:
+The homepage is the connected rail. Each listed tool has:
 
 - Walkthrough: `/<tool>`
-- Human doc: `/docs/<tool>`
-- Agent reference: `/agents/<tool>`
+- Human board: `/docs/<tool>`
+- Agent skill: `/agents/<tool>` and `/skills/<tool>/SKILL.md`
+
+`/plugin` and `/skills/plugin.json` are the skills pack. `elements.txt` names the rail, station, board, block, skill, and plugin. TraceCanvas stays the interactive canvas at `/tracecanvas`.
 
 Listed tools: Hold, runcard, TraceCanvas, Foundry, Baton, EvalBench, CaseQuay, AgentScope, PlugKit, Redline, CtxPack.
 

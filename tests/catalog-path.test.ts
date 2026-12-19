@@ -29,6 +29,25 @@ describe("catalog release path", () => {
     const home = readFileSync("catalog/public/index.html", "utf8");
     const sitemap = readFileSync("catalog/public/sitemap-0.xml", "utf8");
     expect(home).toContain('href="/path"');
+    expect(home).toContain('id="flow"');
+    expect(home).toContain('class="rail"');
     expect(sitemap).toContain("https://codebyben.dev/path");
+    expect(sitemap).toContain("https://codebyben.dev/plugin");
+  });
+
+  it("publishes the element list, the skills pack, and the TraceCanvas app", () => {
+    const elements = readFileSync("catalog/public/elements.txt", "utf8");
+    const skill = readFileSync("catalog/public/skills/release-path/SKILL.md", "utf8");
+    const plugin = readFileSync("catalog/public/skills/plugin.json", "utf8");
+    const canvas = readFileSync("catalog/public/tracecanvas.html", "utf8");
+    expect(elements).toContain("station");
+    expect(elements).toContain("rail");
+    expect(skill).toContain("Decision BLOCK");
+    expect(plugin).toContain("release-path");
+    expect(canvas).toContain("/tracecanvas-assets/app.mjs");
+    expect(canvas).toContain('id="scene"');
+    for (const tool of tools) {
+      expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain("## Stop");
+    }
   });
 });

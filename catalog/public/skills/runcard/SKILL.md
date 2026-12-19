@@ -1,0 +1,34 @@
+---
+name: runcard
+description: A checkpoint card must pass before a person reviews the resume.
+---
+
+# runcard
+
+Stop when the checkpoint stays stale.
+
+## When
+
+A checkpoint card must pass before a person reviews the resume.
+
+## Run
+
+```
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
+```
+
+## Expect
+
+- fresh fixture passes
+- stale attempt 2 stops
+
+## Stop
+
+- Do not treat a pass as merge approval.
+- Do not launch an agent unless asked.
+- Do not merge or deploy.
+- No live model was scored.
+
+Source: https://github.com/codebyben001/runcard
+Board: https://codebyben.dev/docs/runcard
+Plugin: https://codebyben.dev/plugin

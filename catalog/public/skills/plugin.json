@@ -1,0 +1,55 @@
+{
+  "name": "codebyben-release-path",
+  "description": "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
+  "start": "https://codebyben.dev/skills/release-path/SKILL.md",
+  "skills": [
+    {
+      "name": "release-path",
+      "url": "https://codebyben.dev/skills/release-path/SKILL.md"
+    },
+    {
+      "name": "ctxpack",
+      "url": "https://codebyben.dev/skills/ctxpack/SKILL.md"
+    },
+    {
+      "name": "runcard",
+      "url": "https://codebyben.dev/skills/runcard/SKILL.md"
+    },
+    {
+      "name": "baton",
+      "url": "https://codebyben.dev/skills/baton/SKILL.md"
+    },
+    {
+      "name": "foundry",
+      "url": "https://codebyben.dev/skills/foundry/SKILL.md"
+    },
+    {
+      "name": "agentscope",
+      "url": "https://codebyben.dev/skills/agentscope/SKILL.md"
+    },
+    {
+      "name": "tracecanvas",
+      "url": "https://codebyben.dev/skills/tracecanvas/SKILL.md"
+    },
+    {
+      "name": "casequay",
+      "url": "https://codebyben.dev/skills/casequay/SKILL.md"
+    },
+    {
+      "name": "hold",
+      "url": "https://codebyben.dev/skills/hold/SKILL.md"
+    },
+    {
+      "name": "evalbench",
+      "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
+    },
+    {
+      "name": "plugkit",
+      "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
+    },
+    {
+      "name": "redline",
+      "url": "https://codebyben.dev/skills/redline/SKILL.md"
+    }
+  ]
+}
