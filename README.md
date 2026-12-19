@@ -1,6 +1,6 @@
 # codebyben.dev
 
-The public catalog is [https://codebyben.dev](https://codebyben.dev). It walks one invented migration through a shared definition, scripted checks, and a human gate. No live model was scored.
+The public catalog is `https://codebyben.dev`. It walks one invented migration through a shared definition, scripted checks, and a human gate. No live model was scored.
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
@@ -66,7 +66,7 @@ Expected: Wrangler writes a bundle for `codebyben-preview` and does not publish 
 
 Foundry and AgentScope are off unless `preview.foundry.enabled` or `preview.agentscope.enabled` is set in `src/data/site.ts`. Their links are the `url` values next to those flags. EvalBench stays on. `preview.evalbenchComparisonUrl` points at the public EvalBench comparison. `preview.evalbenchSampleUrl` is `https://github.com/codebyben001/evalbench#fixture`, the section with `pnpm fixture`.
 
-The public catalog files are in `catalog/`. Open [https://codebyben.dev](https://codebyben.dev) for the published site. This preview is not that catalog.
+The public catalog files are in `catalog/`. Open `https://codebyben.dev` for the published site. This preview is not that catalog.
 
 ## Release path
 
