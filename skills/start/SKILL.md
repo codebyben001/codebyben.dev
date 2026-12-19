@@ -26,7 +26,7 @@ node catalog/benchmark.mjs
 4. If those checkouts are missing, read the published samples and say the local commands were not run.
 5. Walk only the stages the request touches. Do not skip the migration gate.
 6. Stop. Do not merge or deploy.
-Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
+   Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
 7. Follow the next skill and report one next build.
 
 ## Expect
