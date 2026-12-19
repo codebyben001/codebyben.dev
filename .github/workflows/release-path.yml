@@ -1,0 +1,77 @@
+name: Release path
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: codebyben.dev
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/hold
+          path: hold
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/runcard
+          path: runcard
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/baton
+          path: baton
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/foundry
+          path: foundry
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/agentscope
+          path: agentscope
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/tracecanvas
+          path: tracecanvas
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/casequay
+          path: casequay
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/evalbench
+          path: evalbench
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/plugkit
+          path: plugkit
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/redline
+          path: redline
+      - uses: actions/checkout@v4
+        with:
+          repository: codebyben001/ctxpack
+          path: ctxpack
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the tool checkouts
+        env:
+          CODEBYBEN_REPOS: ${{ github.workspace }}
+        run: bash codebyben.dev/catalog/prepare-release-path.sh
+      - name: Run the release path
+        env:
+          CODEBYBEN_REPOS: ${{ github.workspace }}
+        run: node codebyben.dev/catalog/release-path.mjs

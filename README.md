@@ -65,3 +65,14 @@ Expected: Wrangler writes a bundle for `codebyben-preview` and does not publish 
 Foundry and AgentScope are off unless `preview.foundry.enabled` or `preview.agentscope.enabled` is set in `src/data/site.ts`. Their links are the `url` values next to those flags. EvalBench stays on. `preview.evalbenchComparisonUrl` points at the public EvalBench comparison. `preview.evalbenchSampleUrl` is `https://github.com/codebyben001/evalbench#fixture`, the section with `pnpm fixture`.
 
 The public catalog on `https://codebyben.dev` is not this preview. Its files are in `catalog/`.
+
+## Release path
+
+The public catalog joins the tools on [https://codebyben.dev/path](https://codebyben.dev/path). Clone the tool repositories beside this checkout, then:
+
+```sh
+bash catalog/prepare-release-path.sh
+node catalog/release-path.mjs
+```
+
+Expected: exit 0, `Decision BLOCK`, and `Checker passed`. The samples are scripted. No live model was scored.
