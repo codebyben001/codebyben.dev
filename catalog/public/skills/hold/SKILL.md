@@ -7,6 +7,8 @@ description: A release patch needs a test-backed block or approve.
 
 Grade the patches with tests.
 
+Stage: Review
+
 ## When
 
 A release patch needs a test-backed block or approve.

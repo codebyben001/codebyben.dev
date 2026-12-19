@@ -7,6 +7,8 @@ description: A migration board has a task that should not resume yet.
 
 Show the task waiting on a person.
 
+Stage: Triage
+
 ## When
 
 A migration board has a task that should not resume yet.

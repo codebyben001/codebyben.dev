@@ -21,6 +21,9 @@ describe("catalog release path", () => {
     expect(page).toContain("Decision: block");
     expect(page).toContain("No live model was scored.");
     expect(page).toContain("Did the checkpoint actually finish?");
+    expect(page).toContain("Migration approval");
+    expect(page).toContain("Continue when");
+    expect(page).toContain("Stop when");
     for (const tool of tools) {
       expect(page).toContain(`href="/${tool}"`);
     }
@@ -34,9 +37,26 @@ describe("catalog release path", () => {
     expect(home).toContain('class="rail"');
     expect(home).toContain("Should this change ship?");
     expect(home).toContain("legacy database column");
+    expect(home).toContain("one shared definition");
+    expect(home).toContain('id="loop"');
+    expect(home).toContain("Migration approval");
     expect(sitemap).toContain("https://codebyben.dev/path");
     expect(sitemap).toContain("https://codebyben.dev/alternatives");
     expect(sitemap).toContain("https://codebyben.dev/plugin");
+    expect(sitemap).toContain("https://codebyben.dev/definition");
+    expect(sitemap).toContain("https://codebyben.dev/learnings");
+  });
+
+  it("publishes the shared definition and the factory learnings", () => {
+    const definition = readFileSync("catalog/public/definition.html", "utf8");
+    const yaml = readFileSync("catalog/public/definition.yaml", "utf8");
+    const learnings = readFileSync("catalog/public/learnings.html", "utf8");
+    expect(definition).toContain("One file for the release checks.");
+    expect(yaml).toContain("gate: human");
+    expect(yaml).toContain("No live model was scored.");
+    expect(learnings).toContain("https://x.com/BHolmesDev/status/2134333098964004961");
+    expect(learnings).toContain("does not score a live model");
+    expect(learnings).toContain("not a hosted software factory");
   });
 
   it("publishes the element list, the skills pack, and the TraceCanvas app", () => {
@@ -44,7 +64,8 @@ describe("catalog release path", () => {
     const skill = readFileSync("catalog/public/skills/release-path/SKILL.md", "utf8");
     const plugin = readFileSync("catalog/public/skills/plugin.json", "utf8");
     const canvas = readFileSync("catalog/public/tracecanvas.html", "utf8");
-    expect(elements).toContain("station");
+    expect(elements).toContain("definition");
+    expect(elements).toContain("stage");
     expect(elements).toContain("rail");
     expect(skill).toContain("Decision BLOCK");
     expect(plugin).toContain("release-path");

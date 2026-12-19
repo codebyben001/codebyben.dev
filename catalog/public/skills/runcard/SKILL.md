@@ -7,6 +7,8 @@ description: A checkpoint card must pass before a person reviews the resume.
 
 Stop when the checkpoint stays stale.
 
+Stage: Triage
+
 ## When
 
 A checkpoint card must pass before a person reviews the resume.

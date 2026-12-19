@@ -7,6 +7,8 @@ description: Two review configurations have the same score and may hide differen
 
 Compare the review answers.
 
+Stage: Review
+
 ## When
 
 Two review configurations have the same score and may hide different misses.

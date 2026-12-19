@@ -7,6 +7,8 @@ description: An agent must be checked by the effect it produces.
 
 Check the observed effect.
 
+Stage: Security check
+
 ## When
 
 An agent must be checked by the effect it produces.

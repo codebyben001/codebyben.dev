@@ -7,6 +7,8 @@ description: A coding task needs a budgeted pack of the migration fixture.
 
 Select the backfill context.
 
+Stage: Research
+
 ## When
 
 A coding task needs a budgeted pack of the migration fixture.

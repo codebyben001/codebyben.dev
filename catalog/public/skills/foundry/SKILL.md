@@ -7,6 +7,8 @@ description: A spec and a reviewer disagree about required text.
 
 Stop when review rejects required text.
 
+Stage: Spec
+
 ## When
 
 A spec and a reviewer disagree about required text.

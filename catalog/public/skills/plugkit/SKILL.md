@@ -7,6 +7,8 @@ description: A tool result has to be read before an incident is routed.
 
 Read what the tool actually returns.
 
+Stage: Security check
+
 ## When
 
 A tool result has to be read before an incident is routed.

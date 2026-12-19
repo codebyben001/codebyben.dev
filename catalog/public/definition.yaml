@@ -1,0 +1,65 @@
+name: codebyben-release
+description: Shared checks for one invented migration. Samples are scripted. No live model was scored.
+loop:
+  define: Name the stages, checks, and the human gate in this file.
+  eval: Run the scripted samples and record what each check showed.
+  improve: Write the lesson into the shared skills. A person reviews that change.
+stages:
+  define:
+    question: "Where does the shared setup live?"
+    continue_when: "The definition names every stage, including the human gate."
+    stop_when: "A stage or the gate is missing. Do not invent a local shortcut."
+  research:
+    question: "What code does the backfill need?"
+    checks: [ctxpack]
+    continue_when: "The pack keeps the backfill code and the stale-checkpoint check."
+    stop_when: "A required symbol is missing from the pack."
+  triage:
+    question: "What is unfinished, and what is waiting on a person?"
+    checks: [runcard, baton]
+    continue_when: "A fresh checkpoint can go to a person. A pass is still not a merge."
+    stop_when: "The checkpoint stays stale on the last allowed attempt."
+  spec:
+    question: "Can review reject text the spec still requires?"
+    checks: [foundry]
+    continue_when: "The spec and the reviewer agree on the required text."
+    stop_when: "Review rejects a marker the spec still requires."
+  implement:
+    question: "Does this site write the migration?"
+    runs: false
+    continue_when: "The later checks can run on the saved samples."
+    stop_when: "Anyone treats a sample as permission to change the service."
+  security-check:
+    question: "Did the run stay inside the plan and the allowed effect?"
+    checks: [agentscope, plugkit, redline]
+    continue_when: "The run matches the plan, the tool result is read, and the hardened demo stays clean."
+    stop_when: "The run leaves the plan, the tool result is routed unread, or the scan finds a leak."
+  review:
+    question: "Can a reviewer and the tests agree on this change?"
+    checks: [tracecanvas, casequay, hold]
+    continue_when: "The tests catch the buggy patches and approve the harmless lookalikes."
+    stop_when: "Old events would be rejected, a tied score hides a miss, or a solo reviewer misses the bugs."
+  eval:
+    question: "Did the candidate break a task that used to pass?"
+    checks: [evalbench]
+    continue_when: "No task that passed on the baseline fails on the candidate."
+    stop_when: "json-pointer or semver-compare regresses. The candidate is held."
+  migration-approval:
+    question: "May this database change ship?"
+    gate: human
+    continue_when: "A person approves the migration plan, and the earlier stops are clear."
+    stop_when: "The checkpoint is stale, or the person has not approved the plan."
+    result: block
+  staging-qa:
+    question: "Did a staging deploy get checked?"
+    runs: false
+    continue_when: "Nothing continues. The sample ends at the gate."
+    stop_when: "Anyone claims this sample was deployed or checked in staging."
+  improve:
+    question: "What should the shared setup learn from this run?"
+    continue_when: "The lesson is written down and a person can review it."
+    stop_when: "A skill change would merge, deploy, or report a live-model score."
+stop:
+  - Do not merge or deploy.
+  - A person makes the release decision.
+  - No live model was scored.

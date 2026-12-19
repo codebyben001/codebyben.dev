@@ -7,6 +7,8 @@ description: A candidate must be compared with a baseline on hidden tests.
 
 Hold a candidate that regresses.
 
+Stage: Eval
+
 ## When
 
 A candidate must be compared with a baseline on hidden tests.

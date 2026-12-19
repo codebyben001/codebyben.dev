@@ -1,22 +1,28 @@
 CodeByBen elements
 
-rail
-The connected picture of the eleven checks. A line joins each station to the next, and the path ends at Block.
+definition
+The shared configuration for this release path. It names the stages, the checks, the continue rule, the stop rule, and the human gate. A person and an agent read the same file.
 
-station
-One tool on the rail. The number is its place. The short word is its only job. The right-hand mark is what the invented sample showed.
+loop
+Define, eval, and improve. Define the shared setup. Eval the scripted samples. Improve the shared skills after a person reviews the lesson.
+
+stage
+One station on the release path. Research, triage, spec, security check, review, and eval each hold one or more checks. Implement and staging QA are named so the gap is visible. They do not run here.
+
+rail
+The connected picture of the stages. The path ends at the migration approval gate.
 
 board
 The visible result of one check. Read the board before any command. Human docs are boards.
 
 block
-The release decision for this invented migration. A person still decides. No tool merges or deploys.
+The release decision for this invented migration. The checkpoint is still stale. A person still decides. No tool merges or deploys.
 
 skill
 The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
 
 plugin
-The skills pack. Start at the release-path skill, then open a tool skill only for that station.
+The skills pack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
 
 limit
-A boundary that stays true on every page: invented data, scripted samples, no live model score.
+A boundary that stays true on every page: invented data, scripted samples, no live model score. This site is not a hosted software factory.

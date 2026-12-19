@@ -61,6 +61,73 @@ nav .navlinks a:first-child {
   max-width: 18ch;
 }
 
+footer {
+  flex-wrap: wrap;
+}
+
+.loop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 720px;
+  margin-top: 22px;
+}
+
+.loop article {
+  margin: 0;
+  max-width: none;
+  padding: 14px 16px;
+  background: var(--wash);
+}
+
+.loop h2 {
+  margin: 6px 0;
+  font-size: 28px;
+}
+
+.loop p {
+  margin: 0;
+  color: var(--soft);
+}
+
+.stage {
+  max-width: 720px;
+  padding: 28px 0 4px;
+  border-top: 1px solid var(--line);
+}
+
+.stage h2 {
+  margin: 0 0 8px;
+  font-size: 36px;
+}
+
+.stage p,
+.lessons {
+  max-width: 68ch;
+}
+
+.stage .step {
+  padding-top: 18px;
+}
+
+.stage .step h3 {
+  margin: 0 0 8px;
+  font: 400 28px/1.1 Instrument Serif, serif;
+}
+
+.stage.gate {
+  border-top-color: var(--accent);
+}
+
+.lessons {
+  margin: 12px 0 0;
+  padding-left: 1.2em;
+}
+
+.lessons li {
+  margin: 0 0 8px;
+}
+
 .hero-block p,
 .story p,
 .step p,
@@ -159,13 +226,15 @@ nav .navlinks a:first-child {
   grid-template-columns: 44px minmax(0, 1fr);
 }
 
-.rail .stop .dot {
+.rail .stop .dot,
+.rail a.stop .dot {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--paper);
 }
 
-.rail .stop .who b {
+.rail .stop .who b,
+.rail a.stop .who b {
   color: var(--accent);
 }
 
@@ -365,7 +434,8 @@ details.more {
     font-size: 26px;
   }
 
-  .board {
+  .board,
+  .loop {
     grid-template-columns: 1fr;
   }
 

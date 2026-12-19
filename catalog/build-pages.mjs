@@ -301,7 +301,141 @@ const explain = {
   },
 };
 
-const story = `<div class="story"><p>A service is moving off a legacy database column. Until that move finishes, readers have to accept both the old column and the new one. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This site walks one invented change through eleven checks. The change does not ship.</p><p>Not every check uses the same files. Each check can stop a release for a different reason. The samples are scripted. No live model was scored.</p></div>`;
+const story = `<div class="story"><p>A service is moving off a legacy database column. Until that move finishes, readers have to accept both the old column and the new one. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This change does not ship.</p><p>The checks live in one shared definition, not in separate local setups. A person and an agent can define the stages, eval the samples, and decide what to improve together. The samples are scripted. No live model was scored.</p></div>`;
+
+const stages = [
+  {
+    id: "define",
+    n: "01",
+    name: "Define",
+    question: "Where does the shared setup live?",
+    summary:
+      "One definition names the stages, the checks, and who decides. A person and an agent read the same file.",
+    continueWhen: "The definition names every stage, including the human gate.",
+    stopWhen: "A stage or the gate is missing. Do not invent a local shortcut.",
+    tools: [],
+    href: "/definition",
+  },
+  {
+    id: "research",
+    n: "02",
+    name: "Research",
+    question: "What code does the backfill need?",
+    summary: "Read the migration context. This stage does not change the service.",
+    continueWhen: "The pack keeps the backfill code and the stale-checkpoint check.",
+    stopWhen: "A required symbol is missing from the pack.",
+    tools: ["ctxpack"],
+  },
+  {
+    id: "triage",
+    n: "03",
+    name: "Triage",
+    question: "What is unfinished, and what is waiting on a person?",
+    summary: "Check whether the checkpoint finished, then show the task that is blocked.",
+    continueWhen: "A fresh checkpoint can go to a person. A pass is still not a merge.",
+    stopWhen: "The checkpoint stays stale on the last allowed attempt.",
+    tools: ["runcard", "baton"],
+  },
+  {
+    id: "spec",
+    n: "04",
+    name: "Spec",
+    question: "Can review reject text the spec still requires?",
+    summary:
+      "Scope can pass and review can still stop the run. The Foundry sample is a spec conflict, not a second run of the migration.",
+    continueWhen: "The spec and the reviewer agree on the required text.",
+    stopWhen: "Review rejects a marker the spec still requires.",
+    tools: ["foundry"],
+  },
+  {
+    id: "implement",
+    n: "05",
+    name: "Implement",
+    question: "Does this site write the migration?",
+    summary:
+      "No. This site does not write, merge, or deploy the change. The later checks only score invented samples.",
+    continueWhen: "The later checks can run on the saved samples.",
+    stopWhen: "Anyone treats a sample as permission to change the service.",
+    tools: [],
+    skipped: true,
+  },
+  {
+    id: "security-check",
+    n: "06",
+    name: "Security check",
+    question: "Did the run stay inside the plan and the allowed effect?",
+    summary:
+      "Compare the planned write with the write that ran, read the tool result, and scan the demo agents for a harmful effect.",
+    continueWhen:
+      "The run matches the plan, the tool result is read, and the hardened demo stays clean.",
+    stopWhen:
+      "The run leaves the plan, the tool result is routed unread, or the scan finds a leak.",
+    tools: ["agentscope", "plugkit", "redline"],
+  },
+  {
+    id: "review",
+    n: "07",
+    name: "Review",
+    question: "Can a reviewer and the tests agree on this change?",
+    summary: "Review the contract, compare two review setups, then grade the patches with tests.",
+    continueWhen: "The tests catch the buggy patches and approve the harmless lookalikes.",
+    stopWhen:
+      "Old events would be rejected, a tied score hides a miss, or a solo reviewer misses the bugs.",
+    tools: ["tracecanvas", "casequay", "hold"],
+  },
+  {
+    id: "eval",
+    n: "08",
+    name: "Eval",
+    question: "Did the candidate break a task that used to pass?",
+    summary: "Score the same tasks on a scripted baseline and a scripted candidate.",
+    continueWhen: "No task that passed on the baseline fails on the candidate.",
+    stopWhen: "json-pointer or semver-compare regresses. The candidate is held.",
+    tools: ["evalbench"],
+  },
+  {
+    id: "migration-approval",
+    n: "09",
+    name: "Migration approval",
+    question: "May this database change ship?",
+    summary:
+      "This change moves a legacy column. Work pauses here until a person answers. On this sample the checkpoint is still stale, so the answer is no.",
+    continueWhen: "A person approves the migration plan, and the earlier stops are clear.",
+    stopWhen: "The checkpoint is stale, or the person has not approved the plan.",
+    tools: [],
+    gate: true,
+  },
+  {
+    id: "staging-qa",
+    n: "10",
+    name: "Staging QA",
+    question: "Did a staging deploy get checked?",
+    summary:
+      "No staging deploy runs here. The gate already blocked the change, and this sample does not publish a service.",
+    continueWhen: "Nothing continues. The sample ends at the gate.",
+    stopWhen: "Anyone claims this sample was deployed or checked in staging.",
+    tools: [],
+    skipped: true,
+  },
+  {
+    id: "improve",
+    n: "11",
+    name: "Improve",
+    question: "What should the shared setup learn from this run?",
+    summary:
+      "Write the lesson into the shared skills. A person reviews that change. Nothing here merges or deploys.",
+    continueWhen: "The lesson is written down and a person can review it.",
+    stopWhen: "A skill change would merge, deploy, or report a live-model score.",
+    tools: [],
+    lessons: [
+      "Keep both column reads until the late write is included.",
+      "A stale checkpoint stops the resume. A pass is still not a merge.",
+      "A tied review score can hide different misses.",
+      "A solo approval is not a release.",
+      "Read a tool result before routing it.",
+    ],
+  },
+];
 
 function esc(value) {
   return String(value)
@@ -322,28 +456,86 @@ function nav(current) {
 }
 
 function foot() {
-  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/alternatives">Nearby tools</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
+  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
+}
+
+function toolHref(tool) {
+  return tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`;
+}
+
+function stageFor(id) {
+  return stages.find((stage) => stage.tools.includes(id));
+}
+
+function loop() {
+  return `<div class="loop" id="loop"><article><p class="kicker">Define</p><h2>One shared setup</h2><p>The stages, checks, and gate live in one definition. <a href="/definition">Read it</a>.</p></article><article><p class="kicker">Eval</p><h2>Score the samples</h2><p>Each stage says what the invented sample showed, and when to stop.</p></article><article><p class="kicker">Improve</p><h2>Keep the lesson</h2><p>A failed check becomes a note in the shared skills. A person reviews that change.</p></article></div>`;
 }
 
 function rail() {
-  const items = tools
-    .map((tool, index) => {
-      const href = tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`;
-      const copy = explain[tool.id];
-      return `<li><a href="${href}"><span class="dot">${String(index + 1).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(copy.question)}</small><span class="saw">${esc(tool.line)}</span></span></a></li>`;
+  const items = stages
+    .map((stage) => {
+      const checks = stage.tools
+        .map((id) => tools.find((tool) => tool.id === id)?.name)
+        .filter(Boolean)
+        .join(", ");
+      const result = stage.gate
+        ? "Block. The checkpoint is still stale, and a person decides."
+        : stage.skipped
+          ? "This stage does not run on this site."
+          : checks || stage.summary;
+      const href = stage.href || `/path#${stage.id}`;
+      const gate = stage.gate ? ' class="stop"' : "";
+      return `<li><a${gate} href="${href}"><span class="dot">${stage.n}</span><span class="who"><b>${esc(stage.name)}</b><small>${esc(stage.question)}</small><span class="saw">${esc(result)}</span></span></a></li>`;
     })
     .join("");
-  return `<ol class="rail" id="flow">${items}<li><div class="stop"><span class="dot">12</span><span class="who"><b>Block</b><small>Should this change ship?</small><span class="saw">No. The checkpoint is still stale, and a person decides.</span></span></div></li></ol>`;
+  return `<ol class="rail" id="flow">${items}</ol>`;
+}
+
+function checkArticle(id) {
+  const tool = tools.find((item) => item.id === id);
+  const copy = explain[id];
+  return `<article class="step" id="${id}"><p class="kicker">${esc(tool.name)}</p><h3>${esc(copy.question)}</h3><p>${esc(copy.example)}</p><p><a href="${toolHref(tool)}">Open ${esc(tool.name)}</a></p></article>`;
 }
 
 function walkthrough() {
-  return tools
-    .map((tool, index) => {
-      const copy = explain[tool.id];
-      const href = tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`;
-      return `<article class="step" id="${tool.id}"><p class="kicker">${String(index + 1).padStart(2, "0")} · ${esc(tool.name)}</p><h2>${esc(copy.question)}</h2><p>${esc(copy.example)}</p><p><a href="${href}">Open ${esc(tool.name)}</a></p></article>`;
+  return stages
+    .map((stage) => {
+      const lessons = stage.lessons
+        ? `<ul class="lessons">${stage.lessons.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+        : "";
+      const checks = stage.tools.map((id) => checkArticle(id)).join("");
+      const defineLink =
+        stage.id === "define" ? `<p><a href="/definition">Open the shared definition</a></p>` : "";
+      return `<section class="stage${stage.gate ? " gate" : ""}" id="${stage.id}"><p class="kicker">${stage.n} · ${esc(stage.name)}</p><h2>${esc(stage.question)}</h2><p>${esc(stage.summary)}</p><p><strong>Continue when</strong> ${esc(stage.continueWhen)}</p><p><strong>Stop when</strong> ${esc(stage.stopWhen)}</p>${defineLink}${checks}${lessons}</section>`;
     })
     .join("");
+}
+
+function definitionYaml() {
+  const lines = [
+    "name: codebyben-release",
+    "description: Shared checks for one invented migration. Samples are scripted. No live model was scored.",
+    "loop:",
+    "  define: Name the stages, checks, and the human gate in this file.",
+    "  eval: Run the scripted samples and record what each check showed.",
+    "  improve: Write the lesson into the shared skills. A person reviews that change.",
+    "stages:",
+  ];
+  for (const stage of stages) {
+    lines.push(`  ${stage.id}:`);
+    lines.push(`    question: ${JSON.stringify(stage.question)}`);
+    if (stage.tools.length) lines.push(`    checks: [${stage.tools.join(", ")}]`);
+    if (stage.skipped) lines.push("    runs: false");
+    if (stage.gate) lines.push("    gate: human");
+    lines.push(`    continue_when: ${JSON.stringify(stage.continueWhen)}`);
+    lines.push(`    stop_when: ${JSON.stringify(stage.stopWhen)}`);
+    if (stage.gate) lines.push("    result: block");
+  }
+  lines.push("stop:");
+  lines.push("  - Do not merge or deploy.");
+  lines.push("  - A person makes the release decision.");
+  lines.push("  - No live model was scored.");
+  return `${lines.join("\n")}\n`;
 }
 
 function steps(current) {
@@ -379,10 +571,10 @@ write(
   "index.html",
   page(
     "Release path",
-    "See the eleven checks on one invented migration, and the blocked release.",
+    "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Invented migration</p><h1>Should this change ship?</h1></header>${story}${rail()}<p class="decision">The answer on this sample is no. <a href="/path">Read the walkthrough</a>. <a href="/alternatives">See nearby tools</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/learnings">See the learnings</a>.</p>`,
   ),
 );
 
@@ -390,10 +582,34 @@ write(
   "path.html",
   page(
     "Release path",
-    "Follow the eleven checks and the blocked release decision.",
+    "Follow the shared stages, the scripted checks, and the blocked migration gate.",
     "/path",
     "/path",
-    `<header class="hero-block"><p class="kicker">Release path</p><h1>Read the checks in order.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
+    `<header class="hero-block"><p class="kicker">Release path</p><h1>Follow the shared stages.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/definition">Shared definition</a>. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
+  ),
+);
+
+write("definition.yaml", definitionYaml());
+
+write(
+  "definition.html",
+  page(
+    "Shared definition",
+    "The stages, checks, and human gate for the invented migration.",
+    "/definition",
+    "",
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>One file for the release checks.</h1></header><div class="story"><p>A local setup keeps its own prompts, skills, and stop rules. This page is the shared configuration for the samples on this site. A person and an agent can read the same stages.</p><p>It is a checklist for invented data. It does not run a hosted factory, and it does not score a live model.</p></div>${rail()}<h2>The file an agent can load</h2><pre class="artifact">${esc(definitionYaml())}</pre><p><a href="/definition.yaml">Open definition.yaml</a> · <a href="/path">Follow the stages</a>.</p>`,
+  ),
+);
+
+write(
+  "learnings.html",
+  page(
+    "Learnings",
+    "What this release flow takes from a public description of a software factory.",
+    "/learnings",
+    "",
+    `<header class="hero-block"><p class="kicker">Learnings</p><h1>One shared setup, then define, eval, and improve.</h1></header><div class="story"><p>The flow on this site follows a public description of a software factory: move local agent setups into one shared configuration, so people can define, eval, and improve the work together. The comparison in that post is CI/CD or Terraform, but for agents. <a href="https://x.com/BHolmesDev/status/2134333098964004961">Read the post</a>.</p><p>The video with that post shows a shared blueprint. Engineering work moves through research, then triage, spec, implement, security check, and review. A merge gate and staging QA come after that. The shared file names the stages. A change that would add, edit, delete, or rename a database migration waits for a person to approve the plan.</p><p>The same video describes skills and tool servers leaving separate computers for one shared environment, with work picked up from that definition. A person can still start the work. The run stays inside the permissions that definition allows.</p></div><h2>What this site uses</h2><ul class="lessons"><li>One definition, published at <a href="/definition">/definition</a>, instead of eleven separate local stops.</li><li>Stages with a continue rule and a stop rule.</li><li>Research before any check that could be mistaken for a release.</li><li>Security check and review as their own stages.</li><li>Eval as a score against a baseline, not a single pass mark.</li><li>A human gate, because this invented change moves a database column.</li><li>An improve stage that writes the lesson into the shared skills.</li></ul><h2>What this site does not do</h2><ul class="lessons"><li>It is not a hosted software factory, and it does not run that product.</li><li>It does not move the work into a cloud sandbox.</li><li>It does not implement, merge, or deploy the migration.</li><li>It does not run staging QA. The sample stops at the gate.</li><li>It does not open a self-improvement pull request on its own.</li><li>It does not score a live model. The samples are scripted.</li></ul><p class="note">A public factory format describes stages, natural-language transitions, and human gates. <a href="https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md">Open Factory Spec blueprints</a>. This site borrows that shape for a small offline checklist. It does not claim to implement that spec.</p><p><a href="/path">Follow the stages</a>.</p>`,
   ),
 );
 
@@ -426,7 +642,7 @@ write(
     "Load the CodeByBen skills pack and start with the release-path skill.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Give an agent the path.</h1><p>Three steps. The samples stay scripted.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Load the pack</b><p>Point the agent at <a href="/skills/plugin.json">plugin.json</a>.</p></div></li><li><span class="n">02</span><div><b>Start with the path</b><p>The first skill is <a href="/skills/release-path/SKILL.md">release-path</a>.</p></div></li><li><span class="n">03</span><div><b>Stop on the rule</b><p>A person decides. No skill merges or deploys.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Give an agent the shared definition.</h1><p>Three steps. The samples stay scripted.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Load the shared definition</b><p>Point the agent at <a href="/definition.yaml">definition.yaml</a> and <a href="/skills/plugin.json">plugin.json</a>.</p></div></li><li><span class="n">02</span><div><b>Start with the path</b><p>The first skill is <a href="/skills/release-path/SKILL.md">release-path</a>. It follows the stages in order.</p></div></li><li><span class="n">03</span><div><b>Stop at the gate</b><p>A person decides the migration. No skill merges or deploys.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -437,7 +653,7 @@ write(
     "How familiar release, review, eval, and tracing tools relate to these checks.",
     "/alternatives",
     "",
-    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>What these checks are beside.</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app.</p><p>The pages here are smaller. Each one is an offline sample of one check, on invented data. They do not replace those products, and they do not score a live model.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>Sample on this site</th></tr></thead><tbody><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>The path ends blocked. A person still decides. These samples are not CI.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> holds a scripted candidate after two hidden-test regressions.</td></tr><tr><td>What did the agent actually do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows one synthetic trace that left the planned write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> walks one invented contract change and asks for changes.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table><p class="note">A familiar tool can cover more ground than the sample beside it. The sample only shows the question that check is here to answer.</p>`,
+    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>What these checks are beside.</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app. A software factory keeps the agent setup in one shared configuration, with stages and a human gate.</p><p>The pages here are smaller. Each one is an offline sample of one check, on invented data. They do not replace those products, and they do not score a live model.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>Sample on this site</th></tr></thead><tbody><tr><td>Where does the agent setup live?</td><td><a href="https://x.com/BHolmesDev/status/2134333098964004961">Shared factory configuration</a></td><td><a href="/definition">The definition</a> names the stages and the migration gate. This site is not a hosted factory.</td></tr><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>The path ends blocked. A person still decides. These samples are not CI.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> holds a scripted candidate after two hidden-test regressions.</td></tr><tr><td>What did the agent actually do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows one synthetic trace that left the planned write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> walks one invented contract change and asks for changes.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table><p class="note">A familiar tool can cover more ground than the sample beside it. The sample only shows the question that check is here to answer.</p>`,
   ),
 );
 
@@ -448,7 +664,7 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Load the plugin</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/release-path/SKILL.md"><span class="dot">00</span><span class="who"><b>Release path</b><small>Start here</small></span></a></li>${tools
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Load the plugin</a>. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/release-path/SKILL.md"><span class="dot">00</span><span class="who"><b>Release path</b><small>Start here</small></span></a></li>${tools
       .map(
         (tool, index) =>
           `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 1).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
@@ -485,7 +701,8 @@ for (const [index, tool] of tools.entries()) {
   const prev = tools[index - 1];
   const next = tools[index + 1];
   const humanHref = tool.id === "tracecanvas" ? "/docs/tracecanvas" : `/${tool.id}`;
-  const place = `<p class="place"><span>${String(index + 1).padStart(2, "0")} / 11</span><a href="/path">Path</a><a href="/docs/${tool.id}">Board</a><a href="/agents/${tool.id}">Skill</a></p>`;
+  const stage = stageFor(tool.id);
+  const place = `<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="/path#${stage.id}">Path</a><a href="/docs/${tool.id}">Board</a><a href="/agents/${tool.id}">Skill</a></p>`;
   const links = `<p class="next"><span>${prev ? `<a href="${prev.id === "tracecanvas" ? "/docs/tracecanvas" : `/${prev.id}`}">← ${esc(prev.name)}</a>` : `<a href="/path">← Path</a>`}</span><span>${next ? `<a href="${next.id === "tracecanvas" ? "/docs/tracecanvas" : `/${next.id}`}">${esc(next.name)} →</a>` : `<a href="/path">Block →</a>`}</span></p>`;
   const canvasLink =
     tool.id === "tracecanvas" ? `<p><a href="/tracecanvas">Open the canvas</a>.</p>` : "";
@@ -534,6 +751,8 @@ description: ${tool.skillWhen}
 
 ${tool.job}
 
+Stage: ${stageFor(tool.id).name}
+
 ## When
 
 ${tool.skillWhen}
@@ -565,18 +784,20 @@ write(
   "skills/release-path/SKILL.md",
   `---
 name: release-path
-description: Run the eleven CodeByBen checks and report the blocked release.
+description: Follow the shared release definition and report the blocked migration gate.
 ---
 
 # Release path
 
-Use this when a change needs the combined release checks.
+Use this when a change needs the shared release checks.
 
 ## When
 
-A change needs the eleven checks, in order, and one blocked decision.
+A change needs the shared definition, the stages in order, and one blocked decision.
 
 ## Run
+
+Read https://codebyben.dev/definition.yaml first.
 
 From a directory that holds the tool checkouts beside codebyben.dev:
 
@@ -590,14 +811,18 @@ node catalog/release-path.mjs
 - Decision BLOCK
 - Checker passed
 - No live model was scored
+- The migration gate stays closed until a person decides
 
 ## Stop
 
 - Do not merge or deploy.
 - If a check drifts, report the missing evidence and stop.
+- Do not treat a skipped stage as a pass. This site does not implement or deploy the migration, and it does not run staging QA.
 - A person makes the release decision.
 
+Stages: ${stages.map((stage) => stage.name).join(", ")}.
 Order: ${tools.map((tool) => tool.name).join(", ")}.
+Definition: https://codebyben.dev/definition.yaml
 Plugin: https://codebyben.dev/plugin
 `,
 );
@@ -605,6 +830,8 @@ Plugin: https://codebyben.dev/plugin
 const sitemap = [
   "/",
   "/path",
+  "/definition",
+  "/learnings",
   "/method",
   "/skills",
   "/plugin",

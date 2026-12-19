@@ -7,6 +7,8 @@ description: A contract change needs the diff and the missing evidence together.
 
 Review the contract change.
 
+Stage: Review
+
 ## When
 
 A contract change needs the diff and the missing evidence together.

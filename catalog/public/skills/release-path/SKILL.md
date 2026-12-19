@@ -1,17 +1,19 @@
 ---
 name: release-path
-description: Run the eleven CodeByBen checks and report the blocked release.
+description: Follow the shared release definition and report the blocked migration gate.
 ---
 
 # Release path
 
-Use this when a change needs the combined release checks.
+Use this when a change needs the shared release checks.
 
 ## When
 
-A change needs the eleven checks, in order, and one blocked decision.
+A change needs the shared definition, the stages in order, and one blocked decision.
 
 ## Run
+
+Read https://codebyben.dev/definition.yaml first.
 
 From a directory that holds the tool checkouts beside codebyben.dev:
 
@@ -25,12 +27,16 @@ node catalog/release-path.mjs
 - Decision BLOCK
 - Checker passed
 - No live model was scored
+- The migration gate stays closed until a person decides
 
 ## Stop
 
 - Do not merge or deploy.
 - If a check drifts, report the missing evidence and stop.
+- Do not treat a skipped stage as a pass. This site does not implement or deploy the migration, and it does not run staging QA.
 - A person makes the release decision.
 
+Stages: Define, Research, Triage, Spec, Implement, Security check, Review, Eval, Migration approval, Staging QA, Improve.
 Order: CtxPack, runcard, Baton, Foundry, AgentScope, TraceCanvas, CaseQuay, Hold, EvalBench, PlugKit, Redline.
+Definition: https://codebyben.dev/definition.yaml
 Plugin: https://codebyben.dev/plugin

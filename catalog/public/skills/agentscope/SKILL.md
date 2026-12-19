@@ -7,6 +7,8 @@ description: A finished-looking run may have left the planned tool call.
 
 Show the diverged write.
 
+Stage: Security check
+
 ## When
 
 A finished-looking run may have left the planned tool call.
