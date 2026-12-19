@@ -16,9 +16,7 @@ test.describe("preview page", () => {
         await page.evaluate(() => localStorage.removeItem("theme"));
         await page.reload();
 
-        await expect(
-          page.getByRole("heading", { level: 1, name: "CodeByBen" }),
-        ).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "CodeByBen" })).toBeVisible();
         await expect(page.locator("#comparison")).toBeVisible();
         await expect(page.getByRole("row", { name: /semver-compare/ })).toContainText("Passed");
         await expect(page.getByRole("row", { name: /semver-compare/ })).toContainText("Failed");
