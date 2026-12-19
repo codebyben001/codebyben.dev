@@ -15,7 +15,11 @@ A finished-looking run may have left the planned tool call.
 
 ## Run
 
+Checkout directory: `agentscope`
+
 ```
+git clone https://github.com/codebyben001/agentscope.git
+cd agentscope
 pnpm fixture
 ```
 

@@ -15,7 +15,11 @@ A tool result has to be read before an incident is routed.
 
 ## Run
 
+Checkout directory: `plugkit`
+
 ```
+git clone https://github.com/codebyben001/plugkit.git
+cd plugkit
 node --experimental-strip-types scripts/classify-cutover.mjs
 ```
 

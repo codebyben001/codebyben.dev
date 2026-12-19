@@ -15,15 +15,16 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. If the tool checkouts sit beside codebyben.dev, run the release path and the benchmark:
+3. From the site checkout, if the tool checkouts are present, run the release path and the benchmark. The scripts look beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
 
 ```
+export CODEBYBEN_REPOS=/path/to/tool-checkouts
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 node catalog/benchmark.mjs
 ```
 
-4. If those checkouts are missing, read the published samples and say the local commands were not run.
+4. If those checkouts are missing, read the published samples and say the local commands were not run. Clone URLs are on https://codebyben.dev/plugin.
 5. Walk only the stages the request touches. Do not skip the migration gate.
 6. Stop. Do not merge or deploy.
    Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.

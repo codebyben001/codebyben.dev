@@ -15,7 +15,11 @@ A coding task needs a budgeted pack of the migration fixture.
 
 ## Run
 
+Checkout directory: `ctxpack`
+
 ```
+git clone https://github.com/codebyben001/ctxpack.git
+cd ctxpack
 pnpm install
 pnpm build
 pnpm ctxpack -- fixtures/migration --query "resume backfill from a stale checkpoint" --budget 500 --no-cache

@@ -15,7 +15,11 @@ A migration board has a task that should not resume yet.
 
 ## Run
 
+Checkout directory: `baton`
+
 ```
+git clone https://github.com/codebyben001/baton.git
+cd baton
 npm ci
 npm run build
 npm run fixture:migration
@@ -29,7 +33,6 @@ npm run fixture:migration
 ## Stop
 
 - Do not resume the worker after the answer.
-- Do not merge or deploy.
 - Do not merge or deploy.
 - No live model was scored.
 
