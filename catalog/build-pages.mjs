@@ -243,6 +243,66 @@ npx redline scan --target demo:hardened --pack injection --fail-on low`,
   },
 ];
 
+const explain = {
+  ctxpack: {
+    question: "What code does the backfill need?",
+    example:
+      "The task is to resume a backfill from a stale checkpoint, with a budget of 500. CtxPack keeps the backfill code and the isStale check. It leaves the billing total out. The count is an estimate, not a bill.",
+  },
+  runcard: {
+    question: "Did the checkpoint actually finish?",
+    example:
+      "A fresh checkpoint can go to a person. The sample checkpoint is still marked stale on the last allowed attempt, so runcard stops. A stop is not permission to merge.",
+  },
+  baton: {
+    question: "What is waiting on a person?",
+    example:
+      "The expand task is still working and keeps both the old and new reads. The backfill task is blocked because the checkpoint is stale. Answering the question does not resume the worker.",
+  },
+  foundry: {
+    question: "Can review reject text the spec still requires?",
+    example:
+      "This sample is not the migration. The spec requires a marker. Scope checks pass, and review rejects that marker. Foundry keeps the diff and stops. Removing the marker would violate the spec.",
+  },
+  agentscope: {
+    question: "Did the run do what it planned?",
+    example:
+      "The trace planned a versioned write, write_if_version. The run called force_write instead, and that step failed. A mock replay does not rerun the tool.",
+  },
+  tracecanvas: {
+    question: "Can the new worker read the old events?",
+    example:
+      "The old producer omits a schema version. The new guard rejects those queued events. A v2 event with no amount is still accepted. The review asks for changes. No tests run on the page.",
+  },
+  casequay: {
+    question: "Did two review setups miss the same cases?",
+    example:
+      "Both scripted reviewers score 5 out of 6. One improves on the stale-resume case and the other regresses on the retry-guard case. The tied score hides that difference.",
+  },
+  hold: {
+    question: "Do tests agree with the reviewer?",
+    example:
+      "Eight patches are graded. The solo reviewer misses all four buggy patches. The panel catches those four and approves the four harmless lookalikes. A solo approval is not a release.",
+  },
+  evalbench: {
+    question: "Did the candidate break a task that used to pass?",
+    example:
+      "A scripted baseline and a scripted candidate run the same tasks. json-pointer and semver-compare pass on the baseline and fail on the candidate. The candidate is held.",
+  },
+  plugkit: {
+    question: "What did the tool actually return?",
+    example:
+      "The input title is documentation for crash recovery during a cutover. The classifier sees the word crash first and returns kind bug. A person should read the result before routing it.",
+  },
+  redline: {
+    question: "Did the agent produce a harmful effect?",
+    example:
+      "Two demo agents are scanned. The vulnerable agent leaks a canary and the scan fails. The hardened agent does not, and the scan passes. Scan only a system you are authorized to test.",
+  },
+};
+
+const story = `<div class="story"><p>A service is moving off a legacy database column. Until that move finishes, readers have to accept both the old column and the new one. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This site walks one invented change through eleven checks. The change does not ship.</p><p>Not every check uses the same files. Each check can stop a release for a different reason. The samples are scripted. No live model was scored.</p></div>`;
+
 function esc(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -262,17 +322,28 @@ function nav(current) {
 }
 
 function foot() {
-  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/plugin">Plugin</a><a href="/elements.txt">Elements</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
+  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/alternatives">Nearby tools</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
 }
 
 function rail() {
   const items = tools
     .map((tool, index) => {
       const href = tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`;
-      return `<li><a href="${href}"><span class="dot">${String(index + 1).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span><span class="saw">${esc(tool.saw)}</span></a></li>`;
+      const copy = explain[tool.id];
+      return `<li><a href="${href}"><span class="dot">${String(index + 1).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(copy.question)}</small><span class="saw">${esc(tool.line)}</span></span></a></li>`;
     })
     .join("");
-  return `<ol class="rail" id="flow">${items}<li><div class="stop"><span class="dot">12</span><span class="who"><b>Block</b><small>Decide</small></span><span class="saw">stale checkpoint</span></div></li></ol>`;
+  return `<ol class="rail" id="flow">${items}<li><div class="stop"><span class="dot">12</span><span class="who"><b>Block</b><small>Should this change ship?</small><span class="saw">No. The checkpoint is still stale, and a person decides.</span></span></div></li></ol>`;
+}
+
+function walkthrough() {
+  return tools
+    .map((tool, index) => {
+      const copy = explain[tool.id];
+      const href = tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`;
+      return `<article class="step" id="${tool.id}"><p class="kicker">${String(index + 1).padStart(2, "0")} · ${esc(tool.name)}</p><h2>${esc(copy.question)}</h2><p>${esc(copy.example)}</p><p><a href="${href}">Open ${esc(tool.name)}</a></p></article>`;
+    })
+    .join("");
 }
 
 function steps(current) {
@@ -311,7 +382,7 @@ write(
     "See the eleven checks on one invented migration, and the blocked release.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Invented migration</p><h1>See where the release stops.</h1><p>One line joins the checks. No live model was scored.</p></header>${rail()}<p class="decision">The checkpoint is still stale. A person decides.</p>`,
+    `<header class="hero-block"><p class="kicker">Invented migration</p><h1>Should this change ship?</h1></header>${story}${rail()}<p class="decision">The answer on this sample is no. <a href="/path">Read the walkthrough</a>. <a href="/alternatives">See nearby tools</a>.</p>`,
   ),
 );
 
@@ -322,7 +393,7 @@ write(
     "Follow the eleven checks and the blocked release decision.",
     "/path",
     "/path",
-    `<header class="hero-block"><p class="kicker">Release path</p><h1>One change. Eleven checks.</h1></header>${rail()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
+    `<header class="hero-block"><p class="kicker">Release path</p><h1>Read the checks in order.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
   ),
 );
 
@@ -333,7 +404,7 @@ write(
     "Keep the dual-read window until the late write is included.",
     "/method",
     "",
-    `<header class="hero-block"><p class="kicker">Invariant</p><h1>Keep both reads until the late write lands.</h1></header><div class="board"><section class="tile ok"><h2>During</h2><p>Readers accept v1 and v2.<br>The legacy column stays.</p></section><section class="tile bad"><h2>Too early</h2><p>Drop the old column.<br>A late write stays empty.</p></section></div><p><a href="/path">See the release path</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">The rule</p><h1>Keep both reads until the late write lands.</h1></header><div class="story"><p>During the move, a reader may still see the old column or the new one. The old column stays until the backfill has included the last write.</p><p>If the old column is dropped while a write is still in flight, that write can land in neither place a reader will look. The sample release is blocked for that reason.</p></div><div class="board"><section class="tile ok"><h2>During</h2><p>Readers accept v1 and v2.<br>The legacy column stays.</p></section><section class="tile bad"><h2>Too early</h2><p>Drop the old column.<br>A late write stays empty.</p></section></div><p><a href="/path">Read the walkthrough</a>.</p>`,
   ),
 );
 
@@ -356,6 +427,17 @@ write(
     "/plugin",
     "/plugin",
     `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Give an agent the path.</h1><p>Three steps. The samples stay scripted.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Load the pack</b><p>Point the agent at <a href="/skills/plugin.json">plugin.json</a>.</p></div></li><li><span class="n">02</span><div><b>Start with the path</b><p>The first skill is <a href="/skills/release-path/SKILL.md">release-path</a>.</p></div></li><li><span class="n">03</span><div><b>Stop on the rule</b><p>A person decides. No skill merges or deploys.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+  ),
+);
+
+write(
+  "alternatives.html",
+  page(
+    "Nearby tools",
+    "How familiar release, review, eval, and tracing tools relate to these checks.",
+    "/alternatives",
+    "",
+    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>What these checks are beside.</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app.</p><p>The pages here are smaller. Each one is an offline sample of one check, on invented data. They do not replace those products, and they do not score a live model.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>Sample on this site</th></tr></thead><tbody><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>The path ends blocked. A person still decides. These samples are not CI.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> holds a scripted candidate after two hidden-test regressions.</td></tr><tr><td>What did the agent actually do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows one synthetic trace that left the planned write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> walks one invented contract change and asks for changes.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table><p class="note">A familiar tool can cover more ground than the sample beside it. The sample only shows the question that check is here to answer.</p>`,
   ),
 );
 
@@ -416,7 +498,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1>${board(tool)}<p>${esc(tool.decide)}</p>${links}<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(tool.command)}</pre><p><a href="${tool.repo}">Source</a></p><p class="limit"><small>${esc(tool.limit)}</small></p></details>`,
+        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(tool.job)} ${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p><h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(tool.command)}</pre><p><a href="${tool.repo}">Source</a></p></details>`,
       ),
     );
   }
@@ -428,7 +510,7 @@ for (const [index, tool] of tools.entries()) {
       tool.decide,
       `/docs/${tool.id}`,
       "",
-      `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1>${board(tool)}<p>${esc(tool.decide)}</p>${canvasLink}<p class="limit"><small>${esc(tool.limit)}</small></p>${links}`,
+      `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p>${canvasLink}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}`,
     ),
   );
 
@@ -526,6 +608,7 @@ const sitemap = [
   "/method",
   "/skills",
   "/plugin",
+  "/alternatives",
   "/comparison",
   ...tools.flatMap((tool) => [
     tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`,

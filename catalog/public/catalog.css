@@ -58,12 +58,28 @@ nav .navlinks a:first-child {
 }
 
 .hero-block h1 {
-  max-width: 16ch;
+  max-width: 18ch;
 }
 
-.hero-block p {
-  max-width: 42ch;
+.hero-block p,
+.story p,
+.step p,
+.note {
+  max-width: 68ch;
+}
+
+.hero-block p,
+.note {
   color: var(--soft);
+}
+
+.story {
+  max-width: 68ch;
+  margin-top: 18px;
+}
+
+.story p {
+  margin: 0 0 12px;
 }
 
 .rail {
@@ -90,10 +106,10 @@ nav .navlinks a:first-child {
 .rail a,
 .rail .stop {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(8ch, 18ch);
+  grid-template-columns: 44px minmax(0, 1fr);
   gap: 14px;
-  align-items: center;
-  padding: 8px 0;
+  align-items: start;
+  padding: 10px 0 14px;
   text-decoration: none;
 }
 
@@ -124,12 +140,19 @@ nav .navlinks a:first-child {
 
 .rail .who small,
 .rail .saw {
+  display: block;
   color: var(--soft);
-  font: 400 13px/1.35 IBM Plex Mono, monospace;
+}
+
+.rail .who small {
+  margin-top: 4px;
+  font: 400 15px/1.4 Instrument Sans Variable, sans-serif;
 }
 
 .rail .saw {
-  text-align: right;
+  margin-top: 4px;
+  font: 400 15px/1.4 Instrument Sans Variable, sans-serif;
+  color: var(--ink);
 }
 
 .skills-rail a {
@@ -280,6 +303,39 @@ nav .navlinks a:first-child {
   font: 400 13px/1.4 IBM Plex Mono, monospace;
 }
 
+.step {
+  max-width: 720px;
+  padding: 26px 0 8px;
+  border-top: 1px solid var(--line);
+}
+
+.step h2 {
+  margin: 0 0 8px;
+  font-size: 36px;
+}
+
+.step h3 {
+  margin: 16px 0 6px;
+  font: 400 13px/1.4 IBM Plex Mono, monospace;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.compare {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+
+.compare th,
+.compare td {
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px 10px 0;
+}
+
 details.more {
   margin-top: 22px;
 }
@@ -299,17 +355,10 @@ details.more {
   }
 
   .rail a,
-  .rail .stop {
-    grid-template-columns: 44px minmax(0, 1fr) minmax(7ch, 12ch);
-    gap: 10px 12px;
-  }
-
+  .rail .stop,
   .skills-rail a {
     grid-template-columns: 44px minmax(0, 1fr);
-  }
-
-  .rail .saw {
-    text-align: right;
+    gap: 10px 12px;
   }
 
   .rail .who b {

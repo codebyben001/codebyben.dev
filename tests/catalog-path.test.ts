@@ -20,6 +20,7 @@ describe("catalog release path", () => {
     const page = readFileSync("catalog/public/path.html", "utf8");
     expect(page).toContain("Decision: block");
     expect(page).toContain("No live model was scored.");
+    expect(page).toContain("Did the checkpoint actually finish?");
     for (const tool of tools) {
       expect(page).toContain(`href="/${tool}"`);
     }
@@ -31,7 +32,10 @@ describe("catalog release path", () => {
     expect(home).toContain('href="/path"');
     expect(home).toContain('id="flow"');
     expect(home).toContain('class="rail"');
+    expect(home).toContain("Should this change ship?");
+    expect(home).toContain("legacy database column");
     expect(sitemap).toContain("https://codebyben.dev/path");
+    expect(sitemap).toContain("https://codebyben.dev/alternatives");
     expect(sitemap).toContain("https://codebyben.dev/plugin");
   });
 

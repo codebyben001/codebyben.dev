@@ -6,7 +6,7 @@ The repository root builds a private preview. That preview is not the public cat
 
 Serve `catalog/public` locally. Pretty URLs such as `/hold` need a server that maps extensionless paths to `.html` files.
 
-The homepage is the connected rail. Each listed tool has:
+The homepage tells the migration story, then lists each check as a question and a result. `/path` is the walkthrough. `/alternatives` places the samples beside GitHub status checks, Braintrust, Promptfoo, Langfuse, and CodeRabbit. Each listed tool has:
 
 - Walkthrough: `/<tool>`
 - Human board: `/docs/<tool>`
