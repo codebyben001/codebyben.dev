@@ -16,4 +16,4 @@ Listed tools: Hold, runcard, TraceCanvas, Foundry, Baton, EvalBench, CaseQuay, A
 
 Hold and TraceCanvas have no public source repository. Hold is run from the local checkout used for this catalog. TraceCanvas is the interactive page plus `/tracecanvas-assets/TraceCanvas.zip`. The diagram modules `sample.mjs` and `model.mjs` belong beside `app.mjs`.
 
-This catalog rewrite is local. It has not been deployed.
+Workers Builds publishes this directory from `main` to https://codebyben.dev.
