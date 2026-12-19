@@ -1,4 +1,4 @@
-export const evalbenchPreviewHost = "evalbench-preview.benslamahassen5-cloudflare.workers.dev";
+export const evalbenchPreviewHost = "evalbench.codebyben.dev";
 
 export function hasBasicChallenge(header: string | null): boolean {
   if (!header) return false;

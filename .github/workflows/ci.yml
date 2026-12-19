@@ -31,3 +31,5 @@ jobs:
         env:
           PREVIEW_PASSWORD: preview-secret
       - run: pnpm check:links
+
+      - run: node scripts/privacy-check.mjs

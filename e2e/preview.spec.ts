@@ -17,7 +17,7 @@ test.describe("preview page", () => {
         await page.reload();
 
         await expect(
-          page.getByRole("heading", { level: 1, name: "Hassen Ben Slama" }),
+          page.getByRole("heading", { level: 1, name: "CodeByBen" }),
         ).toBeVisible();
         await expect(page.locator("#comparison")).toBeVisible();
         await expect(page.getByRole("row", { name: /semver-compare/ })).toContainText("Passed");

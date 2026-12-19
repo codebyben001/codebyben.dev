@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Hold · Human doc — CodeByBen</title><meta name="description" content="If you have the local Hold checkout, run node hold.mjs demo. Otherwise read the printed sample on the walkthrough. Confirm the solo reviewer misses the four buggy patches and the panel catches them without a false alarm."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/docs/hold"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Hold · Human doc — CodeByBen"><meta property="og:description" content="If you have the local Hold checkout, run node hold.mjs demo. Otherwise read the printed sample on the walkthrough. Confirm the solo reviewer misses the four buggy patches and the panel catches them without a false alarm."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/docs/hold"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking release decisions."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Hold · Human doc — CodeByBen"><meta name="twitter:description" content="If you have the local Hold checkout, run node hold.mjs demo. Otherwise read the printed sample on the walkthrough. Confirm the solo reviewer misses the four buggy patches and the panel catches them without a false alarm."><meta name="twitter:image" content="https://codebyben.dev/og/codebyben.png"><meta name="twitter:image:alt" content="CodeByBen. Tools for checking release decisions."><!-- Keep examples readable even if the external CSS request fails. --><style>
+      .frame, main, article, .hero, .section {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+      pre, output {
+        box-sizing: border-box;
+        max-inline-size: 100%;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      table {
+        max-inline-size: 100%;
+      }
+    </style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><a href="/#projects">Projects</a><a href="/method">Method</a><a href="#contact">Contact</a></nav><main id="main"><article><div class="kicker"><a href="/hold">Hold</a> / Human doc</div><h1>Hold docs</h1><p class="lede">If you have the local Hold checkout, run <code>node hold.mjs demo</code>. Otherwise read the printed sample on the walkthrough. Confirm the solo reviewer misses the four buggy patches and the panel catches them without a false alarm.</p><dl class="facts"><div><dt>What breaks</dt><dd>A single reviewer can approve a stale checkpoint or a delayed retry. The tests fail, but the approval looks finished.</dd></div><div><dt>Who needs it</dt><dd>A person deciding whether to block or approve a patch when a second review is cheap and a miss is expensive.</dd></div><div><dt>What goes in</dt><dd>Two synthetic cases: a stale checkpoint during a rolling migration, and a delayed retry that overwrites newer state. Each case has four patches: buggy, harmless lookalike, held-out buggy, and held-out harmless. That is eight patches.</dd></div><div><dt>What comes out</dt><dd>Runs the patches, grades them with tests, records solo and panel decisions, then turns the delayed-retry miss into a reusable check.</dd></div></dl><h2>Try it</h2><p>If you have the local Hold checkout, run <code>node hold.mjs demo</code>. Otherwise read the printed sample on the walkthrough. Confirm the solo reviewer misses the four buggy patches and the panel catches them without a false alarm.</p><pre class="artifact">node hold.mjs demo
+node --test test/*.test.mjs</pre><h2>What to look for</h2><pre class="artifact">Eight patches:
+stale-checkpoint buggy → block
+stale-checkpoint harmless → approve
+stale-checkpoint held-out buggy → block
+stale-checkpoint held-out harmless → approve
+delayed-retry buggy → block
+delayed-retry harmless → approve
+delayed-retry held-out buggy → block
+delayed-retry held-out harmless → approve
+
+Solo reviewer
+catches 0 · misses 4 · false alarms 0
+
+Solo reviewer plus independent reviewers
+catches 4 · misses 0 · false alarms 0
+
+Reusable check from the delayed-retry miss
+catches 2 · misses 0 · false alarms 0
+
+paid calls: 0
+These counts are one small scripted sample.</pre><h2>Decision</h2><p>Block the buggy checkpoint and retry patches, including the held-out variants. Approve the harmless lookalikes. Do not treat the solo approval as a release.</p><p>Block the four buggy patches. Approve the four harmless lookalikes. Do not treat the solo approval as a release. The intended decision is mixed, not a single block for the whole sample.</p><p class="limit"><small>The reviewers are scripted. Live review is opt-in and unimplemented. Elapsed time is local. Cost is measured as zero paid calls. Label this sample as an example, not a general reviewer score. Public source and hosted demo are untested because they are not published.</small></p><p class="back-links"><a href="/hold">← Hold walkthrough</a><span aria-hidden="true"> · </span><a href="/agents/hold">Agent reference</a><span aria-hidden="true"> · </span><a href="/#projects">All 11 projects</a></p></article></main><footer id="contact" tabindex="-1" aria-label="Contact"><a href="/#projects">All projects</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>

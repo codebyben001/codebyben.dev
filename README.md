@@ -1,6 +1,6 @@
 # codebyben.dev
 
-Private preview of Hassen Ben Slama's site. One editorial page: selected work, experience, writing, and contact. The comparison table is a checked-in EvalBench fixture. It does not score a live model.
+Private preview of the CodeByBen catalog. One page shows a scripted EvalBench comparison. It does not score a live model. The public catalog is the site on the custom domain.
 
 ## Run locally
 
@@ -51,7 +51,7 @@ Expected: each command exits 0.
 
 ## Bundle
 
-The preview Worker is `codebyben-preview` on workers.dev, with no routes or custom domains. The public catalog is `codebyben-public` on `codebyben.dev`. GitHub Actions deploys both on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set. If either secret is missing, the deploy job skips. A local bundle only:
+The preview Worker is `codebyben-preview` on workers.dev, with no routes or custom domains. The public catalog is `codebyben-public` on `codebyben.dev`. A local bundle only:
 
 ```sh
 pnpm build
@@ -62,6 +62,6 @@ Expected: Wrangler writes a bundle for `codebyben-preview` and does not publish 
 
 ## Flags
 
-Foundry and AgentScope are off unless `preview.foundry.enabled` or `preview.agentscope.enabled` is set in `src/data/site.ts`. Their links are the `url` values next to those flags. EvalBench stays on. `preview.evalbenchComparisonUrl` is `https://evalbench-preview.benslamahassen5-cloudflare.workers.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222`. `preview.evalbenchSampleUrl` is `https://github.com/codebyben001/evalbench#fixture`, the section with `pnpm fixture`.
+Foundry and AgentScope are off unless `preview.foundry.enabled` or `preview.agentscope.enabled` is set in `src/data/site.ts`. Their links are the `url` values next to those flags. EvalBench stays on. `preview.evalbenchComparisonUrl` points at the public EvalBench comparison. `preview.evalbenchSampleUrl` is `https://github.com/codebyben001/evalbench#fixture`, the section with `pnpm fixture`.
 
-The public catalog on `https://codebyben.dev` is not this preview. Its recovered files and the updated Foundry docs are in `catalog/`.
+The public catalog on `https://codebyben.dev` is not this preview. Its files are in `catalog/`.

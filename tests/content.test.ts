@@ -16,20 +16,16 @@ import {
 
 describe("preview copy", () => {
   it("uses the approved sentences", () => {
-    expect(site.name).toBe("Hassen Ben Slama");
-    expect(hero.role).toBe("Senior Software Engineer · Düsseldorf, Germany");
-    expect(hero.oneLiner).toBe("I build AI products and the tools engineers use to ship them.");
-    expect(hero.body).toContain("I've spent 8+ years building software.");
+    expect(site.name).toBe("CodeByBen");
+    expect(hero.role).toBe("Release checks for coding-agent patches");
+    expect(hero.oneLiner).toBe("Measure what a patch breaks before you approve it.");
+    expect(hero.body).toContain("No live model was scored.");
     expect(proof.title).toBe("What should we hold back before merge?");
     expect(proof.body).toContain("No live model was scored.");
-    expect(experience.map((role) => role.label)).toEqual([
-      "Senior Software Engineer · 2024–present",
-      "GALERIA · Senior Full Stack Software Engineer · 2023–2024",
-      "trivago · Senior Software Engineer · 2021–2023",
-    ]);
+    expect(experience.map((role) => role.label)).toEqual(["What this preview shows"]);
     expect(writing.title).toBe("What a passing score can hide");
     expect(writing.link).toBe("See the two regressions");
-    expect(contact.body).toContain("Staff Software Engineer roles");
+    expect(contact.body).toContain("approved contact link");
     expect(contact.github).toBe("GitHub: https://github.com/codebyben001");
   });
 
@@ -57,7 +53,7 @@ describe("preview copy", () => {
       "/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
     );
     expect(preview.evalbenchComparisonUrl).toBe(
-      "https://evalbench-preview.benslamahassen5-cloudflare.workers.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
+      "https://evalbench.codebyben.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
     );
     expect(preview.evalbenchSampleUrl).toBe("https://github.com/codebyben001/evalbench#fixture");
     expect(comparisonRows.map((row) => row.id)).toEqual(["json-pointer", "semver-compare"]);
