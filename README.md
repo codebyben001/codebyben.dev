@@ -51,7 +51,7 @@ Expected: each command exits 0.
 
 ## Bundle
 
-This branch does not deploy. The Worker is `codebyben-preview` on workers.dev, with no routes or custom domains. A local bundle only:
+The preview Worker is `codebyben-preview` on workers.dev, with no routes or custom domains. The public catalog is `codebyben-public` on `codebyben.dev`. GitHub Actions deploys both on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set. If either secret is missing, the deploy job skips. A local bundle only:
 
 ```sh
 pnpm build
