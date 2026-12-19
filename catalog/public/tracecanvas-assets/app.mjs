@@ -666,8 +666,8 @@ function localGuide() {
     "Desktop & GitHub",
     (offline
       ? ""
-      : '<p><a download href="/tracecanvas-assets/TraceCanvas.zip">Download TraceCanvas and the GitHub bridge</a></p>') +
-      "<p>Open TraceCanvas.html locally for offline review. For GitHub sync, use Node.js and the signed-in GitHub CLI in the unzipped folder. Replace OWNER, REPO and NUMBER.</p><pre>node bridge.mjs pull OWNER/REPO NUMBER &gt; review.json</pre><p>Import review.json to see the PR, inline threads, discussion and approval state. Repeat to refresh. Export drafts before switching revisions.</p><p>Keep review files private. The optional CLI post command confirms one comment at a time. See the included README. Approval and merge stay on GitHub.</p>",
+      : '<p><a href="https://github.com/codebyben001/tracecanvas">Clone TraceCanvas and the GitHub bridge</a></p>') +
+      "<p>Clone the repository, then open offline/TraceCanvas.html locally for offline review. For GitHub sync, use Node.js and the signed-in GitHub CLI in the offline folder. Replace OWNER, REPO and NUMBER.</p><pre>node bridge.mjs pull OWNER/REPO NUMBER &gt; review.json</pre><p>Import review.json to see the PR, inline threads, discussion and approval state. Repeat to refresh. Export drafts before switching revisions.</p><p>Keep review files private. The optional CLI post command confirms one comment at a time. See the included README. Approval and merge stay on GitHub.</p>",
   );
 }
 on("#local", localGuide);

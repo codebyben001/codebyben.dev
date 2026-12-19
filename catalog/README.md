@@ -14,6 +14,6 @@ Each listed tool has:
 
 Listed tools: Hold, runcard, TraceCanvas, Foundry, Baton, EvalBench, CaseQuay, AgentScope, PlugKit, Redline, CtxPack.
 
-Hold source is published at https://github.com/codebyben001/hold. TraceCanvas source is published at https://github.com/codebyben001/tracecanvas. The public TraceCanvas page is the interactive page plus `/tracecanvas-assets/TraceCanvas.zip`. The diagram modules `sample.mjs` and `model.mjs` belong beside `app.mjs`.
+Hold source is published at https://github.com/codebyben001/hold. TraceCanvas source is published at https://github.com/codebyben001/tracecanvas. The public TraceCanvas page serves the diagram modules `sample.mjs` and `model.mjs` beside `app.mjs`. Clone the repository for the offline copy and the GitHub bridge.
 
 Workers Builds publishes this directory from `main` to https://codebyben.dev.
