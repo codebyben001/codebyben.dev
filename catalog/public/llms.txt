@@ -1,0 +1,76 @@
+# CodeByBen
+
+> Shared checks for one invented migration. The published samples are invented and scripted. No live model was scored.
+
+## Install
+
+```
+npx skills@latest add codebyben001/codebyben.dev
+```
+
+## Setup
+
+Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
+
+```
+curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
+```
+
+Then run the release path from the site checkout.
+
+```
+cd "$CODEBYBEN_REPOS/codebyben.dev"
+bash catalog/prepare-release-path.sh
+node catalog/release-path.mjs
+node catalog/benchmark.mjs
+```
+
+## Definition
+
+- https://codebyben.dev/definition.yaml
+
+## Samples
+
+- https://codebyben.dev/
+- https://codebyben.dev/path
+- https://codebyben.dev/guide
+- https://codebyben.dev/plugin
+- https://codebyben.dev/skills
+- https://codebyben.dev/benchmarks
+- https://codebyben.dev/ctxpack
+- https://codebyben.dev/docs/ctxpack
+- https://codebyben.dev/agents/ctxpack
+- https://codebyben.dev/runcard
+- https://codebyben.dev/docs/runcard
+- https://codebyben.dev/agents/runcard
+- https://codebyben.dev/baton
+- https://codebyben.dev/docs/baton
+- https://codebyben.dev/agents/baton
+- https://codebyben.dev/foundry
+- https://codebyben.dev/docs/foundry
+- https://codebyben.dev/agents/foundry
+- https://codebyben.dev/agentscope
+- https://codebyben.dev/docs/agentscope
+- https://codebyben.dev/agents/agentscope
+- https://codebyben.dev/plugkit
+- https://codebyben.dev/docs/plugkit
+- https://codebyben.dev/agents/plugkit
+- https://codebyben.dev/redline
+- https://codebyben.dev/docs/redline
+- https://codebyben.dev/agents/redline
+- https://codebyben.dev/tracecanvas
+- https://codebyben.dev/docs/tracecanvas
+- https://codebyben.dev/agents/tracecanvas
+- https://codebyben.dev/casequay
+- https://codebyben.dev/docs/casequay
+- https://codebyben.dev/agents/casequay
+- https://codebyben.dev/hold
+- https://codebyben.dev/docs/hold
+- https://codebyben.dev/agents/hold
+- https://codebyben.dev/evalbench
+- https://codebyben.dev/docs/evalbench
+- https://codebyben.dev/agents/evalbench
+
+## Rule
+
+The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.

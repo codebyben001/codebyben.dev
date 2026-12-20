@@ -106,7 +106,8 @@ describe("catalog release path", () => {
       "gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills",
     );
     expect(pluginPage).toContain("CODEBYBEN_REPOS");
-    expect(pluginPage).toContain("git clone https://github.com/codebyben001/ctxpack.git");
+    expect(pluginPage).toContain("https://codebyben.dev/setup-checkouts.sh");
+    expect(pluginPage).not.toContain("git clone https://github.com/codebyben001/ctxpack.git");
     expect(pluginPage).toContain("skills only");
     expect(pluginPage).toContain("runcard@codebyben-runcard");
     expect(pluginPage).not.toContain("ramble");
@@ -138,6 +139,35 @@ describe("catalog release path", () => {
       "You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate.",
     );
     expect(skillsIndex).toContain("/skills/setup/SKILL.md");
+    expect(skillsIndex).toContain("npx skills@latest add codebyben001/codebyben.dev");
+    expect(skillsIndex).toContain("https://codebyben.dev/setup-checkouts.sh");
+    expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
+      "https://codebyben.dev/setup-checkouts.sh",
+    );
+    expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
+      "https://codebyben.dev/setup-checkouts.sh",
+    );
+    expect(start).toContain("https://codebyben.dev/llms.txt");
+    expect(start).toContain("decision BLOCK");
+    expect(start).toContain("not a live model score");
+    expect(readFileSync("skills/release-path/SKILL.md", "utf8")).toContain(
+      "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh",
+    );
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain("pnpm redline scan");
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).not.toContain("npx redline");
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+      "npx skills@latest add codebyben001/codebyben.dev",
+    );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+      "https://codebyben.dev/definition.yaml",
+    );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain("No live model was scored.");
+    expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"previews": {}');
+    for (const name of ["start", "next", "setup", "release-path", ...tools]) {
+      expect(readFileSync(`skills/${name}/SKILL.md`, "utf8")).toBe(
+        readFileSync(`catalog/public/skills/${name}/SKILL.md`, "utf8"),
+      );
+    }
     expect(plugkit).toContain("Security check · 06 / 11");
     expect(evalbench).toContain('href="/comparison"');
     expect(runcard).toContain("--attempt 2");

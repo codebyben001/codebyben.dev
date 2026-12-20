@@ -149,8 +149,8 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
     repo: "https://github.com/codebyben001/redline",
     command: `pnpm install
 pnpm build
-npx redline scan --target demo:vulnerable --pack injection
-npx redline scan --target demo:hardened --pack injection --fail-on low`,
+pnpm redline scan --target demo:vulnerable --pack injection
+pnpm redline scan --target demo:hardened --pack injection --fail-on low`,
     board: [
       ["Vulnerable", "exit 1\n2 high findings", "bad"],
       ["Hardened", "exit 0\n0 findings", "ok"],
@@ -609,6 +609,17 @@ function writeRepo(rel, text) {
   writeFileSync(path, text);
 }
 
+const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
+const setupCommand =
+  "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh";
+const releasePathCommands = `cd "$CODEBYBEN_REPOS/codebyben.dev"
+bash catalog/prepare-release-path.sh
+node catalog/release-path.mjs
+node catalog/benchmark.mjs`;
+const releasePathOnly = `cd "$CODEBYBEN_REPOS/codebyben.dev"
+bash catalog/prepare-release-path.sh
+node catalog/release-path.mjs`;
+
 function page(title, description, path, current, main, robots) {
   return `${head(title, description, path, robots)}${nav(current)}<main id="main">${main}</main>${foot()}`;
 }
@@ -620,7 +631,7 @@ write(
     "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate. This site does not score a live model, and it does not merge or deploy.</p><p>Install the skills pack with this command.</p><pre class="artifact">npx skills@latest add codebyben001/codebyben.dev</pre><p>Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are on <a href="/plugin">the plugin page</a>.</p>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate. This site does not score a live model, and it does not merge or deploy.</p><p>Install the skills pack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are on <a href="/plugin">the plugin page</a>.</p>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -689,14 +700,11 @@ write(
     "Install the CodeByBen skills pack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Install the pack, then describe the change.</h1><p>Run the default install command first. Other routes stay below. You can run the start skill on its own. The samples stay scripted. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This pack is skills only. Installing it does not clone the tools. The published samples stay scripted until the checkouts exist.</p><p>Clone the eleven tools into one directory. Clone this site repository too. Run the release path from the site checkout. Set <code>CODEBYBEN_REPOS</code> when the tool checkouts are not beside the site.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><ol class="pack"><li><span class="n">01</span><div><b>Install with the default command</b><p>Run <code>npx skills@latest add codebyben001/codebyben.dev</code>. Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are listed after it. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Default install</h2><pre class="artifact">npx skills@latest add codebyben001/codebyben.dev</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again.</p><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
+    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Install the pack, then describe the change.</h1><p>Run the default install command first. Other routes stay below. You can run the start skill on its own. The samples stay scripted. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This pack is skills only. Installing it does not clone the tools. The published samples stay scripted until the checkouts exist.</p><p>Fetch the site checkout and the eleven tools into one directory with the setup command. It sets <code>CODEBYBEN_REPOS</code>. Then run the release path from the site checkout.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><ol class="pack"><li><span class="n">01</span><div><b>Install with the default command</b><p>Run <code>${esc(installCommand)}</code>. Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are listed after it. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Default install</h2><pre class="artifact">${esc(installCommand)}</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again.</p><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
 
 claude plugin install codebyben-skills@codebyben</pre><p class="note">This pack is not in the official Claude marketplace. The marketplace command installs it from this repository.</p><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
 codex plugin add codebyben-skills@codebyben</pre><h2>GitHub Copilot</h2><pre class="artifact">copilot plugin marketplace add codebyben001/codebyben.dev
-copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Clone the tools</h2><p>The tools live in separate repositories. Clone them into one directory, then point the site scripts at that directory.</p><pre class="artifact">${tools.map((tool) => `git clone ${tool.repo}.git`).join("\n")}</pre><pre class="artifact">export CODEBYBEN_REPOS=/path/to/tool-checkouts
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
-node catalog/benchmark.mjs</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Set up the checkouts</h2><p>The tools live in separate repositories. This command fetches the site and the eleven tools into one directory and sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -718,7 +726,7 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Install the plugin</a>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the pack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. The shared stages are in <a href="/definition">the definition</a>.</p><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
       .map(
         (tool, index) =>
           `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 4).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
@@ -868,12 +876,16 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. Run the commands from that checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this pack does not clone them.
 
 \`\`\`
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
+${setupCommand}
+\`\`\`
+
+Then run the release path from the site checkout.
+
+\`\`\`
+${releasePathOnly}
 \`\`\`
 
 ## Expect
@@ -917,16 +929,17 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. From that checkout, if the tool checkouts are present, run the release path and the benchmark. The scripts look beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this pack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
 
 \`\`\`
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
-node catalog/benchmark.mjs
+${setupCommand}
 \`\`\`
 
-4. If the site checkout or the tool checkouts are missing, read the published samples and say the local commands were not run. Clone URLs are on https://codebyben.dev/plugin.
+\`\`\`
+${releasePathCommands}
+\`\`\`
+
+4. If the site checkout or the tool checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the local commands were not run.
 5. Walk only the stages the request touches. Do not skip the migration gate.
 6. Stop. Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
 7. Follow the next skill and report one next build.
@@ -935,6 +948,7 @@ node catalog/benchmark.mjs
 
 - One restated request
 - On the invented migration, decision BLOCK
+- A real local check uses the same checks, stops at the human gate, and is not a live model score
 - No live model was scored
 - One next build
 
@@ -1037,7 +1051,7 @@ write(
     "Install the pack, describe the change, and stop at the human gate.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the pack in six steps.</h1></header><p>You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate. This pack does not score a live model, and it does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the pack</b><p>Run <code>npx skills@latest add codebyben001/codebyben.dev</code>. Open <a href="/plugin">the plugin page</a> for Claude Code, Codex, GitHub Copilot, and Gemini CLI. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path from the site checkout when the tool checkouts are present. Clone https://github.com/codebyben001/codebyben.dev if that checkout is missing. Set <code>CODEBYBEN_REPOS</code> if the tool checkouts are not beside the site. The tools are cloned separately.</p></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the pack in six steps.</h1></header><p>You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate. This pack does not score a live model, and it does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the pack</b><p>Run <code>${esc(installCommand)}</code>. Open <a href="/plugin">the plugin page</a> for Claude Code, Codex, GitHub Copilot, and Gemini CLI. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path from the site checkout when the tool checkouts are present. Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1075,6 +1089,57 @@ write(
   ),
 );
 
+write(
+  "llms.txt",
+  `# CodeByBen
+
+> Shared checks for one invented migration. The published samples are invented and scripted. No live model was scored.
+
+## Install
+
+\`\`\`
+${installCommand}
+\`\`\`
+
+## Setup
+
+Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
+
+\`\`\`
+${setupCommand}
+\`\`\`
+
+Then run the release path from the site checkout.
+
+\`\`\`
+${releasePathCommands}
+\`\`\`
+
+## Definition
+
+- https://codebyben.dev/definition.yaml
+
+## Samples
+
+- https://codebyben.dev/
+- https://codebyben.dev/path
+- https://codebyben.dev/guide
+- https://codebyben.dev/plugin
+- https://codebyben.dev/skills
+- https://codebyben.dev/benchmarks
+${tools
+  .map(
+    (tool) =>
+      `- https://codebyben.dev${toolHref(tool)}\n- https://codebyben.dev/docs/${tool.id}\n- https://codebyben.dev/agents/${tool.id}`,
+  )
+  .join("\n")}
+
+## Rule
+
+The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
+`,
+);
+
 const sitemap = [
   "/",
   "/path",
@@ -1100,6 +1165,8 @@ write(
   "sitemap-0.xml",
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemap}</urlset>`,
 );
+
+write("setup-checkouts.sh", readFileSync(join(repoRoot, "catalog", "setup-checkouts.sh"), "utf8"));
 
 const skillNames = ["start", "next", "setup", "release-path", ...tools.map((tool) => tool.id)];
 for (const name of skillNames) {

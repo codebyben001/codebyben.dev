@@ -78,10 +78,11 @@ The public catalog files are in `catalog/`. Open `https://codebyben.dev` for the
 
 ## Release path
 
-The public catalog joins the tools on [https://codebyben.dev/path](https://codebyben.dev/path). Clone the tool repositories separately. Run these commands from this site checkout. If the checkouts are not beside this repository, set `CODEBYBEN_REPOS` to the directory that holds them.
+The public catalog joins the tools on [https://codebyben.dev/path](https://codebyben.dev/path). Fetch the site checkout and the eleven tools with this command. It sets `CODEBYBEN_REPOS`. Then run the release path from the site checkout.
 
 ```sh
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
+curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
+cd "$CODEBYBEN_REPOS/codebyben.dev"
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 ```
