@@ -5,8 +5,6 @@ description: Follow the shared release definition and report the blocked migrati
 
 # Release path
 
-Use this when a change needs the shared release checks.
-
 ## When
 
 A change needs the shared definition, the stages in order, and one blocked decision.

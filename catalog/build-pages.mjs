@@ -92,8 +92,7 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
       ["Rejected marker", "review fails\nhandoff kept\nexit 1", "bad"],
     ],
     decide: "Keep the diff and stop. Do not remove a marker the spec still requires.",
-    limit:
-      "This sample is a spec conflict, not a second migration run. Command gates are unsandboxed.",
+    limit: "Command gates are unsandboxed.",
     skillWhen: "A spec and a reviewer disagree about required text.",
     skillExpect: ["rejected run exits 1", "handoff keeps FIXME(foundry)"],
     skillStop: ["Do not strip the required marker.", "Do not open a pull request."],
@@ -239,7 +238,7 @@ pnpm fixture`,
       ["semver-compare", "Passed → Failed", "bad"],
     ],
     decide: "Hold the candidate. Open the saved comparison for the event-delivery cases.",
-    limit: "No live model was scored. The local sandbox is not isolation.",
+    limit: "The local sandbox is not isolation.",
     skillWhen: "A candidate must be compared with a baseline on hidden tests.",
     skillExpect: ["regressions 2", "json-pointer failed", "semver-compare failed"],
     skillStop: [
@@ -303,7 +302,7 @@ const explain = {
   evalbench: {
     question: "Did the candidate break a task that used to pass?",
     example:
-      "A scripted baseline and a scripted candidate run the same tasks. json-pointer and semver-compare pass on the baseline and fail on the candidate. The candidate is held.",
+      "json-pointer and semver-compare pass on the baseline and fail on the candidate. The candidate is held.",
   },
   plugkit: {
     question: "What did the tool return?",
@@ -494,7 +493,7 @@ function sampleDetails(tool) {
     ? `<p>Hosted demo: <a href="${hostedDemos[tool.id]}">${hostedDemos[tool.id]}</a></p>`
     : "";
   const lead = tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : "";
-  return `<details class="more"><summary>Run the sample</summary>${lead}<p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre>${demo}<p><a href="${tool.repo}">Source</a></p></details>`;
+  return `<details class="more"><summary>Run the sample</summary>${lead}<pre class="artifact">${esc(runBlock(tool))}</pre>${demo}<p><a href="${tool.repo}">Source</a></p></details>`;
 }
 
 function comparisonLink(tool) {
@@ -631,7 +630,7 @@ write(
     "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This site does not score a live model, and it does not merge or deploy.</p><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are on <a href="/plugin">the plugin page</a>.</p>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This site does not merge or deploy.</p><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -700,11 +699,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p>Run the default install command first. Other routes stay below. You can run the start skill on its own. The samples stay scripted. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools. The published samples stay scripted until the checkouts exist.</p><p>Fetch the site checkout and the eleven tools into one directory with the setup command. It sets <code>CODEBYBEN_REPOS</code>. Then run the release path from the site checkout.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><ol class="pack"><li><span class="n">01</span><div><b>Install with the default command</b><p>Run <code>${esc(installCommand)}</code>. Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are listed after it. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Default install</h2><pre class="artifact">${esc(installCommand)}</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again.</p><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
-
-claude plugin install codebyben-skills@codebyben</pre><p class="note">This stack is not in the official Claude marketplace. The marketplace command installs it from this repository.</p><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
-codex plugin add codebyben-skills@codebyben</pre><h2>GitHub Copilot</h2><pre class="artifact">copilot plugin marketplace add codebyben001/codebyben.dev
-copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Set up the checkouts</h2><p>The tools live in separate repositories. This command fetches the site and the eleven tools into one directory and sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p>You can run the start skill on its own. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Do not install a second copy of the same skills in the same agent.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Set up the checkouts</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -790,7 +785,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(tool.job)} ${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p>${comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
+        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p>${comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
       ),
     );
   }
@@ -813,7 +808,7 @@ for (const [index, tool] of tools.entries()) {
       tool.skillWhen,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
     ),
   );
 
@@ -834,9 +829,7 @@ ${tool.skillWhen}
 
 ## Run
 
-${tool.id === "tracecanvas" ? `${tool.command}\n\n` : ""}Checkout directory: \`${tool.id}\`
-
-\`\`\`
+${tool.id === "tracecanvas" ? `${tool.command}\n\n` : ""}\`\`\`
 ${runBlock(tool)}
 \`\`\`
 
@@ -865,8 +858,6 @@ description: Follow the shared release definition and report the blocked migrati
 ---
 
 # Release path
-
-Use this when a change needs the shared release checks.
 
 ## When
 
@@ -1018,8 +1009,6 @@ Install the stack with this command if it is not already installed:
 npx skills@latest add codebyben001/codebyben.dev
 \`\`\`
 
-Run this once after install.
-
 ## When
 
 The stack was just installed, or the start skill did not load.
@@ -1051,7 +1040,7 @@ write(
     "Install the stack, describe the change, and stop at the human gate.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the stack in six steps.</h1></header><p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This stack does not score a live model, and it does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the stack</b><p>Run <code>${esc(installCommand)}</code>. Open <a href="/plugin">the plugin page</a> for Claude Code, Codex, GitHub Copilot, and Gemini CLI. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path from the site checkout when the tool checkouts are present. Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the stack in six steps.</h1></header><p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This stack does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the stack</b><p>Run <code>${esc(installCommand)}</code>. Do not install a second copy of the same skills in the same agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 

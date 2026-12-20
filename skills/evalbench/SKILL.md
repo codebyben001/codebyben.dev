@@ -15,8 +15,6 @@ A candidate must be compared with a baseline on hidden tests.
 
 ## Run
 
-Checkout directory: `evalbench`
-
 ```
 git clone https://github.com/codebyben001/evalbench.git
 cd evalbench

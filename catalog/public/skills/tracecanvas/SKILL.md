@@ -17,8 +17,6 @@ A contract change needs the diff and the missing evidence together.
 
 Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence.
 
-Checkout directory: `tracecanvas`
-
 ```
 git clone https://github.com/codebyben001/tracecanvas.git
 cd tracecanvas

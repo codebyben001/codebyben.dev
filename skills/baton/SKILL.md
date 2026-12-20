@@ -15,8 +15,6 @@ A migration board has a task that should not resume yet.
 
 ## Run
 
-Checkout directory: `baton`
-
 ```
 git clone https://github.com/codebyben001/baton.git
 cd baton

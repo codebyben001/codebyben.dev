@@ -15,8 +15,6 @@ A coding task needs a budgeted pack of the migration fixture.
 
 ## Run
 
-Checkout directory: `ctxpack`
-
 ```
 git clone https://github.com/codebyben001/ctxpack.git
 cd ctxpack

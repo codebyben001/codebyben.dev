@@ -11,8 +11,6 @@ Install the stack with this command if it is not already installed:
 npx skills@latest add codebyben001/codebyben.dev
 ```
 
-Run this once after install.
-
 ## When
 
 The stack was just installed, or the start skill did not load.

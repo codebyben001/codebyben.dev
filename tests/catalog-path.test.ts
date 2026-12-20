@@ -96,14 +96,22 @@ describe("catalog release path", () => {
     expect(start).not.toContain("disable-model-invocation");
     expect(next).toContain("one next build");
     expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
-    expect(pluginPage.indexOf("npx skills@latest add codebyben001/codebyben.dev")).toBeLessThan(
-      pluginPage.indexOf("claude plugin marketplace add codebyben001/codebyben.dev"),
-    );
-    expect(pluginPage).toContain("claude plugin marketplace add codebyben001/codebyben.dev");
-    expect(pluginPage).toContain("codex plugin marketplace add codebyben001/codebyben.dev");
-    expect(pluginPage).toContain("copilot plugin marketplace add codebyben001/codebyben.dev");
-    expect(pluginPage).toContain(
+    expect(pluginPage).not.toContain("claude plugin marketplace add codebyben001/codebyben.dev");
+    expect(pluginPage).not.toContain("codex plugin marketplace add codebyben001/codebyben.dev");
+    expect(pluginPage).not.toContain("copilot plugin marketplace add codebyben001/codebyben.dev");
+    expect(pluginPage).not.toContain(
       "gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills",
+    );
+    expect(pluginPage).not.toContain("Claude Code, Codex, GitHub Copilot, and Gemini CLI");
+    expect(pluginPage).not.toContain("skip the prompt");
+    expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
+      "Claude Code, Codex, GitHub Copilot, and Gemini CLI",
+    );
+    expect(readFileSync("catalog/public/guide.html", "utf8")).not.toContain(
+      "Claude Code, Codex, GitHub Copilot, and Gemini CLI",
+    );
+    expect(readFileSync("README.md", "utf8")).not.toContain(
+      "Claude Code, Codex, GitHub Copilot, and Gemini CLI",
     );
     expect(pluginPage).toContain("CODEBYBEN_REPOS");
     expect(pluginPage).toContain("https://codebyben.dev/setup-checkouts.sh");
