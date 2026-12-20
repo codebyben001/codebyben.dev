@@ -7,9 +7,7 @@ describe("catalog preview hosts", () => {
     expect(isProductionHost("www.codebyben.dev")).toBe(true);
     expect(isCatalogHost("codebyben.dev")).toBe(true);
     expect(
-      isPreviewHost(
-        "cursor-catalog-preview-url-991e-codebyben-public.benslamahassen5-cloudflare.workers.dev",
-      ),
+      isPreviewHost("cursor-catalog-preview-url-991e-codebyben-public.example.workers.dev"),
     ).toBe(true);
     expect(
       isPreviewHost("10293825-fdbc-47ff-9485-a271111e0c28-codebyben-public.example.workers.dev"),
@@ -20,9 +18,9 @@ describe("catalog preview hosts", () => {
   });
 
   it("rejects production workers.dev and unrelated hosts", () => {
-    expect(isPreviewHost("codebyben-public.benslamahassen5-cloudflare.workers.dev")).toBe(false);
-    expect(isCatalogHost("codebyben-public.benslamahassen5-cloudflare.workers.dev")).toBe(false);
-    expect(isCatalogHost("codebyben-preview.benslamahassen5-cloudflare.workers.dev")).toBe(false);
+    expect(isPreviewHost("codebyben-public.example.workers.dev")).toBe(false);
+    expect(isCatalogHost("codebyben-public.example.workers.dev")).toBe(false);
+    expect(isCatalogHost("codebyben-preview.example.workers.dev")).toBe(false);
     expect(isCatalogHost("preview.codebyben.dev")).toBe(false);
     expect(isCatalogHost("evil.example")).toBe(false);
   });
