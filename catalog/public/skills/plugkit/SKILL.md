@@ -5,7 +5,7 @@ description: A tool result has to be read before an incident is routed.
 
 # PlugKit
 
-Read what the tool actually returns.
+Read what the tool returns.
 
 Stage: Security check
 

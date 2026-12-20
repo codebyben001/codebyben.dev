@@ -5,7 +5,7 @@ description: Use when someone describes a change, a release, a migration, a revi
 
 # Start
 
-This is the entry point. The user does not need to name a tool.
+The user does not need to name a tool.
 
 ## When
 
