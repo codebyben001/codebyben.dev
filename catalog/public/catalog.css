@@ -285,7 +285,7 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  margin: 8px 0 0;
+  margin: 8px 0 16px;
   color: var(--soft);
   font: 400 13px/1.4 IBM Plex Mono, monospace;
 }

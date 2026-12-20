@@ -170,7 +170,7 @@ npx redline scan --target demo:hardened --pack injection --fail-on low`,
     job: "Review the contract change.",
     line: "The new guard rejects queued old events.",
     repo: "https://github.com/codebyben001/tracecanvas",
-    command: "Open /tracecanvas and follow Contract guard, then Evidence.",
+    command: "Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence.",
     board: [
       ["Old events", "rejected\nqueue still holds them", "bad"],
       ["Incomplete v2", "accepted\nno amount", "bad"],
@@ -227,7 +227,7 @@ node --test test/*.test.mjs`,
   {
     id: "evalbench",
     name: "EvalBench",
-    verb: "Hold",
+    verb: "Regress",
     saw: "2 regressions",
     job: "Hold a candidate that regresses.",
     line: "Two tasks passed, then failed.",
@@ -480,6 +480,10 @@ function toolHref(tool) {
 }
 
 function runBlock(tool) {
+  if (tool.id === "tracecanvas") {
+    return `git clone ${tool.repo}.git
+cd ${tool.id}`;
+  }
   return `git clone ${tool.repo}.git
 cd ${tool.id}
 ${tool.command}`;
@@ -489,7 +493,8 @@ function sampleDetails(tool) {
   const demo = hostedDemos[tool.id]
     ? `<p>Hosted demo: <a href="${hostedDemos[tool.id]}">${hostedDemos[tool.id]}</a></p>`
     : "";
-  return `<details class="more"><summary>Run the sample</summary><p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre>${demo}<p><a href="${tool.repo}">Source</a></p></details>`;
+  const lead = tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : "";
+  return `<details class="more"><summary>Run the sample</summary>${lead}<p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre>${demo}<p><a href="${tool.repo}">Source</a></p></details>`;
 }
 
 function comparisonLink(tool) {
@@ -615,7 +620,7 @@ write(
     "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/guide">Use the pack</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>This site is the shared checklist, the eleven sample checks, and a skills pack an agent can install.</p>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -681,14 +686,13 @@ write(
   "plugin.html",
   page(
     "Plugin",
-    "Install the CodeByBen skills pack, then start from a rambling request.",
+    "Install the CodeByBen skills pack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Install the pack, then ramble.</h1><p>Pick one install route for each agent. The start skill can be invoked on its own. The samples stay scripted.</p></header><div class="story"><p>This pack is skills only. Installing it does not clone the tools. The published samples stay scripted until the checkouts exist.</p><p>Clone the eleven tools separately, or set <code>CODEBYBEN_REPOS</code> to the directory that holds those checkouts. Run the release path from the site checkout.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless that plugin is wanted. Its install line is <code>runcard@codebyben</code>.</p></div><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Use the command for the agent you have. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
+    `<header class="hero-block"><p class="kicker">Skills pack</p><h1>Install the pack, then describe the change.</h1><p>Pick one install route for each agent. The start skill can be invoked on its own. The samples stay scripted. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This pack is skills only. Installing it does not clone the tools. The published samples stay scripted until the checkouts exist.</p><p>Clone the eleven tools into one directory. Clone this site repository too. Run the release path from the site checkout. Set <code>CODEBYBEN_REPOS</code> when the tool checkouts are not beside the site.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless that plugin is wanted. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Use the command for the agent you have. Installing a plugin and a copied skill folder in the same agent loads every skill twice.</p></div></li><li><span class="n">02</span><div><b>Say what you want</b><p>The <a href="/skills/start/SKILL.md">start</a> skill accepts an unstructured request. It restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">03</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides. No skill merges or deploys.</p></div></li></ol><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
 claude plugin install codebyben-skills@codebyben</pre><p class="note">This pack is not in the official Claude marketplace. The marketplace command installs it from this repository.</p><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
 codex plugin add codebyben-skills@codebyben</pre><h2>GitHub Copilot</h2><pre class="artifact">copilot plugin marketplace add codebyben001/codebyben.dev
-copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Cursor, OpenCode, Windsurf, Amp, and other agents</h2><pre class="artifact">npx skills@latest add codebyben001/codebyben.dev</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again. <a href="/guide">Step-by-step guide</a>.</p><h2>Clone the tools</h2><p>The tools live in separate repositories. Clone them into one directory, then point the site scripts at that directory.</p><pre class="artifact">${tools.map((tool) => `git clone ${tool.repo}.git`).join("\n")}</pre><pre class="artifact"># From the site checkout. Defaults to the parent of this repository.
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
+copilot plugin install codebyben-skills@codebyben</pre><h2>Gemini CLI</h2><pre class="artifact">gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills</pre><h2>Cursor, OpenCode, Windsurf, Amp, and other agents</h2><pre class="artifact">npx skills@latest add codebyben001/codebyben.dev</pre><p class="note">Add <code>-a cursor</code>, or another agent name, to skip the prompt. These copied files update when you run the install again.</p><h2>Clone the tools</h2><p>The tools live in separate repositories. Clone them into one directory, then point the site scripts at that directory.</p><pre class="artifact">${tools.map((tool) => `git clone ${tool.repo}.git`).join("\n")}</pre><pre class="artifact">export CODEBYBEN_REPOS=/path/to/tool-checkouts
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 node catalog/benchmark.mjs</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
@@ -713,7 +717,7 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Install the plugin</a>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Ramble, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p><a href="/plugin">Install the plugin</a>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. The shared stages are in <a href="/definition">the definition</a>.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
       .map(
         (tool, index) =>
           `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 4).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
@@ -761,7 +765,6 @@ write(
 for (const [index, tool] of tools.entries()) {
   const prev = tools[index - 1];
   const next = tools[index + 1];
-  const humanHref = tool.id === "tracecanvas" ? "/docs/tracecanvas" : `/${tool.id}`;
   const stage = stageFor(tool.id);
   const place = `<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="/path#${stage.id}">Path</a><a href="/docs/${tool.id}">Board</a><a href="/agents/${tool.id}">Skill</a></p>`;
   const links = `<p class="next"><span>${prev ? `<a href="${prev.id === "tracecanvas" ? "/docs/tracecanvas" : `/${prev.id}`}">← ${esc(prev.name)}</a>` : `<a href="/path">← Path</a>`}</span><span>${next ? `<a href="${next.id === "tracecanvas" ? "/docs/tracecanvas" : `/${next.id}`}">${esc(next.name)} →</a>` : `<a href="/path">Block →</a>`}</span></p>`;
@@ -801,7 +804,7 @@ for (const [index, tool] of tools.entries()) {
       tool.skillWhen,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${String(index + 1).padStart(2, "0")} / 11</span><a href="${humanHref}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.skillWhen)}</p></section><section><h2>Run</h2><p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${tool.skillStop.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<p>Checkout directory: <code>${esc(tool.id)}</code></p><pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
     ),
   );
 
@@ -822,7 +825,7 @@ ${tool.skillWhen}
 
 ## Run
 
-Checkout directory: \`${tool.id}\`
+${tool.id === "tracecanvas" ? `${tool.command}\n\n` : ""}Checkout directory: \`${tool.id}\`
 
 \`\`\`
 ${runBlock(tool)}
@@ -864,7 +867,7 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-Run these commands from the site checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. Run the commands from that checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
 
 \`\`\`
 export CODEBYBEN_REPOS=/path/to/tool-checkouts
@@ -898,7 +901,7 @@ write(
   "skills/start/SKILL.md",
   `---
 name: start
-description: Use when someone rambles about a change, a release, a migration, a review, a plugin, or what to do next. Restate the request, run the shared checks that apply, stop at the human gate, and name the next build.
+description: Use when someone describes a change, a release, a migration, a review, a plugin, or what to do next in ordinary language. Restate the request, run the shared checks that apply, stop at the human gate, and name the next build.
 ---
 
 # Start
@@ -913,7 +916,7 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. From the site checkout, if the tool checkouts are present, run the release path and the benchmark. The scripts look beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+3. These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. From that checkout, if the tool checkouts are present, run the release path and the benchmark. The scripts look beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
 
 \`\`\`
 export CODEBYBEN_REPOS=/path/to/tool-checkouts
@@ -922,23 +925,21 @@ node catalog/release-path.mjs
 node catalog/benchmark.mjs
 \`\`\`
 
-4. If those checkouts are missing, read the published samples and say the local commands were not run. Clone URLs are on https://codebyben.dev/plugin.
+4. If the site checkout or the tool checkouts are missing, read the published samples and say the local commands were not run. Clone URLs are on https://codebyben.dev/plugin.
 5. Walk only the stages the request touches. Do not skip the migration gate.
-6. Stop. Do not merge or deploy.
-   Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
+6. Stop. Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
 7. Follow the next skill and report one next build.
 
 ## Expect
 
 - One restated request
-- Decision BLOCK on the invented migration
+- On the invented migration, decision BLOCK
 - No live model was scored
 - One next build
 
 ## Stop
 
 - Do not ask the user to name each tool.
-- Do not merge or deploy.
 - Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
 - Do not scan a system the user is not authorized to test.
 - A person makes the release decision.
@@ -1004,7 +1005,7 @@ The pack was just installed, or the start skill did not load.
 
 ## Run
 
-1. Confirm \`skills/start/SKILL.md\` is installed for this agent.
+1. Confirm the start skill is loaded for this agent.
 2. Tell the user to describe the change in ordinary language.
 3. Open the start skill.
 
@@ -1029,7 +1030,7 @@ write(
     "Install the pack, describe the change, and stop at the human gate.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the pack in six steps.</h1></header><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Open <a href="/plugin">the plugin page</a> and run the command for one agent. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Ramble. Name the change, the worry, or the question. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path from the site checkout when the tool checkouts are present. Set <code>CODEBYBEN_REPOS</code> if those checkouts are not beside the site. The tools are cloned separately.</p></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the pack in six steps.</h1></header><ol class="pack"><li><span class="n">01</span><div><b>Install one route</b><p>Open <a href="/plugin">the plugin page</a> and run the command for one agent. Do not also copy the same skills into that agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once. It only checks that <code>start</code> is present.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>The start skill restates the request, reads the shared definition, and runs the release path from the site checkout when the tool checkouts are present. Clone https://github.com/codebyben001/codebyben.dev if that checkout is missing. Set <code>CODEBYBEN_REPOS</code> if the tool checkouts are not beside the site. The tools are cloned separately.</p></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1109,7 +1110,7 @@ writeRepo(
       name: "codebyben-skills",
       version: "1.0.0",
       description:
-        "CodeByBen skills for one shared release path. Start from a rambling request, run the checks, and stop at the human gate.",
+        "CodeByBen skills for one shared release path. Start from an ordinary request, run the checks, and stop at the human gate.",
       author: { name: "CodeByBen", url: "https://codebyben.dev" },
       homepage: "https://codebyben.dev/plugin",
       repository: "https://github.com/codebyben001/codebyben.dev",
@@ -1134,7 +1135,7 @@ writeRepo(
           source: "./",
           version: "1.0.0",
           description:
-            "Start from a rambling request, run the shared release checks, and stop at the human gate.",
+            "Start from an ordinary request, run the shared release checks, and stop at the human gate.",
           category: "engineering",
         },
       ],
@@ -1150,7 +1151,7 @@ writeRepo(
       name: "codebyben-skills",
       version: "1.0.0",
       description:
-        "CodeByBen skills for one shared release path. Start from a rambling request, run the checks, and stop at the human gate.",
+        "CodeByBen skills for one shared release path. Start from an ordinary request, run the checks, and stop at the human gate.",
       author: { name: "CodeByBen", url: "https://codebyben.dev" },
       homepage: "https://codebyben.dev/plugin",
       repository: "https://github.com/codebyben001/codebyben.dev",
