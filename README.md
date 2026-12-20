@@ -2,6 +2,14 @@
 
 The public catalog is `https://codebyben.dev`. It walks one invented migration through a shared definition, scripted checks, and a human gate. No live model was scored.
 
+Install the skills pack with this command:
+
+```sh
+npx skills@latest add codebyben001/codebyben.dev
+```
+
+Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are on [https://codebyben.dev/plugin](https://codebyben.dev/plugin).
+
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
 ## Run locally
