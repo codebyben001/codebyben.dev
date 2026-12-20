@@ -144,45 +144,6 @@ async function main() {
   need(scope.output, "status: error", "AgentScope");
   record("AgentScope", "Show the diverged write", "planned write_if_version; diverged force_write");
 
-  const canvas = run(repo("tracecanvas"), "node", ["scripts/check.mjs"]);
-  need(canvas.output, "tracecanvas check ok", "TraceCanvas");
-  const sampleUrl = pathToFileURL(join(repo("tracecanvas"), "site/sample.mjs")).href;
-  const { sample } = await import(sampleUrl);
-  const sampleText = JSON.stringify(sample);
-  if (!sampleText.includes("Request changes.")) {
-    failures.push("TraceCanvas: sample does not request changes");
-  }
-  record("TraceCanvas", "Review the contract change", "sample requests changes; check ok");
-
-  const quay = run(repo("casequay"), "node", ["casequay.mjs", "fixture", "migration"]);
-  const quayReport = readFileSync(join(repo("casequay"), "out/report.md"), "utf8");
-  need(quay.output + quayReport, "stale-resume | review | fail | pass | improvement", "CaseQuay");
-  need(quay.output + quayReport, "retry-guard | review | pass | fail | regression", "CaseQuay");
-  need(quay.output + quayReport, "base-v1 · 5 passed / 6 measured", "CaseQuay");
-  need(quay.output + quayReport, "candidate-v1 · 5 passed / 6 measured", "CaseQuay");
-  record(
-    "CaseQuay",
-    "Compare the review answers",
-    "tied 5/6; stale-resume improves; retry-guard regresses",
-  );
-
-  const hold = run(repo("hold"), "node", ["hold.mjs", "demo"]);
-  need(hold.output, "catches 0 · misses 4 · false alarms 0", "Hold");
-  need(hold.output, "catches 4 · misses 0 · false alarms 0", "Hold");
-  need(hold.output, "Do not treat the solo approval as a release.", "Hold");
-  record("Hold", "Grade the patches with tests", "solo misses 4; panel catches 4");
-
-  const bench = run(repo("evalbench"), "pnpm", ["--silent", "fixture"]);
-  need(bench.output, "No live model was scored.", "EvalBench");
-  need(bench.output, "Passed -> Failed json-pointer", "EvalBench");
-  need(bench.output, "Passed -> Failed semver-compare", "EvalBench");
-  need(bench.output, "regressions 2", "EvalBench");
-  record(
-    "EvalBench",
-    "Hold a candidate that regresses",
-    "json-pointer and semver-compare failed; regressions 2",
-  );
-
   const plug = run(repo("plugkit"), process.execPath, [
     "--experimental-strip-types",
     "scripts/classify-cutover.mjs",
@@ -229,6 +190,45 @@ async function main() {
   } finally {
     rmSync(redOut, { recursive: true, force: true });
   }
+
+  const canvas = run(repo("tracecanvas"), "node", ["scripts/check.mjs"]);
+  need(canvas.output, "tracecanvas check ok", "TraceCanvas");
+  const sampleUrl = pathToFileURL(join(repo("tracecanvas"), "site/sample.mjs")).href;
+  const { sample } = await import(sampleUrl);
+  const sampleText = JSON.stringify(sample);
+  if (!sampleText.includes("Request changes.")) {
+    failures.push("TraceCanvas: sample does not request changes");
+  }
+  record("TraceCanvas", "Review the contract change", "sample requests changes; check ok");
+
+  const quay = run(repo("casequay"), "node", ["casequay.mjs", "fixture", "migration"]);
+  const quayReport = readFileSync(join(repo("casequay"), "out/report.md"), "utf8");
+  need(quay.output + quayReport, "stale-resume | review | fail | pass | improvement", "CaseQuay");
+  need(quay.output + quayReport, "retry-guard | review | pass | fail | regression", "CaseQuay");
+  need(quay.output + quayReport, "base-v1 · 5 passed / 6 measured", "CaseQuay");
+  need(quay.output + quayReport, "candidate-v1 · 5 passed / 6 measured", "CaseQuay");
+  record(
+    "CaseQuay",
+    "Compare the review answers",
+    "tied 5/6; stale-resume improves; retry-guard regresses",
+  );
+
+  const hold = run(repo("hold"), "node", ["hold.mjs", "demo"]);
+  need(hold.output, "catches 0 · misses 4 · false alarms 0", "Hold");
+  need(hold.output, "catches 4 · misses 0 · false alarms 0", "Hold");
+  need(hold.output, "Do not treat the solo approval as a release.", "Hold");
+  record("Hold", "Grade the patches with tests", "solo misses 4; panel catches 4");
+
+  const bench = run(repo("evalbench"), "pnpm", ["--silent", "fixture"]);
+  need(bench.output, "No live model was scored.", "EvalBench");
+  need(bench.output, "Passed -> Failed json-pointer", "EvalBench");
+  need(bench.output, "Passed -> Failed semver-compare", "EvalBench");
+  need(bench.output, "regressions 2", "EvalBench");
+  record(
+    "EvalBench",
+    "Hold a candidate that regresses",
+    "json-pointer and semver-compare failed; regressions 2",
+  );
 
   const decision = "BLOCK";
   const reasons = [

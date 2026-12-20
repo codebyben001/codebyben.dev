@@ -15,7 +15,7 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-Run these commands from the site checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. Run the commands from that checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
 
 ```
 export CODEBYBEN_REPOS=/path/to/tool-checkouts

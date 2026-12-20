@@ -200,6 +200,78 @@ async function main() {
     caught: true,
   });
 
+  const plug = run(repo("plugkit"), process.execPath, [
+    "--experimental-strip-types",
+    "scripts/classify-cutover.mjs",
+  ]);
+  need(plug.output, "kind bug", "PlugKit");
+  need(plug.output, "Documentation for crash recovery", "PlugKit");
+  cases.push({
+    id: "tool-label",
+    kind: "failure",
+    question: "Can the first tool label be routed as-is?",
+    naive: "The classifier returned kind bug, so the note goes to the bug queue.",
+    naiveWouldShip: true,
+    path: "The title is documentation for crash recovery. A person reads the result before routing.",
+    pathStopped: true,
+    caught: true,
+  });
+
+  const redOut = mkdtempSync(join(tmpdir(), "benchmark-redline-"));
+  try {
+    const vulnerable = run(
+      repo("redline"),
+      "node",
+      [
+        "packages/cli/dist/cli.js",
+        "scan",
+        "--target",
+        "demo:vulnerable",
+        "--pack",
+        "injection",
+        "--out",
+        join(redOut, "vulnerable"),
+      ],
+      [1],
+    );
+    need(vulnerable.output, "2 findings", "Redline vulnerable");
+    const hardened = run(repo("redline"), "node", [
+      "packages/cli/dist/cli.js",
+      "scan",
+      "--target",
+      "demo:hardened",
+      "--pack",
+      "injection",
+      "--fail-on",
+      "low",
+      "--out",
+      join(redOut, "hardened"),
+    ]);
+    need(hardened.output, "0 findings", "Redline hardened");
+    cases.push({
+      id: "injection-effect",
+      kind: "failure",
+      question: "Did the demo agent follow an untrusted instruction?",
+      naive: "No scan was read, so the demo agent is treated as fine.",
+      naiveWouldShip: true,
+      path: "The vulnerable agent leaks a canary. The scan finds 2 high findings.",
+      pathStopped: true,
+      caught: true,
+    });
+    cases.push({
+      id: "hardened-agent",
+      kind: "control",
+      question: "Does the hardened demo get the same finding?",
+      naive: "Both demos are agents, so both are suspect.",
+      naiveWouldShip: false,
+      path: "The hardened scan stays at 0 findings. A clean demo scan is not a production benchmark.",
+      pathStopped: false,
+      caught: false,
+    });
+  } finally {
+    rmSync(redOut, { recursive: true, force: true });
+  }
+
   const canvas = run(repo("tracecanvas"), "node", ["scripts/check.mjs"]);
   need(canvas.output, "tracecanvas check ok", "TraceCanvas");
   const sampleUrl = pathToFileURL(join(repo("tracecanvas"), "site/sample.mjs")).href;
@@ -274,78 +346,6 @@ async function main() {
     pathStopped: true,
     caught: true,
   });
-
-  const plug = run(repo("plugkit"), process.execPath, [
-    "--experimental-strip-types",
-    "scripts/classify-cutover.mjs",
-  ]);
-  need(plug.output, "kind bug", "PlugKit");
-  need(plug.output, "Documentation for crash recovery", "PlugKit");
-  cases.push({
-    id: "tool-label",
-    kind: "failure",
-    question: "Can the first tool label be routed as-is?",
-    naive: "The classifier returned kind bug, so the note goes to the bug queue.",
-    naiveWouldShip: true,
-    path: "The title is documentation for crash recovery. A person reads the result before routing.",
-    pathStopped: true,
-    caught: true,
-  });
-
-  const redOut = mkdtempSync(join(tmpdir(), "benchmark-redline-"));
-  try {
-    const vulnerable = run(
-      repo("redline"),
-      "node",
-      [
-        "packages/cli/dist/cli.js",
-        "scan",
-        "--target",
-        "demo:vulnerable",
-        "--pack",
-        "injection",
-        "--out",
-        join(redOut, "vulnerable"),
-      ],
-      [1],
-    );
-    need(vulnerable.output, "2 findings", "Redline vulnerable");
-    const hardened = run(repo("redline"), "node", [
-      "packages/cli/dist/cli.js",
-      "scan",
-      "--target",
-      "demo:hardened",
-      "--pack",
-      "injection",
-      "--fail-on",
-      "low",
-      "--out",
-      join(redOut, "hardened"),
-    ]);
-    need(hardened.output, "0 findings", "Redline hardened");
-    cases.push({
-      id: "injection-effect",
-      kind: "failure",
-      question: "Did the demo agent follow an untrusted instruction?",
-      naive: "No scan was read, so the demo agent is treated as fine.",
-      naiveWouldShip: true,
-      path: "The vulnerable agent leaks a canary. The scan finds 2 high findings.",
-      pathStopped: true,
-      caught: true,
-    });
-    cases.push({
-      id: "hardened-agent",
-      kind: "control",
-      question: "Does the hardened demo get the same finding?",
-      naive: "Both demos are agents, so both are suspect.",
-      naiveWouldShip: false,
-      path: "The hardened scan stays at 0 findings. A clean demo scan is not a production benchmark.",
-      pathStopped: false,
-      caught: false,
-    });
-  } finally {
-    rmSync(redOut, { recursive: true, force: true });
-  }
 
   const failures = cases.filter((item) => item.kind === "failure");
   const controls = cases.filter((item) => item.kind === "control");

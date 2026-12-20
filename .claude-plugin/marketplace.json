@@ -10,7 +10,7 @@
       "name": "codebyben-skills",
       "source": "./",
       "version": "1.0.0",
-      "description": "Start from a rambling request, run the shared release checks, and stop at the human gate.",
+      "description": "Start from an ordinary request, run the shared release checks, and stop at the human gate.",
       "category": "engineering"
     }
   ]

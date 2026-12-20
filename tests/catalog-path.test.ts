@@ -100,6 +100,23 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain("CODEBYBEN_REPOS");
     expect(pluginPage).toContain("git clone https://github.com/codebyben001/ctxpack.git");
     expect(pluginPage).toContain("skills only");
+    expect(pluginPage).toContain("runcard@codebyben-runcard");
+    expect(pluginPage).not.toContain("ramble");
+    expect(readFileSync("catalog/public/index.html", "utf8")).toContain("Install the skills");
+    expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain("Walkthrough");
+    expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain(
+      "Do not merge or deploy.",
+    );
+    expect(readFileSync("skills/tracecanvas/SKILL.md", "utf8")).toContain(
+      "https://codebyben.dev/tracecanvas",
+    );
+    expect(readFileSync("skills/tracecanvas/SKILL.md", "utf8")).toMatch(
+      /Open https:\/\/codebyben.dev\/tracecanvas[\s\S]*```\ngit clone/,
+    );
+    expect(readFileSync("skills/tracecanvas/SKILL.md", "utf8")).not.toMatch(
+      /```[\s\S]*Open https:\/\/codebyben.dev\/tracecanvas/,
+    );
+    expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain("start skill is loaded");
     expect(skillsIndex).toContain("/skills/setup/SKILL.md");
     expect(plugkit).toContain("Security check · 06 / 11");
     expect(evalbench).toContain('href="/comparison"');

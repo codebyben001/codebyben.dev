@@ -13,7 +13,7 @@ The pack was just installed, or the start skill did not load.
 
 ## Run
 
-1. Confirm `skills/start/SKILL.md` is installed for this agent.
+1. Confirm the start skill is loaded for this agent.
 2. Tell the user to describe the change in ordinary language.
 3. Open the start skill.
 
