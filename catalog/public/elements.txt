@@ -22,7 +22,7 @@ skill
 The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
 
 plugin
-The skills pack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
+The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
 
 limit
 A boundary that stays true on every page: invented data, scripted samples, no live model score. This site is not a hosted software factory.
