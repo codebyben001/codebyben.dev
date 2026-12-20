@@ -5,6 +5,12 @@ description: Use once after the CodeByBen pack is installed. Confirm the start s
 
 # Setup
 
+Install the pack with this command if it is not already installed:
+
+```
+npx skills@latest add codebyben001/codebyben.dev
+```
+
 Run this once after install.
 
 ## When
