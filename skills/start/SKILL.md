@@ -15,16 +15,20 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. From that checkout, if the tool checkouts are present, run the release path and the benchmark. The scripts look beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this pack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
 
 ```
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
+curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
+```
+
+```
+cd "$CODEBYBEN_REPOS/codebyben.dev"
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 node catalog/benchmark.mjs
 ```
 
-4. If the site checkout or the tool checkouts are missing, read the published samples and say the local commands were not run. Clone URLs are on https://codebyben.dev/plugin.
+4. If the site checkout or the tool checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the local commands were not run.
 5. Walk only the stages the request touches. Do not skip the migration gate.
 6. Stop. Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
 7. Follow the next skill and report one next build.
@@ -33,6 +37,7 @@ node catalog/benchmark.mjs
 
 - One restated request
 - On the invented migration, decision BLOCK
+- A real local check uses the same checks, stops at the human gate, and is not a live model score
 - No live model was scored
 - One next build
 

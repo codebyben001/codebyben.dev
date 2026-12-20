@@ -15,10 +15,16 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-These commands need the codebyben.dev site checkout. Clone https://github.com/codebyben001/codebyben.dev if it is missing. Run the commands from that checkout. The scripts look for the tool checkouts beside codebyben.dev, or in CODEBYBEN_REPOS when that variable is set. The tools are cloned separately. Installing this pack does not clone them.
+These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this pack does not clone them.
 
 ```
-export CODEBYBEN_REPOS=/path/to/tool-checkouts
+curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
+```
+
+Then run the release path from the site checkout.
+
+```
+cd "$CODEBYBEN_REPOS/codebyben.dev"
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
 ```

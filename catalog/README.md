@@ -16,7 +16,7 @@ The homepage puts the migration checks in one shared definition, then walks defi
 
 Listed tools: Hold, runcard, TraceCanvas, Foundry, Baton, EvalBench, CaseQuay, AgentScope, PlugKit, Redline, CtxPack.
 
-The [release path](https://codebyben.dev/path) gives each tool one job and ends in a blocked decision. Clone the eleven tool repositories separately. From the site checkout, `bash catalog/prepare-release-path.sh` and `node catalog/release-path.mjs` rerun the offline samples. The scripts look beside this repository, or in `CODEBYBEN_REPOS` when that variable is set. The command fails if the recorded evidence drifts. No live model was scored.
+The [release path](https://codebyben.dev/path) gives each tool one job and ends in a blocked decision. Fetch the site checkout and the eleven tools with `curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh`. That command sets `CODEBYBEN_REPOS`. From the site checkout, `bash catalog/prepare-release-path.sh` and `node catalog/release-path.mjs` rerun the offline samples. The scripts look beside this repository, or in `CODEBYBEN_REPOS` when that variable is set. The command fails if the recorded evidence drifts. No live model was scored. `/llms.txt` lists the install command, the setup command, the definition, and the sample pages.
 
 Hold source is published at https://github.com/codebyben001/hold. TraceCanvas source is published at https://github.com/codebyben001/tracecanvas. The public TraceCanvas page serves the diagram modules `sample.mjs` and `model.mjs` beside `app.mjs`. Clone the repository for the offline copy and the GitHub bridge.
 

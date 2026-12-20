@@ -22,8 +22,8 @@ git clone https://github.com/codebyben001/redline.git
 cd redline
 pnpm install
 pnpm build
-npx redline scan --target demo:vulnerable --pack injection
-npx redline scan --target demo:hardened --pack injection --fail-on low
+pnpm redline scan --target demo:vulnerable --pack injection
+pnpm redline scan --target demo:hardened --pack injection --fail-on low
 ```
 
 ## Expect
