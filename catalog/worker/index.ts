@@ -1,4 +1,5 @@
 import { withSecurityHeaders } from "./headers";
+import { isCatalogHost, isLocalHost, isPreviewHost } from "./hosts";
 
 interface Env {
   ASSETS: Fetcher;
@@ -7,8 +8,9 @@ interface Env {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-    if (!local && url.hostname !== "codebyben.dev" && url.hostname !== "www.codebyben.dev") {
+    const local = isLocalHost(url.hostname);
+    const preview = isPreviewHost(url.hostname);
+    if (!isCatalogHost(url.hostname)) {
       return withSecurityHeaders(new Response("Not found.", { status: 404 }));
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -19,13 +21,16 @@ export default {
         }),
       );
     }
-    if (!local && (url.hostname === "www.codebyben.dev" || url.protocol !== "https:")) {
+    if (!local && !preview && (url.hostname === "www.codebyben.dev" || url.protocol !== "https:")) {
       url.hostname = "codebyben.dev";
       url.protocol = "https:";
       url.port = "";
-      return withSecurityHeaders(Response.redirect(url, 308));
+      return withSecurityHeaders(Response.redirect(url.toString(), 308));
     }
     const response = withSecurityHeaders(await env.ASSETS.fetch(request));
+    if (preview) {
+      response.headers.set("x-robots-tag", "noindex, nofollow");
+    }
     if (url.pathname === "/" || url.pathname === "/comparison" || url.pathname.startsWith("/og/")) {
       response.headers.set("cache-control", "no-store");
     }

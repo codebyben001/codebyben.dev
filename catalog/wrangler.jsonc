@@ -4,6 +4,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-16",
   "workers_dev": false,
+  "preview_urls": true,
   "routes": [
     { "pattern": "codebyben.dev", "custom_domain": true },
     { "pattern": "www.codebyben.dev", "custom_domain": true },

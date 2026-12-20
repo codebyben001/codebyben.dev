@@ -163,6 +163,8 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain("No live model was scored.");
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"previews": {}');
+    expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"workers_dev": false');
+    expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"preview_urls": true');
     for (const name of ["start", "next", "setup", "release-path", ...tools]) {
       expect(readFileSync(`skills/${name}/SKILL.md`, "utf8")).toBe(
         readFileSync(`catalog/public/skills/${name}/SKILL.md`, "utf8"),

@@ -15,6 +15,7 @@
   },
   "include": [
     "worker/**/*.ts",
+    "catalog/worker/**/*.ts",
     "worker-configuration.d.ts",
     "src/lib/github.ts",
     "src/data/slugs.ts"
