@@ -8,8 +8,6 @@ Install the skills stack with this command:
 npx skills@latest add codebyben001/codebyben.dev
 ```
 
-Claude Code, Codex, GitHub Copilot, and Gemini CLI routes are on [https://codebyben.dev/plugin](https://codebyben.dev/plugin).
-
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
 ## Run locally

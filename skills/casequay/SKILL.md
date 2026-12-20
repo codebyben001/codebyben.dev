@@ -15,8 +15,6 @@ Two review configurations have the same score and may hide different misses.
 
 ## Run
 
-Checkout directory: `casequay`
-
 ```
 git clone https://github.com/codebyben001/casequay.git
 cd casequay

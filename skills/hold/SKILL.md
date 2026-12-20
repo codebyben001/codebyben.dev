@@ -15,8 +15,6 @@ A release patch needs a test-backed block or approve.
 
 ## Run
 
-Checkout directory: `hold`
-
 ```
 git clone https://github.com/codebyben001/hold.git
 cd hold

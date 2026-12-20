@@ -15,8 +15,6 @@ A checkpoint card must pass before a person reviews the resume.
 
 ## Run
 
-Checkout directory: `runcard`
-
 ```
 git clone https://github.com/codebyben001/runcard.git
 cd runcard

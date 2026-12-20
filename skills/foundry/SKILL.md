@@ -15,8 +15,6 @@ A spec and a reviewer disagree about required text.
 
 ## Run
 
-Checkout directory: `foundry`
-
 ```
 git clone https://github.com/codebyben001/foundry.git
 cd foundry
