@@ -68,7 +68,7 @@ describe("catalog release path", () => {
     expect(learnings).toContain("not a hosted software factory");
   });
 
-  it("publishes the element list, the skills pack, and the TraceCanvas app", () => {
+  it("publishes the element list, the skills stack, and the TraceCanvas app", () => {
     const elements = readFileSync("catalog/public/elements.txt", "utf8");
     const skill = readFileSync("catalog/public/skills/release-path/SKILL.md", "utf8");
     const plugin = readFileSync("catalog/public/skills/plugin.json", "utf8");
@@ -133,10 +133,10 @@ describe("catalog release path", () => {
       "npx skills@latest add codebyben001/codebyben.dev",
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
-      "You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate.",
+      "You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate.",
     );
     expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
-      "You get the shared checklist, the eleven scripted sample checks, the skills pack, and the human gate.",
+      "You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate.",
     );
     expect(skillsIndex).toContain("/skills/setup/SKILL.md");
     expect(skillsIndex).toContain("npx skills@latest add codebyben001/codebyben.dev");

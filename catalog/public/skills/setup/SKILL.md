@@ -1,11 +1,11 @@
 ---
 name: setup
-description: Use once after the CodeByBen pack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
+description: Use once after the CodeByBen stack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
 ---
 
 # Setup
 
-Install the pack with this command if it is not already installed:
+Install the stack with this command if it is not already installed:
 
 ```
 npx skills@latest add codebyben001/codebyben.dev
@@ -15,7 +15,7 @@ Run this once after install.
 
 ## When
 
-The pack was just installed, or the start skill did not load.
+The stack was just installed, or the start skill did not load.
 
 ## Run
 

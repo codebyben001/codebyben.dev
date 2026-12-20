@@ -9,13 +9,13 @@ The user does not need to name a tool.
 
 ## When
 
-Use this for an unstructured request about shipping, checking, reviewing, installing the pack, or continuing the work.
+Use this for an unstructured request about shipping, checking, reviewing, installing the stack, or continuing the work.
 
 ## Run
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this pack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
+3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this stack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
 
 ```
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh

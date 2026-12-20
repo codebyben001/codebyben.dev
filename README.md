@@ -2,7 +2,7 @@
 
 The public catalog is `https://codebyben.dev`. It walks one invented migration through a shared definition, scripted checks, and a human gate. No live model was scored.
 
-Install the skills pack with this command:
+Install the skills stack with this command:
 
 ```sh
 npx skills@latest add codebyben001/codebyben.dev
