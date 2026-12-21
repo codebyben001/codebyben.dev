@@ -81,6 +81,14 @@ node catalog/benchmark.mjs
 - https://codebyben.dev/docs/evalbench
 - https://codebyben.dev/agents/evalbench
 
+## Optional add-on
+
+Docket ranks decisions that need a person. It is not required for the skills install.
+
+- https://codebyben.dev/docket
+- https://codebyben.dev/docs/docket
+- https://codebyben.dev/agents/docket
+
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
