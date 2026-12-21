@@ -53,6 +53,8 @@ function isolatedEnv(home) {
     XDG_CONFIG_HOME: join(home, ".config"),
     XDG_CACHE_HOME: join(home, ".cache"),
     npm_config_cache: join(home, ".npm"),
+    NO_COLOR: "1",
+    FORCE_COLOR: "0",
   };
 }
 
@@ -69,9 +71,13 @@ describe("skills install", () => {
         env,
         cwd: project,
       });
-      const listedText = `${listed.stdout}\n${listed.stderr}`;
+      const listedText = `${listed.stdout}\n${listed.stderr}`.replace(
+        /\u001B\[[0-9;?]*[A-Za-z]/g,
+        "",
+      );
+      assert.match(listedText, /Found 18 skills/);
       for (const name of STACK_SKILLS) {
-        assert.match(listedText, new RegExp(`\\b${name}\\b`));
+        assert.equal(listedText.includes(name), true, `listed skills missing ${name}`);
       }
 
       run(
