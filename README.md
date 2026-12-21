@@ -12,9 +12,19 @@ Skills copy agent instructions. They do not install the Factory Core CLI. A pers
 
 ```sh
 git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
+git -C "$HOME/.cache/codebyben-factory" remote get-url origin
+git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
 ```
 
-`@codebyben/factory` is not published on npm.
+Inspect that clone before the first run. Reuse the same checkout only after origin and revision match. Do not fetch or advance it silently. Run the CLI only on an approved trusted project, and inspect that project's scripts first.
+
+```sh
+git -C "$HOME/.cache/codebyben-factory" remote get-url origin
+git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
+node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
+```
+
+`@codebyben/factory` is not published on npm. The helper at https://codebyben.dev/install.sh stays available for inspection. Do not pipe a downloaded script into a shell.
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
