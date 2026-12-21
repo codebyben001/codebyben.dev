@@ -79,6 +79,13 @@ Docket ranks decisions that need a person. It is not required for the skills ins
 - https://codebyben.dev/docs/docket
 - https://codebyben.dev/agents/docket
 
+Hitch files the hitch an agent hit. It is not required for the skills install.
+
+- https://codebyben.dev/hitch
+- https://codebyben.dev/docs/hitch
+- https://codebyben.dev/agents/hitch
+- https://github.com/codebyben001/hitch
+
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
