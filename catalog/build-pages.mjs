@@ -699,7 +699,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p>You can run the start skill on its own. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Do not install a second copy of the same skills in the same agent.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Set up the checkouts</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p>You can run the start skill on its own. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Do not install a second copy of the same skills in the same agent.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Set up the checkouts</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -849,6 +849,82 @@ Plugin: https://codebyben.dev/plugin
 `;
   write(`skills/${tool.id}/SKILL.md`, skill);
 }
+
+const docket = {
+  name: "Docket",
+  line: "The inbox shows only the decisions that need a person.",
+  job: "Rank the decisions that need a person.",
+  question: "Which decisions still need a person?",
+  example:
+    "Four invented threads keep one artifact each. The cart thread is still working, so it stays off the inbox. The ranked inbox is the production hold, then the missing-price choice, then the tax-label choice. Twelve chat turns on the migration still leave one production decision. The sample person holds production because the checkpoint is still stale. That choice is written back onto the migration artifact.",
+  command: `node addons/docket/docket.mjs demo
+node --test addons/docket/test/*.test.mjs`,
+  board: [
+    ["Inbox", "1 migration\n2 missing-price\n3 receipt-copy", "bad"],
+    ["After hold", "choice recorded\ncart still hidden", "ok"],
+  ],
+  decide:
+    "Hold production. The checkpoint is still stale. A recorded choice is not a merge or a deploy.",
+  limit:
+    "This add-on is not part of the skills install or the eleven-tool checkout. DOCKET_LIVE=1 exits without calling a model.",
+  skillWhen: "A thread has produced chat, and a person still needs to choose.",
+  skillExpect: [
+    "cart stays off the inbox",
+    "ranked inbox is migration, missing-price, receipt-copy",
+    "the recorded choice is hold",
+  ],
+  skillStop: [
+    "Do not treat chat turns as extra production decisions.",
+    "Do not report a live-model score.",
+  ],
+};
+
+const docketPlace = `<p class="place"><span>Add-on · optional</span><a href="/path">Path</a><a href="/docs/docket">Board</a><a href="/agents/docket">Skill</a></p>`;
+const docketSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(docket.command)}</pre><p>The tool lives in this site checkout under <code>addons/docket</code>.</p></details>`;
+const docketBoard = `<div class="board">${docket.board
+  .map(
+    ([title, body, tone]) =>
+      `<section class="tile ${tone}"><h2>${esc(title)}</h2><p>${esc(body).replaceAll("\n", "<br>")}</p></section>`,
+  )
+  .join("")}</div>`;
+
+write(
+  "docket.html",
+  page(
+    docket.name,
+    docket.line,
+    "/docket",
+    "",
+    `${docketPlace}<h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
+  ),
+);
+
+write(
+  "docs/docket.html",
+  page(
+    `${docket.name} board`,
+    docket.decide,
+    "/docs/docket",
+    "",
+    `${docketPlace}<h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p>`,
+  ),
+);
+
+write(
+  "agents/docket.html",
+  page(
+    `${docket.name} skill`,
+    docket.skillWhen,
+    "/agents/docket",
+    "",
+    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="/skills/docket/SKILL.md">Skill file</a></p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(docket.skillWhen)}</p></section><section><h2>Run</h2><pre class="artifact">${esc(docket.command)}</pre></section><section><h2>Expect</h2><ul>${docket.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...docket.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>`,
+  ),
+);
+
+write(
+  "skills/docket/SKILL.md",
+  readFileSync(join(repoRoot, "addons", "docket", "SKILL.md"), "utf8"),
+);
 
 write(
   "skills/release-path/SKILL.md",
@@ -1123,6 +1199,14 @@ ${tools
   )
   .join("\n")}
 
+## Optional add-on
+
+Docket ranks decisions that need a person. It is not required for the skills install.
+
+- https://codebyben.dev/docket
+- https://codebyben.dev/docs/docket
+- https://codebyben.dev/agents/docket
+
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
@@ -1147,6 +1231,9 @@ const sitemap = [
     `/docs/${tool.id}`,
     `/agents/${tool.id}`,
   ]),
+  "/docket",
+  "/docs/docket",
+  "/agents/docket",
 ]
   .map((path) => `<url><loc>https://codebyben.dev${path === "/" ? "/" : path}</loc></url>`)
   .join("");

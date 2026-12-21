@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
+    "test": "vitest run && node --test addons/docket/test/*.test.mjs",
     "test:e2e": "playwright test",
     "check:links": "tsx scripts/check-links.ts",
     "check:catalog-links": "tsx scripts/check-catalog-links.ts"

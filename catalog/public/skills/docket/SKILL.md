@@ -1,0 +1,41 @@
+---
+name: docket
+description: Rank the decisions that need a person, using one artifact per thread.
+---
+
+# Docket
+
+Rank the decisions that need a person.
+
+This skill is an optional add-on. It is not part of the default skills install.
+
+## When
+
+A thread has produced chat, and a person still needs to choose. Production approval is one decision.
+
+## Run
+
+From the site checkout:
+
+```
+node addons/docket/docket.mjs demo
+node --test addons/docket/test/*.test.mjs
+```
+
+## Expect
+
+- cart stays off the inbox
+- ranked inbox is migration, missing-price, receipt-copy
+- migration keeps one production decision after twelve chat turns
+- the recorded choice is hold
+- after the choice the inbox is missing-price, receipt-copy
+
+## Stop
+
+- Do not treat chat turns as extra production decisions.
+- Do not merge or deploy.
+- Do not report a live-model score.
+- No live model was scored.
+
+Board: https://codebyben.dev/docs/docket
+Walkthrough: https://codebyben.dev/docket
