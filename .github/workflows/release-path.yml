@@ -67,6 +67,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: codebyben.dev/package.json
+      - name: Install the site parser
+        working-directory: codebyben.dev
+        run: pnpm install --frozen-lockfile
       - name: Install the tool checkouts
         env:
           CODEBYBEN_REPOS: ${{ github.workspace }}

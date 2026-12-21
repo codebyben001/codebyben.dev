@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertDefinitionFile } from "./check-definition.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -673,6 +674,7 @@ write(
 );
 
 write("definition.yaml", definitionYaml());
+assertDefinitionFile(join(root, "definition.yaml"));
 
 write(
   "definition.html",

@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { assertBenchmark, definitionPath, loadDefinition } from "./check-definition.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
@@ -370,6 +371,8 @@ async function main() {
   ) {
     throw new Error("Benchmark cases drifted from the expected stops");
   }
+
+  assertBenchmark(loadDefinition(definitionPath(here)), report);
 
   const json = `${JSON.stringify(report, null, 2)}\n`;
   if (writePublic) writeFileSync(join(here, "public/benchmarks.json"), json);
