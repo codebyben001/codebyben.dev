@@ -49,6 +49,7 @@ describe("catalog release path", () => {
     expect(sitemap).toContain("https://codebyben.dev/steps");
     expect(sitemap).toContain("https://codebyben.dev/benchmarks");
     expect(sitemap).toContain("https://codebyben.dev/docket");
+    expect(sitemap).toContain("https://codebyben.dev/hitch");
   });
 
   it("keeps the catalog 404 page out of search indexes", () => {
@@ -183,14 +184,26 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "https://codebyben.dev/docket",
     );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+      "https://codebyben.dev/hitch",
+    );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain("Add-on · optional");
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain(
       "git clone https://github.com/codebyben001/docket.git",
     );
     expect(readFileSync("catalog/public/docket.html", "utf8")).not.toContain("addons/docket");
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain("Add-on · optional");
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain(
+      "https://github.com/codebyben001/hitch",
+    );
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain("node hitch.mjs demo");
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).not.toContain("addons/hitch");
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/docket"');
+    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/hitch"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/docket"');
+    expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/hitch"');
     expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("docket");
+    expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("hitch");
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"previews": {}');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"workers_dev": false');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"preview_urls": true');

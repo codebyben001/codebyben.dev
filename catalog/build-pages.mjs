@@ -702,7 +702,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Factory Core skills:</p><pre class="artifact">${esc(factorySkillsCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Factory Core skills:</p><pre class="artifact">${esc(factorySkillsCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>. Hitch is an optional add-on. It files the hitch an agent hit. It is not part of this install. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -968,6 +968,121 @@ ${docket.command}
 Source: ${docket.repo}
 Board: https://codebyben.dev/docs/docket
 Walkthrough: https://codebyben.dev/docket
+`,
+);
+
+const hitch = {
+  name: "Hitch",
+  line: "Repeats collapse. The triage list can go to a fixer.",
+  job: "File the hitch an agent hit.",
+  question: "What did the agent hit while working?",
+  example:
+    "Eight invented reports cover a dropped staging deploy, a package mirror failure, a firewall limit, a Sentry miss, a flaky checkout test, an outdated skill, and Grafana config drift. The checkout flake is filed twice and collapses to one issue. The triage list groups the seven issues by priority. Hitch links the dropped deploy to an invented pull request and does not merge it.",
+  command: `git clone https://github.com/codebyben001/hitch.git
+cd hitch
+node hitch.mjs demo
+node --test test/*.test.mjs`,
+  board: [
+    ["Reports", "8 filed\n7 unique\n1 repeat collapsed", "bad"],
+    ["Linked", "hitch-1 → pull/4\nnot merged", "ok"],
+  ],
+  decide:
+    "Hand the triage list to a person or a coordinator. A linked pull request is not a merge.",
+  limit:
+    "This add-on is not part of the skills install or the eleven-tool checkout. Hitch does not scan machines or run a hosted fleet.",
+  skillWhen: "An agent hit a problem while working, or a coordinator needs a triage list.",
+  skillExpect: [
+    "eight reports become seven issues",
+    "the checkout flake has two sightings",
+    "hitch-1 is linked and not merged",
+  ],
+  skillStop: [
+    "Do not merge a linked pull request from Hitch.",
+    "Do not report a live-model score.",
+  ],
+};
+
+const hitchPlace = `<p class="place"><span>Add-on · optional</span><a href="/path">Path</a><a href="/docs/hitch">Board</a><a href="/agents/hitch">Skill</a></p>`;
+const hitchSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(hitch.command)}</pre><p>The tool lives at <a href="https://github.com/codebyben001/hitch">https://github.com/codebyben001/hitch</a>.</p></details>`;
+const hitchBoard = `<div class="board">${hitch.board
+  .map(
+    ([title, body, tone]) =>
+      `<section class="tile ${tone}"><h2>${esc(title)}</h2><p>${esc(body).replaceAll("\n", "<br>")}</p></section>`,
+  )
+  .join("")}</div>`;
+
+write(
+  "hitch.html",
+  page(
+    hitch.name,
+    hitch.line,
+    "/hitch",
+    "",
+    `${hitchPlace}<h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
+  ),
+);
+
+write(
+  "docs/hitch.html",
+  page(
+    `${hitch.name} board`,
+    hitch.decide,
+    "/docs/hitch",
+    "",
+    `${hitchPlace}<h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p>`,
+  ),
+);
+
+write(
+  "agents/hitch.html",
+  page(
+    `${hitch.name} skill`,
+    hitch.skillWhen,
+    "/agents/hitch",
+    "",
+    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="/skills/hitch/SKILL.md">Skill file</a></p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(hitch.skillWhen)}</p></section><section><h2>Run</h2><pre class="artifact">${esc(hitch.command)}</pre></section><section><h2>Expect</h2><ul>${hitch.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...hitch.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>`,
+  ),
+);
+
+write(
+  "skills/hitch/SKILL.md",
+  `---
+name: hitch
+description: ${hitch.skillWhen}
+---
+
+# Hitch
+
+File the hitch an agent hit.
+
+This skill is an optional add-on. It is not part of the default skills install.
+
+## When
+
+${hitch.skillWhen}
+
+## Run
+
+\`\`\`
+${hitch.command}
+\`\`\`
+
+## Expect
+
+${hitch.skillExpect.map((item) => `- ${item}`).join("\n")}
+
+## Stop
+
+${hitch.skillStop.map((item) => `- ${item}`).join("\n")}
+- Do not merge or deploy.
+- Do not put secrets in a report.
+- Do not scan a system you were not asked to test.
+- Do not start a hosted fleet service.
+- No live model was scored.
+
+Source: https://github.com/codebyben001/hitch
+Board: https://codebyben.dev/docs/hitch
+Walkthrough: https://codebyben.dev/hitch
 `,
 );
 
@@ -1272,6 +1387,13 @@ Docket ranks decisions that need a person. It is not required for the skills ins
 - https://codebyben.dev/docs/docket
 - https://codebyben.dev/agents/docket
 
+Hitch files the hitch an agent hit. It is not required for the skills install.
+
+- https://codebyben.dev/hitch
+- https://codebyben.dev/docs/hitch
+- https://codebyben.dev/agents/hitch
+- https://github.com/codebyben001/hitch
+
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
@@ -1299,6 +1421,9 @@ const sitemap = [
   "/docket",
   "/docs/docket",
   "/agents/docket",
+  "/hitch",
+  "/docs/hitch",
+  "/agents/hitch",
 ]
   .map((path) => `<url><loc>https://codebyben.dev${path === "/" ? "/" : path}</loc></url>`)
   .join("");
