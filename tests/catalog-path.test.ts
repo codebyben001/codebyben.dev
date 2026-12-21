@@ -205,8 +205,16 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/hitch"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/docket"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/hitch"');
-    expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("docket");
-    expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("hitch");
+    expect(readFileSync("catalog/public/setup-checkouts.sh", "utf8")).toBe(
+      readFileSync("catalog/setup-checkouts.sh", "utf8"),
+    );
+    expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).toContain("--all");
+    expect(readFileSync(".github/workflows/release-path.yml", "utf8")).not.toContain("factory");
+    expect(readFileSync(".github/workflows/release-path.yml", "utf8")).not.toContain("docket");
+    expect(readFileSync(".github/workflows/release-path.yml", "utf8")).not.toContain("hitch");
+    expect(readFileSync("catalog/prepare-release-path.sh", "utf8")).not.toContain("factory");
+    expect(readFileSync("catalog/prepare-release-path.sh", "utf8")).not.toContain("docket");
+    expect(readFileSync("catalog/prepare-release-path.sh", "utf8")).not.toContain("hitch");
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"previews": {}');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"workers_dev": false');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"preview_urls": true');
