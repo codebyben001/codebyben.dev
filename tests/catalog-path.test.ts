@@ -95,6 +95,7 @@ describe("catalog release path", () => {
     expect(start).toContain("CODEBYBEN_REPOS");
     expect(start).not.toContain("disable-model-invocation");
     expect(next).toContain("one next build");
+    expect(pluginPage).toContain("npx --yes github:codebyben001/factory init");
     expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("claude plugin marketplace add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("codex plugin marketplace add codebyben001/codebyben.dev");
@@ -116,10 +117,10 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain("CODEBYBEN_REPOS");
     expect(pluginPage).toContain("https://codebyben.dev/setup-checkouts.sh");
     expect(pluginPage).not.toContain("git clone https://github.com/codebyben001/ctxpack.git");
-    expect(pluginPage).toContain("skills only");
+    expect(pluginPage).toContain("optional add-ons");
     expect(pluginPage).toContain("runcard@codebyben-runcard");
     expect(pluginPage).not.toContain("ramble");
-    expect(readFileSync("catalog/public/index.html", "utf8")).toContain("Install the skills");
+    expect(readFileSync("catalog/public/index.html", "utf8")).toContain("Install Factory Core");
     expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain("Walkthrough");
     expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain(
       "Do not merge or deploy.",
@@ -135,21 +136,23 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain("start skill is loaded");
     expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain(
-      "npx skills@latest add codebyben001/codebyben.dev",
+      "npx --yes github:codebyben001/factory init",
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
-      "npx skills@latest add codebyben001/codebyben.dev",
+      "npx --yes github:codebyben001/factory init",
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
-      "You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate.",
+      "Day 1 always runs review, retained eval, TypeScript checks, and PR proof.",
     );
     expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
-      "You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate.",
+      "Day 1 runs review, retained eval, TypeScript checks, and PR proof.",
+    );
+    expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
+      "https://codebyben.dev/setup-checkouts.sh",
     );
     expect(skillsIndex).toContain("/skills/setup/SKILL.md");
-    expect(skillsIndex).toContain("npx skills@latest add codebyben001/codebyben.dev");
-    expect(skillsIndex).toContain("https://codebyben.dev/setup-checkouts.sh");
-    expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
+    expect(skillsIndex).toContain("npx --yes github:codebyben001/factory init");
+    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain(
       "https://codebyben.dev/setup-checkouts.sh",
     );
     expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
@@ -164,7 +167,7 @@ describe("catalog release path", () => {
     expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain("pnpm redline scan");
     expect(readFileSync("skills/redline/SKILL.md", "utf8")).not.toContain("npx redline");
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
-      "npx skills@latest add codebyben001/codebyben.dev",
+      "npx --yes github:codebyben001/factory init",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "https://codebyben.dev/definition.yaml",

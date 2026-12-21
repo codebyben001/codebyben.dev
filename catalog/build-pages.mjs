@@ -608,7 +608,9 @@ function writeRepo(rel, text) {
   writeFileSync(path, text);
 }
 
-const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
+const installCommand = "npx --yes github:codebyben001/factory init";
+const cloneInstallCommand = "npx --yes github:codebyben001/factory#cursor/factory-core-9f3f init";
+const skillsInstallCommand = "npx skills@latest add codebyben001/codebyben.dev";
 const setupCommand =
   "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh";
 const releasePathCommands = `cd "$CODEBYBEN_REPOS/codebyben.dev"
@@ -627,10 +629,10 @@ write(
   "index.html",
   page(
     "Release path",
-    "One shared definition for an invented migration. Define, eval, and improve the checks together. The sample stays blocked.",
+    "Install Factory Core, run the proof path, and stop before production. The invented sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>Should this change ship?</h1></header>${story}<p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This site does not merge or deploy.</p><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>Install Factory Core with this command. <code>@codebyben/factory</code> is not published on npm. The command runs the public <a href="https://github.com/codebyben001/factory">factory</a> repository.</p><pre class="artifact">${esc(installCommand)}</pre><p>Until that factory change is on main, use this branch command.</p><pre class="artifact">${esc(cloneInstallCommand)}</pre><p>Day 1 always runs review, retained eval, TypeScript checks, and PR proof. If staging exists or can be created, Factory deploys staging only and retests. A person approves production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. The eleven tools stay optional add-ons. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install Factory Core</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -696,10 +698,10 @@ write(
   "plugin.html",
   page(
     "Plugin",
-    "Install the CodeByBen skills stack, then describe the change.",
+    "Install Factory Core, then describe the change. Production waits for a person.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p>You can run the start skill on its own. <a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Do not install a second copy of the same skills in the same agent.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs the checks that apply, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Set up the checkouts</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Install Factory Core, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>Run this from the repository you want to check. <code>@codebyben/factory</code> is not on npm yet. The command uses <a href="https://github.com/codebyben001/factory">codebyben001/factory</a>.</p><p>The eleven tools stay optional add-ons. Installing Factory Core does not clone them.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install Factory Core with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><p>Optional agent skills:</p><pre class="artifact">${esc(skillsInstallCommand)}</pre><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -721,7 +723,7 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. The shared stages are in <a href="/definition">the definition</a>.</p><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install Factory Core with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. Optional skills install: <code>${esc(skillsInstallCommand)}</code>.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
       .map(
         (tool, index) =>
           `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 4).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
@@ -867,7 +869,7 @@ A change needs the shared definition, the stages in order, and one blocked decis
 
 Read https://codebyben.dev/definition.yaml first.
 
-These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this stack does not clone them.
+These commands need the codebyben.dev site checkout and the eleven tool checkouts. They are for contributors rerunning the invented sample. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing Factory Core does not clone them.
 
 \`\`\`
 ${setupCommand}
@@ -920,7 +922,15 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this stack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
+3. Run Factory Core from the repository being checked:
+
+\`\`\`
+${installCommand}
+\`\`\`
+
+\`@codebyben/factory\` is not on npm yet. The command uses https://github.com/codebyben001/factory. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
+
+4. The invented migration sample still uses the shared definition. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
 
 \`\`\`
 ${setupCommand}
@@ -930,10 +940,10 @@ ${setupCommand}
 ${releasePathCommands}
 \`\`\`
 
-4. If the site checkout or the tool checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the local commands were not run.
-5. Walk only the stages the request touches. Do not skip the migration gate.
-6. Stop. Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
-7. Follow the next skill and report one next build.
+5. If those checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the invented local commands were not run.
+6. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
+7. Stop. Do not merge or deploy production unless the user explicitly allows it for that request and the change is shown with proof.
+8. Follow the next skill and report one next build.
 
 ## Expect
 
@@ -1003,11 +1013,13 @@ description: Use once after the CodeByBen stack is installed. Confirm the start 
 
 # Setup
 
-Install the stack with this command if it is not already installed:
+Install Factory Core with this command if it is not already installed:
 
 \`\`\`
-npx skills@latest add codebyben001/codebyben.dev
+${installCommand}
 \`\`\`
+
+\`@codebyben/factory\` is not on npm yet. The command uses https://github.com/codebyben001/factory. Optional skills install: \`${skillsInstallCommand}\`.
 
 ## When
 
@@ -1037,10 +1049,10 @@ write(
   "guide.html",
   page(
     "Guide",
-    "Install the stack, describe the change, and stop at the human gate.",
+    "Install Factory Core, run the proof path, and stop before production.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use the stack in six steps.</h1></header><p>You get the shared checklist, the eleven scripted sample checks, the skills stack, and the human gate. This stack does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the stack</b><p>Run <code>${esc(installCommand)}</code>. Do not install a second copy of the same skills in the same agent.</p></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let start run the checks</b><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre></div></li><li><span class="n">05</span><div><b>Stop at the gate</b><p>On the invented migration, the checkpoint is still stale. The decision is block. A person decides. No skill merges or deploys.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install Factory Core</b><p>Run this from the repository you want to check. <code>@codebyben/factory</code> is not on npm yet.</p><pre class="artifact">${esc(installCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>Optional agent skills use <code>${esc(skillsInstallCommand)}</code>. If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1082,7 +1094,7 @@ write(
   "llms.txt",
   `# CodeByBen
 
-> Shared checks for one invented migration. The published samples are invented and scripted. No live model was scored.
+> Factory Core runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. The published samples are invented and scripted. No live model was scored.
 
 ## Install
 
@@ -1090,7 +1102,15 @@ write(
 ${installCommand}
 \`\`\`
 
-## Setup
+\`@codebyben/factory\` is not published on npm. The command uses https://github.com/codebyben001/factory.
+
+## Optional skills
+
+\`\`\`
+${skillsInstallCommand}
+\`\`\`
+
+## Contributors
 
 Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
 
@@ -1098,7 +1118,7 @@ Fetch the site checkout and the eleven tools into one directory. This command se
 ${setupCommand}
 \`\`\`
 
-Then run the release path from the site checkout.
+Then run the invented release path from the site checkout.
 
 \`\`\`
 ${releasePathCommands}
@@ -1156,6 +1176,13 @@ write(
 );
 
 write("setup-checkouts.sh", readFileSync(join(repoRoot, "catalog", "setup-checkouts.sh"), "utf8"));
+write(
+  "install.sh",
+  `#!/usr/bin/env bash
+set -euo pipefail
+exec npx --yes github:codebyben001/factory init "$@"
+`,
+);
 
 const skillNames = ["start", "next", "setup", "release-path", ...tools.map((tool) => tool.id)];
 for (const name of skillNames) {

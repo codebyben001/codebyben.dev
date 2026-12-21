@@ -1,14 +1,22 @@
 # CodeByBen
 
-> Shared checks for one invented migration. The published samples are invented and scripted. No live model was scored.
+> Factory Core runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. The published samples are invented and scripted. No live model was scored.
 
 ## Install
+
+```
+npx --yes github:codebyben001/factory init
+```
+
+`@codebyben/factory` is not published on npm. The command uses https://github.com/codebyben001/factory.
+
+## Optional skills
 
 ```
 npx skills@latest add codebyben001/codebyben.dev
 ```
 
-## Setup
+## Contributors
 
 Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
 
@@ -16,7 +24,7 @@ Fetch the site checkout and the eleven tools into one directory. This command se
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
 ```
 
-Then run the release path from the site checkout.
+Then run the invented release path from the site checkout.
 
 ```
 cd "$CODEBYBEN_REPOS/codebyben.dev"

@@ -15,7 +15,15 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. These commands need the codebyben.dev site checkout and the eleven tool checkouts. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing this stack does not clone them. From that checkout, if the tool checkouts are present, run the release path and the benchmark.
+3. Run Factory Core from the repository being checked:
+
+```
+npx --yes github:codebyben001/factory init
+```
+
+`@codebyben/factory` is not on npm yet. The command uses https://github.com/codebyben001/factory. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
+
+4. The invented migration sample still uses the shared definition. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
 
 ```
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
@@ -28,10 +36,10 @@ node catalog/release-path.mjs
 node catalog/benchmark.mjs
 ```
 
-4. If the site checkout or the tool checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the local commands were not run.
-5. Walk only the stages the request touches. Do not skip the migration gate.
-6. Stop. Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
-7. Follow the next skill and report one next build.
+5. If those checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the invented local commands were not run.
+6. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
+7. Stop. Do not merge or deploy production unless the user explicitly allows it for that request and the change is shown with proof.
+8. Follow the next skill and report one next build.
 
 ## Expect
 

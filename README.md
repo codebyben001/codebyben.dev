@@ -1,12 +1,14 @@
 # codebyben.dev
 
-The public catalog is `https://codebyben.dev`. It walks one invented migration through a shared definition, scripted checks, and a human gate. No live model was scored.
+The public catalog is `https://codebyben.dev`. Factory Core is the day-1 install. The invented migration sample stays blocked. No live model was scored.
 
-Install the skills stack with this command:
+Install Factory Core from the repository you want to check:
 
 ```sh
-npx skills@latest add codebyben001/codebyben.dev
+npx --yes github:codebyben001/factory init
 ```
+
+`@codebyben/factory` is not published on npm. The command uses `https://github.com/codebyben001/factory`. Optional skills install: `npx skills@latest add codebyben001/codebyben.dev`.
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
@@ -76,7 +78,7 @@ The public catalog files are in `catalog/`. Open `https://codebyben.dev` for the
 
 ## Release path
 
-The public catalog joins the tools on [https://codebyben.dev/path](https://codebyben.dev/path). Fetch the site checkout and the eleven tools with this command. It sets `CODEBYBEN_REPOS`. Then run the release path from the site checkout.
+Contributors who want every tool can use the invented release path on [https://codebyben.dev/path](https://codebyben.dev/path). Fetch the site checkout and the eleven tools with this command. It sets `CODEBYBEN_REPOS`. Then run the release path from the site checkout.
 
 ```sh
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
