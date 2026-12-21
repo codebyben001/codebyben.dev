@@ -610,8 +610,14 @@ function writeRepo(rel, text) {
 
 const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
 const factorySkillsCommand = "npx skills@latest add codebyben001/factory";
-const factoryCliCommand =
-  'git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init';
+const factoryCliCommand = `git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
+git -C "$HOME/.cache/codebyben-factory" remote get-url origin
+git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD`;
+const factoryReuseCommand = `git -C "$HOME/.cache/codebyben-factory" remote get-url origin
+git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
+node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init`;
+const factoryCliNote =
+  "Inspect that clone before the first run. Reuse the same checkout only after origin and revision match. Do not fetch or advance it silently. Run the CLI only on an approved trusted project, and inspect that project's scripts first.";
 const setupCommand =
   "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh";
 const releasePathCommands = `cd "$CODEBYBEN_REPOS/codebyben.dev"
@@ -633,7 +639,7 @@ write(
     "Install Factory Core, run the proof path, and stop before production. The invented sample stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>Day 1 always runs review, retained eval, TypeScript checks, and PR proof. If staging exists or can be created, Factory deploys staging only and retests. A person approves production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. The eleven tools stay optional add-ons. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 always runs review, retained eval, TypeScript checks, and PR proof. If staging exists or can be created, Factory deploys staging only and retests. A person approves production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. The eleven tools stay optional add-ons. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -702,7 +708,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Factory Core skills:</p><pre class="artifact">${esc(factorySkillsCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>. Hitch is an optional add-on. It files the hitch an agent hit. It is not part of this install. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Factory Core skills:</p><pre class="artifact">${esc(factorySkillsCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>. Hitch is an optional add-on. It files the hitch an agent hit. It is not part of this install. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1162,6 +1168,14 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 ${factoryCliCommand}
 \`\`\`
 
+${factoryCliNote}
+
+Reuse an inspected checkout with this command.
+
+\`\`\`
+${factoryReuseCommand}
+\`\`\`
+
 \`@codebyben/factory\` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
 
 4. The invented migration sample still uses the shared definition. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
@@ -1286,7 +1300,7 @@ write(
     "Install Factory Core, run the proof path, and stop before production.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>Run <code>${esc(installCommand)}</code>. Skills copy instructions. They do not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>Run <code>${esc(installCommand)}</code>. Skills copy instructions. They do not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1342,6 +1356,14 @@ Skills copy agent instructions. They do not install the Factory Core CLI.
 
 \`\`\`
 ${factoryCliCommand}
+\`\`\`
+
+${factoryCliNote}
+
+Reuse an inspected checkout with this command.
+
+\`\`\`
+${factoryReuseCommand}
 \`\`\`
 
 \`@codebyben/factory\` is not published on npm. Factory Core skills: \`${factorySkillsCommand}\`.
@@ -1435,15 +1457,124 @@ write(
 write("setup-checkouts.sh", readFileSync(join(repoRoot, "catalog", "setup-checkouts.sh"), "utf8"));
 write(
   "install.sh",
-  `#!/usr/bin/env bash
-set -euo pipefail
-cache="\${XDG_CACHE_HOME:-$HOME/.cache}/codebyben-factory"
-if [ ! -f "$cache/bin/factory.mjs" ]; then
-  rm -rf "$cache"
-  git clone --depth 1 https://github.com/codebyben001/factory.git "$cache"
-fi
-exec node "$cache/bin/factory.mjs" init "$@"
-`,
+  `${[
+    "#!/usr/bin/env bash",
+    "set -euo pipefail",
+    "",
+    'owned_url="https://github.com/codebyben001/factory.git"',
+    'owned_norm="https://github.com/codebyben001/factory"',
+    'ref="${FACTORY_REF:-main}"',
+    "",
+    "die() {",
+    '  printf "%s\\n" "$1" >&2',
+    "  exit 1",
+    "}",
+    "",
+    "leave_alone() {",
+    '  printf "%s\\n" "$1" >&2',
+    '  printf "Left %s unchanged. Inspect that directory and move it aside before cloning %s again.\\n" "$cache" "$owned_url" >&2',
+    "  exit 1",
+    "}",
+    "",
+    'if [ -z "${XDG_CACHE_HOME:-}" ] && [ -z "${HOME:-}" ]; then',
+    '  die "HOME or XDG_CACHE_HOME must be set."',
+    "fi",
+    "",
+    'cache="${XDG_CACHE_HOME:-$HOME/.cache}/codebyben-factory"',
+    "",
+    'case "$ref" in',
+    '  ""|-*|*..*|*" "*|*"~"*|*"^"*|*":"*|*"?"*|*"*"*|*"["*|*"\\\\"*)',
+    '    die "FACTORY_REF is not a safe revision name."',
+    "    ;;",
+    "esac",
+    "",
+    "normalize_origin() {",
+    '  local url="$1"',
+    '  while [ "${url%/}" != "$url" ]; do',
+    '    url="${url%/}"',
+    "  done",
+    '  case "$url" in',
+    '    https://*@github.com/*) url="https://github.com/${url#*@github.com/}" ;;',
+    '    http://*@github.com/*) url="https://github.com/${url#*@github.com/}" ;;',
+    '    ssh://git@github.com/*) url="https://github.com/${url#ssh://git@github.com/}" ;;',
+    '    git@github.com:*) url="https://github.com/${url#git@github.com:}" ;;',
+    '    http://github.com/*) url="https://github.com/${url#http://github.com/}" ;;',
+    "  esac",
+    '  url="${url%.git}"',
+    '  printf "%s\\n" "$url"',
+    "}",
+    "",
+    "verify_checkout() {",
+    '  local dir="$1"',
+    '  local cli="$dir/bin/factory.mjs"',
+    '  if [ -L "$dir" ]; then',
+    '    leave_alone "Factory cache is a symlink."',
+    "  fi",
+    '  if [ ! -d "$dir" ]; then',
+    '    leave_alone "Factory cache path exists and is not a directory."',
+    "  fi",
+    '  if [ ! -e "$dir/.git" ]; then',
+    '    leave_alone "Factory cache is incomplete."',
+    "  fi",
+    '  if [ ! -f "$cli" ] || [ -L "$cli" ]; then',
+    '    leave_alone "Factory cache is incomplete."',
+    "  fi",
+    "  local origin head requested dirty",
+    '  origin="$(git -C "$dir" config --get remote.origin.url 2>/dev/null)" || leave_alone "Factory cache has no origin remote."',
+    '  if [ "$(normalize_origin "$origin")" != "$owned_norm" ]; then',
+    '    leave_alone "Factory cache origin is not $owned_url."',
+    "  fi",
+    '  dirty="$(git -C "$dir" status --porcelain --untracked-files=all)" || leave_alone "Factory cache could not be inspected."',
+    '  if [ -n "$dirty" ]; then',
+    '    leave_alone "Factory cache has local changes."',
+    "  fi",
+    '  head="$(git -C "$dir" rev-parse HEAD)" || leave_alone "Factory cache revision could not be read."',
+    '  if [ -n "${FACTORY_REF+x}" ]; then',
+    '    requested="$(git -C "$dir" rev-parse --verify "${ref}^{commit}" 2>/dev/null)" || leave_alone "Factory cache does not contain the requested ref."',
+    '    if [ "$head" != "$requested" ]; then',
+    '      leave_alone "Factory cache is not at the requested ref."',
+    "    fi",
+    "  fi",
+    '  printf "%s\\n" "$head"',
+    "}",
+    "",
+    "run_cli() {",
+    '  exec node "$1/bin/factory.mjs" init "${@:2}"',
+    "}",
+    "",
+    'if [ -e "$cache" ] || [ -L "$cache" ]; then',
+    '  rev="$(verify_checkout "$cache")"',
+    '  printf "Reusing Factory checkout at %s\\n" "$rev" >&2',
+    '  run_cli "$cache" "$@"',
+    "fi",
+    "",
+    'parent="${cache%/*}"',
+    'if [ "$parent" = "$cache" ]; then',
+    '  die "Factory cache path is not usable."',
+    "fi",
+    'mkdir -p "$parent"',
+    'tmp="$(mktemp -d "$parent/.codebyben-factory.XXXXXX")"',
+    'if ! git clone --depth 1 --branch "$ref" "$owned_url" "$tmp/checkout"; then',
+    '  rm -rf "$tmp"',
+    '  die "Could not clone $owned_url. Cache path $cache was left absent."',
+    "fi",
+    'if ! origin="$(git -C "$tmp/checkout" config --get remote.origin.url 2>/dev/null)" || [ "$(normalize_origin "$origin")" != "$owned_norm" ]; then',
+    '  rm -rf "$tmp"',
+    '  die "Fresh Factory clone did not come from $owned_url. Cache path $cache was left absent."',
+    "fi",
+    'if [ ! -f "$tmp/checkout/bin/factory.mjs" ] || [ -L "$tmp/checkout/bin/factory.mjs" ]; then',
+    '  rm -rf "$tmp"',
+    '  die "Fresh Factory clone is incomplete. Cache path $cache was left absent."',
+    "fi",
+    'if [ -e "$cache" ] || [ -L "$cache" ]; then',
+    '  rm -rf "$tmp"',
+    '  leave_alone "Factory cache appeared during clone."',
+    "fi",
+    'mv "$tmp/checkout" "$cache"',
+    'rm -rf "$tmp"',
+    'run_cli "$cache" "$@"',
+    "",
+  ].join("\n")}`,
 );
 
 const skillNames = ["start", "next", "setup", "release-path", ...tools.map((tool) => tool.id)];

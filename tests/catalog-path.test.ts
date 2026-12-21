@@ -101,6 +101,9 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain("npx skills@latest add codebyben001/factory");
     expect(pluginPage).toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
     expect(pluginPage).toContain("bin/factory.mjs");
+    expect(pluginPage).toContain("remote get-url origin");
+    expect(pluginPage).toContain("rev-parse HEAD");
+    expect(pluginPage).not.toContain("curl -fsSL https://codebyben.dev/install.sh");
     expect(pluginPage).not.toContain("npx --yes github:codebyben001/factory init");
     expect(pluginPage).not.toContain("claude plugin marketplace add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("codex plugin marketplace add codebyben001/codebyben.dev");
