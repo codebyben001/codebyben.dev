@@ -15,11 +15,11 @@ A thread has produced chat, and a person still needs to choose. Production appro
 
 ## Run
 
-From the site checkout:
-
 ```
-node addons/docket/docket.mjs demo
-node --test addons/docket/test/*.test.mjs
+git clone https://github.com/codebyben001/docket.git
+cd docket
+node docket.mjs demo
+node --test test/*.test.mjs
 ```
 
 ## Expect
@@ -37,5 +37,6 @@ node --test addons/docket/test/*.test.mjs
 - Do not report a live-model score.
 - No live model was scored.
 
+Source: https://github.com/codebyben001/docket
 Board: https://codebyben.dev/docs/docket
 Walkthrough: https://codebyben.dev/docket

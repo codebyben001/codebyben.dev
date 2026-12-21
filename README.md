@@ -92,7 +92,9 @@ Expected: exit 0, `Decision BLOCK`, and `Checker passed`. The samples are script
 Docket ranks decisions that need a person. It is not part of the skills install or the eleven-tool checkout.
 
 ```sh
-node addons/docket/docket.mjs demo
+git clone https://github.com/codebyben001/docket.git
+cd docket
+node docket.mjs demo
 ```
 
 The sample is invented and scripted. No live model was scored. A person still decides. Do not merge or deploy.

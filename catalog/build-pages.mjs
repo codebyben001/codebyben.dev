@@ -857,8 +857,11 @@ const docket = {
   question: "Which decisions still need a person?",
   example:
     "Four invented threads keep one artifact each. The cart thread is still working, so it stays off the inbox. The ranked inbox is the production hold, then the missing-price choice, then the tax-label choice. Twelve chat turns on the migration still leave one production decision. The sample person holds production because the checkpoint is still stale. That choice is written back onto the migration artifact.",
-  command: `node addons/docket/docket.mjs demo
-node --test addons/docket/test/*.test.mjs`,
+  repo: "https://github.com/codebyben001/docket",
+  command: `git clone https://github.com/codebyben001/docket.git
+cd docket
+node docket.mjs demo
+node --test test/*.test.mjs`,
   board: [
     ["Inbox", "1 migration\n2 missing-price\n3 receipt-copy", "bad"],
     ["After hold", "choice recorded\ncart still hidden", "ok"],
@@ -880,7 +883,7 @@ node --test addons/docket/test/*.test.mjs`,
 };
 
 const docketPlace = `<p class="place"><span>Add-on · optional</span><a href="/path">Path</a><a href="/docs/docket">Board</a><a href="/agents/docket">Skill</a></p>`;
-const docketSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(docket.command)}</pre><p>The tool lives in this site checkout under <code>addons/docket</code>.</p></details>`;
+const docketSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(docket.command)}</pre><p><a href="${docket.repo}">Source</a></p></details>`;
 const docketBoard = `<div class="board">${docket.board
   .map(
     ([title, body, tone]) =>
@@ -923,7 +926,46 @@ write(
 
 write(
   "skills/docket/SKILL.md",
-  readFileSync(join(repoRoot, "addons", "docket", "SKILL.md"), "utf8"),
+  `---
+name: docket
+description: Rank the decisions that need a person, using one artifact per thread.
+---
+
+# Docket
+
+Rank the decisions that need a person.
+
+This skill is an optional add-on. It is not part of the default skills install.
+
+## When
+
+A thread has produced chat, and a person still needs to choose. Production approval is one decision.
+
+## Run
+
+\`\`\`
+${docket.command}
+\`\`\`
+
+## Expect
+
+- cart stays off the inbox
+- ranked inbox is migration, missing-price, receipt-copy
+- migration keeps one production decision after twelve chat turns
+- the recorded choice is hold
+- after the choice the inbox is missing-price, receipt-copy
+
+## Stop
+
+- Do not treat chat turns as extra production decisions.
+- Do not merge or deploy.
+- Do not report a live-model score.
+- No live model was scored.
+
+Source: ${docket.repo}
+Board: https://codebyben.dev/docs/docket
+Walkthrough: https://codebyben.dev/docket
+`,
 );
 
 write(

@@ -176,8 +176,9 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain("Add-on · optional");
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain(
-      "node addons/docket/docket.mjs demo",
+      "git clone https://github.com/codebyben001/docket.git",
     );
+    expect(readFileSync("catalog/public/docket.html", "utf8")).not.toContain("addons/docket");
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/docket"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/docket"');
     expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("docket");
