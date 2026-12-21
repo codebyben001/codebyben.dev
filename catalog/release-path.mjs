@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { assertReleaseEvidence, definitionPath, loadDefinition } from "./check-definition.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
@@ -230,7 +231,13 @@ async function main() {
     "json-pointer and semver-compare failed; regressions 2",
   );
 
+  const definition = loadDefinition(definitionPath(here));
   const decision = "BLOCK";
+  try {
+    assertReleaseEvidence(definition, steps, decision, false);
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error));
+  }
   const reasons = [
     "The stale checkpoint does not include the late write, so runcard stops and Baton leaves backfill blocked.",
     "Hold blocks the buggy checkpoint and retry patches. The solo approval is not a release.",

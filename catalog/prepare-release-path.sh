@@ -3,6 +3,7 @@
 set -euo pipefail
 
 root="${CODEBYBEN_REPOS:-$(cd "$(dirname "$0")/../.." && pwd)}"
+site="$(cd "$(dirname "$0")/.." && pwd)"
 
 need() {
   if [ ! -d "$root/$1" ]; then
@@ -17,6 +18,10 @@ done
 
 corepack enable >/dev/null 2>&1 || true
 
+(
+  cd "$site"
+  pnpm install --frozen-lockfile
+)
 (
   cd "$root/agentscope"
   pnpm install --frozen-lockfile
