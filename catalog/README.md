@@ -8,6 +8,8 @@ Serve `catalog/public` locally. Pretty URLs such as `/hold` need a server that m
 
 Each listed tool has a walkthrough at `/<tool>`, a board at `/docs/<tool>`, and a skill at `/agents/<tool>` and `/skills/<tool>/SKILL.md`. TraceCanvas walkthrough is `/docs/tracecanvas`, with the canvas at `/tracecanvas`. The installable skills live in the repository `skills/` directory.
 
+Hitch is an optional add-on at `/hitch`. It is not one of the eleven release-path tools.
+
 The [release path](https://codebyben.dev/path) gives each tool one job and ends in a blocked decision. Fetch the site checkout and the eleven tools with `curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh`. From the site checkout, `bash catalog/prepare-release-path.sh` and `node catalog/release-path.mjs` rerun the offline samples. The scripts look beside this repository, or in `CODEBYBEN_REPOS` when that variable is set. The command fails if the recorded evidence drifts. No live model was scored.
 
 Hold source is published at https://github.com/codebyben001/hold. TraceCanvas source is published at https://github.com/codebyben001/tracecanvas. The public TraceCanvas page serves the diagram modules `sample.mjs` and `model.mjs` beside `app.mjs`. Clone the repository for the offline copy and the GitHub bridge.

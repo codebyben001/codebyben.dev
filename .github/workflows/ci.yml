@@ -23,6 +23,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: node addons/hitch/hitch.mjs demo
+      - run: node --test addons/hitch/test/*.test.mjs
       - run: pnpm build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -86,3 +86,13 @@ node catalog/release-path.mjs
 ```
 
 Expected: exit 0, `Decision BLOCK`, and `Checker passed`. The samples are scripted. No live model was scored.
+
+## Optional add-on
+
+Hitch files the hitch an agent hit. It is not part of the skills install or the eleven-tool checkout.
+
+```sh
+node addons/hitch/hitch.mjs demo
+```
+
+The sample is invented and scripted. No live model was scored. A person still decides. Do not merge or deploy.

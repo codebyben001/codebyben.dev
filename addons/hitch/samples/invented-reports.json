@@ -1,0 +1,97 @@
+{
+  "note": "Invented scripted reports. No live model was scored.",
+  "link": {
+    "id": "hitch-1",
+    "pr": "https://github.com/example/invented-factory/pull/4"
+  },
+  "reports": [
+    {
+      "title": "Staging deploy dropped",
+      "failed": "The staging deploy exited before the worker published.",
+      "where": "staging-west deploy",
+      "evidence": "wrangler deploy ended with timeout waiting for the publish step",
+      "workaround": "Retry the staging deploy once.",
+      "agent": "Codex",
+      "machine": "north-1",
+      "priority": "high",
+      "tags": "deploy"
+    },
+    {
+      "title": "Package mirror failed",
+      "failed": "npm install could not fetch from the package mirror.",
+      "where": "package mirror",
+      "evidence": "GET https://mirror.example/npm/lodash returned 503",
+      "workaround": "Wait and retry the install.",
+      "agent": "Claude Code",
+      "machine": "north-2",
+      "priority": "high",
+      "tags": "mirror"
+    },
+    {
+      "title": "Firewall blocked the registry",
+      "failed": "The agent could not reach the package registry.",
+      "where": "outbound firewall",
+      "evidence": "connect to registry.example:443 timed out",
+      "workaround": "",
+      "agent": "Antigravity",
+      "machine": "south-1",
+      "priority": "high",
+      "tags": "network"
+    },
+    {
+      "title": "Sentry events missed the project slug",
+      "failed": "Error reports never arrived in Sentry.",
+      "where": "Sentry client setup",
+      "evidence": "Sentry.init ran with an empty project option",
+      "workaround": "Set SENTRY_PROJECT before the next run.",
+      "agent": "Codex",
+      "machine": "north-1",
+      "priority": "medium",
+      "tags": "sentry"
+    },
+    {
+      "title": "Checkout test flakes on timeout",
+      "failed": "The checkout test failed once, then passed on retry.",
+      "where": "test/checkout.test.mjs",
+      "evidence": "AssertionError: timed out waiting for cart total",
+      "workaround": "Rerun the checkout test.",
+      "agent": "Claude Code",
+      "machine": "north-2",
+      "priority": "medium",
+      "tags": "test"
+    },
+    {
+      "title": "Checkout test flakes on timeout",
+      "failed": "The checkout test failed once, then passed on retry.",
+      "where": "test/checkout.test.mjs",
+      "evidence": "AssertionError: timed out waiting for cart total on south-1",
+      "workaround": "Rerun the checkout test.",
+      "agent": "Codex",
+      "machine": "south-1",
+      "priority": "medium",
+      "tags": "test,flake"
+    },
+    {
+      "title": "Skill still names the old clone command",
+      "failed": "The skill told the agent to clone eleven tools by hand.",
+      "where": "skills/setup",
+      "evidence": "SKILL.md listed git clone lines and omitted the setup command",
+      "workaround": "Use the published setup command.",
+      "agent": "Claude Code",
+      "machine": "south-1",
+      "priority": "medium",
+      "tags": "skill"
+    },
+    {
+      "title": "Grafana dashboard drifted from the repo",
+      "failed": "The live dashboard JSON did not match the checked-in file.",
+      "where": "grafana/checkout.json",
+      "evidence": "panel titles in Grafana differed from grafana/checkout.json",
+      "workaround": "Re-import the checked-in dashboard.",
+      "agent": "Antigravity",
+      "machine": "north-1",
+      "priority": "low",
+      "tags": "config"
+    }
+  ]
+}

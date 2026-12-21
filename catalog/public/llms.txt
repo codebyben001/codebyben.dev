@@ -71,6 +71,14 @@ node catalog/benchmark.mjs
 - https://codebyben.dev/docs/evalbench
 - https://codebyben.dev/agents/evalbench
 
+## Optional add-on
+
+Hitch files the hitch an agent hit. It is not required for the skills install.
+
+- https://codebyben.dev/hitch
+- https://codebyben.dev/docs/hitch
+- https://codebyben.dev/agents/hitch
+
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
