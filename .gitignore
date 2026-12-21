@@ -10,5 +10,4 @@ blob-report/
 .env.*
 !.env.example
 *.log
-hitch-store.json
 .DS_Store

@@ -857,8 +857,10 @@ const hitch = {
   question: "What did the agent hit while working?",
   example:
     "Eight invented reports cover a dropped staging deploy, a package mirror failure, a firewall limit, a Sentry miss, a flaky checkout test, an outdated skill, and Grafana config drift. The checkout flake is filed twice and collapses to one issue. The triage list groups the seven issues by priority. Hitch links the dropped deploy to an invented pull request and does not merge it.",
-  command: `node addons/hitch/hitch.mjs demo
-node --test addons/hitch/test/*.test.mjs`,
+  command: `git clone https://github.com/codebyben001/hitch.git
+cd hitch
+node hitch.mjs demo
+node --test test/*.test.mjs`,
   board: [
     ["Reports", "8 filed\n7 unique\n1 repeat collapsed", "bad"],
     ["Linked", "hitch-1 → pull/4\nnot merged", "ok"],
@@ -880,7 +882,7 @@ node --test addons/hitch/test/*.test.mjs`,
 };
 
 const hitchPlace = `<p class="place"><span>Add-on · optional</span><a href="/path">Path</a><a href="/docs/hitch">Board</a><a href="/agents/hitch">Skill</a></p>`;
-const hitchSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(hitch.command)}</pre><p>The tool lives in this site checkout under <code>addons/hitch</code>.</p></details>`;
+const hitchSample = `<details class="more"><summary>Run the sample</summary><pre class="artifact">${esc(hitch.command)}</pre><p>The tool lives at <a href="https://github.com/codebyben001/hitch">https://github.com/codebyben001/hitch</a>.</p></details>`;
 const hitchBoard = `<div class="board">${hitch.board
   .map(
     ([title, body, tone]) =>
@@ -921,7 +923,47 @@ write(
   ),
 );
 
-write("skills/hitch/SKILL.md", readFileSync(join(repoRoot, "addons", "hitch", "SKILL.md"), "utf8"));
+write(
+  "skills/hitch/SKILL.md",
+  `---
+name: hitch
+description: ${hitch.skillWhen}
+---
+
+# Hitch
+
+File the hitch an agent hit.
+
+This skill is an optional add-on. It is not part of the default skills install.
+
+## When
+
+${hitch.skillWhen}
+
+## Run
+
+\`\`\`
+${hitch.command}
+\`\`\`
+
+## Expect
+
+${hitch.skillExpect.map((item) => `- ${item}`).join("\n")}
+
+## Stop
+
+${hitch.skillStop.map((item) => `- ${item}`).join("\n")}
+- Do not merge or deploy.
+- Do not put secrets in a report.
+- Do not scan a system you were not asked to test.
+- Do not start a hosted fleet service.
+- No live model was scored.
+
+Source: https://github.com/codebyben001/hitch
+Board: https://codebyben.dev/docs/hitch
+Walkthrough: https://codebyben.dev/hitch
+`,
+);
 
 write(
   "skills/release-path/SKILL.md",
@@ -1203,6 +1245,7 @@ Hitch files the hitch an agent hit. It is not required for the skills install.
 - https://codebyben.dev/hitch
 - https://codebyben.dev/docs/hitch
 - https://codebyben.dev/agents/hitch
+- https://github.com/codebyben001/hitch
 
 ## Rule
 

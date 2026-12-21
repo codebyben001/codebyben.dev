@@ -176,8 +176,10 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain("Add-on · optional");
     expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain(
-      "node addons/hitch/hitch.mjs demo",
+      "https://github.com/codebyben001/hitch",
     );
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain("node hitch.mjs demo");
+    expect(readFileSync("catalog/public/hitch.html", "utf8")).not.toContain("addons/hitch");
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/hitch"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/hitch"');
     expect(readFileSync("catalog/setup-checkouts.sh", "utf8")).not.toContain("hitch");

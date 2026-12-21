@@ -78,6 +78,7 @@ Hitch files the hitch an agent hit. It is not required for the skills install.
 - https://codebyben.dev/hitch
 - https://codebyben.dev/docs/hitch
 - https://codebyben.dev/agents/hitch
+- https://github.com/codebyben001/hitch
 
 ## Rule
 
