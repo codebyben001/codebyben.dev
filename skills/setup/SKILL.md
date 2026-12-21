@@ -5,13 +5,7 @@ description: Use once after the CodeByBen stack is installed. Confirm the start 
 
 # Setup
 
-Install the stack with this command if it is not already installed:
-
-```
-npx skills@latest add codebyben001/codebyben.dev
-```
-
-Skills copy instructions. They do not install the Factory Core CLI. Factory Core skills: `npx skills@latest add codebyben001/factory`. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node.
+Skills copy instructions. They do not install the Factory Core CLI. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node. This skill does not install the stack again.
 
 ## When
 
@@ -20,17 +14,22 @@ The stack was just installed, or the start skill did not load.
 ## Run
 
 1. Confirm the start skill is loaded for this agent.
-2. Tell the user to describe the change in ordinary language.
-3. Open the start skill.
+2. Check that the installed skills came from `codebyben001/codebyben.dev`.
+3. Name any missing skill from this list: start, setup, next, release-path, factory, ctxpack, runcard, baton, foundry, agentscope, plugkit, redline, tracecanvas, casequay, hold, evalbench, docket, hitch.
+4. Tell the user to describe the change in ordinary language.
+5. Open the start skill.
 
 ## Expect
 
 - The start skill is present
+- The skill origin is codebyben001/codebyben.dev
+- Missing names are listed
 - No questionnaire
 
 ## Stop
 
 - Do not merge or deploy.
+- Do not install the stack from this skill.
 - Do not install a second copy of the same skills in the same agent.
 
 Plugin: https://codebyben.dev/plugin

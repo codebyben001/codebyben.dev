@@ -98,7 +98,7 @@ describe("catalog release path", () => {
     expect(start).not.toContain("disable-model-invocation");
     expect(next).toContain("one next build");
     expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
-    expect(pluginPage).toContain("npx skills@latest add codebyben001/factory");
+    expect(pluginPage).not.toContain("npx skills@latest add codebyben001/factory");
     expect(pluginPage).toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
     expect(pluginPage).toContain("bin/factory.mjs");
     expect(pluginPage).toContain("remote get-url origin");
@@ -143,8 +143,16 @@ describe("catalog release path", () => {
       /```[\s\S]*Open https:\/\/codebyben.dev\/tracecanvas/,
     );
     expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain("start skill is loaded");
-    expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain(
-      "npx skills@latest add codebyben001/codebyben.dev",
+    expect(readFileSync("skills/setup/SKILL.md", "utf8")).toContain("codebyben001/codebyben.dev");
+    expect(readFileSync("skills/setup/SKILL.md", "utf8")).not.toContain(
+      "npx skills@latest add codebyben001/factory",
+    );
+    expect(readFileSync("skills/factory/SKILL.md", "utf8")).toContain("name: factory");
+    expect(readFileSync("skills/docket/SKILL.md", "utf8")).toBe(
+      readFileSync("catalog/public/skills/docket/SKILL.md", "utf8"),
+    );
+    expect(readFileSync("skills/hitch/SKILL.md", "utf8")).toBe(
+      readFileSync("catalog/public/skills/hitch/SKILL.md", "utf8"),
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
       "npx skills@latest add codebyben001/codebyben.dev",
@@ -162,7 +170,11 @@ describe("catalog release path", () => {
       "https://codebyben.dev/setup-checkouts.sh",
     );
     expect(skillsIndex).toContain("/skills/setup/SKILL.md");
+    expect(skillsIndex).toContain("/skills/factory/SKILL.md");
+    expect(skillsIndex).toContain("/skills/docket/SKILL.md");
+    expect(skillsIndex).toContain("/skills/hitch/SKILL.md");
     expect(skillsIndex).toContain("npx skills@latest add codebyben001/codebyben.dev");
+    expect(skillsIndex).not.toContain("npx skills@latest add codebyben001/factory");
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain(
       "https://codebyben.dev/setup-checkouts.sh",
     );
@@ -179,6 +191,9 @@ describe("catalog release path", () => {
     expect(readFileSync("skills/redline/SKILL.md", "utf8")).not.toContain("npx redline");
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "npx skills@latest add codebyben001/codebyben.dev",
+    );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain(
+      "npx skills@latest add codebyben001/factory",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "https://codebyben.dev/definition.yaml",
@@ -218,7 +233,16 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"previews": {}');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"workers_dev": false');
     expect(readFileSync("catalog/wrangler.jsonc", "utf8")).toContain('"preview_urls": true');
-    for (const name of ["start", "next", "setup", "release-path", ...tools]) {
+    for (const name of [
+      "start",
+      "setup",
+      "next",
+      "release-path",
+      "factory",
+      ...tools,
+      "docket",
+      "hitch",
+    ]) {
       expect(readFileSync(`skills/${name}/SKILL.md`, "utf8")).toBe(
         readFileSync(`catalog/public/skills/${name}/SKILL.md`, "utf8"),
       );
@@ -281,12 +305,7 @@ describe("catalog release path", () => {
       "hitch",
     ];
     for (const id of pairs) {
-      const skill = readFileSync(
-        id === "docket" || id === "hitch"
-          ? `catalog/public/skills/${id}/SKILL.md`
-          : `skills/${id}/SKILL.md`,
-        "utf8",
-      );
+      const skill = readFileSync(`skills/${id}/SKILL.md`, "utf8");
       const agent = readFileSync(`catalog/public/agents/${id}.html`, "utf8");
       const command = skill.split("```")[1]?.trim();
       expect(command).toBeTruthy();

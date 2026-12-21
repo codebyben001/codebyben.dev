@@ -28,7 +28,7 @@ git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
 node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 ```
 
-`@codebyben/factory` is not published on npm. Factory Core skills: `npx skills@latest add codebyben001/factory`.
+`@codebyben/factory` is not published on npm. The factory skill is part of this stack.
 
 ## Contributors
 
@@ -95,13 +95,13 @@ node catalog/benchmark.mjs
 
 ## Optional add-on
 
-Docket ranks decisions that need a person. It is not required for the skills install.
+Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
 
 - https://codebyben.dev/docket
 - https://codebyben.dev/docs/docket
 - https://codebyben.dev/agents/docket
 
-Hitch files the hitch an agent hit. It is not required for the skills install.
+Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
 
 - https://codebyben.dev/hitch
 - https://codebyben.dev/docs/hitch

@@ -15,7 +15,7 @@ A check has finished, or the user asks what to build next.
 
 1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
 2. If that sample is still blocked, the next build is not a ship. The missing evidence is a checkpoint that includes the late write. A person still decides.
-3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate.
+3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate. Name the one missing proof.
 4. Say why that item is next, and what would make it done.
 
 ## Expect

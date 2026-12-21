@@ -2,7 +2,7 @@
 
 Start with `skills/start/SKILL.md`.
 
-The user can describe the change in ordinary language. Restate the request, run Factory Core from a clone of `https://github.com/codebyben001/factory`, and stop at the human production gate. Then use `skills/next/SKILL.md` to name one next build.
+The user can describe the change in ordinary language. Restate the request. A trusted local change uses `skills/factory/SKILL.md`. The invented sample uses `skills/release-path/SKILL.md`. Stop at the human production gate. Then use `skills/next/SKILL.md` to name one missing proof.
 
 On the invented migration sample, keep the shared definition and decision BLOCK.
 

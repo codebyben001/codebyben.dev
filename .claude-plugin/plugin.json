@@ -12,9 +12,10 @@
   "keywords": ["release", "skills", "eval", "review"],
   "skills": [
     "./skills/start",
-    "./skills/next",
     "./skills/setup",
+    "./skills/next",
     "./skills/release-path",
+    "./skills/factory",
     "./skills/ctxpack",
     "./skills/runcard",
     "./skills/baton",
@@ -25,6 +26,8 @@
     "./skills/tracecanvas",
     "./skills/casequay",
     "./skills/hold",
-    "./skills/evalbench"
+    "./skills/evalbench",
+    "./skills/docket",
+    "./skills/hitch"
   ]
 }

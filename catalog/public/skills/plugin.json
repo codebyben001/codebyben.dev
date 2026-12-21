@@ -8,16 +8,20 @@
       "url": "https://codebyben.dev/skills/start/SKILL.md"
     },
     {
-      "name": "next",
-      "url": "https://codebyben.dev/skills/next/SKILL.md"
-    },
-    {
       "name": "setup",
       "url": "https://codebyben.dev/skills/setup/SKILL.md"
     },
     {
+      "name": "next",
+      "url": "https://codebyben.dev/skills/next/SKILL.md"
+    },
+    {
       "name": "release-path",
       "url": "https://codebyben.dev/skills/release-path/SKILL.md"
+    },
+    {
+      "name": "factory",
+      "url": "https://codebyben.dev/skills/factory/SKILL.md"
     },
     {
       "name": "ctxpack",
@@ -62,6 +66,14 @@
     {
       "name": "evalbench",
       "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
+    },
+    {
+      "name": "docket",
+      "url": "https://codebyben.dev/skills/docket/SKILL.md"
+    },
+    {
+      "name": "hitch",
+      "url": "https://codebyben.dev/skills/hitch/SKILL.md"
     }
   ]
 }
