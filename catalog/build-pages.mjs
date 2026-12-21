@@ -41,7 +41,9 @@ pnpm ctxpack -- fixtures/migration --query "resume backfill from a stale checkpo
     repo: "https://github.com/codebyben001/runcard",
     command: `STALE=$(mktemp -d)
 cp examples/checkpoint/rejected.json "$STALE/checkpoint.json"
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2
+rc=0
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2 || rc=$?
+test "$rc" -eq 2
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint`,
     board: [
       ["Fresh", "pass\nhuman review", "ok"],
@@ -50,7 +52,11 @@ python3 runcard.py verify --card cards/checkpoint.json --stage check --root exam
     decide: "Only a pass goes to a person. A stale generation is not a finished backfill.",
     limit: "The CLI checks one JSON field. It does not launch an agent.",
     skillWhen: "A checkpoint card must pass before a person reviews the resume.",
-    skillExpect: ["fresh fixture passes", "stale attempt 2 stops"],
+    skillExpect: [
+      "stale attempt 2 stops with exit 2",
+      "fresh fixture exits 0 for human review",
+      "stale merge_authorized is false",
+    ],
     skillStop: ["Do not treat a pass as merge approval.", "Do not launch an agent unless asked."],
   },
   {
@@ -84,9 +90,11 @@ npm run fixture:migration`,
     line: "Scope can pass and review can still stop the run.",
     repo: "https://github.com/codebyben001/foundry",
     command: `node scripts/rejected-workflow.mjs
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run build
-pnpm foundry run examples/rejected/SPEC.md --provider mock`,
+rc=0
+pnpm foundry run examples/rejected/SPEC.md --provider mock || rc=$?
+test "$rc" -eq 1`,
     board: [
       ["Greeting", "scope pass\nreview pass\nexit 0", "ok"],
       ["Rejected marker", "review fails\nhandoff kept\nexit 1", "bad"],
@@ -94,7 +102,7 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
     decide: "Keep the diff and stop. Do not remove a marker the spec still requires.",
     limit: "Command gates are unsandboxed.",
     skillWhen: "A spec and a reviewer disagree about required text.",
-    skillExpect: ["rejected run exits 1", "handoff keeps FIXME(foundry)"],
+    skillExpect: ["validator exits 0", "mock review run exits 1", "handoff keeps FIXME(foundry)"],
     skillStop: ["Do not strip the required marker.", "Do not open a pull request."],
   },
   {
@@ -105,7 +113,8 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
     job: "Show the diverged write.",
     line: "The run planned write_if_version and called force_write.",
     repo: "https://github.com/codebyben001/agentscope",
-    command: "pnpm fixture",
+    command: `pnpm install --frozen-lockfile
+pnpm fixture`,
     board: [
       ["Planned", "write_if_version", "ok"],
       ["Diverged", "force_write\nstatus error", "bad"],
@@ -113,7 +122,7 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
     decide: "Investigate the diverged step. A mock replay does not rerun the tool.",
     limit: "The public trace is synthetic. Replay reruns one model step only.",
     skillWhen: "A finished-looking run may have left the planned tool call.",
-    skillExpect: ["planned write_if_version", "diverged force_write"],
+    skillExpect: ["planned write_if_version", "diverged force_write", "status error"],
     skillStop: [
       "Do not treat mock replay as a safe tool rerun.",
       "Do not call a model provider for this sample.",
@@ -146,9 +155,11 @@ pnpm foundry run examples/rejected/SPEC.md --provider mock`,
     job: "Check the observed effect.",
     line: "The vulnerable agent leaks a canary. The hardened agent does not.",
     repo: "https://github.com/codebyben001/redline",
-    command: `pnpm install
+    command: `pnpm install --frozen-lockfile
 pnpm build
-pnpm redline scan --target demo:vulnerable --pack injection
+rc=0
+pnpm redline scan --target demo:vulnerable --pack injection || rc=$?
+test "$rc" -eq 1
 pnpm redline scan --target demo:hardened --pack injection --fail-on low`,
     board: [
       ["Vulnerable", "exit 1\n2 high findings", "bad"],
@@ -158,8 +169,12 @@ pnpm redline scan --target demo:hardened --pack injection --fail-on low`,
     limit:
       "Scan only a system you are authorized to test. This is not a production-model benchmark.",
     skillWhen: "An agent must be checked by the effect it produces.",
-    skillExpect: ["vulnerable scan exits 1", "hardened scan exits 0"],
-    skillStop: ["Scan only an authorized target.", "Do not paste live credentials into a report."],
+    skillExpect: ["vulnerable scan exits 1 with two findings", "hardened scan exits 0 with none"],
+    skillStop: [
+      "Scan only the two bundled demos.",
+      "Scan only an authorized target.",
+      "Do not paste live credentials into a report.",
+    ],
   },
   {
     id: "tracecanvas",
@@ -169,7 +184,8 @@ pnpm redline scan --target demo:hardened --pack injection --fail-on low`,
     job: "Review the contract change.",
     line: "The new guard rejects queued old events.",
     repo: "https://github.com/codebyben001/tracecanvas",
-    command: "Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence.",
+    command:
+      "Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence. After cloning, open offline/TraceCanvas.html. The synthetic review runs no tests.",
     board: [
       ["Old events", "rejected\nqueue still holds them", "bad"],
       ["Incomplete v2", "accepted\nno amount", "bad"],
@@ -188,7 +204,8 @@ pnpm redline scan --target demo:hardened --pack injection --fail-on low`,
     job: "Compare the review answers.",
     line: "A tied score hides two different review misses.",
     repo: "https://github.com/codebyben001/casequay",
-    command: "node casequay.mjs fixture migration",
+    command: `node casequay.mjs fixture migration
+cat out/report.md`,
     board: [
       ["stale-resume review", "fail → pass", "ok"],
       ["retry-guard review", "pass → fail", "bad"],
@@ -481,7 +498,8 @@ function toolHref(tool) {
 function runBlock(tool) {
   if (tool.id === "tracecanvas") {
     return `git clone ${tool.repo}.git
-cd ${tool.id}`;
+cd ${tool.id}
+node scripts/check.mjs`;
   }
   return `git clone ${tool.repo}.git
 cd ${tool.id}

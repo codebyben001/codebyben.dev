@@ -15,11 +15,12 @@ A contract change needs the diff and the missing evidence together.
 
 ## Run
 
-Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence.
+Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence. After cloning, open offline/TraceCanvas.html. The synthetic review runs no tests.
 
 ```
 git clone https://github.com/codebyben001/tracecanvas.git
 cd tracecanvas
+node scripts/check.mjs
 ```
 
 ## Expect

@@ -19,6 +19,7 @@ Two review configurations have the same score and may hide different misses.
 git clone https://github.com/codebyben001/casequay.git
 cd casequay
 node casequay.mjs fixture migration
+cat out/report.md
 ```
 
 ## Expect
