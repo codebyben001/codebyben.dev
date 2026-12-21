@@ -4,8 +4,27 @@
 
 .frame,
 main,
-article {
-  overflow-wrap: normal;
+article,
+.hero,
+.section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+pre,
+code,
+.artifact,
+output {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+table {
+  display: table;
+  width: 100%;
+  max-width: 100%;
 }
 
 nav {
@@ -19,7 +38,6 @@ nav a,
 .navlinks a,
 .brand {
   white-space: nowrap;
-  overflow-wrap: normal;
 }
 
 .brand,
