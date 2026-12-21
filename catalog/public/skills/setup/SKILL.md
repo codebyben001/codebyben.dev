@@ -11,6 +11,8 @@ Install the stack with this command if it is not already installed:
 npx skills@latest add codebyben001/codebyben.dev
 ```
 
+Skills copy instructions. They do not install the Factory Core CLI. Factory Core skills: `npx skills@latest add codebyben001/factory`. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node.
+
 ## When
 
 The stack was just installed, or the start skill did not load.

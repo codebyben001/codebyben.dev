@@ -1,0 +1,14 @@
+name: codebyben.dev
+proof:
+  review: true
+  eval: true
+  typecheck: true
+  prProof: true
+staging:
+  status: found
+  kind: workers-preview
+  target: catalog/wrangler.jsonc
+  deploy: ""
+production:
+  policy: human-after-staging
+  autoDeploy: false
