@@ -229,6 +229,73 @@ describe("catalog release path", () => {
     expect(runcard).toContain("examples/checkpoint");
     expect(runcardSkill).toContain("--attempt 2");
     expect(runcardSkill).toContain("cd runcard");
+    expect(runcardSkill).toContain('test "$rc" -eq 2');
+    expect(runcardSkill).toContain("stale attempt 2 stops with exit 2");
+    expect(runcardSkill).toContain("fresh fixture exits 0 for human review");
+    expect(readFileSync("skills/agentscope/SKILL.md", "utf8")).toContain(
+      "pnpm install --frozen-lockfile",
+    );
+    expect(readFileSync("skills/agentscope/SKILL.md", "utf8")).toContain("status error");
+    expect(readFileSync("catalog/public/agentscope.html", "utf8")).toContain(
+      "pnpm install --frozen-lockfile",
+    );
+    expect(readFileSync("catalog/public/agents/agentscope.html", "utf8")).toContain(
+      "pnpm install --frozen-lockfile",
+    );
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain('test "$rc" -eq 1');
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain(
+      "vulnerable scan exits 1 with two findings",
+    );
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain(
+      "hardened scan exits 0 with none",
+    );
+    expect(readFileSync("skills/redline/SKILL.md", "utf8")).toContain(
+      "Scan only the two bundled demos.",
+    );
+    expect(readFileSync("skills/foundry/SKILL.md", "utf8")).toContain("validator exits 0");
+    expect(readFileSync("skills/foundry/SKILL.md", "utf8")).toContain("mock review run exits 1");
+    expect(readFileSync("skills/foundry/SKILL.md", "utf8")).toContain('test "$rc" -eq 1');
+    expect(readFileSync("skills/tracecanvas/SKILL.md", "utf8")).toContain(
+      "offline/TraceCanvas.html",
+    );
+    expect(readFileSync("skills/tracecanvas/SKILL.md", "utf8")).toContain(
+      "The synthetic review runs no tests.",
+    );
+    expect(readFileSync("catalog/public/docs/tracecanvas.html", "utf8")).toContain(
+      "offline/TraceCanvas.html",
+    );
+    expect(readFileSync("skills/casequay/SKILL.md", "utf8")).toContain("cat out/report.md");
+    const pairs = [
+      "ctxpack",
+      "runcard",
+      "baton",
+      "foundry",
+      "agentscope",
+      "plugkit",
+      "redline",
+      "tracecanvas",
+      "casequay",
+      "hold",
+      "evalbench",
+      "docket",
+      "hitch",
+    ];
+    for (const id of pairs) {
+      const skill = readFileSync(
+        id === "docket" || id === "hitch"
+          ? `catalog/public/skills/${id}/SKILL.md`
+          : `skills/${id}/SKILL.md`,
+        "utf8",
+      );
+      const agent = readFileSync(`catalog/public/agents/${id}.html`, "utf8");
+      const command = skill.split("```")[1]?.trim();
+      expect(command).toBeTruthy();
+      const escaped = command!.replaceAll('"', "&quot;");
+      expect(agent).toContain(escaped.split("\n")[0]);
+      if (id !== "docket" && id !== "hitch" && id !== "tracecanvas") {
+        expect(readFileSync(`catalog/public/${id}.html`, "utf8")).toContain(escaped);
+      }
+    }
     expect(batonSkill.match(/Do not merge or deploy\./g)?.length).toBe(1);
     expect(benchmarks).toContain("No live model was scored.");
     expect(benchmarks).toContain("11 of 11");

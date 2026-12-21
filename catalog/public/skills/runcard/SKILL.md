@@ -20,14 +20,17 @@ git clone https://github.com/codebyben001/runcard.git
 cd runcard
 STALE=$(mktemp -d)
 cp examples/checkpoint/rejected.json "$STALE/checkpoint.json"
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2
+rc=0
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2 || rc=$?
+test "$rc" -eq 2
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
 ```
 
 ## Expect
 
-- fresh fixture passes
-- stale attempt 2 stops
+- stale attempt 2 stops with exit 2
+- fresh fixture exits 0 for human review
+- stale merge_authorized is false
 
 ## Stop
 

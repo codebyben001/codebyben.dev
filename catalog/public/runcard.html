@@ -2,5 +2,7 @@
 cd runcard
 STALE=$(mktemp -d)
 cp examples/checkpoint/rejected.json &quot;$STALE/checkpoint.json&quot;
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root &quot;$STALE&quot; --attempt 2
+rc=0
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root &quot;$STALE&quot; --attempt 2 || rc=$?
+test &quot;$rc&quot; -eq 2
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint</pre><p><a href="https://github.com/codebyben001/runcard">Source</a></p></details></main><footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/alternatives">Alternatives</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>

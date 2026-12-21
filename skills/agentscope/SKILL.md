@@ -18,6 +18,7 @@ A finished-looking run may have left the planned tool call.
 ```
 git clone https://github.com/codebyben001/agentscope.git
 cd agentscope
+pnpm install --frozen-lockfile
 pnpm fixture
 ```
 
@@ -25,6 +26,7 @@ pnpm fixture
 
 - planned write_if_version
 - diverged force_write
+- status error
 
 ## Stop
 

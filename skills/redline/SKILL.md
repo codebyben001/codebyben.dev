@@ -18,19 +18,22 @@ An agent must be checked by the effect it produces.
 ```
 git clone https://github.com/codebyben001/redline.git
 cd redline
-pnpm install
+pnpm install --frozen-lockfile
 pnpm build
-pnpm redline scan --target demo:vulnerable --pack injection
+rc=0
+pnpm redline scan --target demo:vulnerable --pack injection || rc=$?
+test "$rc" -eq 1
 pnpm redline scan --target demo:hardened --pack injection --fail-on low
 ```
 
 ## Expect
 
-- vulnerable scan exits 1
-- hardened scan exits 0
+- vulnerable scan exits 1 with two findings
+- hardened scan exits 0 with none
 
 ## Stop
 
+- Scan only the two bundled demos.
 - Scan only an authorized target.
 - Do not paste live credentials into a report.
 - Do not merge or deploy.
