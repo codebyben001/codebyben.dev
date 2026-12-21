@@ -7,7 +7,7 @@ description: An agent hit a problem while working, or a coordinator needs a tria
 
 File the hitch an agent hit.
 
-This skill is an optional add-on. It is not part of the default skills install.
+This skill is included in the default skills install. Running Hitch stays optional.
 
 ## When
 

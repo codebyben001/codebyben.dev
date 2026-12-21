@@ -107,7 +107,7 @@ Expected: exit 0, `Decision BLOCK`, and `Checker passed`. The samples are script
 
 ## Optional add-on
 
-Docket ranks decisions that need a person. It is not part of the skills install or the eleven-tool checkout.
+Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional. It is not one of the eleven-tool checkouts.
 
 ```sh
 git clone https://github.com/codebyben001/docket.git
@@ -115,7 +115,7 @@ cd docket
 node docket.mjs demo
 ```
 
-Hitch files the hitch an agent hit. It is not part of the skills install or the eleven-tool checkout.
+Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional. It is not one of the eleven-tool checkouts.
 
 ```sh
 git clone https://github.com/codebyben001/hitch.git

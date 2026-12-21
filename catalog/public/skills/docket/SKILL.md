@@ -7,7 +7,7 @@ description: Rank the decisions that need a person, using one artifact per threa
 
 Rank the decisions that need a person.
 
-This skill is an optional add-on. It is not part of the default skills install.
+This skill is included in the default skills install. Running Docket stays optional.
 
 ## When
 

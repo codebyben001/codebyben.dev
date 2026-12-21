@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Rebuild the public catalog pages from one tool list.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertDefinitionFile } from "./check-definition.mjs";
+import { STACK_ROLES, STACK_SKILLS, skillFrontMatter } from "./stack.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -630,7 +631,6 @@ function writeRepo(rel, text) {
 }
 
 const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
-const factorySkillsCommand = "npx skills@latest add codebyben001/factory";
 const factoryCliCommand = `git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 git -C "$HOME/.cache/codebyben-factory" remote get-url origin
 git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD`;
@@ -730,7 +730,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Factory Core skills:</p><pre class="artifact">${esc(factorySkillsCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request, runs Factory Core, and stops at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one next build. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket is an optional add-on. It ranks decisions that need a person. It is not part of this install. <a href="/docket">Open Docket</a>. Hitch is an optional add-on. It files the hitch an agent hit. It is not part of this install. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request. A trusted change uses the <a href="/skills/factory/SKILL.md">factory</a> skill. The invented sample uses <a href="/skills/release-path/SKILL.md">release-path</a>. Both stop at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one missing proof. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket and Hitch skills are in this install. Running those tools stays optional. <a href="/docket">Open Docket</a>. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -752,12 +752,10 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install. Factory Core skills use <code>${esc(factorySkillsCommand)}</code>.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p></header><ol class="rail skills-rail"><li><a href="/skills/start/SKILL.md"><span class="dot">00</span><span class="who"><b>Start</b><small>Describe the change, then run the checks</small></span></a></li><li><a href="/skills/setup/SKILL.md"><span class="dot">01</span><span class="who"><b>Setup</b><small>Confirm the start skill once</small></span></a></li><li><a href="/skills/next/SKILL.md"><span class="dot">02</span><span class="who"><b>Next</b><small>Name one next build</small></span></a></li><li><a href="/skills/release-path/SKILL.md"><span class="dot">03</span><span class="who"><b>Release path</b><small>Run the stages in order</small></span></a></li>${tools
-      .map(
-        (tool, index) =>
-          `<li><a href="/skills/${tool.id}/SKILL.md"><span class="dot">${String(index + 4).padStart(2, "0")}</span><span class="who"><b>${esc(tool.name)}</b><small>${esc(tool.verb)}</small></span></a></li>`,
-      )
-      .join("")}</ol>`,
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
+      (role, index) =>
+        `<li><a href="/skills/${role.name}/SKILL.md"><span class="dot">${String(index).padStart(2, "0")}</span><span class="who"><b>${esc(role.title)}</b><small>${esc(role.verb)}</small></span></a></li>`,
+    ).join("")}</ol>`,
   ),
 );
 
@@ -769,28 +767,10 @@ write(
       description:
         "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
       start: "https://codebyben.dev/skills/start/SKILL.md",
-      skills: [
-        {
-          name: "start",
-          url: "https://codebyben.dev/skills/start/SKILL.md",
-        },
-        {
-          name: "next",
-          url: "https://codebyben.dev/skills/next/SKILL.md",
-        },
-        {
-          name: "setup",
-          url: "https://codebyben.dev/skills/setup/SKILL.md",
-        },
-        {
-          name: "release-path",
-          url: "https://codebyben.dev/skills/release-path/SKILL.md",
-        },
-        ...tools.map((tool) => ({
-          name: tool.id,
-          url: `https://codebyben.dev/skills/${tool.id}/SKILL.md`,
-        })),
-      ],
+      skills: STACK_SKILLS.map((name) => ({
+        name,
+        url: `https://codebyben.dev/skills/${name}/SKILL.md`,
+      })),
     },
     null,
     2,
@@ -966,7 +946,7 @@ description: Rank the decisions that need a person, using one artifact per threa
 
 Rank the decisions that need a person.
 
-This skill is an optional add-on. It is not part of the default skills install.
+This skill is included in the default skills install. Running Docket stays optional.
 
 ## When
 
@@ -1083,7 +1063,7 @@ description: ${hitch.skillWhen}
 
 File the hitch an agent hit.
 
-This skill is an optional add-on. It is not part of the default skills install.
+This skill is included in the default skills install. Running Hitch stays optional.
 
 ## When
 
@@ -1184,7 +1164,7 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. Install the skills with \`${installCommand}\`. Skills copy instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node:
+3. Install the skills with \`${installCommand}\`. Skills copy instructions. They do not install the Factory Core CLI. A trusted local change uses the factory skill. A person who must run the CLI clones the GitHub repository and runs Node:
 
 \`\`\`
 ${factoryCliCommand}
@@ -1198,9 +1178,9 @@ Reuse an inspected checkout with this command.
 ${factoryReuseCommand}
 \`\`\`
 
-\`@codebyben/factory\` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
+\`@codebyben/factory\` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. \`init\` and \`prove\` collect that local evidence only. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. Detection is not consent to deploy. Staging runs only through an explicit \`stage\` after successful proof. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
 
-4. The invented migration sample still uses the shared definition. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
+4. The invented migration sample still uses the shared definition and the release-path skill. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
 
 \`\`\`
 ${setupCommand}
@@ -1211,7 +1191,7 @@ ${releasePathCommands}
 \`\`\`
 
 5. If those checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the invented local commands were not run.
-6. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
+6. Route a trusted local change to the factory skill. Route the invented sample to the release-path skill. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
 7. Stop. Do not merge or deploy production unless the user explicitly allows it for that request and the change is shown with proof.
 8. Follow the next skill and report one next build.
 
@@ -1254,7 +1234,7 @@ A check has finished, or the user asks what to build next.
 
 1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
 2. If that sample is still blocked, the next build is not a ship. The missing evidence is a checkpoint that includes the late write. A person still decides.
-3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate.
+3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate. Name the one missing proof.
 4. Say why that item is next, and what would make it done.
 
 ## Expect
@@ -1283,13 +1263,7 @@ description: Use once after the CodeByBen stack is installed. Confirm the start 
 
 # Setup
 
-Install the stack with this command if it is not already installed:
-
-\`\`\`
-${installCommand}
-\`\`\`
-
-Skills copy instructions. They do not install the Factory Core CLI. Factory Core skills: \`${factorySkillsCommand}\`. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node.
+Skills copy instructions. They do not install the Factory Core CLI. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node. This skill does not install the stack again.
 
 ## When
 
@@ -1298,20 +1272,86 @@ The stack was just installed, or the start skill did not load.
 ## Run
 
 1. Confirm the start skill is loaded for this agent.
-2. Tell the user to describe the change in ordinary language.
-3. Open the start skill.
+2. Check that the installed skills came from \`codebyben001/codebyben.dev\`.
+3. Name any missing skill from this list: ${STACK_SKILLS.join(", ")}.
+4. Tell the user to describe the change in ordinary language.
+5. Open the start skill.
 
 ## Expect
 
 - The start skill is present
+- The skill origin is codebyben001/codebyben.dev
+- Missing names are listed
 - No questionnaire
 
 ## Stop
 
 - Do not merge or deploy.
+- Do not install the stack from this skill.
 - Do not install a second copy of the same skills in the same agent.
 
 Plugin: https://codebyben.dev/plugin
+`,
+);
+
+write(
+  "skills/factory/SKILL.md",
+  `---
+name: factory
+description: Run Factory Core on a trusted local change. Collect local proof and stop at the human gate.
+---
+
+# Factory
+
+Prove a trusted local change with Factory Core.
+
+## When
+
+A person asked to check a trusted local change, or the start skill routed a real repository here.
+
+## Run
+
+1. Restate the request in one sentence.
+2. Inspect the project scripts before any command runs.
+3. A person who must run the CLI clones the GitHub repository and runs Node:
+
+\`\`\`
+${factoryCliCommand}
+\`\`\`
+
+${factoryCliNote}
+
+Reuse an inspected checkout with this command.
+
+\`\`\`
+${factoryReuseCommand}
+\`\`\`
+
+\`@codebyben/factory\` is not published on npm.
+
+4. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. \`init\` and \`prove\` collect that local evidence only.
+5. Detect staging. If it is missing, help set staging up. The user authorizes secrets. Do not invent credentials. Detection is not consent to deploy.
+6. Deploy staging only through \`factory stage --authorize\` after successful proof, with an approved non-production target and command. Then retest. Stop.
+7. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
+8. Stop. A person approves production.
+
+## Expect
+
+- One restated request
+- Local proof results
+- Staging recorded as detected, unavailable, or skipped
+- No live model was scored
+- Production waiting on a person
+
+## Stop
+
+- Do not merge or deploy production.
+- Do not treat invented catalog samples as a live-model score.
+- On the invented migration sample, use the release-path skill. The decision stays BLOCK.
+- Review local skill customizations before switching a Factory skill origin to this stack.
+
+Start: https://codebyben.dev/skills/start/SKILL.md
+Standalone Factory skills: https://github.com/codebyben001/factory/tree/main/skills
 `,
 );
 
@@ -1322,7 +1362,7 @@ write(
     "Install Factory Core, run the proof path, and stop before production.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>Run <code>${esc(installCommand)}</code>. Skills copy instructions. They do not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one next build. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>Run <code>${esc(installCommand)}</code>. Skills copy instructions. They do not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one missing proof. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1388,7 +1428,7 @@ Reuse an inspected checkout with this command.
 ${factoryReuseCommand}
 \`\`\`
 
-\`@codebyben/factory\` is not published on npm. Factory Core skills: \`${factorySkillsCommand}\`.
+\`@codebyben/factory\` is not published on npm. The factory skill is part of this stack.
 
 ## Contributors
 
@@ -1425,13 +1465,13 @@ ${tools
 
 ## Optional add-on
 
-Docket ranks decisions that need a person. It is not required for the skills install.
+Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
 
 - https://codebyben.dev/docket
 - https://codebyben.dev/docs/docket
 - https://codebyben.dev/agents/docket
 
-Hitch files the hitch an agent hit. It is not required for the skills install.
+Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
 
 - https://codebyben.dev/hitch
 - https://codebyben.dev/docs/hitch
@@ -1599,12 +1639,20 @@ write(
   ].join("\n")}`,
 );
 
-const skillNames = ["start", "next", "setup", "release-path", ...tools.map((tool) => tool.id)];
+const skillNames = STACK_SKILLS;
+const seen = new Set();
 for (const name of skillNames) {
-  writeRepo(
-    `skills/${name}/SKILL.md`,
-    readFileSync(join(root, "skills", name, "SKILL.md"), "utf8"),
-  );
+  const text = readFileSync(join(root, "skills", name, "SKILL.md"), "utf8");
+  const front = skillFrontMatter(text);
+  if (front.name !== name) throw new Error(`Skill front matter drifted for ${name}`);
+  if (seen.has(front.name)) throw new Error(`Duplicate skill name ${front.name}`);
+  seen.add(front.name);
+  writeRepo(`skills/${name}/SKILL.md`, text);
+}
+for (const entry of readdirSync(join(repoRoot, "skills"), { withFileTypes: true })) {
+  if (entry.isDirectory() && !skillNames.includes(entry.name)) {
+    rmSync(join(repoRoot, "skills", entry.name), { recursive: true, force: true });
+  }
 }
 
 const pluginSkills = skillNames.map((name) => `./skills/${name}`);
@@ -1718,6 +1766,13 @@ const formatted = spawnSync(
 );
 if (formatted.status !== 0) {
   throw new Error(formatted.stderr || "prettier failed");
+}
+
+for (const name of skillNames) {
+  writeRepo(
+    `skills/${name}/SKILL.md`,
+    readFileSync(join(root, "skills", name, "SKILL.md"), "utf8"),
+  );
 }
 
 console.log(`wrote ${tools.length} tools`);
