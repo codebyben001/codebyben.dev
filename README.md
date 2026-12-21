@@ -2,13 +2,19 @@
 
 The public catalog is `https://codebyben.dev`. Factory Core is the day-1 install. The invented migration sample stays blocked. No live model was scored.
 
-Install Factory Core from the repository you want to check:
+Install the skills stack with this command:
 
 ```sh
-npx --yes github:codebyben001/factory init
+npx skills@latest add codebyben001/codebyben.dev
 ```
 
-`@codebyben/factory` is not published on npm. The command uses `https://github.com/codebyben001/factory`. Optional skills install: `npx skills@latest add codebyben001/codebyben.dev`.
+Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository:
+
+```sh
+git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
+```
+
+`@codebyben/factory` is not published on npm.
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 

@@ -5,13 +5,13 @@ description: Use once after the CodeByBen stack is installed. Confirm the start 
 
 # Setup
 
-Install Factory Core with this command if it is not already installed:
+Install the stack with this command if it is not already installed:
 
 ```
-npx --yes github:codebyben001/factory init
+npx skills@latest add codebyben001/codebyben.dev
 ```
 
-`@codebyben/factory` is not on npm yet. The command uses https://github.com/codebyben001/factory. Optional skills install: `npx skills@latest add codebyben001/codebyben.dev`.
+Skills copy instructions. They do not install the Factory Core CLI. Factory Core skills: `npx skills@latest add codebyben001/factory`. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node.
 
 ## When
 

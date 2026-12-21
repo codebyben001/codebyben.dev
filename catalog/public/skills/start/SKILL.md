@@ -15,13 +15,13 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. Run Factory Core from the repository being checked:
+3. Install the skills with `npx skills@latest add codebyben001/codebyben.dev`. Skills copy instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node:
 
 ```
-npx --yes github:codebyben001/factory init
+git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 ```
 
-`@codebyben/factory` is not on npm yet. The command uses https://github.com/codebyben001/factory. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
+`@codebyben/factory` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. If staging exists or was created, deploy staging only, retest, and stop. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
 
 4. The invented migration sample still uses the shared definition. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
 
