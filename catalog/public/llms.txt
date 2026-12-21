@@ -51,14 +51,27 @@ node catalog/benchmark.mjs
 
 - https://codebyben.dev/definition.yaml
 
+## Directory
+
+/docs does not exist on the live site until a later authorized release. A local preview is not a production change. /guide stays the Factory runbook. /skills stays the agent index.
+
+- https://codebyben.dev/docs
+- https://codebyben.dev/llms.txt
+
 ## Samples
 
 - https://codebyben.dev/
 - https://codebyben.dev/path
-- https://codebyben.dev/guide
-- https://codebyben.dev/plugin
+- https://codebyben.dev/definition
+- https://codebyben.dev/learnings
+- https://codebyben.dev/method
 - https://codebyben.dev/skills
+- https://codebyben.dev/plugin
+- https://codebyben.dev/guide
+- https://codebyben.dev/steps
 - https://codebyben.dev/benchmarks
+- https://codebyben.dev/alternatives
+- https://codebyben.dev/comparison
 - https://codebyben.dev/ctxpack
 - https://codebyben.dev/docs/ctxpack
 - https://codebyben.dev/agents/ctxpack
@@ -92,21 +105,103 @@ node catalog/benchmark.mjs
 - https://codebyben.dev/evalbench
 - https://codebyben.dev/docs/evalbench
 - https://codebyben.dev/agents/evalbench
+- https://codebyben.dev/docket
+- https://codebyben.dev/docs/docket
+- https://codebyben.dev/agents/docket
+- https://codebyben.dev/hitch
+- https://codebyben.dev/docs/hitch
+- https://codebyben.dev/agents/hitch
+
+## Skills
+
+- https://codebyben.dev/skills/start/SKILL.md
+- https://codebyben.dev/skills/setup/SKILL.md
+- https://codebyben.dev/skills/next/SKILL.md
+- https://codebyben.dev/skills/release-path/SKILL.md
+- https://codebyben.dev/skills/factory/SKILL.md
+- https://codebyben.dev/skills/ctxpack/SKILL.md
+- https://codebyben.dev/skills/runcard/SKILL.md
+- https://codebyben.dev/skills/baton/SKILL.md
+- https://codebyben.dev/skills/foundry/SKILL.md
+- https://codebyben.dev/skills/agentscope/SKILL.md
+- https://codebyben.dev/skills/plugkit/SKILL.md
+- https://codebyben.dev/skills/redline/SKILL.md
+- https://codebyben.dev/skills/tracecanvas/SKILL.md
+- https://codebyben.dev/skills/casequay/SKILL.md
+- https://codebyben.dev/skills/hold/SKILL.md
+- https://codebyben.dev/skills/evalbench/SKILL.md
+- https://codebyben.dev/skills/docket/SKILL.md
+- https://codebyben.dev/skills/hitch/SKILL.md
+
+## Source
+
+- https://github.com/codebyben001/codebyben.dev
+- https://github.com/codebyben001/codebyben.dev/blob/main/README.md
+- https://github.com/codebyben001/factory
+- https://github.com/codebyben001/factory/blob/main/README.md
+- https://github.com/codebyben001/ctxpack
+- https://github.com/codebyben001/ctxpack/blob/main/README.md
+- https://github.com/codebyben001/runcard
+- https://github.com/codebyben001/runcard/blob/main/README.md
+- https://github.com/codebyben001/baton
+- https://github.com/codebyben001/baton/blob/main/README.md
+- https://github.com/codebyben001/foundry
+- https://github.com/codebyben001/foundry/blob/main/README.md
+- https://github.com/codebyben001/agentscope
+- https://github.com/codebyben001/agentscope/blob/main/README.md
+- https://github.com/codebyben001/plugkit
+- https://github.com/codebyben001/plugkit/blob/main/README.md
+- https://github.com/codebyben001/redline
+- https://github.com/codebyben001/redline/blob/main/README.md
+- https://github.com/codebyben001/tracecanvas
+- https://github.com/codebyben001/tracecanvas/blob/main/README.md
+- https://github.com/codebyben001/casequay
+- https://github.com/codebyben001/casequay/blob/main/README.md
+- https://github.com/codebyben001/hold
+- https://github.com/codebyben001/hold/blob/main/README.md
+- https://github.com/codebyben001/evalbench
+- https://github.com/codebyben001/evalbench/blob/main/README.md
+- https://github.com/codebyben001/docket
+- https://github.com/codebyben001/docket/blob/main/README.md
+- https://github.com/codebyben001/hitch
+- https://github.com/codebyben001/hitch/blob/main/README.md
+
+## Hosts
+
+- https://codebyben.dev
+- https://ctxpack.codebyben.dev
+- https://foundry.codebyben.dev
+- https://agentscope.codebyben.dev
+- https://plugkit.codebyben.dev
+- https://redline.codebyben.dev
+- https://evalbench.codebyben.dev
+- https://ctxpack.codebyben.dev/api/health
+- https://agentscope.codebyben.dev/api/meta
+- https://evalbench.codebyben.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222
+
+## Protocol endpoints
+
+A GET that returns 405 is a protocol endpoint.
+
+- https://ctxpack.codebyben.dev/api/pack
+- https://plugkit.codebyben.dev/mcp
+
+## Limits
+
+- CtxPack: precomputed only
+- Foundry: mock without test execution
+- AgentScope: synthetic with mock model-step replay only
+- PlugKit: read-only with a keyword classifier
+- Redline: bundled demo agents only
+- EvalBench: mock
+- TraceCanvas: runs no tests
+- runcard, Baton, CaseQuay, Hold, Docket, and Hitch: local
 
 ## Optional add-on
 
 Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
 
-- https://codebyben.dev/docket
-- https://codebyben.dev/docs/docket
-- https://codebyben.dev/agents/docket
-
 Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
-
-- https://codebyben.dev/hitch
-- https://codebyben.dev/docs/hitch
-- https://codebyben.dev/agents/hitch
-- https://github.com/codebyben001/hitch
 
 ## Rule
 

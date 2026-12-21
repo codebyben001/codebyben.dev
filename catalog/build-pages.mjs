@@ -5,7 +5,29 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertDefinitionFile } from "./check-definition.mjs";
+import {
+  AVAILABLE_HOSTS,
+  CATALOG_TOOLS,
+  DEMO_LIMITS,
+  EVALBENCH_COMPARE,
+  INVENTORY_SKILLS,
+  OWNER_REPOS,
+  PROTOCOL_ENDPOINTS,
+  SITE_FILES,
+  SITE_SCRIPTS,
+  SITEMAP_PATHS,
+  agentHref,
+  boardHref,
+  canvasHref,
+  skillHref,
+  toolTitle,
+  walkthroughHref,
+} from "./inventory.mjs";
 import { STACK_ROLES, STACK_SKILLS, skillFrontMatter } from "./stack.mjs";
+
+if (STACK_SKILLS.join("\n") !== INVENTORY_SKILLS.join("\n")) {
+  throw new Error("Inventory skills drifted from the stack");
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -488,11 +510,53 @@ function head(title, description, path, robots = "index, follow") {
 function nav(current) {
   const link = (href, label) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a>`;
-  return `<body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks">${link("/path", "Path")}${link("/skills", "Skills")}${link("/plugin", "Plugin")}<a href="#contact">Contact</a></div></nav>`;
+  return `<body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks">${link("/path", "Path")}${link("/docs", "Docs")}${link("/skills", "Skills")}${link("/plugin", "Plugin")}<a href="#contact">Contact</a></div></nav>`;
 }
 
 function foot() {
-  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/alternatives">Alternatives</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
+  return `<footer id="contact" tabindex="-1" aria-label="Contact"><a href="/docs">Docs</a><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/alternatives">Alternatives</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div></body></html>`;
+}
+
+function linkList(items) {
+  return `<ul class="lessons">${items
+    .map(
+      (item) =>
+        `<li><a href="${item.href}">${esc(item.label)}</a>${item.note ? ` — ${esc(item.note)}` : ""}</li>`,
+    )
+    .join("")}</ul>`;
+}
+
+function directoryPage() {
+  const samples = CATALOG_TOOLS.map((id) => {
+    const title = toolTitle(id);
+    const canvas = canvasHref(id);
+    const walkthroughLabel =
+      id === "tracecanvas" ? "TraceCanvas walkthrough" : `${title} walkthrough`;
+    const boardLabel = id === "tracecanvas" ? "TraceCanvas board" : `${title} board`;
+    const canvasLink = canvas ? ` <a href="${canvas}">TraceCanvas canvas</a>` : "";
+    const compare =
+      id === "evalbench"
+        ? `<p>The live board links <a href="${EVALBENCH_COMPARE}">the two-regression comparison</a>. <a href="/comparison">Saved comparison</a>.</p>`
+        : "";
+    return `<article id="tool-${id}"><h3>${esc(title)}</h3><p><a href="${walkthroughHref(id)}">${esc(walkthroughLabel)}</a> · <a href="${boardHref(id)}">${esc(boardLabel)}</a> · <a href="${agentHref(id)}">${esc(title)} skill</a> · <a href="${skillHref(id)}">${esc(id)}/SKILL.md</a>${canvasLink}</p><p class="note">${esc(DEMO_LIMITS[id])}</p>${compare}</article>`;
+  }).join("");
+  const repos = OWNER_REPOS.map((item) => {
+    const docs = item.docs
+      .map((doc) => `<li><a href="${doc.href}">${esc(doc.label)}</a></li>`)
+      .join("");
+    const direct = item.direct
+      .map((file) => `<li><a href="${file.href}">${esc(file.label)}</a></li>`)
+      .join("");
+    return `<article id="repo-${item.name}"><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p><p>Public docs and skills</p><ul class="lessons">${docs}</ul><p>Direct files</p><ul class="lessons">${direct}</ul></article>`;
+  }).join("");
+  const pages = SITEMAP_PATHS.map((path) => {
+    const label = path === "/" ? "Release path home" : path;
+    return `<li><a href="${path}">${esc(label)}</a></li>`;
+  }).join("");
+  const skills = INVENTORY_SKILLS.map(
+    (name) => `<li><a href="${skillHref(name)}">${esc(name)}/SKILL.md</a></li>`,
+  ).join("");
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Instructions, source, samples, and hosts.</h1><p>/docs does not exist on the live site until a later authorized release. This local page is not a production change. <a href="/guide">/guide</a> stays the Factory runbook. <a href="/skills">/skills</a> stays the agent index.</p></header><section class="story" id="samples"><h2>Samples</h2><p>Thirteen tools keep a walkthrough, a board, an agent page, and a skill file. TraceCanvas uses the board as the walkthrough. The tool route is the canvas.</p>${samples}</section><section class="story" id="instructions"><h2>Instructions</h2><p>The agent index lists these 18 skill files.</p><ul class="lessons">${skills}</ul></section><section class="story" id="pages"><h2>Catalog pages</h2><ul class="lessons">${pages}</ul></section><section class="story" id="files"><h2>Definition, benchmarks, and scripts</h2>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section><section class="story" id="sources"><h2>Source repositories</h2><p>These links come from the public trees on each repository main branch. The site factory skill file is published with this candidate and is not on public main yet.</p>${repos}</section><section class="story" id="hosts"><h2>Available hosts</h2>${linkList(AVAILABLE_HOSTS)}<h3>Protocol endpoints</h3><p>A GET that returns 405 is a protocol endpoint, not a missing host.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Limits</h2><ul class="lessons"><li>CtxPack is precomputed only.</li><li>Foundry is mock, without test execution.</li><li>AgentScope is synthetic, with mock model-step replay only.</li><li>PlugKit is read-only, with a keyword classifier.</li><li>Redline uses bundled demo agents only.</li><li>EvalBench is mock. The live board links the two-regression comparison.</li><li>TraceCanvas runs no tests.</li><li>runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.</li><li>The invented migration decision stays BLOCK. No live model was scored. A person decides production.</li></ul></section>`;
 }
 
 function toolHref(tool) {
@@ -752,11 +816,60 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p><p>The human map is <a href="/docs">/docs</a>. It is not on the live site until a later authorized release. <a href="/llms.txt">llms.txt</a> lists the same destinations for an agent.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
       (role, index) =>
         `<li><a href="/skills/${role.name}/SKILL.md"><span class="dot">${String(index).padStart(2, "0")}</span><span class="who"><b>${esc(role.title)}</b><small>${esc(role.verb)}</small></span></a></li>`,
-    ).join("")}</ol>`,
+    ).join(
+      "",
+    )}</ol><h2>Same destinations</h2><ul class="lessons"><li><a href="/guide">Factory runbook</a></li><li><a href="/definition">Shared definition</a></li><li><a href="/definition.yaml">definition.yaml</a></li><li><a href="/benchmarks">Benchmarks</a></li>${OWNER_REPOS.map((item) => `<li><a href="${item.href}">${esc(item.title)} source</a></li>`).join("")}</ul>`,
   ),
+);
+
+write(
+  "docs/index.html",
+  page(
+    "Directory",
+    "One map of instructions, source, samples, hosts, and limits.",
+    "/docs",
+    "/docs",
+    directoryPage(),
+  ),
+);
+
+write(
+  "elements.txt",
+  `CodeByBen elements
+
+definition
+The shared configuration for this release path. It names the stages, the checks, the continue rule, the stop rule, and the human gate. A person and an agent read the same file.
+
+loop
+Define, eval, and improve. Define the shared setup. Eval the scripted samples. Improve the shared skills after a person reviews the lesson.
+
+stage
+One station on the release path. Research, triage, spec, security check, review, and eval each hold one or more checks. Implement and staging QA are named so the gap is visible. They do not run here.
+
+rail
+The connected picture of the stages. The path ends at the migration approval gate.
+
+board
+The visible result of one check. Read the board before any command. Human docs are boards.
+
+block
+The release decision for this invented migration. The checkpoint is still stale. A person still decides. No tool merges or deploys.
+
+skill
+The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
+
+plugin
+The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
+
+directory
+The human map at /docs. It separates instructions, source, samples, hosts, and limits. /guide stays the Factory runbook. /skills stays the agent index. /docs does not exist on the live site until a later authorized release.
+
+limit
+A boundary that stays true on every page: invented data, scripted samples, no live model score. This site is not a hosted software factory.
+`,
 );
 
 write(
@@ -1448,35 +1561,56 @@ ${releasePathCommands}
 
 - https://codebyben.dev/definition.yaml
 
+## Directory
+
+/docs does not exist on the live site until a later authorized release. A local preview is not a production change. /guide stays the Factory runbook. /skills stays the agent index.
+
+- https://codebyben.dev/docs
+- https://codebyben.dev/llms.txt
+
 ## Samples
 
-- https://codebyben.dev/
-- https://codebyben.dev/path
-- https://codebyben.dev/guide
-- https://codebyben.dev/plugin
-- https://codebyben.dev/skills
-- https://codebyben.dev/benchmarks
-${tools
-  .map(
-    (tool) =>
-      `- https://codebyben.dev${toolHref(tool)}\n- https://codebyben.dev/docs/${tool.id}\n- https://codebyben.dev/agents/${tool.id}`,
-  )
+${SITEMAP_PATHS.filter((path) => path !== "/docs")
+  .map((path) => `- https://codebyben.dev${path === "/" ? "/" : path}`)
   .join("\n")}
+
+## Skills
+
+${INVENTORY_SKILLS.map((name) => `- https://codebyben.dev/skills/${name}/SKILL.md`).join("\n")}
+
+## Source
+
+${OWNER_REPOS.map((item) => `- ${item.href}\n- ${item.readme}`).join("\n")}
+
+## Hosts
+
+${AVAILABLE_HOSTS.map((item) => `- ${item.href}`).join("\n")}
+- https://ctxpack.codebyben.dev/api/health
+- https://agentscope.codebyben.dev/api/meta
+- ${EVALBENCH_COMPARE}
+
+## Protocol endpoints
+
+A GET that returns 405 is a protocol endpoint.
+
+${PROTOCOL_ENDPOINTS.map((item) => `- ${item.href}`).join("\n")}
+
+## Limits
+
+- CtxPack: precomputed only
+- Foundry: mock without test execution
+- AgentScope: synthetic with mock model-step replay only
+- PlugKit: read-only with a keyword classifier
+- Redline: bundled demo agents only
+- EvalBench: mock
+- TraceCanvas: runs no tests
+- runcard, Baton, CaseQuay, Hold, Docket, and Hitch: local
 
 ## Optional add-on
 
 Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
 
-- https://codebyben.dev/docket
-- https://codebyben.dev/docs/docket
-- https://codebyben.dev/agents/docket
-
 Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
-
-- https://codebyben.dev/hitch
-- https://codebyben.dev/docs/hitch
-- https://codebyben.dev/agents/hitch
-- https://github.com/codebyben001/hitch
 
 ## Rule
 
@@ -1484,33 +1618,9 @@ The published samples are invented and scripted. No live model was scored. A per
 `,
 );
 
-const sitemap = [
-  "/",
-  "/path",
-  "/definition",
-  "/learnings",
-  "/method",
-  "/skills",
-  "/plugin",
-  "/guide",
-  "/steps",
-  "/benchmarks",
-  "/alternatives",
-  "/comparison",
-  ...tools.flatMap((tool) => [
-    tool.id === "tracecanvas" ? "/tracecanvas" : `/${tool.id}`,
-    `/docs/${tool.id}`,
-    `/agents/${tool.id}`,
-  ]),
-  "/docket",
-  "/docs/docket",
-  "/agents/docket",
-  "/hitch",
-  "/docs/hitch",
-  "/agents/hitch",
-]
-  .map((path) => `<url><loc>https://codebyben.dev${path === "/" ? "/" : path}</loc></url>`)
-  .join("");
+const sitemap = SITEMAP_PATHS.map(
+  (path) => `<url><loc>https://codebyben.dev${path === "/" ? "/" : path}</loc></url>`,
+).join("");
 write(
   "sitemap-0.xml",
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemap}</urlset>`,

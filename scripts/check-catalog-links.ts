@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
+import { INVENTORY_SKILLS, SITE_FILES, checkInventory } from "../catalog/inventory.mjs";
 
 const root = resolve("catalog/public");
 const siteHost = "codebyben.dev";
@@ -95,6 +96,24 @@ for (const [file, html] of htmlByFile) {
       failures.push(`${file} broken anchor: ${value}`);
     }
   }
+}
+
+const docsHtml = readFileSync(join(root, "docs/index.html"), "utf8");
+const sitemap = readFileSync(join(root, "sitemap-0.xml"), "utf8");
+const llms = readFileSync(join(root, "llms.txt"), "utf8");
+const skillsHtml = readFileSync(join(root, "skills/index.html"), "utf8");
+failures.push(...checkInventory({ docsHtml, sitemap, llms, skillsHtml }));
+
+for (const name of INVENTORY_SKILLS) {
+  const file = join(root, "skills", name, "SKILL.md");
+  if (!existsSync(file)) failures.push(`missing skill file ${name}`);
+}
+for (const item of SITE_FILES) {
+  if (!existsSync(join(root, item.file))) failures.push(`missing site file ${item.file}`);
+}
+for (const match of llms.matchAll(/https:\/\/codebyben\.dev(\/[^\s]*)?/g)) {
+  const pathname = match[1] && match[1] !== "/" ? match[1] : "/";
+  if (!fileForPath(pathname)) failures.push(`llms.txt missing ${pathname}`);
 }
 
 if (failures.length > 0) {

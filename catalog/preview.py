@@ -12,6 +12,8 @@ class Handler(SimpleHTTPRequestHandler):
         raw = path.split("?", 1)[0]
         rel = raw.lstrip("/")
         candidate = ROOT / rel
+        if candidate.is_dir() and (candidate / "index.html").exists():
+            return str(candidate / "index.html")
         if raw != "/" and not candidate.exists() and (ROOT / f"{rel}.html").exists():
             return str(ROOT / f"{rel}.html")
         if raw.endswith("/") and (ROOT / rel / "index.html").exists():
