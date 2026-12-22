@@ -174,7 +174,9 @@ describe("catalog release path", () => {
     expect(home).toContain(".factory/pr-proof.md");
     expect(home).not.toContain("If staging exists or can be created, Factory deploys staging only");
     expect(guide).toContain("Both commands skip staging deploys and retests.");
-    expect(guide).toContain("If a required check can't run, the report marks the result incomplete.");
+    expect(guide).toContain(
+      "If a required check can't run, the report marks the result incomplete.",
+    );
     expect(guide).toContain("Only <code>stage</code> can deploy to staging.");
     expect(guide).toContain("<code>--authorize</code>");
     expect(guide).toContain("Factory retests after a successful deploy.");

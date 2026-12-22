@@ -144,9 +144,10 @@ pnpm fixture`,
       ["Diverged", "force_write\nstatus error", "bad"],
     ],
     decide: "Check why the agent switched to `force_write`.",
-    limit: "The trace is synthetic.",
+    limit: "The trace is synthetic. Replay covers one model step.",
     skillWhen: "A finished-looking run may have left the planned tool call.",
-    whenBody: "Use this when you need to compare the planned tool call with the call the agent made.",
+    whenBody:
+      "Use this when you need to compare the planned tool call with the call the agent made.",
     skillExpect: ["planned write_if_version", "diverged force_write", "status error"],
     skillStop: [
       "Do not treat mock replay as a safe tool rerun.",
