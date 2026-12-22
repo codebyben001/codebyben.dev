@@ -96,7 +96,12 @@ describe("catalog release path", () => {
     expect(start).toContain("name: start");
     expect(start).toContain("CODEBYBEN_REPOS");
     expect(start).not.toContain("disable-model-invocation");
-    expect(next).toContain("one next build");
+    const nextBody = next.replace(/^---\n[\s\S]*?\n---\n/, "");
+    expect(nextBody).toContain("Recommend one action.");
+    expect(nextBody).toContain("checkpoint that includes the late write");
+    expect(nextBody).toContain("A person still decides whether to proceed.");
+    expect(nextBody).not.toContain("one next build");
+    expect(next).toMatch(/^---\nname: next\ndescription: .*Name one next build/);
     expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/factory");
     expect(pluginPage).toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
@@ -125,7 +130,9 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain("CODEBYBEN_REPOS");
     expect(pluginPage).toContain("https://codebyben.dev/setup-checkouts.sh");
     expect(pluginPage).not.toContain("git clone https://github.com/codebyben001/ctxpack.git");
-    expect(pluginPage).toContain("optional add-ons");
+    expect(pluginPage).toContain(
+      "The stack gives your agent instructions for Factory Core, the eleven path tools and the optional add-ons, Docket and Hitch.",
+    );
     expect(pluginPage).toContain("runcard@codebyben-runcard");
     expect(pluginPage).not.toContain("ramble");
     expect(readFileSync("catalog/public/index.html", "utf8")).toContain("Install the skills");
@@ -160,11 +167,26 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
       "npx --yes github:codebyben001/factory init",
     );
-    expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
-      "Day 1 always runs review, retained eval, TypeScript checks, and PR proof.",
+    const home = readFileSync("catalog/public/index.html", "utf8");
+    const guide = readFileSync("catalog/public/guide.html", "utf8");
+    expect(home).toContain("Finding a staging target does not trigger a deploy.");
+    expect(home).toContain("runs the project's type check or tests");
+    expect(home).toContain(".factory/pr-proof.md");
+    expect(home).not.toContain("If staging exists or can be created, Factory deploys staging only");
+    expect(guide).toContain("Both commands skip staging deploys and retests.");
+    expect(guide).toContain("If a required check can't run, the report marks the result incomplete.");
+    expect(guide).toContain("Only <code>stage</code> can deploy to staging.");
+    expect(guide).toContain("<code>--authorize</code>");
+    expect(guide).toContain("Factory retests after a successful deploy.");
+    expect(guide).not.toContain("Staging deploys only when a staging target exists.");
+    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain(
+      "Staging needs separate approval.",
     );
-    expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
-      "Day 1 runs review, retained eval, TypeScript checks, and PR proof.",
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+      "Report missing checks as incomplete.",
+    );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+      "The published samples are invented and scripted. No live model was scored.",
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
       "https://codebyben.dev/setup-checkouts.sh",

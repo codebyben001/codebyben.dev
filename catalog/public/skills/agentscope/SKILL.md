@@ -11,7 +11,7 @@ Stage: Security check
 
 ## When
 
-A finished-looking run may have left the planned tool call.
+Use this when you need to compare the planned tool call with the call the agent made.
 
 ## Run
 

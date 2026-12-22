@@ -166,7 +166,7 @@ export const DEMO_LIMITS = {
   agentscope: "Synthetic, with mock model-step replay only.",
   plugkit: "Read-only, with a keyword classifier.",
   redline: "Bundled demo agents only.",
-  evalbench: "Mock. The live board links the two-regression comparison.",
+  evalbench: "The board shows mock runs.",
   tracecanvas: "Runs no tests.",
   runcard: "Local.",
   baton: "Local.",
@@ -606,8 +606,24 @@ export function checkInventory(input) {
     if (!input.docsHtml.includes(endpoint.href))
       failures.push(`missing protocol endpoint ${endpoint.href}`);
   }
-  if (!input.docsHtml.includes("/docs does not exist on the live site")) {
-    failures.push("directory does not say the live /docs page is unpublished");
+  const stalePreview = [
+    "/docs does not exist on the live site",
+    "later authorized release",
+    "local preview is not a production change",
+    "not on public main yet",
+    "not on the live site until",
+  ];
+  for (const phrase of stalePreview) {
+    if (
+      input.docsHtml.includes(phrase) ||
+      input.llms.includes(phrase) ||
+      input.skillsHtml.includes(phrase)
+    ) {
+      failures.push(`stale preview language: ${phrase}`);
+    }
+  }
+  if (!input.docsHtml.includes('href="/guide"') || !input.docsHtml.includes('href="/skills"')) {
+    failures.push("directory omitted /guide or /skills");
   }
   if (!input.llms.includes("https://codebyben.dev/docs"))
     failures.push("agent index omitted /docs");

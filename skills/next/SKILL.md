@@ -5,7 +5,7 @@ description: Use after a release check, or when someone asks what to build next.
 
 # Next
 
-Name one next build. Do not hand back a list.
+Recommend one action.
 
 ## When
 
@@ -14,13 +14,13 @@ A check has finished, or the user asks what to build next.
 ## Run
 
 1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
-2. If that sample is still blocked, the next build is not a ship. The missing evidence is a checkpoint that includes the late write. A person still decides.
-3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate. Name the one missing proof.
-4. Say why that item is next, and what would make it done.
+2. For the blocked migration, ask for a checkpoint that includes the late write. A person still decides whether to proceed.
+3. If asked what to build next, recommend checking one real local change with the tool checkouts present. Identify the missing evidence and stop for a person's decision.
+4. Explain why this step comes next and when to stop.
 
 ## Expect
 
-- One next build
+- One next step
 - The reason it is next
 - The stop condition
 

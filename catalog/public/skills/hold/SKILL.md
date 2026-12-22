@@ -11,7 +11,7 @@ Stage: Review
 
 ## When
 
-A release patch needs a test-backed block or approve.
+Use this to check whether the tests support a reviewer's decision to block or approve a patch.
 
 ## Run
 

@@ -46,7 +46,10 @@ describe("catalog inventory", () => {
     expect(page).toContain("Read-only, with a keyword classifier.");
     expect(page).toContain("Bundled demo agents only.");
     expect(page).toContain("Runs no tests.");
-    expect(page).toContain("/docs does not exist on the live site");
+    expect(page).not.toContain("/docs does not exist on the live site");
+    expect(page).toContain('href="/guide"');
+    expect(page).toContain('href="/skills"');
+    expect(page).toContain("The board shows mock runs.");
     for (const endpoint of PROTOCOL_ENDPOINTS) {
       expect(page).toContain(endpoint.href);
     }
@@ -81,6 +84,12 @@ describe("catalog inventory", () => {
         ...current,
         docsHtml: `${current.docsHtml}<a href="https://runcard.codebyben.dev">runcard host</a>`,
       }).some((item) => item.includes("invented host")),
+    ).toBe(true);
+    expect(
+      checkInventory({
+        ...current,
+        docsHtml: `${current.docsHtml}/docs does not exist on the live site until a later authorized release.`,
+      }).some((item) => item.includes("stale preview language")),
     ).toBe(true);
   });
 });

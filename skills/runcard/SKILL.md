@@ -11,7 +11,7 @@ Stage: Triage
 
 ## When
 
-A checkpoint card must pass before a person reviews the resume.
+Use this to check whether the backfill is ready for human review.
 
 ## Run
 

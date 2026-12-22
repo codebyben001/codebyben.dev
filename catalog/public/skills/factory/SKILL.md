@@ -17,15 +17,15 @@ A person asked to check a trusted local change, or the start skill routed a real
 2. Inspect the project scripts before any command runs.
 3. A person who must run the CLI clones the GitHub repository and runs Node:
 
+The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.
+
 ```
 git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 git -C "$HOME/.cache/codebyben-factory" remote get-url origin
 git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
 ```
 
-Inspect that clone before the first run. Reuse the same checkout only after origin and revision match. Do not fetch or advance it silently. Run the CLI only on an approved trusted project, and inspect that project's scripts first.
-
-Reuse an inspected checkout with this command.
+For an existing checkout, check the two Git results before you run the last line.
 
 ```
 git -C "$HOME/.cache/codebyben-factory" remote get-url origin

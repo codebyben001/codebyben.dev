@@ -76,6 +76,7 @@ python3 runcard.py verify --card cards/checkpoint.json --stage check --root exam
     decide: "Only a pass goes to a person. A stale generation is not a finished backfill.",
     limit: "The CLI checks one JSON field. It does not launch an agent.",
     skillWhen: "A checkpoint card must pass before a person reviews the resume.",
+    whenBody: "Use this to check whether the backfill is ready for human review.",
     skillExpect: [
       "stale attempt 2 stops with exit 2",
       "fresh fixture exits 0 for human review",
@@ -98,8 +99,7 @@ npm run fixture:migration`,
       ["expand", "working\n70%\nDual-read window", "ok"],
       ["backfill", "blocked\n40%\nStale checkpoint", "bad"],
     ],
-    decide:
-      "Answer yes: wait until the checkpoint includes the late write. An answer does not resume the worker.",
+    decide: "Wait for the checkpoint to include the late write before releasing.",
     limit: "The local dashboard has no authentication. Keep it on loopback.",
     skillWhen: "A migration board has a task that should not resume yet.",
     skillExpect: ["expand is working", "backfill is blocked and needs a person"],
@@ -143,9 +143,10 @@ pnpm fixture`,
       ["Planned", "write_if_version", "ok"],
       ["Diverged", "force_write\nstatus error", "bad"],
     ],
-    decide: "Investigate the diverged step. A mock replay does not rerun the tool.",
-    limit: "The public trace is synthetic. Replay reruns one model step only.",
+    decide: "Check why the agent switched to `force_write`.",
+    limit: "The trace is synthetic.",
     skillWhen: "A finished-looking run may have left the planned tool call.",
+    whenBody: "Use this when you need to compare the planned tool call with the call the agent made.",
     skillExpect: ["planned write_if_version", "diverged force_write", "status error"],
     skillStop: [
       "Do not treat mock replay as a safe tool rerun.",
@@ -165,7 +166,8 @@ pnpm fixture`,
       ["Title", "Documentation for crash recovery during a rolling cutover", "ok"],
       ["Result", "kind bug\ncrash before documentation", "bad"],
     ],
-    decide: "Do not route the first matching word without a person.",
+    decide:
+      "Have a person read the title before routing the issue. This request is about documentation.",
     limit: "The classifier is a keyword heuristic, not a model. The public demo is read-only.",
     skillWhen: "A tool result has to be read before an incident is routed.",
     skillExpect: ["kind bug", "crash matched before documentation"],
@@ -234,7 +236,8 @@ cat out/report.md`,
       ["stale-resume review", "fail → pass", "ok"],
       ["retry-guard review", "pass → fail", "bad"],
     ],
-    decide: "Do not rank the reviewers by the tied 5/6 score. Hold grades the patch with tests.",
+    decide:
+      "Compare the two changed answers. The tied score can't tell you which reviewer to choose. Use Hold to test the patches.",
     limit: "Answers are frozen. CaseQuay does not execute the patch. No model was used.",
     skillWhen: "Two review configurations have the same score and may hide different misses.",
     skillExpect: ["both score 5/6", "stale-resume review improves", "retry-guard review regresses"],
@@ -261,6 +264,8 @@ node --test test/*.test.mjs`,
       "Block the four buggy patches. Approve the four harmless lookalikes. Solo approval is not a release.",
     limit: "Reviewers are scripted. HOLD_LIVE=1 exits without calling a model.",
     skillWhen: "A release patch needs a test-backed block or approve.",
+    whenBody:
+      "Use this to check whether the tests support a reviewer's decision to block or approve a patch.",
     skillExpect: ["solo misses 4", "panel catches 4", "paid calls 0"],
     skillStop: ["Do not approve a patch the test blocked.", "Do not report a live-model score."],
   },
@@ -278,7 +283,7 @@ pnpm fixture`,
       ["json-pointer", "Passed → Failed", "bad"],
       ["semver-compare", "Passed → Failed", "bad"],
     ],
-    decide: "Hold the candidate. Open the saved comparison for the event-delivery cases.",
+    decide: "Hold the candidate. Open the saved parser results and separate event-delivery cases.",
     limit: "The local sandbox is not isolation.",
     skillWhen: "A candidate must be compared with a baseline on hidden tests.",
     skillExpect: ["regressions 2", "json-pointer failed", "semver-compare failed"],
@@ -323,7 +328,7 @@ const explain = {
   agentscope: {
     question: "Did the run do what it planned?",
     example:
-      "The trace planned a versioned write, write_if_version. The run called force_write instead, and that step failed. A mock replay does not rerun the tool.",
+      "The agent planned to call `write_if_version`. It called `force_write` instead. That call failed. Mock replay never calls the tool.",
   },
   tracecanvas: {
     question: "Can the new worker read the old events?",
@@ -333,7 +338,7 @@ const explain = {
   casequay: {
     question: "Did two review setups miss the same cases?",
     example:
-      "Both scripted reviewers score 5 out of 6. One improves on the stale-resume case and the other regresses on the retry-guard case. The tied score hides that difference.",
+      "Both scripted configurations pass 5 of 6 decisions. The candidate passes `stale-resume`, which the baseline missed. It fails `retry-guard`, which the baseline passed.",
   },
   hold: {
     question: "Do tests agree with the reviewer?",
@@ -501,6 +506,10 @@ function esc(value) {
     .replaceAll('"', "&quot;");
 }
 
+function inline(value) {
+  return esc(value).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
 const resilientCss = `<style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style>`;
 
 function head(title, description, path, robots = "index, follow") {
@@ -536,7 +545,7 @@ function directoryPage() {
     const canvasLink = canvas ? ` <a href="${canvas}">TraceCanvas canvas</a>` : "";
     const compare =
       id === "evalbench"
-        ? `<p>The live board links <a href="${EVALBENCH_COMPARE}">the two-regression comparison</a>. <a href="/comparison">Saved comparison</a>.</p>`
+        ? `<p>Compare the two regressions on the <a href="${EVALBENCH_COMPARE}">hosted board</a> or inspect the <a href="/comparison">saved examples</a>.</p>`
         : "";
     return `<article id="tool-${id}"><h3>${esc(title)}</h3><p><a href="${walkthroughHref(id)}">${esc(walkthroughLabel)}</a> · <a href="${boardHref(id)}">${esc(boardLabel)}</a> · <a href="${agentHref(id)}">${esc(title)} skill</a> · <a href="${skillHref(id)}">${esc(id)}/SKILL.md</a>${canvasLink}</p><p class="note">${esc(DEMO_LIMITS[id])}</p>${compare}</article>`;
   }).join("");
@@ -556,7 +565,7 @@ function directoryPage() {
   const skills = INVENTORY_SKILLS.map(
     (name) => `<li><a href="${skillHref(name)}">${esc(name)}/SKILL.md</a></li>`,
   ).join("");
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Instructions, source, samples, and hosts.</h1><p>/docs does not exist on the live site until a later authorized release. This local page is not a production change. <a href="/guide">/guide</a> stays the Factory runbook. <a href="/skills">/skills</a> stays the agent index.</p></header><section class="story" id="samples"><h2>Samples</h2><p>Thirteen tools keep a walkthrough, a board, an agent page, and a skill file. TraceCanvas uses the board as the walkthrough. The tool route is the canvas.</p>${samples}</section><section class="story" id="instructions"><h2>Instructions</h2><p>The agent index lists these 18 skill files.</p><ul class="lessons">${skills}</ul></section><section class="story" id="pages"><h2>Catalog pages</h2><ul class="lessons">${pages}</ul></section><section class="story" id="files"><h2>Definition, benchmarks, and scripts</h2>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section><section class="story" id="sources"><h2>Source repositories</h2><p>These links come from the public trees on each repository main branch. The site factory skill file is published with this candidate and is not on public main yet.</p>${repos}</section><section class="story" id="hosts"><h2>Available hosts</h2>${linkList(AVAILABLE_HOSTS)}<h3>Protocol endpoints</h3><p>A GET that returns 405 is a protocol endpoint, not a missing host.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Limits</h2><ul class="lessons"><li>CtxPack is precomputed only.</li><li>Foundry is mock, without test execution.</li><li>AgentScope is synthetic, with mock model-step replay only.</li><li>PlugKit is read-only, with a keyword classifier.</li><li>Redline uses bundled demo agents only.</li><li>EvalBench is mock. The live board links the two-regression comparison.</li><li>TraceCanvas runs no tests.</li><li>runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.</li><li>The invented migration decision stays BLOCK. No live model was scored. A person decides production.</li></ul></section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Instructions, source, samples, and hosts.</h1><p>Find each tool's sample, instructions and source here. Follow <a href="/guide">/guide</a> to check a local change. Open <a href="/skills">/skills</a> for agent instructions.</p></header><section class="story" id="samples"><h2>Samples</h2><p>For each tool, open the walkthrough, read the results on the board or get the agent instructions. In TraceCanvas the board is the walkthrough. The canvas opens the diagram.</p>${samples}</section><section class="story" id="instructions"><h2>Instructions</h2><p>The agent index lists these 18 skill files.</p><ul class="lessons">${skills}</ul></section><section class="story" id="pages"><h2>Catalog pages</h2><ul class="lessons">${pages}</ul></section><section class="story" id="files"><h2>Definition, benchmarks, and scripts</h2>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section><section class="story" id="sources"><h2>Source repositories</h2><p>These links open files on each repository's main branch.</p>${repos}</section><section class="story" id="hosts"><h2>Available hosts</h2>${linkList(AVAILABLE_HOSTS)}<h3>Protocol endpoints</h3><p>Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Limits</h2><ul class="lessons"><li>CtxPack is precomputed only.</li><li>Foundry is mock, without test execution.</li><li>AgentScope is synthetic, with mock model-step replay only.</li><li>PlugKit is read-only, with a keyword classifier.</li><li>Redline uses bundled demo agents only.</li><li>EvalBench shows mock runs.</li><li>TraceCanvas runs no tests.</li><li>runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.</li><li>The invented migration decision stays BLOCK. No live model was scored. A person decides production.</li></ul></section>`;
 }
 
 function toolHref(tool) {
@@ -586,6 +595,13 @@ function comparisonLink(tool) {
   return tool.id === "evalbench"
     ? `<p><a href="/comparison">Open the saved comparison</a>.</p>`
     : "";
+}
+
+function decideHtml(tool) {
+  if (tool.id === "evalbench") {
+    return `Hold the candidate. <a href="/comparison">Open the saved parser results and separate event-delivery cases.</a>`;
+  }
+  return inline(tool.decide);
 }
 
 function stageFor(id) {
@@ -619,7 +635,7 @@ function rail() {
 function checkArticle(id) {
   const tool = tools.find((item) => item.id === id);
   const copy = explain[id];
-  return `<article class="step" id="${id}"><p class="kicker">${esc(tool.name)}</p><h3>${esc(copy.question)}</h3><p>${esc(copy.example)}</p><p><a href="${toolHref(tool)}">Open ${esc(tool.name)}</a></p></article>`;
+  return `<article class="step" id="${id}"><p class="kicker">${esc(tool.name)}</p><h3>${esc(copy.question)}</h3><p>${inline(copy.example)}</p><p><a href="${toolHref(tool)}">Open ${esc(tool.name)}</a></p></article>`;
 }
 
 function walkthrough() {
@@ -702,9 +718,13 @@ const factoryReuseCommand = `git -C "$HOME/.cache/codebyben-factory" remote get-
 git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
 node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init`;
 const factoryCliNote =
-  "Inspect that clone before the first run. Reuse the same checkout only after origin and revision match. Do not fetch or advance it silently. Run the CLI only on an approved trusted project, and inspect that project's scripts first.";
+  "The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.";
+const factoryReuseLead =
+  "For an existing checkout, check the two Git results before you run the last line.";
 const setupCommand =
   "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh";
+const setupInspectNote =
+  "This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it.";
 const releasePathCommands = `cd "$CODEBYBEN_REPOS/codebyben.dev"
 bash catalog/prepare-release-path.sh
 node catalog/release-path.mjs
@@ -721,10 +741,10 @@ write(
   "index.html",
   page(
     "Release path",
-    "Install Factory Core, run the proof path, and stop before production. The invented sample stays blocked.",
+    "Install the skills, check a local change with Factory Core and see why the sample migration stays blocked.",
     "/",
     "/",
-    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 always runs review, retained eval, TypeScript checks, and PR proof. If staging exists or can be created, Factory deploys staging only and retests. A person approves production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">The answer on this sample is no. The checkpoint is still stale, and a person decides at the migration gate. The eleven tools stay optional add-ons. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>CodeByBen gives you and your agent the same release checks. Install the skills with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Factory reviews your local change, checks saved cases and runs the project's type check or tests. See what passed, failed or couldn't run in <code>.factory/pr-proof.md</code>. Finding a staging target does not trigger a deploy. A person decides production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">BLOCK. The checkpoint still misses the late write. A person decides whether the migration can proceed. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
   ),
 );
 
@@ -794,7 +814,7 @@ write(
     "Install the CodeByBen skills stack, then describe the change.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>This stack is skills only. Installing it does not clone the tools.</p><p>Skills copy agent instructions. They do not install the Factory Core CLI.</p><p>The eleven tools stay optional add-ons.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging is detected next. Production waits for a person.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request. A trusted change uses the <a href="/skills/factory/SKILL.md">factory</a> skill. The invented sample uses <a href="/skills/release-path/SKILL.md">release-path</a>. Both stop at the human gate.</p></div></li><li><span class="n">02</span><div><b>Read the next build</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one missing proof. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>Docket and Hitch skills are in this install. Running those tools stays optional. <a href="/docket">Open Docket</a>. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>The stack gives your agent instructions for Factory Core, the eleven path tools and the optional add-ons, Docket and Hitch. It does not install the Factory Core CLI or clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Read <code>.factory/pr-proof.md</code> for the local review, saved cases and type check or test results. Staging needs separate approval. A person decides production.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request. A trusted change uses the <a href="/skills/factory/SKILL.md">factory</a> skill. The invented sample uses <a href="/skills/release-path/SKILL.md">release-path</a>. Both stop at the human gate.</p></div></li><li><span class="n">02</span><div><b>Decide what to check next</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one step and explains what evidence you need. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>. ${inline(setupInspectNote)}</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>The default checkout skips Factory Core, Docket and Hitch. <a href="/docket">Open Docket</a>. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -816,7 +836,7 @@ write(
     "Agent skills for the release path and each tool.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Instructions an agent can run.</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Start with <a href="/skills/start/SKILL.md">start</a>. Run <a href="/skills/setup/SKILL.md">setup</a> once after install.</p><p>Contributors who want every tool can fetch the checkouts. That is not required for day 1.</p><p>The human map is <a href="/docs">/docs</a>. It is not on the live site until a later authorized release. <a href="/llms.txt">llms.txt</a> lists the same destinations for an agent.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
+    `<header class="hero-block"><p class="kicker">Skills</p><h1>Choose a skill for your task</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Run <a href="/skills/setup/SKILL.md"><code>setup</code></a> once to check the installation. Then describe your change to the <a href="/skills/start/SKILL.md"><code>start</code></a> skill.</p><p>To rerun the full sample, contributors fetch the site and the eleven path tools. You can check a local change without those checkouts.</p><p>Browse the samples and source in <a href="/docs">/docs</a>. Agents can find the links in <a href="/llms.txt">llms.txt</a>.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
       (role, index) =>
         `<li><a href="/skills/${role.name}/SKILL.md"><span class="dot">${String(index).padStart(2, "0")}</span><span class="who"><b>${esc(role.title)}</b><small>${esc(role.verb)}</small></span></a></li>`,
     ).join(
@@ -865,7 +885,7 @@ plugin
 The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
 
 directory
-The human map at /docs. It separates instructions, source, samples, hosts, and limits. /guide stays the Factory runbook. /skills stays the agent index. /docs does not exist on the live site until a later authorized release.
+/docs lists samples, instructions, repositories and demo limits. Use /guide for local checks and /skills for agent instructions.
 
 limit
 A boundary that stays true on every page: invented data, scripted samples, no live model score. This site is not a hosted software factory.
@@ -909,7 +929,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p>${comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
+        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
       ),
     );
   }
@@ -921,7 +941,7 @@ for (const [index, tool] of tools.entries()) {
       tool.decide,
       `/docs/${tool.id}`,
       "",
-      `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${esc(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${esc(tool.decide)}</p>${extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
+      `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
     ),
   );
 
@@ -932,7 +952,7 @@ for (const [index, tool] of tools.entries()) {
       tool.skillWhen,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.whenBody ?? tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
     ),
   );
 
@@ -949,7 +969,7 @@ Stage: ${stageFor(tool.id).name}
 
 ## When
 
-${tool.skillWhen}
+${tool.whenBody ?? tool.skillWhen}
 
 ## Run
 
@@ -993,7 +1013,7 @@ node --test test/*.test.mjs`,
   decide:
     "Hold production. The checkpoint is still stale. A recorded choice is not a merge or a deploy.",
   limit:
-    "This add-on is not part of the skills install or the eleven-tool checkout. DOCKET_LIVE=1 exits without calling a model.",
+    "The stack includes this skill. Running the tool is optional. The default contributor checkout skips its repository. DOCKET_LIVE=1 exits without calling a model.",
   skillWhen: "A thread has produced chat, and a person still needs to choose.",
   skillExpect: [
     "cart stays off the inbox",
@@ -1110,7 +1130,7 @@ node --test test/*.test.mjs`,
   decide:
     "Hand the triage list to a person or a coordinator. A linked pull request is not a merge.",
   limit:
-    "This add-on is not part of the skills install or the eleven-tool checkout. Hitch does not scan machines or run a hosted fleet.",
+    "The stack includes this skill. Running the tool is optional. The default contributor checkout skips its repository. Hitch does not scan machines or run a hosted fleet.",
   skillWhen: "An agent hit a problem while working, or a coordinator needs a triage list.",
   skillExpect: [
     "eight reports become seven issues",
@@ -1226,6 +1246,8 @@ Read https://codebyben.dev/definition.yaml first.
 
 These commands need the codebyben.dev site checkout and the eleven tool checkouts. They are for contributors rerunning the invented sample. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing Factory Core does not clone them.
 
+${setupInspectNote}
+
 \`\`\`
 ${setupCommand}
 \`\`\`
@@ -1277,15 +1299,15 @@ Use this for an unstructured request about shipping, checking, reviewing, instal
 
 1. Restate the request in one sentence.
 2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. Install the skills with \`${installCommand}\`. Skills copy instructions. They do not install the Factory Core CLI. A trusted local change uses the factory skill. A person who must run the CLI clones the GitHub repository and runs Node:
+3. Use the existing skills if the stack is already installed. For a first install, use \`${installCommand}\`. Skills copy instructions. They do not install the Factory Core CLI. A trusted local change uses the factory skill. A person who must run the CLI clones the GitHub repository and runs Node:
+
+${factoryCliNote}
 
 \`\`\`
 ${factoryCliCommand}
 \`\`\`
 
-${factoryCliNote}
-
-Reuse an inspected checkout with this command.
+${factoryReuseLead}
 
 \`\`\`
 ${factoryReuseCommand}
@@ -1293,7 +1315,7 @@ ${factoryReuseCommand}
 
 \`@codebyben/factory\` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. \`init\` and \`prove\` collect that local evidence only. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. Detection is not consent to deploy. Staging runs only through an explicit \`stage\` after successful proof. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
 
-4. The invented migration sample still uses the shared definition and the release-path skill. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS.
+4. The invented migration sample still uses the shared definition and the release-path skill. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS. ${setupInspectNote}
 
 \`\`\`
 ${setupCommand}
@@ -1306,7 +1328,7 @@ ${releasePathCommands}
 5. If those checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the invented local commands were not run.
 6. Route a trusted local change to the factory skill. Route the invented sample to the release-path skill. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
 7. Stop. Do not merge or deploy production unless the user explicitly allows it for that request and the change is shown with proof.
-8. Follow the next skill and report one next build.
+8. Use \`next\` to name one action and the evidence it should produce.
 
 ## Expect
 
@@ -1314,7 +1336,7 @@ ${releasePathCommands}
 - On the invented migration, decision BLOCK
 - A real local check uses the same checks, stops at the human gate, and is not a live model score
 - No live model was scored
-- One next build
+- One next step
 
 ## Stop
 
@@ -1337,7 +1359,7 @@ description: Use after a release check, or when someone asks what to build next.
 
 # Next
 
-Name one next build. Do not hand back a list.
+Recommend one action.
 
 ## When
 
@@ -1346,13 +1368,13 @@ A check has finished, or the user asks what to build next.
 ## Run
 
 1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
-2. If that sample is still blocked, the next build is not a ship. The missing evidence is a checkpoint that includes the late write. A person still decides.
-3. If the user asks what this stack should build next, name this one item: run the same checks on one real local change, with the tool checkouts present, and stop at the human gate. Name the one missing proof.
-4. Say why that item is next, and what would make it done.
+2. For the blocked migration, ask for a checkpoint that includes the late write. A person still decides whether to proceed.
+3. If asked what to build next, recommend checking one real local change with the tool checkouts present. Identify the missing evidence and stop for a person's decision.
+4. Explain why this step comes next and when to stop.
 
 ## Expect
 
-- One next build
+- One next step
 - The reason it is next
 - The stop condition
 
@@ -1428,13 +1450,13 @@ A person asked to check a trusted local change, or the start skill routed a real
 2. Inspect the project scripts before any command runs.
 3. A person who must run the CLI clones the GitHub repository and runs Node:
 
+${factoryCliNote}
+
 \`\`\`
 ${factoryCliCommand}
 \`\`\`
 
-${factoryCliNote}
-
-Reuse an inspected checkout with this command.
+${factoryReuseLead}
 
 \`\`\`
 ${factoryReuseCommand}
@@ -1472,10 +1494,10 @@ write(
   "guide.html",
   page(
     "Guide",
-    "Install Factory Core, run the proof path, and stop before production.",
+    "Install the skills and use Factory Core to check a local change. A person decides production.",
     "/guide",
     "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Day 1 runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>Run <code>${esc(installCommand)}</code>. Skills copy instructions. They do not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryCliNote)}</p><p>Reuse an inspected checkout with this command.</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Let Factory run the proof path</b><p>Review, retained eval, TypeScript checks, and PR proof always run. If staging is missing, Factory helps set it up. You authorize secrets.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>If staging exists or was created, Factory deploys staging only and retests. A person approves production. On the invented migration, the decision stays block.</p></div></li><li><span class="n">06</span><div><b>Read the next build</b><p>The next skill names one missing proof. Contributors can still fetch every tool. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>.</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Use Factory to check a local change and see which checks passed, failed or couldn't run. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>This command copies agent instructions. It does not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Read the local results</b><p><code>init</code> and <code>prove</code> review the change, check saved cases and run the project's type check or tests. Open <code>.factory/pr-proof.md</code>. If a required check can't run, the report marks the result incomplete. Both commands skip staging deploys and retests.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>Only <code>stage</code> can deploy to staging. It requires passing local checks, <code>--authorize</code>, an approved non-production target and an approved deploy command. Factory retests after a successful deploy. A person decides production. The invented migration stays BLOCK because the checkpoint is stale.</p></div></li><li><span class="n">06</span><div><b>Decide what to check next</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one step and explains what evidence you need. The contributor command fetches the site and the eleven path tools. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>. ${inline(setupInspectNote)}</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
   ),
 );
 
@@ -1499,10 +1521,10 @@ write(
   "benchmarks.html",
   page(
     "Benchmarks",
-    "Invented scripted cases comparing a one-signal reading with the shared path.",
+    "See which scripted failures a single check misses and why the migration stays blocked.",
     "/benchmarks",
     "",
-    `<header class="hero-block"><p class="kicker">Invented benchmark</p><h1>What a one-signal reading misses.</h1></header><div class="story"><p>These cases are invented and scripted. Each failure case has a one-signal reading that would let the sample through. The shared path reads the check that stops it.</p><p>On this run, the one-signal reading would ship ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failure cases. The shared path stopped ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases}. The ${benchmarks.controlCases} control cases stayed clear. The release decision is block. No live model was scored.</p><p>${esc(benchmarks.limit)}</p></div><table class="compare"><thead><tr><th>Case</th><th>One-signal reading</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
+    `<header class="hero-block"><p class="kicker">Invented benchmark</p><h1>What can a passing check miss?</h1></header><div class="story"><p>A fresh checkpoint lets a person review the change. It doesn't authorize a merge. These invented, scripted cases show what goes wrong when you rely on a single result.</p><p>The shortcuts would have let ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failures through. The full checks caught ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases} and let all ${benchmarks.controlsHeld} of ${benchmarks.controlCases} controls through. The migration stays BLOCK because its checkpoint is stale. A person decides production.</p><p>These results measure the checks. No live model was scored.</p></div><table class="compare"><thead><tr><th>Case</th><th>What a shortcut suggests</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
       .map(
         (item) =>
           `<tr><td>${esc(item.question)}</td><td>${esc(item.naive)}</td><td>${esc(item.path)}</td></tr>`,
@@ -1517,7 +1539,7 @@ write(
   "llms.txt",
   `# CodeByBen
 
-> Factory Core runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. The published samples are invented and scripted. No live model was scored.
+> \`init\` and \`prove\` collect local evidence only. Report review, saved case results and the project's type check or tests from \`.factory/pr-proof.md\`. Report missing checks as incomplete. Only \`stage\` can deploy to staging. It requires passing local checks, \`--authorize\`, an approved non-production target and an approved deploy command. A person decides production. The published samples are invented and scripted. No live model was scored.
 
 ## Install
 
@@ -1529,13 +1551,13 @@ Skills copy agent instructions. They do not install the Factory Core CLI.
 
 ## Factory Core CLI
 
+${factoryCliNote}
+
 \`\`\`
 ${factoryCliCommand}
 \`\`\`
 
-${factoryCliNote}
-
-Reuse an inspected checkout with this command.
+${factoryReuseLead}
 
 \`\`\`
 ${factoryReuseCommand}
@@ -1545,7 +1567,7 @@ ${factoryReuseCommand}
 
 ## Contributors
 
-Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
+Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS. ${setupInspectNote}
 
 \`\`\`
 ${setupCommand}
@@ -1563,7 +1585,7 @@ ${releasePathCommands}
 
 ## Directory
 
-/docs does not exist on the live site until a later authorized release. A local preview is not a production change. /guide stays the Factory runbook. /skills stays the agent index.
+Use /docs for samples and source, /guide for local checks and /skills for agent instructions.
 
 - https://codebyben.dev/docs
 - https://codebyben.dev/llms.txt
@@ -1591,7 +1613,7 @@ ${AVAILABLE_HOSTS.map((item) => `- ${item.href}`).join("\n")}
 
 ## Protocol endpoints
 
-A GET that returns 405 is a protocol endpoint.
+Both endpoints below return HTTP 405 for GET and expect POST.
 
 ${PROTOCOL_ENDPOINTS.map((item) => `- ${item.href}`).join("\n")}
 

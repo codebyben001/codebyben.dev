@@ -1,6 +1,6 @@
 # CodeByBen
 
-> Factory Core runs review, retained eval, TypeScript checks, and PR proof. Staging deploys only when a staging target exists. Production waits for a person. The published samples are invented and scripted. No live model was scored.
+> `init` and `prove` collect local evidence only. Report review, saved case results and the project's type check or tests from `.factory/pr-proof.md`. Report missing checks as incomplete. Only `stage` can deploy to staging. It requires passing local checks, `--authorize`, an approved non-production target and an approved deploy command. A person decides production. The published samples are invented and scripted. No live model was scored.
 
 ## Install
 
@@ -12,15 +12,15 @@ Skills copy agent instructions. They do not install the Factory Core CLI.
 
 ## Factory Core CLI
 
+The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.
+
 ```
 git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 git -C "$HOME/.cache/codebyben-factory" remote get-url origin
 git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
 ```
 
-Inspect that clone before the first run. Reuse the same checkout only after origin and revision match. Do not fetch or advance it silently. Run the CLI only on an approved trusted project, and inspect that project's scripts first.
-
-Reuse an inspected checkout with this command.
+For an existing checkout, check the two Git results before you run the last line.
 
 ```
 git -C "$HOME/.cache/codebyben-factory" remote get-url origin
@@ -32,7 +32,7 @@ node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
 
 ## Contributors
 
-Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS.
+Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS. This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it.
 
 ```
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
@@ -53,7 +53,7 @@ node catalog/benchmark.mjs
 
 ## Directory
 
-/docs does not exist on the live site until a later authorized release. A local preview is not a production change. /guide stays the Factory runbook. /skills stays the agent index.
+Use /docs for samples and source, /guide for local checks and /skills for agent instructions.
 
 - https://codebyben.dev/docs
 - https://codebyben.dev/llms.txt
@@ -181,7 +181,7 @@ node catalog/benchmark.mjs
 
 ## Protocol endpoints
 
-A GET that returns 405 is a protocol endpoint.
+Both endpoints below return HTTP 405 for GET and expect POST.
 
 - https://ctxpack.codebyben.dev/api/pack
 - https://plugkit.codebyben.dev/mcp

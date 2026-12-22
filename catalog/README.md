@@ -6,7 +6,7 @@ The repository root builds a private preview. That preview is not the public cat
 
 Serve `catalog/public` locally. Pretty URLs such as `/hold` need a server that maps extensionless paths to `.html` files.
 
-`/docs` is the human directory of instructions, source, samples, hosts, and limits. `/guide` stays the Factory runbook. `/skills` stays the agent index. `/docs` does not exist on the live site until a later authorized release. A local preview is not a production change.
+`/docs` lists instructions, source, samples and demo limits. Use `/guide` for Factory Core and `/skills` for agent instructions.
 
 Each listed tool has a walkthrough at `/<tool>`, a board at `/docs/<tool>`, and a skill at `/agents/<tool>` and `/skills/<tool>/SKILL.md`. TraceCanvas walkthrough is `/docs/tracecanvas`, with the canvas at `/tracecanvas`. The installable skills live in the repository `skills/` directory. The directory lists all 15 owner repositories from their public main trees. CtxPack is precomputed only. Foundry is mock, without test execution. AgentScope is synthetic, with mock model-step replay only. PlugKit is read-only, with a keyword classifier. Redline uses bundled demo agents only. EvalBench is mock. TraceCanvas runs no tests. The other tools are local. GET `https://ctxpack.codebyben.dev/api/pack` and GET `https://plugkit.codebyben.dev/mcp` return 405 because those are protocol endpoints. Hosts are not invented from tool names. Live URL checks stay separate from `node catalog/build-pages.mjs`.
 
