@@ -45,3 +45,12 @@ export function skillFrontMatter(text) {
   if (!match) throw new Error("Skill is missing front matter");
   return { name: match[1], description: match[2] };
 }
+
+export {
+  INVENTORY_SKILLS,
+  OWNER_REPOS,
+  SITEMAP_PATHS,
+  AVAILABLE_HOSTS,
+  PROTOCOL_ENDPOINTS,
+  DEMO_LIMITS,
+} from "./inventory.mjs";

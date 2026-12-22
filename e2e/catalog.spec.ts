@@ -142,9 +142,26 @@ test.describe("catalog layout", () => {
   const routes = catalogRoutes();
 
   test("sitemap lists the catalog routes", () => {
-    expect(routes).toHaveLength(51);
+    expect(routes).toHaveLength(52);
+    expect(routes).toContain("/docs");
     expect(routes).toContain("/hitch");
     expect(routes).toContain("/tracecanvas");
+    for (const path of [
+      "/",
+      "/path",
+      "/definition",
+      "/learnings",
+      "/method",
+      "/skills",
+      "/plugin",
+      "/guide",
+      "/steps",
+      "/benchmarks",
+      "/alternatives",
+      "/comparison",
+    ]) {
+      expect(routes).toContain(path);
+    }
   });
 
   for (const viewport of viewports) {
