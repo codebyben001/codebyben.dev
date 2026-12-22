@@ -15,6 +15,8 @@ Read https://codebyben.dev/definition.yaml first.
 
 These commands need the codebyben.dev site checkout and the eleven tool checkouts. They are for contributors rerunning the invented sample. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing Factory Core does not clone them.
 
+This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it.
+
 ```
 curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
 ```

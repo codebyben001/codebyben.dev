@@ -25,7 +25,7 @@ plugin
 The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
 
 directory
-The human map at /docs. It separates instructions, source, samples, hosts, and limits. /guide stays the Factory runbook. /skills stays the agent index. /docs does not exist on the live site until a later authorized release.
+/docs lists samples, instructions, repositories and demo limits. Use /guide for local checks and /skills for agent instructions.
 
 limit
 A boundary that stays true on every page: invented data, scripted samples, no live model score. This site is not a hosted software factory.
