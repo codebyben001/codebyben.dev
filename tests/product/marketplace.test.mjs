@@ -126,15 +126,29 @@ function commandExists(name) {
 describe("marketplace plugin", () => {
   test("build is reproducible and trees match the product source", () => {
     const first = buildPlugin();
-    const snapshot = walkFiles(join(repoRoot, PLUGIN_ROOT)).map((name) => [
+    const pluginFiles = walkFiles(join(repoRoot, PLUGIN_ROOT));
+    const publicFiles = walkFiles(join(repoRoot, "skills", PRODUCT_SKILL));
+    const snapshot = pluginFiles.map((name) => [
       name,
       readFileSync(join(repoRoot, PLUGIN_ROOT, name)),
     ]);
-    const publicSnapshot = walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)).map((name) => [
+    const publicSnapshot = publicFiles.map((name) => [
       name,
       readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, name)),
     ]);
+    const marketplaceSnapshot = [
+      [
+        ".claude-plugin/marketplace.json",
+        readFileSync(join(repoRoot, ".claude-plugin", "marketplace.json")),
+      ],
+      [
+        ".agents/plugins/marketplace.json",
+        readFileSync(join(repoRoot, ".agents", "plugins", "marketplace.json")),
+      ],
+    ];
     buildPlugin();
+    assert.deepEqual(walkFiles(join(repoRoot, PLUGIN_ROOT)), pluginFiles);
+    assert.deepEqual(walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)), publicFiles);
     for (const [name, data] of snapshot) {
       assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, PLUGIN_ROOT, name))), 0, name);
     }
@@ -144,6 +158,9 @@ describe("marketplace plugin", () => {
         0,
         name,
       );
+    }
+    for (const [name, data] of marketplaceSnapshot) {
+      assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, name))), 0, name);
     }
     assert.equal(first.version, PLUGIN_VERSION);
     validateDistribution();
@@ -279,6 +296,87 @@ describe("marketplace plugin", () => {
     } finally {
       writeFileSync(hidden, backup);
       buildPlugin();
+    }
+  });
+
+  test("custom file in a legacy skill folder is preserved", () => {
+    const folder = join(repoRoot, "skills", "start");
+    const note = join(folder, "owner-note.txt");
+    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
+    const beforeSkill = readFileSync(skill);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(note, "keep owner note\n");
+    try {
+      assert.throws(() => buildPlugin(), /skills\/start/);
+      assert.equal(readFileSync(note, "utf8"), "keep owner note\n");
+      assert.equal(Buffer.compare(readFileSync(skill), beforeSkill), 0);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+      buildPlugin();
+    }
+  });
+
+  test("conflict abort names the path and leaves every existing byte intact", () => {
+    const manifest = join(repoRoot, "plugin.json");
+    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
+    const pluginManifest = join(repoRoot, PLUGIN_ROOT, "plugin.json");
+    const beforeSkill = readFileSync(skill);
+    const beforePlugin = readFileSync(pluginManifest);
+    writeFileSync(manifest, '{"custom":true}\n');
+    try {
+      assert.throws(() => buildPlugin(), /plugin\.json/);
+      assert.equal(readFileSync(manifest, "utf8"), '{"custom":true}\n');
+      assert.equal(Buffer.compare(readFileSync(skill), beforeSkill), 0);
+      assert.equal(Buffer.compare(readFileSync(pluginManifest), beforePlugin), 0);
+    } finally {
+      rmSync(manifest, { force: true });
+      buildPlugin();
+    }
+  });
+
+  test("build does not follow a symlink at a generated path", () => {
+    const outside = mkdtempSync(join(tmpdir(), "codebyben-symlink-"));
+    const secret = join(outside, "secret.txt");
+    writeFileSync(secret, "outside-bytes\n");
+    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
+    const backup = readFileSync(skill);
+    rmSync(skill);
+    symlinkSync(secret, skill);
+    try {
+      assert.throws(() => buildPlugin(), /symlink/);
+      assert.equal(readFileSync(secret, "utf8"), "outside-bytes\n");
+      assert.equal(lstatSync(skill).isSymbolicLink(), true);
+    } finally {
+      rmSync(skill, { force: true });
+      writeFileSync(skill, backup);
+      rmSync(outside, { recursive: true, force: true });
+      buildPlugin();
+    }
+  });
+
+  test("two clean builds are byte-identical", () => {
+    buildPlugin();
+    const files = [
+      ...walkFiles(join(repoRoot, PLUGIN_ROOT)).map((name) => `${PLUGIN_ROOT}/${name}`),
+      ...walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)).map(
+        (name) => `skills/${PRODUCT_SKILL}/${name}`,
+      ),
+      ".claude-plugin/marketplace.json",
+      ".agents/plugins/marketplace.json",
+    ].sort();
+    const first = files.map((name) => [name, readFileSync(join(repoRoot, name))]);
+    buildPlugin();
+    const secondFiles = [
+      ...walkFiles(join(repoRoot, PLUGIN_ROOT)).map((name) => `${PLUGIN_ROOT}/${name}`),
+      ...walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)).map(
+        (name) => `skills/${PRODUCT_SKILL}/${name}`,
+      ),
+      ".claude-plugin/marketplace.json",
+      ".agents/plugins/marketplace.json",
+    ].sort();
+    assert.deepEqual(secondFiles, files);
+    for (const [name, data] of first) {
+      assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, name))), 0, name);
     }
   });
 
