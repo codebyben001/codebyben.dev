@@ -28,10 +28,10 @@
       "minLength": 1,
       "not": {
         "anyOf": [
-          { "pattern": "^/" },
-          { "pattern": "^[A-Za-z]:[\\\\/]" },
+          { "pattern": "^[/\\\\]" },
+          { "pattern": "^[A-Za-z]:" },
           { "pattern": "://" },
-          { "pattern": "(^|/)\\.\\.(/|$)" }
+          { "pattern": "(^|[\\\\/])\\.\\.([\\\\/]|$)" }
         ]
       }
     },
@@ -41,10 +41,19 @@
       "required": ["id", "header", "lines"],
       "properties": {
         "id": { "type": "string", "pattern": "^h[1-9][0-9]*$" },
-        "header": { "type": "string", "minLength": 1 },
+        "header": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^@@ -\\d+(?:,\\d+)? \\+\\d+(?:,\\d+)? @@(?: .*)?$"
+        },
         "lines": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1, "pattern": "^[ +\\\\-]" }
+          "items": {
+            "anyOf": [
+              { "type": "string", "minLength": 1, "pattern": "^[ +\\\\-]" },
+              { "const": "\\ No newline at end of file" }
+            ]
+          }
         }
       }
     },

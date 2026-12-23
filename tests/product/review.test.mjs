@@ -723,6 +723,25 @@ describe("codebyben review", () => {
     assert.equal(viewer.includes("Content-Security-Policy"), true);
     assert.equal(/\bapprove\b/i.test(viewer), false);
     assert.equal(viewer.includes("innerHTML"), false);
+    const valid = runReview(loadFixture("formatting-only.json")).record;
+    assert.deepEqual(validateReview(valid), []);
+    const newline = structuredClone(valid);
+    if (newline.details.files[0]?.hunks[0]) {
+      newline.details.files[0].hunks[0].lines.push("\\ No newline at end of file");
+    }
+    assert.deepEqual(validateReview(newline), []);
+    const drive = structuredClone(valid);
+    drive.details.files[0].path = "C:\\src\\user.ts";
+    assert.notDeepEqual(validateReview(drive), []);
+    const unc = structuredClone(valid);
+    unc.details.files[0].path = "\\\\server\\share\\user.ts";
+    assert.notDeepEqual(validateReview(unc), []);
+    const traversal = structuredClone(valid);
+    traversal.details.files[0].path = "src/../user.ts";
+    assert.notDeepEqual(validateReview(traversal), []);
+    const malformed = structuredClone(valid);
+    malformed.details.files[0].hunks[0].header = "not a hunk header";
+    assert.notDeepEqual(validateReview(malformed), []);
   });
 
   test("optional field required finding cites hunk, caller and tests", () => {

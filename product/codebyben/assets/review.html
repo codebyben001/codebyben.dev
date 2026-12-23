@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-dC0m0JGcNmC42sxQAmLZPI33lHZT9Fc54y9ZBwUd2+4='; style-src 'sha256-K/praimtw8NvZs0hr546+LLZR+yB7fcCB1NIndHBNZs='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-aGB2+aS6HIqNt19iLOjn6WxiYkpJHKUwgrXGDgjP1cM='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -172,10 +172,16 @@
       }
       .files,
       .findings,
-      .flow-list {
+      .flow-list,
+      .hunk-list {
         display: flex;
         flex-direction: column;
         gap: 8px;
+      }
+      .file-block {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
       }
       .hunk {
         overflow-x: auto;
@@ -203,6 +209,20 @@
       .notes textarea {
         width: 100%;
         min-height: 72px;
+      }
+      .replace {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+        padding: 12px;
+        border: 1px solid var(--stroke);
+        border-radius: 8px;
+        background: var(--warn);
+      }
+      .replace p {
+        margin: 0;
       }
       .hidden {
         display: none !important;
@@ -235,6 +255,11 @@
       </div>
       <p id="status" role="status">Choose review.json</p>
       <p id="error" role="alert"></p>
+      <div id="replace" class="replace hidden" role="dialog" aria-labelledby="replace-text">
+        <p id="replace-text">Unsaved notes will be discarded.</p>
+        <button type="button" id="replace-cancel">Cancel</button>
+        <button type="button" id="replace-discard">Discard</button>
+      </div>
       <div id="blank">
         <p>Choose review.json</p>
       </div>
@@ -273,6 +298,8 @@
     <script>
       (function () {
         var MAX_BYTES = 5 * 1024 * 1024;
+        var NO_NEWLINE = "\\ No newline at end of file";
+        var HEADER_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
         var ENVELOPE_KEYS = [
           "version",
           "job",
@@ -308,6 +335,8 @@
         var selectedPath = "";
         var selectedHunk = "";
         var selectedFinding = "";
+        var loadSeq = 0;
+        var pending = null;
 
         var picker = document.getElementById("picker");
         var drop = document.getElementById("drop");
@@ -329,6 +358,9 @@
         var backBtn = document.getElementById("back");
         var tabReview = document.getElementById("tab-review");
         var tabFlow = document.getElementById("tab-flow");
+        var replaceEl = document.getElementById("replace");
+        var replaceCancel = document.getElementById("replace-cancel");
+        var replaceDiscard = document.getElementById("replace-discard");
 
         function text(node, value) {
           node.textContent = value == null ? "" : String(value);
@@ -384,11 +416,20 @@
 
         function relativePath(value) {
           if (!nonempty(value)) return false;
-          if (value.charAt(0) === "/") return false;
-          if (/^[A-Za-z]:[\\/]/.test(value)) return false;
+          if (value.charAt(0) === "/" || value.charAt(0) === "\\") return false;
+          if (/^[A-Za-z]:/.test(value)) return false;
           if (value.indexOf("://") !== -1) return false;
-          if (/(^|\/)\.\.(\/|$)/.test(value)) return false;
+          if (/(^|[\\/])\.\.([\\/]|$)/.test(value)) return false;
           return true;
+        }
+
+        function validHeader(header) {
+          return nonempty(header) && HEADER_RE.test(header);
+        }
+
+        function validLine(line) {
+          if (line === NO_NEWLINE) return true;
+          return nonempty(line) && /^[ +\-]/.test(line);
         }
 
         function unique(ids) {
@@ -448,10 +489,12 @@
             if (!Array.isArray(file.hunks)) fail("Unknown schema.");
             file.hunks.forEach(function (hunk) {
               if (!keysExact(hunk, HUNK_KEYS)) fail("Unknown schema.");
-              if (!/^h[1-9][0-9]*$/.test(hunk.id) || !nonempty(hunk.header)) fail("Unknown schema.");
+              if (!/^h[1-9][0-9]*$/.test(hunk.id) || !validHeader(hunk.header)) {
+                fail(validHeader(hunk.header) ? "Unknown schema." : "Malformed ranges.");
+              }
               if (!Array.isArray(hunk.lines)) fail("Unknown schema.");
               hunk.lines.forEach(function (line) {
-                if (!nonempty(line) || !/^[ +\-]/.test(line)) fail("Unknown schema.");
+                if (!validLine(line)) fail("Unknown schema.");
               });
               hunkIds.push(hunk.id);
               hunkIndex[hunk.id] = { file: file, hunk: hunk };
@@ -488,10 +531,11 @@
         }
 
         function parseHeader(header) {
-          var match = header.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+          var match = header.match(HEADER_RE);
+          if (!match) fail("Malformed ranges.");
           return {
-            oldLine: match ? Number(match[1]) : 1,
-            newLine: match ? Number(match[2]) : 1,
+            oldLine: Number(match[1]),
+            newLine: Number(match[3]),
           };
         }
 
@@ -515,6 +559,32 @@
           document.body.setAttribute("data-pane", pane);
         }
 
+        function noteKey(path, hunk, header) {
+          return path + "\0" + hunk + "\0" + header;
+        }
+
+        function knownNote(note) {
+          if (!current) return false;
+          var located = current.hunkIndex[note.hunk];
+          return Boolean(
+            located &&
+              located.file.path === note.path &&
+              located.hunk.id === note.hunk &&
+              located.hunk.header === note.header,
+          );
+        }
+
+        function boundNotes() {
+          return notes.filter(knownNote).map(function (note) {
+            return {
+              path: note.path,
+              hunk: note.hunk,
+              header: note.header,
+              text: note.text,
+            };
+          });
+        }
+
         function renderSummary(record) {
           clear(summaryEl);
           [
@@ -534,8 +604,15 @@
         function renderHunk() {
           clear(hunkEl);
           text(hunkHeaderEl, "");
-          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) return;
+          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) {
+            noteEl.value = "";
+            return;
+          }
           var located = current.hunkIndex[selectedHunk];
+          if (located.file.path !== selectedPath) {
+            noteEl.value = "";
+            return;
+          }
           text(hunkHeaderEl, located.file.path + " " + located.hunk.header);
           var nums = parseHeader(located.hunk.header);
           located.hunk.lines.forEach(function (line) {
@@ -543,7 +620,9 @@
             var cls = "line";
             var oldNo = "";
             var newNo = "";
-            if (line.charAt(0) === "+") {
+            if (line === NO_NEWLINE) {
+              kind = "No newline";
+            } else if (line.charAt(0) === "+") {
               kind = "Addition";
               cls += " add";
               newNo = String(nums.newLine);
@@ -567,29 +646,53 @@
             hunkEl.appendChild(row);
           });
           var existing = notes.find(function (note) {
-            return note.path === located.file.path && note.hunk === located.hunk.id;
+            return (
+              noteKey(note.path, note.hunk, note.header) ===
+              noteKey(located.file.path, located.hunk.id, located.hunk.header)
+            );
           });
           noteEl.value = existing ? existing.text : "";
+        }
+
+        function selectHunk(path, hunkId) {
+          selectedPath = path;
+          selectedHunk = hunkId;
+          selectedFinding = "";
+          setPane("hunk");
+          renderAll();
         }
 
         function renderFiles() {
           clear(filesEl);
           current.record.details.files.forEach(function (file) {
+            var block = el("div", { class: "file-block" });
             var button = el("button", {
               type: "button",
               text: file.path + " (" + findingCount(file.path) + ")",
             });
             if (file.path === selectedPath) button.setAttribute("aria-current", "true");
             button.addEventListener("click", function () {
-              selectedPath = file.path;
-              selectedHunk = file.hunks[0] ? file.hunks[0].id : "";
-              selectedFinding = "";
-              setPane("hunk");
-              renderAll();
+              selectHunk(file.path, file.hunks[0] ? file.hunks[0].id : "");
               var currentFile = filesEl.querySelector('[aria-current="true"]');
               if (currentFile) currentFile.focus();
             });
-            filesEl.appendChild(button);
+            block.appendChild(button);
+            var list = el("div", { class: "hunk-list" });
+            file.hunks.forEach(function (hunk) {
+              var hunkBtn = el("button", {
+                type: "button",
+                text: hunk.id + " " + hunk.header,
+              });
+              if (hunk.id === selectedHunk) hunkBtn.setAttribute("aria-current", "true");
+              hunkBtn.addEventListener("click", function () {
+                selectHunk(file.path, hunk.id);
+                var currentHunk = filesEl.querySelector('.hunk-list [aria-current="true"]');
+                if (currentHunk) currentHunk.focus();
+              });
+              list.appendChild(hunkBtn);
+            });
+            block.appendChild(list);
+            filesEl.appendChild(block);
           });
         }
 
@@ -682,29 +785,40 @@
           flowPanel.classList.remove("hidden");
         }
 
-        function sameRevision(record) {
-          return (
-            current &&
-            current.record.scope === record.scope &&
-            current.record.details.base === record.details.base &&
-            current.record.details.head === record.details.head
-          );
-        }
-
         function applyTheme(theme) {
           if (theme) document.documentElement.setAttribute("data-theme", theme);
           else document.documentElement.removeAttribute("data-theme");
         }
 
-        function applyRecord(record) {
-          var hunkIndex = validate(record);
+        function clearSession() {
+          notes = [];
+          selectedPath = "";
+          selectedHunk = "";
+          selectedFinding = "";
+          noteEl.value = "";
+          clear(filesEl);
+          clear(hunkEl);
+          clear(findingsEl);
+          clear(flowEl);
+          clear(summaryEl);
+          text(hunkHeaderEl, "");
+          exportBtn.disabled = true;
+        }
+
+        function hideReplace() {
+          pending = null;
+          replaceEl.classList.add("hidden");
+        }
+
+        function showReplace() {
+          replaceEl.classList.remove("hidden");
+          replaceCancel.focus();
+        }
+
+        function commitRecord(record, hunkIndex) {
+          hideReplace();
           applyTheme(record.details.theme);
-          if (current && notes.length && !sameRevision(record)) {
-            if (!window.confirm("Unsaved notes will be discarded.")) return;
-          } else if (current && notes.length && sameRevision(record) === false) {
-            notes = [];
-          }
-          if (!sameRevision(record)) notes = [];
+          clearSession();
           current = { record: record, hunkIndex: hunkIndex };
           selectedPath = record.details.files[0] ? record.details.files[0].path : "";
           selectedHunk =
@@ -718,12 +832,24 @@
           renderAll();
         }
 
+        function requestApply(record) {
+          var hunkIndex = validate(record);
+          rememberNote();
+          if (current && notes.length) {
+            pending = { record: record, hunkIndex: hunkIndex };
+            showReplace();
+            return;
+          }
+          commitRecord(record, hunkIndex);
+        }
+
         function showError(message) {
           text(errorEl, message);
           if (!current) text(statusEl, "Choose review.json");
         }
 
         function readFile(file) {
+          var seq = ++loadSeq;
           if (!file) return;
           if (file.size > MAX_BYTES) {
             showError("File exceeds 5 MiB.");
@@ -732,6 +858,7 @@
           file
             .text()
             .then(function (raw) {
+              if (seq !== loadSeq) return;
               if (raw.length > MAX_BYTES) {
                 showError("File exceeds 5 MiB.");
                 return;
@@ -744,12 +871,13 @@
                 return;
               }
               try {
-                applyRecord(parsed);
+                requestApply(parsed);
               } catch (err) {
                 showError(err && err.message ? err.message : "Unknown schema.");
               }
             })
             .catch(function () {
+              if (seq !== loadSeq) return;
               showError("File could not be read.");
             });
         }
@@ -759,7 +887,10 @@
           var located = current.hunkIndex[selectedHunk];
           var value = noteEl.value;
           notes = notes.filter(function (note) {
-            return !(note.path === located.file.path && note.hunk === located.hunk.id);
+            return (
+              noteKey(note.path, note.hunk, note.header) !==
+              noteKey(located.file.path, located.hunk.id, located.hunk.header)
+            );
           });
           if (value) {
             notes.push({
@@ -791,6 +922,13 @@
           }
         });
         noteEl.addEventListener("input", rememberNote);
+        replaceCancel.addEventListener("click", function () {
+          hideReplace();
+        });
+        replaceDiscard.addEventListener("click", function () {
+          if (!pending) return;
+          commitRecord(pending.record, pending.hunkIndex);
+        });
         exportBtn.addEventListener("click", function () {
           if (!current) return;
           rememberNote();
@@ -799,14 +937,7 @@
             scope: current.record.scope,
             base: current.record.details.base,
             head: current.record.details.head,
-            notes: notes.map(function (note) {
-              return {
-                path: note.path,
-                hunk: note.hunk,
-                header: note.header,
-                text: note.text,
-              };
-            }),
+            notes: boundNotes(),
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);
