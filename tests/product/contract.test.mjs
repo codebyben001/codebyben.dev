@@ -121,7 +121,8 @@ function uniqueEvidenceIds(record) {
 function loadJobSchemas(root = skillRoot) {
   const loaded = {};
   for (const job of jobs) {
-    const path = join(root, "assets", `${job}.schema.json`);
+    const file = job === "resume" ? "handoff.schema.json" : `${job}.schema.json`;
+    const path = join(root, "assets", file);
     if (existsSync(path)) loaded[job] = readJson(path);
   }
   return loaded;
@@ -309,8 +310,14 @@ describe("codebyben contract", () => {
     assert.equal(skill.includes("references/inspect.md"), true);
     assert.equal(skill.includes("references/resume.md"), true);
     assert.equal(skill.includes("Build checklist"), true);
-    assert.deepEqual(missingGuides(skillRoot), ["verify", "resume"]);
-    assert.deepEqual(Object.keys(loadJobSchemas()), ["review", "plan", "compare", "inspect"]);
+    assert.deepEqual(missingGuides(skillRoot), ["verify"]);
+    assert.deepEqual(Object.keys(loadJobSchemas()), [
+      "review",
+      "plan",
+      "compare",
+      "inspect",
+      "resume",
+    ]);
   });
 
   test("assembled distribution rejects a missing guide", () => {
