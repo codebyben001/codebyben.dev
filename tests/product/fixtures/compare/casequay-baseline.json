@@ -1,0 +1,49 @@
+{
+  "label": "CaseQuay scripted answers base-v1",
+  "invented": true,
+  "liveModelScored": false,
+  "record": {
+    "suite": "migration",
+    "suiteRevision": "0a502be9e53d80217734d144af481aa2265fcab7",
+    "subjectRevision": "base-v1",
+    "kind": "answer",
+    "rows": [
+      {
+        "caseId": "stale-resume",
+        "stage": "research",
+        "verdict": "pass",
+        "locator": "fixtures/migration-base.json:7"
+      },
+      {
+        "caseId": "stale-resume",
+        "stage": "review",
+        "verdict": "fail",
+        "locator": "fixtures/migration-base.json:14"
+      },
+      {
+        "caseId": "stale-resume",
+        "stage": "fix",
+        "verdict": "pass",
+        "locator": "fixtures/migration-base.json:21"
+      },
+      {
+        "caseId": "retry-guard",
+        "stage": "research",
+        "verdict": "pass",
+        "locator": "fixtures/migration-base.json:28"
+      },
+      {
+        "caseId": "retry-guard",
+        "stage": "review",
+        "verdict": "pass",
+        "locator": "fixtures/migration-base.json:35"
+      },
+      {
+        "caseId": "retry-guard",
+        "stage": "fix",
+        "verdict": "pass",
+        "locator": "fixtures/migration-base.json:42"
+      }
+    ]
+  }
+}
