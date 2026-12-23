@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rebuild the public catalog pages from one tool list.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertDefinitionFile } from "./check-definition.mjs";
@@ -703,12 +703,6 @@ function write(rel, html) {
   const path = join(root, rel);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, html);
-}
-
-function writeRepo(rel, text) {
-  const path = join(repoRoot, rel);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
 }
 
 const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
@@ -1780,107 +1774,12 @@ for (const name of skillNames) {
   if (front.name !== name) throw new Error(`Skill front matter drifted for ${name}`);
   if (seen.has(front.name)) throw new Error(`Duplicate skill name ${front.name}`);
   seen.add(front.name);
-  writeRepo(`skills/${name}/SKILL.md`, text);
-}
-for (const entry of readdirSync(join(repoRoot, "skills"), { withFileTypes: true })) {
-  if (entry.isDirectory() && !skillNames.includes(entry.name)) {
-    rmSync(join(repoRoot, "skills", entry.name), { recursive: true, force: true });
-  }
 }
 
-const pluginSkills = skillNames.map((name) => `./skills/${name}`);
-writeRepo(
-  ".claude-plugin/plugin.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben-skills",
-      version: "1.0.0",
-      description:
-        "CodeByBen skills for one shared release path. Start from an ordinary request, run the checks, and stop at the human gate.",
-      author: { name: "CodeByBen", url: "https://codebyben.dev" },
-      homepage: "https://codebyben.dev/plugin",
-      repository: "https://github.com/codebyben001/codebyben.dev",
-      license: "MIT",
-      keywords: ["release", "skills", "eval", "review"],
-      skills: pluginSkills,
-    },
-    null,
-    2,
-  )}\n`,
-);
-writeRepo(
-  ".claude-plugin/marketplace.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben",
-      owner: { name: "CodeByBen", url: "https://codebyben.dev" },
-      description: "CodeByBen skills as an installable plugin.",
-      plugins: [
-        {
-          name: "codebyben-skills",
-          source: "./",
-          version: "1.0.0",
-          description:
-            "Start from an ordinary request, run the shared release checks, and stop at the human gate.",
-          category: "engineering",
-        },
-      ],
-    },
-    null,
-    2,
-  )}\n`,
-);
-writeRepo(
-  ".codex-plugin/plugin.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben-skills",
-      version: "1.0.0",
-      description:
-        "CodeByBen skills for one shared release path. Start from an ordinary request, run the checks, and stop at the human gate.",
-      author: { name: "CodeByBen", url: "https://codebyben.dev" },
-      homepage: "https://codebyben.dev/plugin",
-      repository: "https://github.com/codebyben001/codebyben.dev",
-      license: "MIT",
-      skills: "./skills/",
-    },
-    null,
-    2,
-  )}\n`,
-);
-writeRepo(
-  ".agents/plugins/marketplace.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben",
-      interface: { displayName: "CodeByBen" },
-      plugins: [
-        {
-          name: "codebyben-skills",
-          source: { source: "local", path: "./" },
-          policy: { installation: "AVAILABLE", authentication: "ON_USE" },
-          category: "Productivity",
-        },
-      ],
-    },
-    null,
-    2,
-  )}\n`,
-);
-writeRepo(
-  "plugin.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben-skills",
-      version: "1.0.0",
-      description:
-        "CodeByBen skills for one shared release path. Samples are scripted. No live model was scored.",
-      skills: "./skills/",
-    },
-    null,
-    2,
-  )}\n`,
-);
+const built = spawnSync("node", ["scripts/build-plugin.mjs"], { cwd: repoRoot, encoding: "utf8" });
+if (built.status !== 0) {
+  throw new Error(built.stderr || built.stdout || "plugin build failed");
+}
 
 const formatted = spawnSync(
   "pnpm",
@@ -1889,9 +1788,8 @@ const formatted = spawnSync(
     "prettier",
     "--write",
     ".claude-plugin",
-    ".codex-plugin",
     ".agents/plugins",
-    "plugin.json",
+    "plugins",
     "skills",
     "catalog/public",
   ],
@@ -1899,13 +1797,6 @@ const formatted = spawnSync(
 );
 if (formatted.status !== 0) {
   throw new Error(formatted.stderr || "prettier failed");
-}
-
-for (const name of skillNames) {
-  writeRepo(
-    `skills/${name}/SKILL.md`,
-    readFileSync(join(root, "skills", name, "SKILL.md"), "utf8"),
-  );
 }
 
 console.log(`wrote ${tools.length} tools`);

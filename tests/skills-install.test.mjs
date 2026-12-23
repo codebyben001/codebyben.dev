@@ -1,25 +1,13 @@
 import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { STACK_SKILLS, skillFrontMatter } from "../catalog/stack.mjs";
+import { PRODUCT_SKILL, V1_SKILLS, skillFrontMatter } from "../catalog/stack.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const previousFifteen = STACK_SKILLS.filter(
-  (name) => name !== "factory" && name !== "docket" && name !== "hitch",
-);
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
@@ -42,10 +30,6 @@ function skillNames(dir) {
     .sort();
 }
 
-function readSkill(dir, name) {
-  return readFileSync(join(dir, name, "SKILL.md"), "utf8");
-}
-
 function isolatedEnv(home) {
   return {
     ...process.env,
@@ -59,7 +43,7 @@ function isolatedEnv(home) {
 }
 
 describe("skills install", () => {
-  test("candidate install copies the exact 18 skills", () => {
+  test("candidate install copies the reviewed CodeByBen skill", () => {
     const home = mkdtempSync(join(tmpdir(), "skills-home-"));
     const project = mkdtempSync(join(tmpdir(), "skills-project-"));
     try {
@@ -75,9 +59,9 @@ describe("skills install", () => {
         /\u001B\[[0-9;?]*[A-Za-z]/g,
         "",
       );
-      assert.match(listedText, /Found 18 skills/);
-      for (const name of STACK_SKILLS) {
-        assert.equal(listedText.includes(name), true, `listed skills missing ${name}`);
+      assert.equal(listedText.includes(PRODUCT_SKILL), true);
+      for (const name of V1_SKILLS) {
+        assert.equal(listedText.includes(` ${name} `) || listedText.includes(`\n${name}\n`), false);
       }
 
       run(
@@ -87,43 +71,35 @@ describe("skills install", () => {
       );
 
       const installed = join(project, ".agents", "skills");
-      assert.deepEqual(skillNames(installed), [...STACK_SKILLS].sort());
-      assert.deepEqual(skillNames(join(repoRoot, "skills")), [...STACK_SKILLS].sort());
-      assert.deepEqual(
-        skillNames(join(repoRoot, "catalog", "public", "skills")),
-        [...STACK_SKILLS].sort(),
-      );
+      assert.deepEqual(skillNames(installed), [PRODUCT_SKILL]);
+      assert.deepEqual(skillNames(join(repoRoot, "skills")), [PRODUCT_SKILL]);
+      const root = readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md"), "utf8");
+      const copy = readFileSync(join(installed, PRODUCT_SKILL, "SKILL.md"), "utf8");
+      const product = readFileSync(join(repoRoot, "product", PRODUCT_SKILL, "SKILL.md"), "utf8");
+      assert.equal(root, product);
+      assert.equal(copy, root);
+      const front = skillFrontMatter(root);
+      assert.equal(front.name, PRODUCT_SKILL);
+      assert.equal(root.includes("codebyben001/codebyben.dev"), false);
 
-      const descriptions = new Set();
-      for (const name of STACK_SKILLS) {
-        const root = readSkill(join(repoRoot, "skills"), name);
-        const published = readSkill(join(repoRoot, "catalog", "public", "skills"), name);
-        const copy = readSkill(installed, name);
-        assert.equal(root, published);
-        assert.equal(copy, root);
-        const front = skillFrontMatter(root);
-        assert.equal(front.name, name);
-        assert.equal(descriptions.has(front.name), false);
-        descriptions.add(front.name);
+      for (const name of V1_SKILLS) {
+        assert.equal(existsSync(join(repoRoot, "skills", name)), false);
+        assert.equal(
+          existsSync(join(repoRoot, "catalog", "public", "skills", name, "SKILL.md")),
+          true,
+        );
       }
-
       const plugin = JSON.parse(
         readFileSync(join(repoRoot, "catalog", "public", "skills", "plugin.json"), "utf8"),
       );
       assert.deepEqual(
         plugin.skills.map((item) => item.name),
-        STACK_SKILLS,
-      );
-      const claude = JSON.parse(
-        readFileSync(join(repoRoot, ".claude-plugin", "plugin.json"), "utf8"),
-      );
-      assert.deepEqual(
-        claude.skills,
-        STACK_SKILLS.map((name) => `./skills/${name}`),
+        V1_SKILLS,
       );
       for (const file of [
-        "plugin.json",
-        ".codex-plugin/plugin.json",
+        "plugins/codebyben-skills/plugin.json",
+        "plugins/codebyben-skills/.codex-plugin/plugin.json",
+        "plugins/codebyben-skills/.claude-plugin/plugin.json",
         ".claude-plugin/marketplace.json",
         ".agents/plugins/marketplace.json",
       ]) {
@@ -131,11 +107,18 @@ describe("skills install", () => {
         assert.equal(typeof parsed, "object");
       }
       assert.equal(
-        JSON.parse(readFileSync(join(repoRoot, "plugin.json"), "utf8")).skills,
-        "./skills/",
+        JSON.parse(
+          readFileSync(join(repoRoot, "plugins", "codebyben-skills", "plugin.json"), "utf8"),
+        ).skills,
+        undefined,
       );
       assert.equal(
-        JSON.parse(readFileSync(join(repoRoot, ".codex-plugin", "plugin.json"), "utf8")).skills,
+        JSON.parse(
+          readFileSync(
+            join(repoRoot, "plugins", "codebyben-skills", ".codex-plugin", "plugin.json"),
+            "utf8",
+          ),
+        ).skills,
         "./skills/",
       );
     } finally {
@@ -144,59 +127,19 @@ describe("skills install", () => {
     }
   });
 
-  test("upgrade from 15 replaces Factory overrides and leaves unrelated skills", () => {
-    const home = mkdtempSync(join(tmpdir(), "skills-upgrade-home-"));
-    const project = mkdtempSync(join(tmpdir(), "skills-upgrade-project-"));
-    try {
-      const env = isolatedEnv(home);
-      const installed = join(project, ".agents", "skills");
-      mkdirSync(installed, { recursive: true });
-      for (const name of previousFifteen) {
-        cpSync(join(repoRoot, "skills", name), join(installed, name), { recursive: true });
-      }
-      writeFileSync(
-        join(installed, "start", "SKILL.md"),
-        "---\nname: start\ndescription: Factory override.\n---\n\n# Factory start\n",
-      );
-      writeFileSync(
-        join(installed, "setup", "SKILL.md"),
-        "---\nname: setup\ndescription: Factory override.\n---\n\n# Factory setup\n",
-      );
-      mkdirSync(join(installed, "unrelated-local"), { recursive: true });
-      writeFileSync(
-        join(installed, "unrelated-local", "SKILL.md"),
-        "---\nname: unrelated-local\ndescription: Keep this local skill.\n---\n\n# Local\n",
-      );
-      const before = readSkill(installed, "runcard");
-
-      run(
-        "npx",
-        ["skills@latest", "add", repoRoot, "--agent", "codex", "--skill", "*", "--copy", "-y"],
-        { env, cwd: project },
-      );
-
-      for (const name of STACK_SKILLS) {
-        assert.equal(readSkill(installed, name), readSkill(join(repoRoot, "skills"), name));
-      }
-      assert.equal(readSkill(installed, "runcard"), before);
-      assert.equal(
-        readSkill(installed, "unrelated-local"),
-        "---\nname: unrelated-local\ndescription: Keep this local skill.\n---\n\n# Local\n",
-      );
-      assert.equal(skillNames(installed).includes("factory"), true);
-      assert.equal(skillNames(installed).includes("docket"), true);
-      assert.equal(skillNames(installed).includes("hitch"), true);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-      rmSync(project, { recursive: true, force: true });
-    }
+  test("public v1 catalog skills stay reachable until a later site map", () => {
+    assert.equal(existsSync(join(repoRoot, "catalog", "public", "plugin.html")), true);
+    assert.equal(existsSync(join(repoRoot, "catalog", "public", "skills", "index.html")), true);
+    assert.equal(existsSync(join(repoRoot, "catalog", "public", "skills", "plugin.json")), true);
+    assert.deepEqual(
+      skillNames(join(repoRoot, "catalog", "public", "skills")),
+      [...V1_SKILLS].sort(),
+    );
   });
 
   test("rejects duplicate names and stale extras in the rendered stack", () => {
     const names = skillNames(join(repoRoot, "skills"));
     assert.equal(new Set(names).size, names.length);
-    assert.deepEqual(names, [...STACK_SKILLS].sort());
-    const extras = names.filter((name) => !STACK_SKILLS.includes(name));
-    assert.deepEqual(extras, []);
+    assert.deepEqual(names, [PRODUCT_SKILL]);
   });
 });

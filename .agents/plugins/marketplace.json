@@ -8,7 +8,7 @@
       "name": "codebyben-skills",
       "source": {
         "source": "local",
-        "path": "./"
+        "path": "./plugins/codebyben-skills"
       },
       "policy": {
         "installation": "AVAILABLE",

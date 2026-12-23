@@ -210,8 +210,14 @@ export const SITE_SCRIPTS = [
   },
 ];
 
-function blob(repo, path) {
-  return `https://github.com/${OWNER}/${repo}/blob/main/${path}`;
+export const V1_SKILL_PIN = "73f99ee434c1bdf6bde5506ccbfb8d07912fc276";
+
+function blob(repo, path, ref = "main") {
+  return `https://github.com/${OWNER}/${repo}/blob/${ref}/${path}`;
+}
+
+function siteSkillBlob(path) {
+  return blob("codebyben.dev", path, V1_SKILL_PIN);
 }
 
 function repo(name, title, docs, direct) {
@@ -220,7 +226,14 @@ function repo(name, title, docs, direct) {
     title,
     href: `https://github.com/${OWNER}/${name}`,
     readme: blob(name, "README.md"),
-    docs: docs.map((path) => ({ path, href: blob(name, path), label: path })),
+    docs: docs.map((path) => ({
+      path,
+      href:
+        name === "codebyben.dev" && path.startsWith("skills/")
+          ? siteSkillBlob(path)
+          : blob(name, path),
+      label: path,
+    })),
     direct: direct.map((path) => ({ path, href: blob(name, path), label: path })),
   };
 }

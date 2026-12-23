@@ -44,6 +44,8 @@ export const DECLARED_FILES = [
 
 const DECLARED_DIRS = ["assets", "references"];
 
+export const SKILL_FILES = DECLARED_FILES.filter((name) => name !== "LICENSE");
+
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {

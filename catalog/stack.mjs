@@ -1,4 +1,12 @@
-export const STACK_SKILLS = [
+export const V1_PIN = "73f99ee434c1bdf6bde5506ccbfb8d07912fc276";
+
+export const MARKETPLACE_NAME = "codebyben";
+export const PLUGIN_NAME = "codebyben-skills";
+export const PLUGIN_VERSION = "2.0.0";
+export const PRODUCT_SKILL = "codebyben";
+export const PLUGIN_ROOT = "plugins/codebyben-skills";
+
+export const V1_SKILLS = [
   "start",
   "setup",
   "next",
@@ -18,6 +26,8 @@ export const STACK_SKILLS = [
   "docket",
   "hitch",
 ];
+
+export const STACK_SKILLS = V1_SKILLS;
 
 export const STACK_ROLES = [
   { name: "start", title: "Start", verb: "Describe the change, then run the checks" },

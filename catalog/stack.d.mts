@@ -1,3 +1,10 @@
+export const V1_PIN: string;
+export const MARKETPLACE_NAME: string;
+export const PLUGIN_NAME: string;
+export const PLUGIN_VERSION: string;
+export const PRODUCT_SKILL: string;
+export const PLUGIN_ROOT: string;
+export const V1_SKILLS: string[];
 export const STACK_SKILLS: string[];
 export const STACK_ROLES: { name: string; title: string; verb: string }[];
 export function skillFrontMatter(text: string): { name: string; description: string };
