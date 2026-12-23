@@ -1,14 +1,20 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  INVENTORY_SKILLS,
+  ACTIVE_SKILLS,
+  EXAMPLE_HOSTS,
+  HISTORICAL_ALIASES,
+  KEEP_REACHABLE,
   ORIGINAL_SITEMAP_PATHS,
   OWNER_REPOS,
   PROTOCOL_ENDPOINTS,
   SITEMAP_PATHS,
+  TASKS,
   checkInventory,
+  pluginManifest,
 } from "../catalog/inventory.mjs";
-import { STACK_SKILLS } from "../catalog/stack.mjs";
+
+const routes = JSON.parse(readFileSync("tests/product/routes-v1.json", "utf8"));
 
 function load() {
   return {
@@ -16,48 +22,100 @@ function load() {
     sitemap: readFileSync("catalog/public/sitemap-0.xml", "utf8"),
     llms: readFileSync("catalog/public/llms.txt", "utf8"),
     skillsHtml: readFileSync("catalog/public/skills/index.html", "utf8"),
+    pluginJson: readFileSync("catalog/public/skills/plugin.json", "utf8"),
   };
 }
 
 describe("catalog inventory", () => {
-  it("keeps the stack skills and the original sitemap pages", () => {
-    expect(INVENTORY_SKILLS).toEqual(STACK_SKILLS);
+  it("keeps one inventory, the baseline routes, and the new machine index", () => {
+    expect(ACTIVE_SKILLS).toHaveLength(1);
+    expect(TASKS).toHaveLength(6);
+    expect(HISTORICAL_ALIASES).toHaveLength(18);
+    expect(OWNER_REPOS).toHaveLength(15);
+    expect(EXAMPLE_HOSTS).toHaveLength(6);
+    expect(PROTOCOL_ENDPOINTS).toHaveLength(2);
     expect(ORIGINAL_SITEMAP_PATHS).toHaveLength(51);
     expect(SITEMAP_PATHS).toHaveLength(52);
-    expect(OWNER_REPOS).toHaveLength(15);
+    expect(routes.htmlRoutes).toHaveLength(52);
+    expect(routes.aliases).toHaveLength(18);
+    expect(routes.oldManifest.skills).toHaveLength(18);
+    expect(routes.oldManifest.start).toBe("https://codebyben.dev/skills/start/SKILL.md");
     expect(checkInventory(load())).toEqual([]);
+    expect(JSON.parse(load().pluginJson)).toEqual(pluginManifest());
   });
 
-  it("lists every skill file, repo, host limit, and protocol endpoint", () => {
+  it("maps every alias, pins 18 sources, and keeps helper files reachable", () => {
     const page = load().docsHtml;
-    for (const name of STACK_SKILLS) {
-      expect(page).toContain(`/skills/${name}/SKILL.md`);
-      expect(readFileSync(`catalog/public/skills/${name}/SKILL.md`, "utf8").length).toBeGreaterThan(
-        0,
-      );
+    const mapping = {
+      start: "entry and permissions",
+      setup: "entry and permissions",
+      next: "entry and permissions",
+      "release-path": "Verify",
+      factory: "Verify",
+      runcard: "Verify",
+      ctxpack: "Review",
+      tracecanvas: "Review",
+      hold: "Review",
+      foundry: "Plan",
+      agentscope: "Inspect",
+      plugkit: "Inspect",
+      redline: "Inspect",
+      casequay: "Compare",
+      evalbench: "Compare",
+      baton: "Resume",
+      docket: "Resume",
+      hitch: "Resume",
+    };
+    for (const alias of HISTORICAL_ALIASES) {
+      expect(alias.job).toBe(mapping[alias.name as keyof typeof mapping]);
+      expect(page).toContain(alias.path);
+      expect(page).toContain(alias.github);
+      const text = readFileSync(`catalog/public/skills/${alias.name}/SKILL.md`, "utf8");
+      expect(text.startsWith("---")).toBe(false);
+      expect(text).toContain(`Job: ${alias.job}`);
+      expect(text).not.toContain("```");
+      expect(text).not.toContain("git clone");
     }
     for (const repo of OWNER_REPOS) {
       expect(page).toContain(repo.href);
       expect(page).toContain(repo.readme);
     }
+    expect(page).toContain('id="jobs"');
+    expect(page).toContain('id="examples"');
+    expect(page).toContain('id="repositories"');
+    expect(page).toContain('id="limits"');
     expect(page).toContain("Precomputed only.");
     expect(page).toContain("Mock, without test execution.");
     expect(page).toContain("Synthetic, with mock model-step replay only.");
     expect(page).toContain("Read-only, with a keyword classifier.");
     expect(page).toContain("Bundled demo agents only.");
     expect(page).toContain("Runs no tests.");
-    expect(page).not.toContain("/docs does not exist on the live site");
-    expect(page).toContain('href="/guide"');
-    expect(page).toContain('href="/skills"');
     expect(page).toContain("The board shows mock runs.");
+    expect(page).toContain('href="/docs/tracecanvas">TraceCanvas walkthrough<');
+    expect(page).toContain('href="/tracecanvas">TraceCanvas canvas<');
+    expect(page).not.toContain("/docs does not exist on the live site");
+    expect(page).not.toContain("https://github.com/codebyben001/codebyben.dev/blob/main/skills/");
+    expect(load().llms).not.toContain("git clone ");
+    expect(load().llms).not.toContain("npx ");
+    expect(load().skillsHtml).toContain("/skills/codebyben/SKILL.md");
+    expect(load().skillsHtml).not.toContain("/skills/start/SKILL.md");
+    expect(existsSync("catalog/public/skills/codebyben/references/review.md")).toBe(true);
+    expect(existsSync("catalog/public/skills/codebyben/assets/review.html")).toBe(true);
+    for (const path of KEEP_REACHABLE) {
+      const file =
+        path === "/docs"
+          ? "catalog/public/docs/index.html"
+          : path === "/definition" || path === "/benchmarks"
+            ? `catalog/public${path}.html`
+            : `catalog/public${path}`;
+      expect(existsSync(file)).toBe(true);
+    }
     for (const endpoint of PROTOCOL_ENDPOINTS) {
       expect(page).toContain(endpoint.href);
     }
-    expect(page).toContain('href="/docs/tracecanvas">TraceCanvas walkthrough<');
-    expect(page).toContain('href="/tracecanvas">TraceCanvas canvas<');
   });
 
-  it("fails when a page is omitted, TraceCanvas links reverse, or a host is invented", () => {
+  it("fails when a page is omitted, TraceCanvas links reverse, a host is invented, or routing drifts", () => {
     const current = load();
     expect(
       checkInventory({
@@ -91,5 +149,36 @@ describe("catalog inventory", () => {
         docsHtml: `${current.docsHtml}/docs does not exist on the live site until a later authorized release.`,
       }).some((item) => item.includes("stale preview language")),
     ).toBe(true);
+    expect(
+      checkInventory({
+        ...current,
+        skillsHtml: `${current.skillsHtml}<a href="/skills/start/SKILL.md">start/SKILL.md</a>`,
+      }).some((item) => item.includes("agent index skill set drifted")),
+    ).toBe(true);
+    expect(
+      checkInventory({
+        ...current,
+        pluginJson: JSON.stringify({
+          ...pluginManifest(),
+          skills: [{ name: "start", url: "https://codebyben.dev/skills/start/SKILL.md" }],
+        }),
+      }).some((item) => item.includes("plugin")),
+    ).toBe(true);
+  });
+
+  it("checks live keep-reachable URLs, example hosts, and protocol GET 405", async () => {
+    const urls = [
+      ...KEEP_REACHABLE.map((path) => `https://codebyben.dev${path}`),
+      ...EXAMPLE_HOSTS.map((item) => item.href),
+      ...PROTOCOL_ENDPOINTS.map((item) => item.href),
+    ];
+    for (const url of urls) {
+      const response = await fetch(url, { redirect: "follow" });
+      if (PROTOCOL_ENDPOINTS.some((item) => item.href === url)) {
+        expect(response.status, url).toBe(405);
+      } else {
+        expect(response.ok, `${url} ${response.status}`).toBe(true);
+      }
+    }
   });
 });

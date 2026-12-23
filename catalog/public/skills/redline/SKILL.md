@@ -1,44 +1,13 @@
----
-name: redline
-description: An agent must be checked by the effect it produces.
----
+# Legacy migration pointer: redline
 
-# Redline
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Check the observed effect.
+Job: Inspect
 
-Stage: Security check
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/redline/SKILL.md
 
-An agent must be checked by the effect it produces.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/redline.git
-cd redline
-pnpm install --frozen-lockfile
-pnpm build
-rc=0
-pnpm redline scan --target demo:vulnerable --pack injection || rc=$?
-test "$rc" -eq 1
-pnpm redline scan --target demo:hardened --pack injection --fail-on low
-```
-
-## Expect
-
-- vulnerable scan exits 1 with two findings
-- hardened scan exits 0 with none
-
-## Stop
-
-- Scan only the two bundled demos.
-- Scan only an authorized target.
-- Do not paste live credentials into a report.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/redline
-Board: https://codebyben.dev/docs/redline
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

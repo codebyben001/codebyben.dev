@@ -92,9 +92,10 @@ describe("skills install", () => {
       const plugin = JSON.parse(
         readFileSync(join(repoRoot, "catalog", "public", "skills", "plugin.json"), "utf8"),
       );
+      assert.equal(plugin.name, "codebyben-skills");
       assert.deepEqual(
         plugin.skills.map((item) => item.name),
-        V1_SKILLS,
+        [PRODUCT_SKILL],
       );
       for (const file of [
         "plugins/codebyben-skills/plugin.json",
@@ -127,14 +128,20 @@ describe("skills install", () => {
     }
   });
 
-  test("public v1 catalog skills stay reachable until a later site map", () => {
+  test("public aliases stay reachable beside the current skill", () => {
     assert.equal(existsSync(join(repoRoot, "catalog", "public", "plugin.html")), true);
     assert.equal(existsSync(join(repoRoot, "catalog", "public", "skills", "index.html")), true);
     assert.equal(existsSync(join(repoRoot, "catalog", "public", "skills", "plugin.json")), true);
-    assert.deepEqual(
-      skillNames(join(repoRoot, "catalog", "public", "skills")),
-      [...V1_SKILLS].sort(),
+    assert.equal(
+      existsSync(join(repoRoot, "catalog", "public", "skills", PRODUCT_SKILL, "SKILL.md")),
+      true,
     );
+    for (const name of V1_SKILLS) {
+      assert.equal(
+        existsSync(join(repoRoot, "catalog", "public", "skills", name, "SKILL.md")),
+        true,
+      );
+    }
   });
 
   test("rejects duplicate names and stale extras in the rendered stack", () => {

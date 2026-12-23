@@ -1,39 +1,13 @@
----
-name: baton
-description: A migration board has a task that should not resume yet.
----
+# Legacy migration pointer: baton
 
-# Baton
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Show the task waiting on a person.
+Job: Resume
 
-Stage: Triage
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/baton/SKILL.md
 
-A migration board has a task that should not resume yet.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/baton.git
-cd baton
-npm ci
-npm run build
-npm run fixture:migration
-```
-
-## Expect
-
-- expand is working
-- backfill is blocked and needs a person
-
-## Stop
-
-- Do not resume the worker after the answer.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/baton
-Board: https://codebyben.dev/docs/baton
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

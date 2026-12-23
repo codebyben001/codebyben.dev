@@ -1,44 +1,13 @@
----
-name: foundry
-description: A spec and a reviewer disagree about required text.
----
+# Legacy migration pointer: foundry
 
-# Foundry
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Stop when review rejects required text.
+Job: Plan
 
-Stage: Spec
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/foundry/SKILL.md
 
-A spec and a reviewer disagree about required text.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/foundry.git
-cd foundry
-node scripts/rejected-workflow.mjs
-pnpm install --frozen-lockfile
-pnpm run build
-rc=0
-pnpm foundry run examples/rejected/SPEC.md --provider mock || rc=$?
-test "$rc" -eq 1
-```
-
-## Expect
-
-- validator exits 0
-- mock review run exits 1
-- handoff keeps FIXME(foundry)
-
-## Stop
-
-- Do not strip the required marker.
-- Do not open a pull request.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/foundry
-Board: https://codebyben.dev/docs/foundry
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

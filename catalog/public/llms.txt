@@ -1,59 +1,28 @@
 # CodeByBen
 
-> `init` and `prove` collect local evidence only. Report review, saved case results and the project's type check or tests from `.factory/pr-proof.md`. Report missing checks as incomplete. Only `stage` can deploy to staging. It requires passing local checks, `--authorize`, an approved non-production target and an approved deploy command. A person decides production. The published samples are invented and scripted. No live model was scored.
+> Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-## Install
+## Current skill
 
-```
-npx skills@latest add codebyben001/codebyben.dev
-```
+The current machine index lists one skill. The archive and skill route stay proposed until verified. Public marketplace commands still install v1 until a separately approved release.
 
-Skills copy agent instructions. They do not install the Factory Core CLI.
+- https://codebyben.dev/skills/codebyben/SKILL.md
+- https://codebyben.dev/skills/plugin.json
+- https://codebyben.dev/plugin
+- https://codebyben.dev/skills
 
-## Factory Core CLI
+## Jobs
 
-The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.
-
-```
-git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
-git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
-```
-
-For an existing checkout, check the two Git results before you run the last line.
-
-```
-git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
-node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
-```
-
-`@codebyben/factory` is not published on npm. The factory skill is part of this stack.
-
-## Contributors
-
-Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS. This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it.
-
-```
-curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
-```
-
-Then run the invented release path from the site checkout.
-
-```
-cd "$CODEBYBEN_REPOS/codebyben.dev"
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
-node catalog/benchmark.mjs
-```
-
-## Definition
-
-- https://codebyben.dev/definition.yaml
+- Review: Review this change visually. Show me what could break.
+- Plan: Plan this spec.
+- Verify: What would keep this from shipping?
+- Compare: What got worse between these two files?
+- Inspect: Did this trace stay in scope?
+- Resume: What needs my decision?
 
 ## Directory
 
-Use /docs for samples and source, /guide for local checks and /skills for agent instructions.
+Use /docs for jobs, examples, repositories and demo limits. Use /guide after install. Use /skills for the six jobs in one skill.
 
 - https://codebyben.dev/docs
 - https://codebyben.dev/llms.txt
@@ -112,26 +81,28 @@ Use /docs for samples and source, /guide for local checks and /skills for agent 
 - https://codebyben.dev/docs/hitch
 - https://codebyben.dev/agents/hitch
 
-## Skills
+## Historical aliases
 
-- https://codebyben.dev/skills/start/SKILL.md
-- https://codebyben.dev/skills/setup/SKILL.md
-- https://codebyben.dev/skills/next/SKILL.md
-- https://codebyben.dev/skills/release-path/SKILL.md
-- https://codebyben.dev/skills/factory/SKILL.md
-- https://codebyben.dev/skills/ctxpack/SKILL.md
-- https://codebyben.dev/skills/runcard/SKILL.md
-- https://codebyben.dev/skills/baton/SKILL.md
-- https://codebyben.dev/skills/foundry/SKILL.md
-- https://codebyben.dev/skills/agentscope/SKILL.md
-- https://codebyben.dev/skills/plugkit/SKILL.md
-- https://codebyben.dev/skills/redline/SKILL.md
-- https://codebyben.dev/skills/tracecanvas/SKILL.md
-- https://codebyben.dev/skills/casequay/SKILL.md
-- https://codebyben.dev/skills/hold/SKILL.md
-- https://codebyben.dev/skills/evalbench/SKILL.md
-- https://codebyben.dev/skills/docket/SKILL.md
-- https://codebyben.dev/skills/hitch/SKILL.md
+These 18 paths stay reachable as legacy migration pointers. They are outside active discovery.
+
+- https://codebyben.dev/skills/start/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/start/SKILL.md
+- https://codebyben.dev/skills/setup/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/setup/SKILL.md
+- https://codebyben.dev/skills/next/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/next/SKILL.md
+- https://codebyben.dev/skills/release-path/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/release-path/SKILL.md
+- https://codebyben.dev/skills/factory/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/factory/SKILL.md
+- https://codebyben.dev/skills/ctxpack/SKILL.md — historical alias for Review. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/ctxpack/SKILL.md
+- https://codebyben.dev/skills/runcard/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/runcard/SKILL.md
+- https://codebyben.dev/skills/baton/SKILL.md — historical alias for Resume. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/baton/SKILL.md
+- https://codebyben.dev/skills/foundry/SKILL.md — historical alias for Plan. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/foundry/SKILL.md
+- https://codebyben.dev/skills/agentscope/SKILL.md — historical alias for Inspect. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/agentscope/SKILL.md
+- https://codebyben.dev/skills/plugkit/SKILL.md — historical alias for Inspect. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/plugkit/SKILL.md
+- https://codebyben.dev/skills/redline/SKILL.md — historical alias for Inspect. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/redline/SKILL.md
+- https://codebyben.dev/skills/tracecanvas/SKILL.md — historical alias for Review. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/tracecanvas/SKILL.md
+- https://codebyben.dev/skills/casequay/SKILL.md — historical alias for Compare. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/casequay/SKILL.md
+- https://codebyben.dev/skills/hold/SKILL.md — historical alias for Review. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/hold/SKILL.md
+- https://codebyben.dev/skills/evalbench/SKILL.md — historical alias for Compare. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/evalbench/SKILL.md
+- https://codebyben.dev/skills/docket/SKILL.md — historical alias for Resume. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/docket/SKILL.md
+- https://codebyben.dev/skills/hitch/SKILL.md — historical alias for Resume. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/hitch/SKILL.md
 
 ## Source
 
@@ -166,9 +137,9 @@ Use /docs for samples and source, /guide for local checks and /skills for agent 
 - https://github.com/codebyben001/hitch
 - https://github.com/codebyben001/hitch/blob/main/README.md
 
-## Hosts
+## Example hosts
 
-- https://codebyben.dev
+- https://codebyben.dev/
 - https://ctxpack.codebyben.dev
 - https://foundry.codebyben.dev
 - https://agentscope.codebyben.dev
@@ -188,21 +159,25 @@ Both endpoints below return HTTP 405 for GET and expect POST.
 
 ## Limits
 
-- CtxPack: precomputed only
-- Foundry: mock without test execution
-- AgentScope: synthetic with mock model-step replay only
-- PlugKit: read-only with a keyword classifier
-- Redline: bundled demo agents only
-- EvalBench: mock
-- TraceCanvas: runs no tests
-- runcard, Baton, CaseQuay, Hold, Docket, and Hitch: local
-
-## Optional add-on
-
-Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
-
-Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
+- CtxPack is precomputed only.
+- Foundry is mock, without test execution.
+- AgentScope is synthetic, with mock model-step replay only.
+- PlugKit is read-only, with a keyword classifier.
+- Redline uses bundled demo agents only.
+- EvalBench shows mock runs.
+- TraceCanvas runs no tests.
+- runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.
+- The invented migration decision stays BLOCK. No live model was scored. A person decides production.
 
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
+
+## Maintainer notes
+
+Historical helpers stay available for maintainers. They are not part of active discovery.
+
+- https://codebyben.dev/install.sh
+- https://codebyben.dev/setup-checkouts.sh
+- https://codebyben.dev/definition.yaml
+- https://codebyben.dev/benchmarks.json

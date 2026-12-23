@@ -1,40 +1,13 @@
----
-name: hold
-description: A release patch needs a test-backed block or approve.
----
+# Legacy migration pointer: hold
 
-# Hold
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Grade the patches with tests.
+Job: Review
 
-Stage: Review
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/hold/SKILL.md
 
-Use this to check whether the tests support a reviewer's decision to block or approve a patch.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/hold.git
-cd hold
-node hold.mjs demo
-node --test test/*.test.mjs
-```
-
-## Expect
-
-- solo misses 4
-- panel catches 4
-- paid calls 0
-
-## Stop
-
-- Do not approve a patch the test blocked.
-- Do not report a live-model score.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/hold
-Board: https://codebyben.dev/docs/hold
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

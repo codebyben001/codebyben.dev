@@ -1,40 +1,13 @@
----
-name: evalbench
-description: A candidate must be compared with a baseline on hidden tests.
----
+# Legacy migration pointer: evalbench
 
-# EvalBench
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Hold a candidate that regresses.
+Job: Compare
 
-Stage: Eval
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/evalbench/SKILL.md
 
-A candidate must be compared with a baseline on hidden tests.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/evalbench.git
-cd evalbench
-pnpm install
-pnpm fixture
-```
-
-## Expect
-
-- regressions 2
-- json-pointer failed
-- semver-compare failed
-
-## Stop
-
-- Do not publish a live score from this sample.
-- Do not treat the local sandbox as isolation.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/evalbench
-Board: https://codebyben.dev/docs/evalbench
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

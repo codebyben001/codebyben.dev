@@ -1,79 +1,11 @@
 {
   "name": "codebyben-skills",
-  "description": "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
-  "start": "https://codebyben.dev/skills/start/SKILL.md",
+  "description": "One CodeByBen skill for six local jobs. Samples are invented and scripted. No live model was scored.",
+  "start": "https://codebyben.dev/skills/codebyben/SKILL.md",
   "skills": [
     {
-      "name": "start",
-      "url": "https://codebyben.dev/skills/start/SKILL.md"
-    },
-    {
-      "name": "setup",
-      "url": "https://codebyben.dev/skills/setup/SKILL.md"
-    },
-    {
-      "name": "next",
-      "url": "https://codebyben.dev/skills/next/SKILL.md"
-    },
-    {
-      "name": "release-path",
-      "url": "https://codebyben.dev/skills/release-path/SKILL.md"
-    },
-    {
-      "name": "factory",
-      "url": "https://codebyben.dev/skills/factory/SKILL.md"
-    },
-    {
-      "name": "ctxpack",
-      "url": "https://codebyben.dev/skills/ctxpack/SKILL.md"
-    },
-    {
-      "name": "runcard",
-      "url": "https://codebyben.dev/skills/runcard/SKILL.md"
-    },
-    {
-      "name": "baton",
-      "url": "https://codebyben.dev/skills/baton/SKILL.md"
-    },
-    {
-      "name": "foundry",
-      "url": "https://codebyben.dev/skills/foundry/SKILL.md"
-    },
-    {
-      "name": "agentscope",
-      "url": "https://codebyben.dev/skills/agentscope/SKILL.md"
-    },
-    {
-      "name": "plugkit",
-      "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
-    },
-    {
-      "name": "redline",
-      "url": "https://codebyben.dev/skills/redline/SKILL.md"
-    },
-    {
-      "name": "tracecanvas",
-      "url": "https://codebyben.dev/skills/tracecanvas/SKILL.md"
-    },
-    {
-      "name": "casequay",
-      "url": "https://codebyben.dev/skills/casequay/SKILL.md"
-    },
-    {
-      "name": "hold",
-      "url": "https://codebyben.dev/skills/hold/SKILL.md"
-    },
-    {
-      "name": "evalbench",
-      "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
-    },
-    {
-      "name": "docket",
-      "url": "https://codebyben.dev/skills/docket/SKILL.md"
-    },
-    {
-      "name": "hitch",
-      "url": "https://codebyben.dev/skills/hitch/SKILL.md"
+      "name": "codebyben",
+      "url": "https://codebyben.dev/skills/codebyben/SKILL.md"
     }
   ]
 }

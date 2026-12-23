@@ -1,25 +1,95 @@
 export const OWNER = "codebyben001";
 
-export const INVENTORY_SKILLS = [
-  "start",
-  "setup",
-  "next",
-  "release-path",
-  "factory",
-  "ctxpack",
-  "runcard",
-  "baton",
-  "foundry",
-  "agentscope",
-  "plugkit",
-  "redline",
-  "tracecanvas",
-  "casequay",
-  "hold",
-  "evalbench",
-  "docket",
-  "hitch",
+export const V1_SKILL_PIN = "73f99ee434c1bdf6bde5506ccbfb8d07912fc276";
+
+export const DEFAULT_SITE_ORIGIN = "https://codebyben.dev";
+
+export function siteOrigin(value = process.env.PUBLIC_SITE_ORIGIN || DEFAULT_SITE_ORIGIN) {
+  return String(value).replace(/\/$/, "");
+}
+
+export function siteUrl(path, origin = siteOrigin()) {
+  const clean = path === "/" ? "/" : path;
+  return `${siteOrigin(origin)}${clean}`;
+}
+
+export const ACTIVE_SKILLS = [
+  {
+    name: "codebyben",
+    href: "/skills/codebyben/SKILL.md",
+    description:
+      "Use when reviewing a change visually, planning a spec, verifying readiness, comparing results, inspecting agent actions, or resuming blocked work.",
+    proposed: true,
+  },
 ];
+
+export const TASKS = [
+  {
+    id: "review",
+    label: "Review",
+    request: "Review this change visually. Show me what could break.",
+    aliases: ["ctxpack", "tracecanvas", "hold"],
+  },
+  {
+    id: "plan",
+    label: "Plan",
+    request: "Plan this spec.",
+    aliases: ["foundry"],
+  },
+  {
+    id: "verify",
+    label: "Verify",
+    request: "What would keep this from shipping?",
+    aliases: ["release-path", "factory", "runcard"],
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    request: "What got worse between these two files?",
+    aliases: ["casequay", "evalbench"],
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    request: "Did this trace stay in scope?",
+    aliases: ["agentscope", "plugkit", "redline"],
+  },
+  {
+    id: "resume",
+    label: "Resume",
+    request: "What needs my decision?",
+    aliases: ["baton", "docket", "hitch"],
+  },
+];
+
+export const ENTRY_JOB = "entry and permissions";
+
+export const HISTORICAL_ALIASES = [
+  { name: "start", job: ENTRY_JOB, task: "entry" },
+  { name: "setup", job: ENTRY_JOB, task: "entry" },
+  { name: "next", job: ENTRY_JOB, task: "entry" },
+  { name: "release-path", job: "Verify", task: "verify" },
+  { name: "factory", job: "Verify", task: "verify" },
+  { name: "ctxpack", job: "Review", task: "review" },
+  { name: "runcard", job: "Verify", task: "verify" },
+  { name: "baton", job: "Resume", task: "resume" },
+  { name: "foundry", job: "Plan", task: "plan" },
+  { name: "agentscope", job: "Inspect", task: "inspect" },
+  { name: "plugkit", job: "Inspect", task: "inspect" },
+  { name: "redline", job: "Inspect", task: "inspect" },
+  { name: "tracecanvas", job: "Review", task: "review" },
+  { name: "casequay", job: "Compare", task: "compare" },
+  { name: "hold", job: "Review", task: "review" },
+  { name: "evalbench", job: "Compare", task: "compare" },
+  { name: "docket", job: "Resume", task: "resume" },
+  { name: "hitch", job: "Resume", task: "resume" },
+].map((item) => ({
+  ...item,
+  path: `/skills/${item.name}/SKILL.md`,
+  github: `https://github.com/${OWNER}/codebyben.dev/blob/${V1_SKILL_PIN}/skills/${item.name}/SKILL.md`,
+}));
+
+export const INVENTORY_SKILLS = HISTORICAL_ALIASES.map((item) => item.name);
 
 export const ORIGINAL_SITEMAP_PATHS = [
   "/",
@@ -106,12 +176,7 @@ export const ALLOWED_HOSTS = [
   "evalbench.codebyben.dev",
 ];
 
-export const AVAILABLE_HOSTS = [
-  {
-    label: "CodeByBen site",
-    href: "https://codebyben.dev",
-    note: "Public catalog. TraceCanvas runs on this host.",
-  },
+export const EXAMPLE_HOSTS = [
   {
     label: "CtxPack demo",
     href: "https://ctxpack.codebyben.dev",
@@ -142,6 +207,15 @@ export const AVAILABLE_HOSTS = [
     href: "https://evalbench.codebyben.dev",
     note: "Mock board.",
   },
+];
+
+export const AVAILABLE_HOSTS = [
+  {
+    label: "CodeByBen site",
+    href: "https://codebyben.dev",
+    note: "Public catalog. TraceCanvas runs on this host.",
+  },
+  ...EXAMPLE_HOSTS,
 ];
 
 export const PROTOCOL_ENDPOINTS = [
@@ -175,6 +249,18 @@ export const DEMO_LIMITS = {
   docket: "Local.",
   hitch: "Local.",
 };
+
+export const DEMO_LIMIT_LINES = [
+  "CtxPack is precomputed only.",
+  "Foundry is mock, without test execution.",
+  "AgentScope is synthetic, with mock model-step replay only.",
+  "PlugKit is read-only, with a keyword classifier.",
+  "Redline uses bundled demo agents only.",
+  "EvalBench shows mock runs.",
+  "TraceCanvas runs no tests.",
+  "runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.",
+  "The invented migration decision stays BLOCK. No live model was scored. A person decides production.",
+];
 
 export const SITE_FILES = [
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
@@ -210,7 +296,18 @@ export const SITE_SCRIPTS = [
   },
 ];
 
-export const V1_SKILL_PIN = "73f99ee434c1bdf6bde5506ccbfb8d07912fc276";
+export const KEEP_REACHABLE = [
+  "/docs",
+  "/skills/plugin.json",
+  "/llms.txt",
+  "/sitemap-0.xml",
+  "/definition",
+  "/definition.yaml",
+  "/benchmarks",
+  "/benchmarks.json",
+  "/install.sh",
+  "/setup-checkouts.sh",
+];
 
 function blob(repo, path, ref = "main") {
   return `https://github.com/${OWNER}/${repo}/blob/${ref}/${path}`;
@@ -246,21 +343,7 @@ export const OWNER_REPOS = [
       "AGENTS.md",
       "LICENSE",
       "catalog/README.md",
-      "skills/start/SKILL.md",
-      "skills/setup/SKILL.md",
-      "skills/next/SKILL.md",
-      "skills/release-path/SKILL.md",
-      "skills/ctxpack/SKILL.md",
-      "skills/runcard/SKILL.md",
-      "skills/baton/SKILL.md",
-      "skills/foundry/SKILL.md",
-      "skills/agentscope/SKILL.md",
-      "skills/plugkit/SKILL.md",
-      "skills/redline/SKILL.md",
-      "skills/tracecanvas/SKILL.md",
-      "skills/casequay/SKILL.md",
-      "skills/hold/SKILL.md",
-      "skills/evalbench/SKILL.md",
+      ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
     ],
     [
       "AGENTS.md",
@@ -475,6 +558,14 @@ export function skillHref(name) {
   return `/skills/${name}/SKILL.md`;
 }
 
+export function activeSkillHref() {
+  return ACTIVE_SKILLS[0].href;
+}
+
+export function aliasByName(name) {
+  return HISTORICAL_ALIASES.find((item) => item.name === name);
+}
+
 export function walkthroughHref(id) {
   return id === "tracecanvas" ? "/docs/tracecanvas" : `/${id}`;
 }
@@ -510,10 +601,127 @@ export function toolTitle(id) {
   return titles[id] ?? id;
 }
 
+export function pluginManifest(origin = siteOrigin()) {
+  const skill = ACTIVE_SKILLS[0];
+  const href = siteUrl(skill.href, origin);
+  return {
+    name: "codebyben-skills",
+    description:
+      "One CodeByBen skill for six local jobs. Samples are invented and scripted. No live model was scored.",
+    start: href,
+    skills: [{ name: skill.name, url: href }],
+  };
+}
+
+export function legacyPointer(name, origin = siteOrigin()) {
+  const alias = aliasByName(name);
+  if (!alias) throw new Error(`Unknown historical alias ${name}`);
+  const current = siteUrl(activeSkillHref(), origin);
+  return `# Legacy migration pointer: ${alias.name}
+
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
+
+Job: ${alias.job}
+
+Open the current CodeByBen skill at ${current}
+
+Historical source: ${alias.github}
+
+Moving branch files removed after the v1 pin cannot be redirected by this site.
+
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.
+`;
+}
+
+export function llmsText(origin = siteOrigin()) {
+  const current = siteUrl(activeSkillHref(), origin);
+  const jobs = TASKS.map((task) => `- ${task.label}: ${task.request}`).join("\n");
+  const aliases = HISTORICAL_ALIASES.map(
+    (item) =>
+      `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}. Source: ${item.github}`,
+  ).join("\n");
+  const samples = SITEMAP_PATHS.filter((path) => path !== "/docs")
+    .map((path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`)
+    .join("\n");
+  const repos = OWNER_REPOS.map((item) => `- ${item.href}\n- ${item.readme}`).join("\n");
+  const hosts = EXAMPLE_HOSTS.map((item) => `- ${item.href}`).join("\n");
+  const limits = DEMO_LIMIT_LINES.map((item) => `- ${item}`).join("\n");
+  return `# CodeByBen
+
+> Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
+
+## Current skill
+
+The current machine index lists one skill. The archive and skill route stay proposed until verified. Public marketplace commands still install v1 until a separately approved release.
+
+- ${current}
+- ${siteUrl("/skills/plugin.json", origin)}
+- ${siteUrl("/plugin", origin)}
+- ${siteUrl("/skills", origin)}
+
+## Jobs
+
+${jobs}
+
+## Directory
+
+Use /docs for jobs, examples, repositories and demo limits. Use /guide after install. Use /skills for the six jobs in one skill.
+
+- ${siteUrl("/docs", origin)}
+- ${siteUrl("/llms.txt", origin)}
+
+## Samples
+
+${samples}
+
+## Historical aliases
+
+These 18 paths stay reachable as legacy migration pointers. They are outside active discovery.
+
+${aliases}
+
+## Source
+
+${repos}
+
+## Example hosts
+
+- ${siteUrl("/", origin)}
+${hosts}
+- https://ctxpack.codebyben.dev/api/health
+- https://agentscope.codebyben.dev/api/meta
+- ${EVALBENCH_COMPARE}
+
+## Protocol endpoints
+
+Both endpoints below return HTTP 405 for GET and expect POST.
+
+${PROTOCOL_ENDPOINTS.map((item) => `- ${item.href}`).join("\n")}
+
+## Limits
+
+${limits}
+
+## Rule
+
+The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
+
+## Maintainer notes
+
+Historical helpers stay available for maintainers. They are not part of active discovery.
+
+- ${siteUrl("/install.sh", origin)}
+- ${siteUrl("/setup-checkouts.sh", origin)}
+- ${siteUrl("/definition.yaml", origin)}
+- ${siteUrl("/benchmarks.json", origin)}
+`;
+}
+
 export function directoryHrefs() {
   const hrefs = new Set([
     ...SITEMAP_PATHS,
-    ...INVENTORY_SKILLS.map(skillHref),
+    activeSkillHref(),
+    ...HISTORICAL_ALIASES.map((item) => item.path),
     ...SITE_FILES.map((item) => item.href),
     "/guide",
     "/skills",
@@ -531,11 +739,15 @@ function hostsIn(text) {
   );
 }
 
+function sitemapPaths(sitemap) {
+  return [...sitemap.matchAll(/<loc>https:\/\/codebyben\.dev([^<]*)<\/loc>/g)].map((match) =>
+    match[1] === "" || match[1] === "/" ? "/" : match[1],
+  );
+}
+
 export function checkInventory(input) {
   const failures = [];
-  const sitemap = [...input.sitemap.matchAll(/<loc>https:\/\/codebyben\.dev([^<]*)<\/loc>/g)].map(
-    (match) => (match[1] === "" || match[1] === "/" ? "/" : match[1]),
-  );
+  const sitemap = sitemapPaths(input.sitemap);
   if (!unique(sitemap)) failures.push("sitemap has duplicate entries");
   if (
     sitemap.length !== SITEMAP_PATHS.length ||
@@ -554,11 +766,7 @@ export function checkInventory(input) {
       ),
     ),
   ];
-  const expectedSkills = INVENTORY_SKILLS.map(skillHref);
-  if (
-    skillLinks.length !== expectedSkills.length ||
-    expectedSkills.some((href) => !skillLinks.includes(href))
-  ) {
+  if (skillLinks.length !== 1 || skillLinks[0] !== activeSkillHref()) {
     failures.push("agent index skill set drifted");
   }
 
@@ -566,9 +774,18 @@ export function checkInventory(input) {
     const href = path === "/" ? "/" : path;
     if (!input.docsHtml.includes(`href="${href}"`)) failures.push(`directory omitted ${path}`);
   }
-  for (const name of INVENTORY_SKILLS) {
-    if (!input.docsHtml.includes(`href="${skillHref(name)}"`)) {
-      failures.push(`directory omitted skill ${name}`);
+  if (!input.docsHtml.includes(`href="${activeSkillHref()}"`)) {
+    failures.push("directory omitted the current skill");
+  }
+  for (const alias of HISTORICAL_ALIASES) {
+    if (!input.docsHtml.includes(`href="${alias.path}"`)) {
+      failures.push(`directory omitted alias ${alias.name}`);
+    }
+    if (!input.docsHtml.includes(alias.github)) {
+      failures.push(`directory omitted pinned source ${alias.name}`);
+    }
+    if (!input.docsHtml.includes(alias.job)) {
+      failures.push(`directory omitted job mapping ${alias.name}`);
     }
   }
   for (const item of OWNER_REPOS) {
@@ -582,6 +799,9 @@ export function checkInventory(input) {
         failures.push(`directory omitted ${item.name} ${doc.path}`);
       }
     }
+  }
+  for (const anchor of ["jobs", "examples", "repositories", "limits"]) {
+    if (!input.docsHtml.includes(`id="${anchor}"`)) failures.push(`directory omitted #${anchor}`);
   }
   if (
     !input.docsHtml.includes('href="/docs/tracecanvas"') ||
@@ -612,7 +832,8 @@ export function checkInventory(input) {
     }
   }
 
-  for (const host of hostsIn(`${input.docsHtml}\n${input.llms}\n${input.skillsHtml}`)) {
+  const agentText = `${input.docsHtml}\n${input.llms}\n${input.skillsHtml}\n${input.pluginJson ?? ""}`;
+  for (const host of hostsIn(agentText)) {
     if (!ALLOWED_HOSTS.includes(host)) failures.push(`invented host ${host}`);
   }
   for (const endpoint of PROTOCOL_ENDPOINTS) {
@@ -654,7 +875,42 @@ export function checkInventory(input) {
   for (const item of OWNER_REPOS) {
     if (!input.llms.includes(item.href)) failures.push(`agent index omitted ${item.name}`);
   }
-  const llmsUrls = [...input.llms.matchAll(/https:\/\/[^\s)]+/g)].map((match) => match[0]);
-  if (!unique(llmsUrls)) failures.push("agent index has duplicate URLs");
+  if (!input.llms.includes(siteUrl(activeSkillHref()))) {
+    failures.push("agent index omitted the current skill");
+  }
+  if (input.llms.includes("git clone ") || input.llms.includes("npx ")) {
+    failures.push("agent index still asks to clone or install with npx");
+  }
+  const removedMain = HISTORICAL_ALIASES.map(
+    (item) => `https://github.com/${OWNER}/codebyben.dev/blob/main/skills/${item.name}/SKILL.md`,
+  );
+  for (const href of removedMain) {
+    if (input.docsHtml.includes(href) || input.llms.includes(href)) {
+      failures.push("links a removed main blob");
+    }
+  }
+  if (input.pluginJson) {
+    const plugin = JSON.parse(input.pluginJson);
+    const expected = pluginManifest();
+    if (plugin.name !== expected.name) failures.push("plugin name drifted");
+    if (plugin.start !== expected.start) failures.push("plugin start drifted");
+    if (!Array.isArray(plugin.skills) || plugin.skills.length !== 1) {
+      failures.push("plugin skill count drifted");
+    } else if (
+      plugin.skills[0].name !== expected.skills[0].name ||
+      plugin.skills[0].url !== expected.skills[0].url
+    ) {
+      failures.push("plugin skill drifted");
+    }
+  }
+  if (ACTIVE_SKILLS.length !== 1) failures.push("active skill count drifted");
+  if (TASKS.length !== 6) failures.push("task count drifted");
+  if (HISTORICAL_ALIASES.length !== 18) failures.push("alias count drifted");
+  if (OWNER_REPOS.length !== 15) failures.push("repository count drifted");
+  if (EXAMPLE_HOSTS.length !== 6) failures.push("example host count drifted");
+  if (PROTOCOL_ENDPOINTS.length !== 2) failures.push("endpoint count drifted");
+  if (!input.docsHtml.includes("Maintainer notes")) {
+    failures.push("directory omitted maintainer notes");
+  }
   return failures;
 }

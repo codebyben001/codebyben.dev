@@ -334,4 +334,100 @@ test.describe("catalog layout", () => {
     expect(skill).toContain("name: codebyben");
     expect(skill).toContain("Review this change visually");
   });
+
+  test("baseline routes, aliases, resources, and demo semantics stay intact", async ({
+    page,
+    request,
+  }) => {
+    const baseline = JSON.parse(readFileSync("tests/product/routes-v1.json", "utf8"));
+    expect(baseline.htmlRoutes).toHaveLength(52);
+    expect(baseline.aliases).toHaveLength(18);
+    for (const route of baseline.htmlRoutes) {
+      const response = await request.get(route);
+      expect(response.ok(), route).toBeTruthy();
+      const html = await response.text();
+      const title = html.match(/<title>([^<]+)<\/title>/)?.[1] ?? "";
+      expect(title.length, route).toBeGreaterThan(0);
+      if (route.startsWith("/agents/")) {
+        expect(title).toContain("routing note");
+        expect(html).toContain("Routing note");
+        expect(html).not.toContain("git clone");
+      }
+      if (
+        route !== "/tracecanvas" &&
+        !route.startsWith("/docs/") &&
+        route !== "/" &&
+        [
+          "ctxpack",
+          "runcard",
+          "baton",
+          "foundry",
+          "agentscope",
+          "plugkit",
+          "redline",
+          "casequay",
+          "hold",
+          "evalbench",
+          "docket",
+          "hitch",
+        ].some((id) => route === `/${id}`)
+      ) {
+        expect(html).toContain("Labelled example");
+      }
+    }
+    const pathHtml = await (await request.get("/path")).text();
+    expect(pathHtml).toContain("Decision: block");
+    expect(pathHtml).toContain("Migration approval");
+    const definitionHtml = await (await request.get("/definition")).text();
+    expect(definitionHtml).toContain("gate: human");
+    expect(definitionHtml).toContain("result: block");
+    expect(definitionHtml).toContain("A person makes the release decision.");
+    const stepsHtml = await (await request.get("/steps")).text();
+    expect(stepsHtml).toContain("The migration gate is where a person decides.");
+    for (const alias of baseline.aliases) {
+      const response = await request.get(alias.path);
+      expect(response.ok(), alias.path).toBeTruthy();
+      const text = await response.text();
+      expect(text).toContain("Legacy migration pointer");
+      expect(text).toContain("Job:");
+      expect(text).not.toMatch(/^---/);
+      expect(text).not.toContain("git clone");
+    }
+    for (const path of [
+      "/docs",
+      "/skills/plugin.json",
+      "/llms.txt",
+      "/sitemap-0.xml",
+      "/definition.yaml",
+      "/benchmarks.json",
+      "/install.sh",
+      "/setup-checkouts.sh",
+      "/skills/codebyben/SKILL.md",
+      "/codebyben.zip",
+    ]) {
+      expect((await request.get(path)).ok(), path).toBeTruthy();
+    }
+    const plugin = await (await request.get("/skills/plugin.json")).json();
+    expect(plugin.name).toBe("codebyben-skills");
+    expect(plugin.skills).toHaveLength(1);
+    expect(plugin.skills[0].name).toBe("codebyben");
+    await page.goto("/docs");
+    await expect(page.getByRole("heading", { name: "Jobs", exact: true })).toBeVisible();
+    await expect(page.locator("#examples")).toBeVisible();
+    await expect(page.locator("#repositories")).toBeVisible();
+    await expect(page.locator("#limits")).toBeVisible();
+    await page.getByLabel("Search the directory").fill("TraceCanvas canvas");
+    await expect(page.locator("#tool-tracecanvas")).toBeVisible();
+    await expect(page.locator("#tool-ctxpack")).toBeHidden();
+    await page.goto("/path");
+    await expect(page.getByText("Decision: block")).toBeVisible();
+    await page.goto("/agents/runcard");
+    await expect(page.getByRole("heading", { name: "runcard" })).toBeVisible();
+    await expect(page.getByText("Routing note", { exact: true })).toBeVisible();
+    await expect(page.locator("pre")).toHaveCount(0);
+    await page.goto("/docs/tracecanvas");
+    await expect(page.getByText("Labelled example", { exact: true })).toBeVisible();
+    await page.goto("/tracecanvas");
+    await expect(page.locator("#viewport")).toBeVisible();
+  });
 });

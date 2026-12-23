@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/results.schema.json",
+  "title": "CodeByBen normalized result record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["suite", "suiteRevision", "subjectRevision", "kind", "rows"],
+  "properties": {
+    "suite": { "type": "string", "minLength": 1 },
+    "suiteRevision": { "type": "string", "minLength": 1 },
+    "subjectRevision": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["test", "answer"] },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/row" }
+    }
+  },
+  "$defs": {
+    "locator": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          { "pattern": "^/" },
+          { "pattern": "^[A-Za-z]:[\\\\/]" },
+          { "pattern": "://" },
+          { "pattern": "(^|/)\\.\\.(/|$)" }
+        ]
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caseId", "stage", "verdict", "locator"],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 1 },
+        "stage": { "type": "string", "minLength": 1 },
+        "verdict": { "type": "string", "enum": ["pass", "fail", "unknown"] },
+        "locator": { "$ref": "#/$defs/locator" }
+      }
+    }
+  }
+}

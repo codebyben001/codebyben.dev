@@ -1,43 +1,13 @@
----
-name: hitch
-description: An agent hit a problem while working, or a coordinator needs a triage list.
----
+# Legacy migration pointer: hitch
 
-# Hitch
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-File the hitch an agent hit.
+Job: Resume
 
-This skill is included in the default skills install. Running Hitch stays optional.
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/hitch/SKILL.md
 
-An agent hit a problem while working, or a coordinator needs a triage list.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/hitch.git
-cd hitch
-node hitch.mjs demo
-node --test test/*.test.mjs
-```
-
-## Expect
-
-- eight reports become seven issues
-- the checkout flake has two sightings
-- hitch-1 is linked and not merged
-
-## Stop
-
-- Do not merge a linked pull request from Hitch.
-- Do not report a live-model score.
-- Do not merge or deploy.
-- Do not put secrets in a report.
-- Do not scan a system you were not asked to test.
-- Do not start a hosted fleet service.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/hitch
-Board: https://codebyben.dev/docs/hitch
-Walkthrough: https://codebyben.dev/hitch
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

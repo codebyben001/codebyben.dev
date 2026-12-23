@@ -1,41 +1,13 @@
----
-name: ctxpack
-description: A coding task needs a budgeted pack of the migration fixture.
----
+# Legacy migration pointer: ctxpack
 
-# CtxPack
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Select the backfill context.
+Job: Review
 
-Stage: Research
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/ctxpack/SKILL.md
 
-A coding task needs a budgeted pack of the migration fixture.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/ctxpack.git
-cd ctxpack
-pnpm install
-pnpm build
-pnpm ctxpack -- fixtures/migration --query "resume backfill from a stale checkpoint" --budget 500 --no-cache
-```
-
-## Expect
-
-- used 475
-- backfill is present
-- invoiceTotal is absent
-
-## Stop
-
-- Do not upload a private repository.
-- Do not treat the estimate as a bill.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/ctxpack
-Board: https://codebyben.dev/docs/ctxpack
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

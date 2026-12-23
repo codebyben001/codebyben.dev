@@ -17,20 +17,30 @@ import { fileURLToPath } from "node:url";
 import { exportSkill } from "../scripts/export-skill.mjs";
 import { assertDefinitionFile } from "./check-definition.mjs";
 import {
-  AVAILABLE_HOSTS,
+  ACTIVE_SKILLS,
   CATALOG_TOOLS,
+  DEMO_LIMIT_LINES,
   DEMO_LIMITS,
   EVALBENCH_COMPARE,
+  EXAMPLE_HOSTS,
+  HISTORICAL_ALIASES,
   INVENTORY_SKILLS,
   OWNER_REPOS,
   PROTOCOL_ENDPOINTS,
   SITE_FILES,
   SITE_SCRIPTS,
   SITEMAP_PATHS,
+  TASKS,
+  V1_SKILL_PIN,
+  activeSkillHref,
   agentHref,
+  aliasByName,
   boardHref,
   canvasHref,
-  skillHref,
+  legacyPointer,
+  llmsText,
+  pluginManifest,
+  siteOrigin,
   toolTitle,
   walkthroughHref,
 } from "./inventory.mjs";
@@ -39,6 +49,8 @@ import { STACK_SKILLS, skillFrontMatter } from "./stack.mjs";
 if (STACK_SKILLS.join("\n") !== INVENTORY_SKILLS.join("\n")) {
   throw new Error("Inventory skills drifted from the stack");
 }
+
+const origin = siteOrigin();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -548,18 +560,27 @@ function linkList(items) {
 }
 
 function directoryPage() {
+  const jobs = TASKS.map((task) => {
+    const aliases = HISTORICAL_ALIASES.filter((item) => item.task === task.id)
+      .map((item) => item.name)
+      .join(", ");
+    return `<article id="job-${task.id}" data-directory-item><h3>${esc(task.label)}</h3><p>${esc(task.request)}</p><p class="note">Historical aliases: ${esc(aliases)}</p></article>`;
+  }).join("");
+  const entry = HISTORICAL_ALIASES.filter((item) => item.task === "entry")
+    .map((item) => item.name)
+    .join(", ");
   const samples = CATALOG_TOOLS.map((id) => {
     const title = toolTitle(id);
     const canvas = canvasHref(id);
     const walkthroughLabel =
       id === "tracecanvas" ? "TraceCanvas walkthrough" : `${title} walkthrough`;
-    const boardLabel = id === "tracecanvas" ? "TraceCanvas board" : `${title} board`;
+    const boardLabel = id === "tracecanvas" ? "TraceCanvas evidence" : `${title} evidence`;
     const canvasLink = canvas ? ` <a href="${canvas}">TraceCanvas canvas</a>` : "";
     const compare =
       id === "evalbench"
         ? `<p>Compare the two regressions on the <a href="${EVALBENCH_COMPARE}">hosted board</a> or inspect the <a href="/comparison">saved examples</a>.</p>`
         : "";
-    return `<article id="tool-${id}"><h3>${esc(title)}</h3><p><a href="${walkthroughHref(id)}">${esc(walkthroughLabel)}</a> · <a href="${boardHref(id)}">${esc(boardLabel)}</a> · <a href="${agentHref(id)}">${esc(title)} skill</a> · <a href="${skillHref(id)}">${esc(id)}/SKILL.md</a>${canvasLink}</p><p class="note">${esc(DEMO_LIMITS[id])}</p>${compare}</article>`;
+    return `<article id="tool-${id}" data-directory-item><h3>${esc(title)}</h3><p><a href="${walkthroughHref(id)}">${esc(walkthroughLabel)}</a> · <a href="${boardHref(id)}">${esc(boardLabel)}</a> · <a href="${agentHref(id)}">${esc(title)} routing note</a>${canvasLink}</p><p class="note">${esc(DEMO_LIMITS[id])}</p>${compare}</article>`;
   }).join("");
   const repos = OWNER_REPOS.map((item) => {
     const docs = item.docs
@@ -568,16 +589,20 @@ function directoryPage() {
     const direct = item.direct
       .map((file) => `<li><a href="${file.href}">${esc(file.label)}</a></li>`)
       .join("");
-    return `<article id="repo-${item.name}"><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p><p>Public docs and skills</p><ul class="lessons">${docs}</ul><p>Direct files</p><ul class="lessons">${direct}</ul></article>`;
+    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p><p>Public docs and skills</p><ul class="lessons">${docs}</ul><p>Direct files</p><ul class="lessons">${direct}</ul></article>`;
   }).join("");
   const pages = SITEMAP_PATHS.map((path) => {
     const label = path === "/" ? "Release path home" : path;
-    return `<li><a href="${path}">${esc(label)}</a></li>`;
+    return `<li data-directory-item><a href="${path}">${esc(label)}</a></li>`;
   }).join("");
-  const skills = INVENTORY_SKILLS.map(
-    (name) => `<li><a href="${skillHref(name)}">${esc(name)}/SKILL.md</a></li>`,
+  const aliases = HISTORICAL_ALIASES.map(
+    (item) =>
+      `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Instructions, source, samples, and hosts.</h1><p>Find each tool's sample, instructions and source here. Follow <a href="/guide">/guide</a> to check a local change. Open <a href="/skills">/skills</a> for agent instructions.</p></header><section class="story" id="samples"><h2>Samples</h2><p>For each tool, open the walkthrough, read the results on the board or get the agent instructions. In TraceCanvas the board is the walkthrough. The canvas opens the diagram.</p>${samples}</section><section class="story" id="instructions"><h2>Instructions</h2><p>The agent index lists these 18 skill files.</p><ul class="lessons">${skills}</ul></section><section class="story" id="pages"><h2>Catalog pages</h2><ul class="lessons">${pages}</ul></section><section class="story" id="files"><h2>Definition, benchmarks, and scripts</h2>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section><section class="story" id="sources"><h2>Source repositories</h2><p>These links open files on each repository's main branch.</p>${repos}</section><section class="story" id="hosts"><h2>Available hosts</h2>${linkList(AVAILABLE_HOSTS)}<h3>Protocol endpoints</h3><p>Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Limits</h2><ul class="lessons"><li>CtxPack is precomputed only.</li><li>Foundry is mock, without test execution.</li><li>AgentScope is synthetic, with mock model-step replay only.</li><li>PlugKit is read-only, with a keyword classifier.</li><li>Redline uses bundled demo agents only.</li><li>EvalBench shows mock runs.</li><li>TraceCanvas runs no tests.</li><li>runcard, Baton, CaseQuay, Hold, Docket, and Hitch are local.</li><li>The invented migration decision stays BLOCK. No live model was scored. A person decides production.</li></ul></section>`;
+  const limits = DEMO_LIMIT_LINES.map((item) => `<li data-directory-item>${esc(item)}</li>`).join(
+    "",
+  );
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Jobs, examples, repositories, and demo limits.</h1><p>Search this directory. Follow <a href="/guide">/guide</a> after install. Open <a href="/skills">/skills</a> for the six jobs in one skill. The current skill route is proposed until verified.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2>Examples</h2><p>Each walkthrough is a labelled example. Each board is evidence. Each agent page is a routing note plus the example limit. In TraceCanvas the board is the walkthrough. The canvas is synthetic. No tests run on that canvas.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}</ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Demo limits</h2><ul class="lessons">${limits}</ul></section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
 }
 
 function toolHref(tool) {
@@ -711,29 +736,6 @@ function write(rel, html) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, html);
 }
-
-const installCommand = "npx skills@latest add codebyben001/codebyben.dev";
-const factoryCliCommand = `git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
-git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD`;
-const factoryReuseCommand = `git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
-node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init`;
-const factoryCliNote =
-  "The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.";
-const factoryReuseLead =
-  "For an existing checkout, check the two Git results before you run the last line.";
-const setupCommand =
-  "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh";
-const setupInspectNote =
-  "This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it.";
-const releasePathCommands = `cd "$CODEBYBEN_REPOS/codebyben.dev"
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
-node catalog/benchmark.mjs`;
-const releasePathOnly = `cd "$CODEBYBEN_REPOS/codebyben.dev"
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs`;
 
 function page(title, description, path, current, main, robots) {
   return `${head(title, description, path, robots)}${nav(current)}<main id="main">${main}</main>${foot()}`;
@@ -960,7 +962,7 @@ write(
     "Six jobs in one CodeByBen skill, with examples, prerequisites and output type.",
     "/skills",
     "/skills",
-    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Install once, then paste one request. The skill reads authorized local inputs and returns an inline answer. It does not install a CLI, provision a Worker or run a checkout.</p><p><a class="install" href="/plugin">Install</a></p></header>${[
+    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Install once, then paste one request. The skill reads authorized local inputs and returns an inline answer. It does not install a CLI, provision a Worker or run a checkout.</p><p><a class="install" href="/plugin">Install</a> · <a href="${activeSkillHref()}">codebyben/SKILL.md</a></p></header>${[
       [
         "Review",
         "Review this change visually. Show me what could break.",
@@ -1004,21 +1006,34 @@ write(
       )
       .join(
         "",
-      )}<p>Published samples are invented and scripted. No live model was scored. A person decides production.</p><h2>Skill files</h2><ul class="lessons">${INVENTORY_SKILLS.map(
-      (name) => `<li><a href="/skills/${name}/SKILL.md">${esc(name)}/SKILL.md</a></li>`,
-    ).join("")}</ul>`,
+      )}<p>Published samples are invented and scripted. No live model was scored. A person decides production. Historical aliases stay on <a href="/docs#aliases">/docs</a>.</p>`,
   ),
 );
 
 write(
   "docs/index.html",
-  page(
-    "Directory",
-    "One map of instructions, source, samples, hosts, and limits.",
-    "/docs",
-    "/docs",
-    directoryPage(),
+  withScript(
+    page(
+      "Directory",
+      "Search jobs, examples, repositories, and demo limits.",
+      "/docs",
+      "/docs",
+      directoryPage(),
+    ),
+    "/docs-search.js",
   ),
+);
+write(
+  "docs-search.js",
+  `const input = document.getElementById("directory-search");
+const items = [...document.querySelectorAll("[data-directory-item]")];
+input?.addEventListener("input", () => {
+  const query = input.value.trim().toLowerCase();
+  for (const item of items) {
+    item.hidden = query !== "" && !item.textContent.toLowerCase().includes(query);
+  }
+});
+`,
 );
 
 write(
@@ -1057,23 +1072,7 @@ A boundary that stays true on every page: invented data, scripted samples, no li
 `,
 );
 
-write(
-  "skills/plugin.json",
-  `${JSON.stringify(
-    {
-      name: "codebyben-skills",
-      description:
-        "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
-      start: "https://codebyben.dev/skills/start/SKILL.md",
-      skills: STACK_SKILLS.map((name) => ({
-        name,
-        url: `https://codebyben.dev/skills/${name}/SKILL.md`,
-      })),
-    },
-    null,
-    2,
-  )}\n`,
-);
+write("skills/plugin.json", `${JSON.stringify(pluginManifest(origin), null, 2)}\n`);
 
 for (const [index, tool] of tools.entries()) {
   const prev = tools[index - 1];
@@ -1094,7 +1093,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
+        `${steps(tool.id)}${place}<p class="kicker">Labelled example</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
       ),
     );
   }
@@ -1106,57 +1105,23 @@ for (const [index, tool] of tools.entries()) {
       tool.decide,
       `/docs/${tool.id}`,
       "",
-      `${steps(tool.id)}${place}<h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
+      `${steps(tool.id)}${place}<p class="kicker">${tool.id === "tracecanvas" ? "Labelled example" : "Evidence"}</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
     ),
   );
 
+  const alias = aliasByName(tool.id);
   write(
     `agents/${tool.id}.html`,
     page(
-      `${tool.name} skill`,
-      tool.skillWhen,
+      `${tool.name} routing note`,
+      `${alias.job} routing note for the ${tool.name} example.`,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${toolHref(tool)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="/skills/${tool.id}/SKILL.md">Skill file</a></p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(tool.whenBody ?? tool.skillWhen)}</p></section><section><h2>Run</h2>${tool.id === "tracecanvas" ? `<p>${esc(tool.command)}</p>` : ""}<pre class="artifact">${esc(runBlock(tool))}</pre></section><section><h2>Expect</h2><ul>${tool.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...tool.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${walkthroughHref(tool.id)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>Job</h2><p>${esc(alias.job)}</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS[tool.id])} ${esc(tool.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>${links}`,
     ),
   );
 
-  const skill = `---
-name: ${tool.id}
-description: ${tool.skillWhen}
----
-
-# ${tool.name}
-
-${tool.job}
-
-Stage: ${stageFor(tool.id).name}
-
-## When
-
-${tool.whenBody ?? tool.skillWhen}
-
-## Run
-
-${tool.id === "tracecanvas" ? `${tool.command}\n\n` : ""}\`\`\`
-${runBlock(tool)}
-\`\`\`
-
-## Expect
-
-${tool.skillExpect.map((item) => `- ${item}`).join("\n")}
-
-## Stop
-
-${tool.skillStop.map((item) => `- ${item}`).join("\n")}
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: ${tool.repo}
-Board: https://codebyben.dev/docs/${tool.id}
-Plugin: https://codebyben.dev/plugin
-`;
-  write(`skills/${tool.id}/SKILL.md`, skill);
+  write(`skills/${tool.id}/SKILL.md`, legacyPointer(tool.id, origin));
 }
 
 const docket = {
@@ -1207,7 +1172,7 @@ write(
     docket.line,
     "/docket",
     "",
-    `${docketPlace}<h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
+    `${docketPlace}<p class="kicker">Labelled example</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
   ),
 );
 
@@ -1218,64 +1183,22 @@ write(
     docket.decide,
     "/docs/docket",
     "",
-    `${docketPlace}<h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p>`,
+    `${docketPlace}<p class="kicker">Evidence</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p>`,
   ),
 );
 
 write(
   "agents/docket.html",
   page(
-    `${docket.name} skill`,
-    docket.skillWhen,
+    `${docket.name} routing note`,
+    "Resume routing note for the Docket example.",
     "/agents/docket",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="/skills/docket/SKILL.md">Skill file</a></p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(docket.skillWhen)}</p></section><section><h2>Run</h2><pre class="artifact">${esc(docket.command)}</pre></section><section><h2>Expect</h2><ul>${docket.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...docket.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.docket)} ${esc(docket.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
-write(
-  "skills/docket/SKILL.md",
-  `---
-name: docket
-description: Rank the decisions that need a person, using one artifact per thread.
----
-
-# Docket
-
-Rank the decisions that need a person.
-
-This skill is included in the default skills install. Running Docket stays optional.
-
-## When
-
-A thread has produced chat, and a person still needs to choose. Production approval is one decision.
-
-## Run
-
-\`\`\`
-${docket.command}
-\`\`\`
-
-## Expect
-
-- cart stays off the inbox
-- ranked inbox is migration, missing-price, receipt-copy
-- migration keeps one production decision after twelve chat turns
-- the recorded choice is hold
-- after the choice the inbox is missing-price, receipt-copy
-
-## Stop
-
-- Do not treat chat turns as extra production decisions.
-- Do not merge or deploy.
-- Do not report a live-model score.
-- No live model was scored.
-
-Source: ${docket.repo}
-Board: https://codebyben.dev/docs/docket
-Walkthrough: https://codebyben.dev/docket
-`,
-);
+write("skills/docket/SKILL.md", legacyPointer("docket", origin));
 
 const hitch = {
   name: "Hitch",
@@ -1324,7 +1247,7 @@ write(
     hitch.line,
     "/hitch",
     "",
-    `${hitchPlace}<h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
+    `${hitchPlace}<p class="kicker">Labelled example</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
   ),
 );
 
@@ -1335,325 +1258,26 @@ write(
     hitch.decide,
     "/docs/hitch",
     "",
-    `${hitchPlace}<h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p>`,
+    `${hitchPlace}<p class="kicker">Evidence</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p>`,
   ),
 );
 
 write(
   "agents/hitch.html",
   page(
-    `${hitch.name} skill`,
-    hitch.skillWhen,
+    `${hitch.name} routing note`,
+    "Resume routing note for the Hitch example.",
     "/agents/hitch",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="/skills/hitch/SKILL.md">Skill file</a></p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>When</h2><p>${esc(hitch.skillWhen)}</p></section><section><h2>Run</h2><pre class="artifact">${esc(hitch.command)}</pre></section><section><h2>Expect</h2><ul>${hitch.skillExpect.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section><section><h2>Stop</h2><ul>${[...hitch.skillStop, "Do not merge or deploy.", "No live model was scored."].map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.hitch)} ${esc(hitch.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
-write(
-  "skills/hitch/SKILL.md",
-  `---
-name: hitch
-description: ${hitch.skillWhen}
----
-
-# Hitch
-
-File the hitch an agent hit.
-
-This skill is included in the default skills install. Running Hitch stays optional.
-
-## When
-
-${hitch.skillWhen}
-
-## Run
-
-\`\`\`
-${hitch.command}
-\`\`\`
-
-## Expect
-
-${hitch.skillExpect.map((item) => `- ${item}`).join("\n")}
-
-## Stop
-
-${hitch.skillStop.map((item) => `- ${item}`).join("\n")}
-- Do not merge or deploy.
-- Do not put secrets in a report.
-- Do not scan a system you were not asked to test.
-- Do not start a hosted fleet service.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/hitch
-Board: https://codebyben.dev/docs/hitch
-Walkthrough: https://codebyben.dev/hitch
-`,
-);
-
-write(
-  "skills/release-path/SKILL.md",
-  `---
-name: release-path
-description: Follow the shared release definition and report the blocked migration gate.
----
-
-# Release path
-
-## When
-
-A change needs the shared definition, the stages in order, and one blocked decision.
-
-## Run
-
-Read https://codebyben.dev/definition.yaml first.
-
-These commands need the codebyben.dev site checkout and the eleven tool checkouts. They are for contributors rerunning the invented sample. Fetch them with this command. It sets CODEBYBEN_REPOS. Installing Factory Core does not clone them.
-
-${setupInspectNote}
-
-\`\`\`
-${setupCommand}
-\`\`\`
-
-Then run the release path from the site checkout.
-
-\`\`\`
-${releasePathOnly}
-\`\`\`
-
-## Expect
-
-- Decision BLOCK
-- Checker passed
-- No live model was scored
-- The migration gate stays closed until a person decides
-
-## Stop
-
-- Do not merge or deploy.
-- If a check drifts, report the missing evidence and stop.
-- Do not treat a skipped stage as a pass. This site does not implement or deploy the migration, and it does not run staging QA.
-- A person makes the release decision.
-
-Stages: ${stages.map((stage) => stage.name).join(", ")}.
-Order: ${tools.map((tool) => tool.name).join(", ")}.
-Definition: https://codebyben.dev/definition.yaml
-Start: https://codebyben.dev/skills/start/SKILL.md
-Plugin: https://codebyben.dev/plugin
-`,
-);
-
-write(
-  "skills/start/SKILL.md",
-  `---
-name: start
-description: Use when someone describes a change, a release, a migration, a review, a plugin, or what to do next in ordinary language. Restate the request, run the shared checks that apply, stop at the human gate, and name the next build.
----
-
-# Start
-
-The user does not need to name a tool.
-
-## When
-
-Use this for an unstructured request about shipping, checking, reviewing, installing the stack, or continuing the work.
-
-## Run
-
-1. Restate the request in one sentence.
-2. Read the shared definition at https://codebyben.dev/definition.yaml.
-3. Use the existing skills if the stack is already installed. For a first install, use \`${installCommand}\`. Skills copy instructions. They do not install the Factory Core CLI. A trusted local change uses the factory skill. A person who must run the CLI clones the GitHub repository and runs Node:
-
-${factoryCliNote}
-
-\`\`\`
-${factoryCliCommand}
-\`\`\`
-
-${factoryReuseLead}
-
-\`\`\`
-${factoryReuseCommand}
-\`\`\`
-
-\`@codebyben/factory\` is not published on npm. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. \`init\` and \`prove\` collect that local evidence only. Detect staging. If staging is missing, help set it up. The user authorizes secrets. Do not invent credentials. Detection is not consent to deploy. Staging runs only through an explicit \`stage\` after successful proof. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
-
-4. The invented migration sample still uses the shared definition and the release-path skill. If the site checkout and the eleven tool checkouts are present, contributors can run the invented release path. Fetch those checkouts with this command. It sets CODEBYBEN_REPOS. ${setupInspectNote}
-
-\`\`\`
-${setupCommand}
-\`\`\`
-
-\`\`\`
-${releasePathCommands}
-\`\`\`
-
-5. If those checkouts are missing, read https://codebyben.dev/llms.txt and the published samples, and say the invented local commands were not run.
-6. Route a trusted local change to the factory skill. Route the invented sample to the release-path skill. Walk only the stages the request touches. Do not skip the migration gate. On the invented migration, the decision stays BLOCK.
-7. Stop. Do not merge or deploy production unless the user explicitly allows it for that request and the change is shown with proof.
-8. Use \`next\` to name one action and the evidence it should produce.
-
-## Expect
-
-- One restated request
-- On the invented migration, decision BLOCK
-- A real local check uses the same checks, stops at the human gate, and is not a live model score
-- No live model was scored
-- One next step
-
-## Stop
-
-- Do not ask the user to name each tool.
-- Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
-- Do not scan a system the user is not authorized to test.
-- A person makes the release decision.
-- If the request is only "what should we build next", use the next skill.
-
-Plugin: https://codebyben.dev/plugin
-`,
-);
-
-write(
-  "skills/next/SKILL.md",
-  `---
-name: next
-description: Use after a release check, or when someone asks what to build next. Name one next build from the shared path and the last benchmark. Do not merge or deploy.
----
-
-# Next
-
-Recommend one action.
-
-## When
-
-A check has finished, or the user asks what to build next.
-
-## Run
-
-1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
-2. For the blocked migration, ask for a checkpoint that includes the late write. A person still decides whether to proceed.
-3. If asked what to build next, recommend checking one real local change with the tool checkouts present. Identify the missing evidence and stop for a person's decision.
-4. Explain why this step comes next and when to stop.
-
-## Expect
-
-- One next step
-- The reason it is next
-- The stop condition
-
-## Stop
-
-- Do not merge or deploy.
-- Do not treat the invented benchmark as a live-model score.
-- Do not start a new product.
-- A person makes the release decision.
-
-Benchmark: https://codebyben.dev/benchmarks
-`,
-);
-
-write(
-  "skills/setup/SKILL.md",
-  `---
-name: setup
-description: Use once after the CodeByBen stack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
----
-
-# Setup
-
-Skills copy instructions. They do not install the Factory Core CLI. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node. This skill does not install the stack again.
-
-## When
-
-The stack was just installed, or the start skill did not load.
-
-## Run
-
-1. Confirm the start skill is loaded for this agent.
-2. Check that the installed skills came from \`codebyben001/codebyben.dev\`.
-3. Name any missing skill from this list: ${STACK_SKILLS.join(", ")}.
-4. Tell the user to describe the change in ordinary language.
-5. Open the start skill.
-
-## Expect
-
-- The start skill is present
-- The skill origin is codebyben001/codebyben.dev
-- Missing names are listed
-- No questionnaire
-
-## Stop
-
-- Do not merge or deploy.
-- Do not install the stack from this skill.
-- Do not install a second copy of the same skills in the same agent.
-
-Plugin: https://codebyben.dev/plugin
-`,
-);
-
-write(
-  "skills/factory/SKILL.md",
-  `---
-name: factory
-description: Run Factory Core on a trusted local change. Collect local proof and stop at the human gate.
----
-
-# Factory
-
-Prove a trusted local change with Factory Core.
-
-## When
-
-A person asked to check a trusted local change, or the start skill routed a real repository here.
-
-## Run
-
-1. Restate the request in one sentence.
-2. Inspect the project scripts before any command runs.
-3. A person who must run the CLI clones the GitHub repository and runs Node:
-
-${factoryCliNote}
-
-\`\`\`
-${factoryCliCommand}
-\`\`\`
-
-${factoryReuseLead}
-
-\`\`\`
-${factoryReuseCommand}
-\`\`\`
-
-\`@codebyben/factory\` is not published on npm.
-
-4. Day 1 always runs review, retained eval, TypeScript/correctness, and PR proof. \`init\` and \`prove\` collect that local evidence only.
-5. Detect staging. If it is missing, help set staging up. The user authorizes secrets. Do not invent credentials. Detection is not consent to deploy.
-6. Deploy staging only through \`factory stage --authorize\` after successful proof, with an approved non-production target and command. Then retest. Stop.
-7. If staging is still unavailable, keep the proof path mandatory. Do not use production as staging.
-8. Stop. A person approves production.
-
-## Expect
-
-- One restated request
-- Local proof results
-- Staging recorded as detected, unavailable, or skipped
-- No live model was scored
-- Production waiting on a person
-
-## Stop
-
-- Do not merge or deploy production.
-- Do not treat invented catalog samples as a live-model score.
-- On the invented migration sample, use the release-path skill. The decision stays BLOCK.
-- Review local skill customizations before switching a Factory skill origin to this stack.
-
-Start: https://codebyben.dev/skills/start/SKILL.md
-Standalone Factory skills: https://github.com/codebyben001/factory/tree/main/skills
-`,
-);
+write("skills/hitch/SKILL.md", legacyPointer("hitch", origin));
+
+for (const name of ["release-path", "start", "next", "setup", "factory"]) {
+  write(`skills/${name}/SKILL.md`, legacyPointer(name, origin));
+}
 
 write(
   "guide.html",
@@ -1700,110 +1324,7 @@ write(
   ),
 );
 
-write(
-  "llms.txt",
-  `# CodeByBen
-
-> \`init\` and \`prove\` collect local evidence only. Report review, saved case results and the project's type check or tests from \`.factory/pr-proof.md\`. Report missing checks as incomplete. Only \`stage\` can deploy to staging. It requires passing local checks, \`--authorize\`, an approved non-production target and an approved deploy command. A person decides production. The published samples are invented and scripted. No live model was scored.
-
-## Install
-
-\`\`\`
-${installCommand}
-\`\`\`
-
-Skills copy agent instructions. They do not install the Factory Core CLI.
-
-## Factory Core CLI
-
-${factoryCliNote}
-
-\`\`\`
-${factoryCliCommand}
-\`\`\`
-
-${factoryReuseLead}
-
-\`\`\`
-${factoryReuseCommand}
-\`\`\`
-
-\`@codebyben/factory\` is not published on npm. The factory skill is part of this stack.
-
-## Contributors
-
-Fetch the site checkout and the eleven tools into one directory. This command sets CODEBYBEN_REPOS. ${setupInspectNote}
-
-\`\`\`
-${setupCommand}
-\`\`\`
-
-Then run the invented release path from the site checkout.
-
-\`\`\`
-${releasePathCommands}
-\`\`\`
-
-## Definition
-
-- https://codebyben.dev/definition.yaml
-
-## Directory
-
-Use /docs for samples and source, /guide for local checks and /skills for agent instructions.
-
-- https://codebyben.dev/docs
-- https://codebyben.dev/llms.txt
-
-## Samples
-
-${SITEMAP_PATHS.filter((path) => path !== "/docs")
-  .map((path) => `- https://codebyben.dev${path === "/" ? "/" : path}`)
-  .join("\n")}
-
-## Skills
-
-${INVENTORY_SKILLS.map((name) => `- https://codebyben.dev/skills/${name}/SKILL.md`).join("\n")}
-
-## Source
-
-${OWNER_REPOS.map((item) => `- ${item.href}\n- ${item.readme}`).join("\n")}
-
-## Hosts
-
-${AVAILABLE_HOSTS.map((item) => `- ${item.href}`).join("\n")}
-- https://ctxpack.codebyben.dev/api/health
-- https://agentscope.codebyben.dev/api/meta
-- ${EVALBENCH_COMPARE}
-
-## Protocol endpoints
-
-Both endpoints below return HTTP 405 for GET and expect POST.
-
-${PROTOCOL_ENDPOINTS.map((item) => `- ${item.href}`).join("\n")}
-
-## Limits
-
-- CtxPack: precomputed only
-- Foundry: mock without test execution
-- AgentScope: synthetic with mock model-step replay only
-- PlugKit: read-only with a keyword classifier
-- Redline: bundled demo agents only
-- EvalBench: mock
-- TraceCanvas: runs no tests
-- runcard, Baton, CaseQuay, Hold, Docket, and Hitch: local
-
-## Optional add-on
-
-Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional.
-
-Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional.
-
-## Rule
-
-The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
-`,
-);
+write("llms.txt", llmsText(origin));
 
 const sitemap = SITEMAP_PATHS.map(
   (path) => `<url><loc>https://codebyben.dev${path === "/" ? "/" : path}</loc></url>`,
@@ -1936,14 +1457,38 @@ write(
   ].join("\n")}`,
 );
 
-const skillNames = STACK_SKILLS;
-const seen = new Set();
-for (const name of skillNames) {
-  const text = readFileSync(join(root, "skills", name, "SKILL.md"), "utf8");
-  const front = skillFrontMatter(text);
-  if (front.name !== name) throw new Error(`Skill front matter drifted for ${name}`);
-  if (seen.has(front.name)) throw new Error(`Duplicate skill name ${front.name}`);
-  seen.add(front.name);
+function copyTree(from, to) {
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) {
+    const src = join(from, name);
+    const dest = join(to, name);
+    if (statSync(src).isDirectory()) copyTree(src, dest);
+    else copyFileSync(src, dest);
+  }
+}
+
+const built = spawnSync("node", ["scripts/build-plugin.mjs"], { cwd: repoRoot, encoding: "utf8" });
+if (built.status !== 0) {
+  throw new Error(built.stderr || built.stdout || "plugin build failed");
+}
+
+copyTree(
+  join(repoRoot, "skills", ACTIVE_SKILLS[0].name),
+  join(root, "skills", ACTIVE_SKILLS[0].name),
+);
+const activeText = readFileSync(join(root, "skills", ACTIVE_SKILLS[0].name, "SKILL.md"), "utf8");
+const activeFront = skillFrontMatter(activeText);
+if (activeFront.name !== ACTIVE_SKILLS[0].name) {
+  throw new Error("Active skill front matter drifted");
+}
+for (const alias of HISTORICAL_ALIASES) {
+  const text = readFileSync(join(root, "skills", alias.name, "SKILL.md"), "utf8");
+  if (text.startsWith("---")) throw new Error(`Alias ${alias.name} still has front matter`);
+  if (!text.includes(`Job: ${alias.job}`))
+    throw new Error(`Alias ${alias.name} job mapping drifted`);
+  if (text.includes("```") || text.includes("git clone")) {
+    throw new Error(`Alias ${alias.name} still has runnable instructions`);
+  }
 }
 
 const oldNav =
@@ -1963,11 +1508,6 @@ function rewriteNav(dir) {
   }
 }
 rewriteNav(root);
-
-const built = spawnSync("node", ["scripts/build-plugin.mjs"], { cwd: repoRoot, encoding: "utf8" });
-if (built.status !== 0) {
-  throw new Error(built.stderr || built.stdout || "plugin build failed");
-}
 
 const exportRoot = mkdtempSync(join(tmpdir(), "codebyben-public-zip-"));
 try {
