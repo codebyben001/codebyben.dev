@@ -18,6 +18,7 @@ import { describe, test } from "node:test";
 import { MARKETPLACE_NAME, PLUGIN_NAME, PRODUCT_SKILL, V1_SKILLS } from "../../catalog/stack.mjs";
 import { exportSkill } from "../../scripts/export-skill.mjs";
 import { buildPlugin, mirrorPlugin } from "../../scripts/build-plugin.mjs";
+import { expectedVerifyOutcome, semanticErrors } from "./semantic.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const workspacesRoot = join(repoRoot, "tests", "product", "workspaces");
@@ -81,6 +82,14 @@ function validateSchema(node, value, root, path) {
     );
     if (!matched) errors.push(`${path} matches no anyOf branch`);
   }
+  if (node.allOf) {
+    for (const entry of node.allOf) errors.push(...validateSchema(entry, value, root, path));
+  }
+  if (node.if) {
+    const matched = validateSchema(node.if, value, root, path).length === 0;
+    if (matched && node.then) errors.push(...validateSchema(node.then, value, root, path));
+    if (!matched && node.else) errors.push(...validateSchema(node.else, value, root, path));
+  }
   if (
     node.type === "object" ||
     node.properties ||
@@ -102,11 +111,33 @@ function validateSchema(node, value, root, path) {
       }
     }
   }
-  if (node.type === "array" || node.items) {
+  if (node.type === "array" || node.items !== undefined || node.prefixItems) {
     if (!Array.isArray(value)) return errors;
-    value.forEach((item, index) => {
-      errors.push(...validateSchema(node.items, item, root, `${path}[${index}]`));
+    if (node.minItems !== undefined && value.length < node.minItems) {
+      errors.push(`${path} has fewer than ${node.minItems} items`);
+    }
+    if (node.maxItems !== undefined && value.length > node.maxItems) {
+      errors.push(`${path} has more than ${node.maxItems} items`);
+    }
+    if (node.uniqueItems) {
+      const seen = new Set(value.map((item) => JSON.stringify(item)));
+      if (seen.size !== value.length) errors.push(`${path} has duplicate items`);
+    }
+    const prefix = node.prefixItems ?? [];
+    prefix.forEach((entry, index) => {
+      if (index < value.length) {
+        errors.push(...validateSchema(entry, value[index], root, `${path}[${index}]`));
+      }
     });
+    if (node.items === false && value.length > prefix.length) {
+      errors.push(`${path} has extra items`);
+    } else if (node.items && node.items !== true) {
+      value.forEach((item, index) => {
+        if (index >= prefix.length) {
+          errors.push(...validateSchema(node.items, item, root, `${path}[${index}]`));
+        }
+      });
+    }
   }
   return errors;
 }
@@ -134,6 +165,7 @@ function validateRecord(record, skillRoot = exportedSkill) {
   }
   if (!String(record.next ?? "").trim()) errors.push("missing next action");
   if (!Array.isArray(record.gaps)) errors.push("missing omissions");
+  errors.push(...semanticErrors(record));
   return errors;
 }
 
@@ -674,42 +706,76 @@ function runResume(input) {
 }
 
 function runVerify(input) {
+  const revision = input.revision;
+  const proofRevision = input.proofRevision || revision;
+  const evidence = [
+    {
+      id: "e-review",
+      kind: "observed",
+      locator: input.scope,
+      observation: `The change was summarized on revision ${revision}.`,
+    },
+    {
+      id: "e-retained",
+      kind: "observed",
+      locator: input.scope,
+      observation: "No claimed regression and no existing retained suite apply.",
+    },
+    {
+      id: "e-correctness",
+      kind: input.correctnessKind || "observed",
+      locator: input.scope,
+      observation: `Correctness was recorded on revision ${proofRevision}.`,
+    },
+    {
+      id: "e-checkpoint",
+      kind: "observed",
+      locator: input.scope,
+      observation: "The work is not resumable and no checkpoint rule was supplied.",
+    },
+    {
+      id: "e-proof",
+      kind: input.proofKind || "observed",
+      locator: input.scope,
+      observation: `Proof was recorded on revision ${proofRevision}.`,
+    },
+  ];
   const checks = [
     {
       id: "review",
       required: true,
       status: input.reviewStatus || "pass",
-      revision: input.revision,
+      revision,
       method: "Review of the authorized snapshot.",
-      evidenceIds: ["e1"],
+      evidenceIds: ["e-review"],
       reason: "The change was summarized on this revision.",
     },
     {
       id: "retained",
       required: false,
       status: "na",
-      revision: input.revision,
+      revision,
       method: "No retained suite was claimed.",
-      evidenceIds: ["e1"],
+      evidenceIds: ["e-retained"],
       reason: "No claimed regression and no existing retained suite apply.",
     },
     {
       id: "correctness",
       required: true,
       status: input.correctnessStatus || "missing",
-      revision: input.proofRevision || input.revision,
+      revision: proofRevision,
       method: input.correctnessMethod || "none",
-      evidenceIds: ["e1"],
+      evidenceIds: ["e-correctness"],
       reason:
         input.correctnessReason || "No trustworthy test evidence was supplied for this revision.",
     },
     {
       id: "checkpoint",
       required: false,
-      status: "na",
-      revision: input.revision,
+      status: input.checkpointStatus || "na",
+      revision,
       method: "No checkpoint precondition was supplied.",
-      evidenceIds: ["e1"],
+      evidenceIds: ["e-checkpoint"],
       reason: "The work is not resumable and no checkpoint rule was supplied.",
     },
   ];
@@ -719,61 +785,63 @@ function runVerify(input) {
   checks.push({
     id: "proof",
     required: true,
-    status: requiredOk && input.correctnessStatus === "pass" ? "pass" : "missing",
-    revision: input.revision,
+    status:
+      input.proofStatus ||
+      (requiredOk && input.correctnessStatus === "pass" && proofRevision === revision
+        ? "pass"
+        : "missing"),
+    revision: proofRevision,
     method: "PR-ready evidence draft.",
-    evidenceIds: ["e1"],
+    evidenceIds: ["e-proof"],
     reason: requiredOk
       ? "The draft records the change, risks, checks, omissions and next person."
       : "The evidence draft is incomplete.",
   });
-  const missing = checks.some((entry) => entry.required && entry.status === "missing");
-  const failed = checks.some((entry) => entry.required && entry.status === "fail");
-  const mutated = input.endingRevision && input.endingRevision !== input.revision;
-  const reportedUnverified =
-    input.correctnessKind === "reported" && input.reportedVerified !== true;
-  let outcome = "READY_FOR_REVIEW";
-  if (failed) outcome = "BLOCK";
-  else if (missing || mutated || reportedUnverified || input.revision === "unknown") {
-    outcome = "INCOMPLETE";
-  }
-  const gaps = [];
-  if (missing) gaps.push("Required evidence is missing.");
-  if (mutated) gaps.push("The tree changed during verification.");
-  if (reportedUnverified) gaps.push("Reported-only required passes are unverified.");
-  return {
+  const record = {
     version: 1,
     job: "verify",
     source: "workspace",
     scope: input.scope,
-    revision: input.endingRevision || input.revision,
-    outcome,
-    summary:
-      outcome === "READY_FOR_REVIEW"
-        ? "The snapshot is fully evidenced for a person to review."
-        : "A failed or missing check cannot produce readiness.",
-    evidence: [
-      {
-        id: "e1",
-        kind: input.correctnessKind || "observed",
-        locator: input.scope,
-        observation: `The snapshot revision is ${input.revision}.`,
-      },
-    ],
-    gaps,
+    revision,
+    outcome: "INCOMPLETE",
+    summary: "A failed or missing check cannot produce readiness.",
+    evidence,
+    gaps: [],
     next: "A person decides whether this can go to review.",
     details: {
       checks,
       draft: {
-        change: `Verify ${input.scope} at ${input.revision}.`,
-        risks: outcome === "READY_FOR_REVIEW" ? "No observed stop remains." : gaps[0],
+        change: `Verify ${input.scope} at ${revision}.`,
+        risks: "Required evidence is missing or unverified.",
         checks: checks.map((entry) => `${entry.id} ${entry.status}`).join(", "),
-        omissions: gaps.join(" ") || "None.",
+        omissions: "None.",
         nextPerson: "A person decides production.",
       },
       humanRequired: true,
     },
   };
+  record.outcome = expectedVerifyOutcome(record, {
+    endingRevision: input.endingRevision || revision,
+    reportedVerified: input.reportedVerified === true,
+  });
+  const missing = checks.some((entry) => entry.required && entry.status === "missing");
+  const mutated = Boolean(input.endingRevision && input.endingRevision !== revision);
+  const reportedUnverified =
+    input.correctnessKind === "reported" && input.reportedVerified !== true;
+  if (missing) record.gaps.push("Required evidence is missing.");
+  if (mutated) record.gaps.push("The tree changed during verification.");
+  if (reportedUnverified) record.gaps.push("Reported-only required passes are unverified.");
+  if (proofRevision !== revision) record.gaps.push("Proof does not match this revision.");
+  record.summary =
+    record.outcome === "READY_FOR_REVIEW"
+      ? "The snapshot is fully evidenced for a person to review."
+      : "A failed or missing check cannot produce readiness.";
+  record.details.draft.risks =
+    record.outcome === "READY_FOR_REVIEW"
+      ? "No observed stop remains."
+      : record.gaps[0] || record.summary;
+  record.details.draft.omissions = record.gaps.join(" ") || "None.";
+  return record;
 }
 
 function commandExists(name) {
@@ -1062,6 +1130,59 @@ describe("installed product acceptance", () => {
       ),
       true,
     );
+
+    const mismatched = runVerify({
+      scope: "change.diff",
+      revision: "r8",
+      proofRevision: "r7",
+      correctnessStatus: "pass",
+    });
+    assert.equal(mismatched.outcome, "INCOMPLETE");
+    assert.notEqual(mismatched.outcome, "READY_FOR_REVIEW");
+    assert.deepEqual(validateRecord(mismatched), []);
+
+    const ready = runVerify({
+      scope: "change.diff",
+      revision: "snap-cart-1",
+      reviewStatus: "pass",
+      correctnessStatus: "pass",
+      proofRevision: "snap-cart-1",
+    });
+    assert.equal(ready.outcome, "READY_FOR_REVIEW");
+    assert.deepEqual(validateRecord(ready), []);
+
+    const failedReady = structuredClone(ready);
+    failedReady.details.checks[2].status = "fail";
+    const missingReady = structuredClone(ready);
+    missingReady.details.checks[2].status = "missing";
+    const mismatchedReady = structuredClone(ready);
+    mismatchedReady.details.checks[2].revision = "r7";
+    const duplicateCheck = structuredClone(ready);
+    duplicateCheck.details.checks[1].id = "review";
+    const duplicateEvidence = structuredClone(ready);
+    duplicateEvidence.evidence[1].id = duplicateEvidence.evidence[0].id;
+    const noEvidence = structuredClone(ready);
+    noEvidence.evidence = [];
+    for (const record of [
+      failedReady,
+      missingReady,
+      mismatchedReady,
+      duplicateCheck,
+      duplicateEvidence,
+      noEvidence,
+    ]) {
+      assert.notDeepEqual(validateRecord(record), []);
+    }
+
+    const afterProof = runVerify({
+      scope: "change.diff",
+      revision: "snap-cart-1",
+      endingRevision: "snap-cart-2",
+      correctnessStatus: "pass",
+      proofRevision: "snap-cart-1",
+    });
+    assert.notEqual(afterProof.outcome, "READY_FOR_REVIEW");
+    assert.equal(afterProof.outcome, "INCOMPLETE");
   });
 
   test("skills do not install a CLI or advertise packages the owner does not own", () => {

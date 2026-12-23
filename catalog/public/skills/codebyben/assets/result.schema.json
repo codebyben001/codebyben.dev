@@ -52,7 +52,11 @@
         "required": ["outcome"]
       },
       "then": {
-        "properties": { "job": { "const": "verify" } }
+        "properties": {
+          "job": { "const": "verify" },
+          "revision": { "not": { "const": "unknown" } },
+          "evidence": { "minItems": 1 }
+        }
       }
     }
   ],
