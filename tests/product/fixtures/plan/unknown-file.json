@@ -1,0 +1,26 @@
+{
+  "id": "unknown-file",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "missing.md",
+  "specPath": "missing.md",
+  "specText": "# Missing module\n\n## Requirements\n\n- Update src/missing.mjs so load returns 1.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/other.mjs"],
+  "permissions": { "read": true, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "location": "unknown",
+    "question": "Which authorized file should satisfy R1, since src/missing.mjs is not in the selected repository?",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "two-requirement",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "spec.md",
+  "specPath": "spec.md",
+  "specText": "# Greeting helper\n\n## Context\n\nThe selected repository already contains src/greet.mjs.\n\n## Requirements\n\n- Export greet from src/greet.mjs that returns Hello, Ada for the name Ada.\n- Throw TypeError when the name is empty.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/greet.mjs"],
+  "permissions": { "read": true, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "REPORTED",
+    "requirementCount": 2,
+    "taskCount": 2,
+    "firstChangeIncludes": "greet",
+    "successIncludes": "Hello, Ada",
+    "failingExampleIncludes": "does not return Hello, Ada",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "question": null
+  }
+}

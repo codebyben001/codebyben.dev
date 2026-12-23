@@ -1,0 +1,29 @@
+{
+  "id": "foundry-conflict",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "SPEC.md",
+  "specPath": "SPEC.md",
+  "specText": "---\ntitle: Incomplete marker\n---\n\n# Incomplete marker\n\n## Context\n\nOne task. The patch contains the reviewer's blocking marker, so the review gate stops the run and still keeps the diff.\n\n## Tasks\n\n### mark-impl: Write the marker\n\n- depends:\n- scope: src/marker.mjs\n- acceptance: |\n  export function marker(note: string): string\n  return \"FIXME(foundry) {note}\"\n",
+  "reviewConstraints": ["Reject any change that contains FIXME(foundry)."],
+  "reviewPath": "review.md",
+  "repositoryFiles": ["src/marker.mjs"],
+  "permissions": { "read": true, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "BLOCK",
+    "marker": "FIXME(foundry)",
+    "specCitation": "SPEC.md:19",
+    "reviewCitation": "review.md:1",
+    "question": "Should the reviewer allow the required FIXME(foundry) marker, or should the spec drop it?",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

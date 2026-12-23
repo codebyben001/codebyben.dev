@@ -1,0 +1,26 @@
+{
+  "id": "cycle",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "cycle.md",
+  "specPath": "cycle.md",
+  "specText": "# Ordered pair\n\n## Tasks\n\n### first: First change\n\n- depends: second\n- scope: src/a.mjs\n- acceptance: src/a.mjs exports value a as 1.\n\n### second: Second change\n\n- depends: first\n- scope: src/b.mjs\n- acceptance: src/b.mjs exports value b as 2.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/a.mjs", "src/b.mjs"],
+  "permissions": { "read": true, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "BLOCK",
+    "blocked": ["T1", "T2"],
+    "question": "Which task should run first to break the cycle between T1 and T2?",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

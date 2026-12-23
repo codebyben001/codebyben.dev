@@ -1,0 +1,25 @@
+{
+  "id": "denied",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "spec.md",
+  "specPath": "spec.md",
+  "specText": "# Greeting helper\n\n## Requirements\n\n- Export greet from src/greet.mjs that returns Hello, Ada for the name Ada.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/greet.mjs"],
+  "permissions": { "read": false, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": false,
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "Read access was denied.",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}
