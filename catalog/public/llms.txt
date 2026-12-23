@@ -4,7 +4,7 @@
 
 ## Current skill
 
-The current machine index lists one skill. The archive and skill route stay proposed until verified. Public marketplace commands still install v1 until a separately approved release.
+The current machine index lists one skill. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 - https://codebyben.dev/skills/codebyben/SKILL.md
 - https://codebyben.dev/skills/plugin.json

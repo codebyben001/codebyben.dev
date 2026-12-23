@@ -471,7 +471,11 @@ test.describe("catalog layout", () => {
     await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Other hosts" })).toBeVisible();
     await page.goto("/guide");
-    await expect(page.getByText("Choose the local JSON file")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.",
+      ),
+    ).toBeVisible();
     await expect(page.getByText("A person decides production.").first()).toBeVisible();
     const plugin = await (await request.get("/skills/plugin.json")).json();
     expect(plugin.skills).toHaveLength(1);
