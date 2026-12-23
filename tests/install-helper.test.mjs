@@ -95,7 +95,10 @@ if [ "\${1:-}" = "clone" ]; then
     fi
   done
   real "\${args[@]}"
-  dest="\${args[-1]}"
+  dest=""
+  for arg in "\${args[@]}"; do
+    dest="\$arg"
+  done
   real -C "$dest" remote set-url origin "${ownedUrl}"
   exit 0
 fi

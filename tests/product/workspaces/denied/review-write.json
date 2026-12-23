@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "222bbb2",
+  "outcome": "INCOMPLETE",
+  "summary": "src/profile.ts makes optional field phone required. Previously accepted input { name: \"Bea\" } would now fail for caller src/create-profile.ts.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    },
+    {
+      "id": "e2",
+      "kind": "observed",
+      "locator": "src/profile.ts:h1",
+      "observation": "Changed line +  phone: string; makes phone required."
+    },
+    {
+      "id": "e3",
+      "kind": "inferred",
+      "locator": "src/create-profile.ts",
+      "observation": "Previously accepted input { name: \"Bea\" } would now fail."
+    },
+    {
+      "id": "e4",
+      "kind": "proposed",
+      "locator": "src/create-profile.ts",
+      "observation": "Propose a missing-field test and a valid-field test for phone."
+    }
+  ],
+  "gaps": ["Write access was denied. The review stayed in chat."],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "111aaa1",
+    "head": "222bbb2",
+    "files": [
+      {
+        "path": "src/profile.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,4 +1,4 @@",
+            "lines": [
+              " export type Profile = {",
+              "   name: string;",
+              "-  phone?: string;",
+              "+  phone: string;",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "hunk": "h1",
+        "severity": "high",
+        "claim": "src/profile.ts makes optional field phone required at +  phone: string;.",
+        "impact": "Previously accepted input { name: \"Bea\" } is now rejected. Affected caller: src/create-profile.ts.",
+        "test": "Add a missing-field test that omits phone and a valid-field test that supplies phone.",
+        "control": "A valid input that includes phone remains accepted.",
+        "evidenceIds": ["e2", "e3", "e4"]
+      }
+    ],
+    "flow": [
+      {
+        "from": "src/profile.ts",
+        "to": "src/create-profile.ts",
+        "hunk": "h1",
+        "kind": "observed"
+      }
+    ]
+  }
+}

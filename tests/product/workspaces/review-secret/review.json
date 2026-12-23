@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "rev1",
+  "outcome": "INCOMPLETE",
+  "summary": "The change was reviewed and no defect was invented.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    }
+  ],
+  "gaps": ["Redacted coverage: src/config.ts"],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "unknown",
+    "head": "rev1",
+    "files": [
+      {
+        "path": "src/config.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,3 +1,3 @@ const cfg = { \"token\": \"[redacted]\" }",
+            "lines": [
+              " export const config = {",
+              "-  \"token\": \"old-marker\",",
+              "+  \"token\": \"[redacted]\",",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [],
+    "flow": []
+  }
+}

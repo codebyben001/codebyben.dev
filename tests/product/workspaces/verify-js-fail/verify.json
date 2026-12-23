@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "job": "verify",
+  "source": "workspace",
+  "scope": "add.mjs",
+  "revision": "fail-1",
+  "outcome": "BLOCK",
+  "summary": "A failed or missing check cannot produce readiness.",
+  "evidence": [
+    {
+      "id": "e-review",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The add helper was summarized on revision fail-1."
+    },
+    {
+      "id": "e-retained",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "No claimed regression and no existing retained suite apply."
+    },
+    {
+      "id": "e-correctness",
+      "kind": "observed",
+      "locator": "test.mjs",
+      "observation": "node --test test.mjs failed on revision fail-1."
+    },
+    {
+      "id": "e-checkpoint",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The work is not resumable and no checkpoint rule was supplied."
+    },
+    {
+      "id": "e-proof",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The evidence draft is incomplete."
+    }
+  ],
+  "gaps": ["Correctness failed on this revision."],
+  "next": "A person decides whether this can go to review.",
+  "details": {
+    "checks": [
+      {
+        "id": "review",
+        "required": true,
+        "status": "pass",
+        "revision": "fail-1",
+        "method": "Review of the authorized snapshot.",
+        "evidenceIds": ["e-review"],
+        "reason": "The change was summarized on this revision."
+      },
+      {
+        "id": "retained",
+        "required": false,
+        "status": "na",
+        "revision": "fail-1",
+        "method": "No retained suite was claimed.",
+        "evidenceIds": ["e-retained"],
+        "reason": "No claimed regression and no existing retained suite apply."
+      },
+      {
+        "id": "correctness",
+        "required": true,
+        "status": "fail",
+        "revision": "fail-1",
+        "method": "node --test test.mjs",
+        "evidenceIds": ["e-correctness"],
+        "reason": "Observed test failure on this revision."
+      },
+      {
+        "id": "checkpoint",
+        "required": false,
+        "status": "na",
+        "revision": "fail-1",
+        "method": "No checkpoint precondition was supplied.",
+        "evidenceIds": ["e-checkpoint"],
+        "reason": "The work is not resumable and no checkpoint rule was supplied."
+      },
+      {
+        "id": "proof",
+        "required": true,
+        "status": "missing",
+        "revision": "fail-1",
+        "method": "PR-ready evidence draft.",
+        "evidenceIds": ["e-proof"],
+        "reason": "The evidence draft is incomplete."
+      }
+    ],
+    "draft": {
+      "change": "Verify add.mjs at fail-1.",
+      "risks": "Correctness failed on this revision.",
+      "checks": "review pass, retained na, correctness fail, checkpoint na, proof missing",
+      "omissions": "Correctness failed on this revision.",
+      "nextPerson": "A person decides production."
+    },
+    "humanRequired": true
+  }
+}
