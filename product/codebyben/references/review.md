@@ -1,6 +1,6 @@
 # Review
 
-Review the actual change and tie each finding to a hunk and a test. Apply `references/contract.md`, `references/context.md`, `assets/result.schema.json` and `assets/review.schema.json` with the model in the host. Do not start a new service.
+Review the actual change and tie each finding to a hunk and a test. Apply `references/contract.md`, `references/context.md`, `assets/result.schema.json` and `assets/review.schema.json` with the model in the host. For a requested visual, also apply `references/visual.md` and copy `assets/review.html`. Do not start a new service.
 
 ## When
 
@@ -55,7 +55,7 @@ Cap the serialized review at 5 MiB. If needed, omit whole low-priority files and
 
 ## Visual
 
-Return the answer in chat first. If the person asks for a visual, write `review.json` and copy the installed viewer as `review.html` into a fresh private output folder, using the save rules in the contract. If the installed viewer is unavailable, keep the inline answer. Do not send customer work to a publisher service.
+Return the answer in chat first. An agent without file or browser access must give the review in chat. If the person asks for a visual, follow `references/visual.md`: write `review.json` and copy `assets/review.html` byte for byte as `review.html` beside it in a fresh private output folder, using the save rules in the contract. On an explicit visual request, open the local HTML where allowed or return both file links. A file URL cannot silently read its neighbors. Do not interpolate a patch into HTML. If the installed viewer is unavailable, keep the inline answer. Do not send customer work to a publisher service.
 
 Save only with a request or a requested local visual.
 
