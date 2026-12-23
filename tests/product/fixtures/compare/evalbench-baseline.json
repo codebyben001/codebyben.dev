@@ -1,0 +1,73 @@
+{
+  "label": "EvalBench scripted mock reference",
+  "invented": true,
+  "liveModelScored": false,
+  "record": {
+    "suite": "builtin",
+    "suiteRevision": "cf0a6199dd229f00ae11d5453889a0cfcd5b03da",
+    "subjectRevision": "11111111-1111-4111-8111-111111111111",
+    "kind": "test",
+    "rows": [
+      {
+        "caseId": "csv-format",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:4"
+      },
+      {
+        "caseId": "html-escape",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:9"
+      },
+      {
+        "caseId": "interval-overlap",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:10"
+      },
+      {
+        "caseId": "json-pointer",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:7"
+      },
+      {
+        "caseId": "paginate",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:1"
+      },
+      {
+        "caseId": "parse-duration",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:2"
+      },
+      {
+        "caseId": "retry-backoff",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:3"
+      },
+      {
+        "caseId": "semver-compare",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:5"
+      },
+      {
+        "caseId": "stable-dedupe",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:6"
+      },
+      {
+        "caseId": "token-bucket",
+        "stage": "eval",
+        "verdict": "pass",
+        "locator": "samples/mock-reference.jsonl:8"
+      }
+    ]
+  }
+}
