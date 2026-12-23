@@ -147,16 +147,34 @@ function validateReview(record) {
   return errors;
 }
 
+function redactText(text) {
+  let changed = false;
+  let next = String(text).replace(
+    /(["']?)(api[_-]?key|password|secret|token)\1(\s*[:=]\s*)(?:"([^"]*)"|'([^']*)'|([^\s"',}]+))/gi,
+    (_full, quote, key, sep, dq, sq) => {
+      changed = true;
+      const valueQuote = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
+      return `${quote}${key}${quote}${sep}${valueQuote}[redacted]${valueQuote}`;
+    },
+  );
+  next = next.replace(/\bBearer\s+[A-Za-z0-9._-]+/g, () => {
+    changed = true;
+    return "Bearer [redacted]";
+  });
+  return { text: next, redacted: changed };
+}
+
 function redactLine(line) {
   const prefix = line[0] ?? "";
-  const body = line.slice(1);
-  const redacted = body
-    .replace(
-      /\b(api[_-]?key|password|secret|token)\b(\s*[:=]\s*)(['"]?)[^'"\s]+(['"]?)/gi,
-      "$1$2$3[redacted]$4",
-    )
-    .replace(/\bBearer\s+[A-Za-z0-9._\-]+/g, "Bearer [redacted]");
-  return { line: `${prefix}${redacted}`, redacted: redacted !== body };
+  const next = redactText(line.slice(1));
+  return { line: `${prefix}${next.text}`, redacted: next.redacted };
+}
+
+function redactHeader(header) {
+  const match = String(header).match(/^(@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@)(.*)$/);
+  if (!match) return { header, redacted: false };
+  const suffix = redactText(match[2]);
+  return { header: `${match[1]}${suffix.text}`, redacted: suffix.redacted };
 }
 
 function filePriority(file) {
@@ -329,6 +347,20 @@ function previousInput(field) {
   return `{ ${field} omitted }`;
 }
 
+function changedNewLine(hunk, changedLine) {
+  const match = hunk.header.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+  let line = Number(match?.[1] ?? 1);
+  for (const entry of hunk.lines) {
+    if (entry === changedLine) return line;
+    if (!entry.startsWith("-") && !entry.startsWith("\\")) line += 1;
+  }
+  return line;
+}
+
+function demonstratedCaller(file, related) {
+  return relatedFor(file, related).find(([path]) => !path.includes(".test."))?.[0] ?? null;
+}
+
 function assignHunkIds(files) {
   let next = 1;
   return files.map((file) => ({
@@ -488,14 +520,19 @@ function runReview(fixture) {
 
   parsed = parsed.map((file) => {
     let redacted = false;
-    const hunks = file.hunks.map((hunk) => ({
-      ...hunk,
-      lines: hunk.lines.map((line) => {
-        const next = redactLine(line);
-        if (next.redacted) redacted = true;
-        return next.line;
-      }),
-    }));
+    const hunks = file.hunks.map((hunk) => {
+      const header = redactHeader(hunk.header);
+      if (header.redacted) redacted = true;
+      return {
+        ...hunk,
+        header: header.header,
+        lines: hunk.lines.map((line) => {
+          const next = redactLine(line);
+          if (next.redacted) redacted = true;
+          return next.line;
+        }),
+      };
+    });
     return { ...file, hunks, redacted };
   });
 
@@ -542,24 +579,26 @@ function runReview(fixture) {
     const change = requiredFieldChange(file);
     if (!change) continue;
     const related = relatedFor(file, fixture.related);
-    const caller = related.find(([path]) => !path.includes(".test."))?.[0] ?? file.path;
-    const hunkId = file.hunks.find((hunk) => hunk.header === change.hunk.header)?.id;
+    const caller = demonstratedCaller(file, fixture.related);
+    const hunkId = change.hunk.id;
+    const lineNumber = changedNewLine(change.hunk, change.changedLine);
+    if (!caller) gaps.push(`Unknown caller: ${file.path}`);
     evidence.push({
       id: "e2",
       kind: "observed",
-      locator: `${file.path}:${hunkId}`,
+      locator: `${file.path}:${lineNumber}`,
       observation: `Changed line ${change.changedLine.trim()} makes ${change.field} required.`,
     });
     evidence.push({
       id: "e3",
       kind: "inferred",
-      locator: caller,
+      locator: caller ?? file.path,
       observation: `Previously accepted input ${previousInput(change.field)} would now fail.`,
     });
     evidence.push({
       id: "e4",
       kind: "proposed",
-      locator: related.find(([path]) => path.includes(".test."))?.[0] ?? caller,
+      locator: related.find(([path]) => path.includes(".test."))?.[0] ?? caller ?? file.path,
       observation: `Propose a missing-field test and a valid-field test for ${change.field}.`,
     });
     findings.push({
@@ -567,12 +606,14 @@ function runReview(fixture) {
       hunk: hunkId,
       severity: "high",
       claim: `${file.path} makes optional field ${change.field} required at ${change.changedLine.trim()}.`,
-      impact: `Previously accepted input ${previousInput(change.field)} is now rejected. Affected caller: ${caller}.`,
+      impact: caller
+        ? `Previously accepted input ${previousInput(change.field)} is now rejected. Affected caller: ${caller}.`
+        : `Previously accepted input ${previousInput(change.field)} is now rejected. The caller is unknown.`,
       test: `Add a missing-field test that omits ${change.field} and a valid-field test that supplies ${change.field}.`,
       control: `A valid input that includes ${change.field} remains accepted.`,
       evidenceIds: ["e2", "e3", "e4"],
     });
-    if (caller !== file.path) {
+    if (caller) {
       flow.push({ from: file.path, to: caller, hunk: hunkId, kind: "observed" });
     }
   }
@@ -698,6 +739,41 @@ function hunkById(record, id) {
   return null;
 }
 
+function exportedLinksResolve(record) {
+  const hunks = new Set(
+    (record.details.files ?? []).flatMap((file) => (file.hunks ?? []).map((hunk) => hunk.id)),
+  );
+  const evidence = new Set((record.evidence ?? []).map((entry) => entry.id));
+  for (const finding of record.details.findings ?? []) {
+    if (!hunks.has(finding.hunk)) return false;
+    if ((finding.evidenceIds ?? []).some((id) => !evidence.has(id))) return false;
+  }
+  for (const step of record.details.flow ?? []) {
+    if (!hunks.has(step.hunk)) return false;
+  }
+  return true;
+}
+
+function reviewFixture(diffText, extra = {}) {
+  return {
+    kind: "deterministic-fixture",
+    observedHostSession: false,
+    source: "supplied",
+    scope: extra.scope ?? "change.diff",
+    permissions: { read: true, git: false, write: false },
+    toolsInstalled: false,
+    visualRequested: false,
+    viewerInstalled: false,
+    base: extra.base ?? "unknown",
+    head: extra.head ?? "rev1",
+    revision: extra.revision ?? "rev1",
+    currentRevision: extra.revision ?? "rev1",
+    observedStop: false,
+    diffText,
+    related: extra.related ?? {},
+  };
+}
+
 describe("codebyben review", () => {
   test("skill guides and schema stay closed and local", () => {
     const review = readFileSync(join(skillRoot, "references", "review.md"), "utf8");
@@ -755,6 +831,10 @@ describe("codebyben review", () => {
     const finding = result.findings[0];
     const located = hunkById(result.record, finding.hunk);
     assert.equal(located.hunk.lines.includes(fixture.expect.changedLine), true);
+    assert.equal(
+      result.record.evidence.some((entry) => entry.locator === "src/user.ts:3"),
+      true,
+    );
     assert.equal(finding.impact.includes(fixture.expect.previouslyAccepted), true);
     assert.equal(finding.impact.includes(fixture.expect.caller), true);
     assert.equal(finding.test.includes("missing-field"), fixture.expect.missingFieldTest);
@@ -792,6 +872,133 @@ describe("codebyben review", () => {
     assert.equal(result.files[0].hunks[0].header, fixture.expect.sharedHeader);
     assert.equal(result.files[1].hunks[0].header, fixture.expect.sharedHeader);
     assert.notEqual(result.files[0].hunks[0].id, result.files[1].hunks[0].id);
+    const colliding = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/a.ts b/src/a.ts",
+          "--- a/src/a.ts",
+          "+++ b/src/a.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const a = {",
+          "-  value: 1,",
+          "+  value: 2,",
+          " };",
+          "@@ -10,3 +10,3 @@",
+          " export const keep = {",
+          "-  value: 1,",
+          "+  value: 4,",
+          " };",
+          "diff --git a/src/b.ts b/src/b.ts",
+          "--- a/src/b.ts",
+          "+++ b/src/b.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const a = {",
+          "-  value: 1,",
+          "+  value: 3,",
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const ids = colliding.files.flatMap((file) => file.hunks.map((hunk) => hunk.id));
+    assert.deepEqual(validateReview(colliding.record), []);
+    assert.equal(colliding.files[0].hunks[0].header, colliding.files[1].hunks[0].header);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual(ids, ["h1", "h2", "h3"]);
+  });
+
+  test("defect only in hunk 2 cites that hunk and its changed line", () => {
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/user.ts b/src/user.ts",
+          "--- a/src/user.ts",
+          "+++ b/src/user.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const keep = {",
+          "-  value: 1,",
+          "+  value: 2,",
+          " };",
+          "@@ -20,4 +20,4 @@",
+          " export type User = {",
+          "   name: string;",
+          "-  email?: string;",
+          "+  email: string;",
+          " };",
+          "",
+        ].join("\n"),
+        {
+          related: {
+            "src/create-user.ts":
+              'import type { User } from "./user.ts";\nexport function createUser(input: User) {\n  return input;\n}\n',
+          },
+        },
+      ),
+    );
+    assert.deepEqual(validateReview(result.record), []);
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0].hunk, result.files[0].hunks[1].id);
+    assert.equal(result.files[0].hunks[1].lines.includes("+  email: string;"), true);
+    assert.equal(
+      result.record.evidence.some((entry) => entry.locator === "src/user.ts:22"),
+      true,
+    );
+    assert.equal(result.findings[0].claim.includes("+  email: string;"), true);
+    assert.equal(result.findings[0].impact.includes("src/create-user.ts"), true);
+    assert.equal(exportedLinksResolve(result.record), true);
+  });
+
+  test("unknown caller is recorded as a gap", () => {
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/user.ts b/src/user.ts",
+          "--- a/src/user.ts",
+          "+++ b/src/user.ts",
+          "@@ -1,4 +1,4 @@",
+          " export type User = {",
+          "   name: string;",
+          "-  email?: string;",
+          "+  email: string;",
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    assert.equal(result.findings.length, 1);
+    assert.equal(
+      result.gaps.some((gap) => gap.includes("Unknown caller: src/user.ts")),
+      true,
+    );
+    assert.equal(result.outcome, "INCOMPLETE");
+    assert.equal(result.findings[0].impact.includes("src/user.ts"), false);
+    assert.deepEqual(result.record.details.flow, []);
+  });
+
+  test("secret body fields and hunk-header suffixes leave no inert markers", () => {
+    const marker = "inert-secret-marker";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          `@@ -1,3 +1,3 @@ const cfg = { "token": "${marker}" }`,
+          " export const config = {",
+          `-  "token": "old-marker",`,
+          `+  "token": "${marker}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const text = JSON.stringify(result.record);
+    assert.deepEqual(validateReview(result.record), []);
+    assert.equal(text.includes(marker), false);
+    assert.equal(text.includes("[redacted]"), true);
+    assert.equal(result.files[0].hunks[0].header.includes(marker), false);
+    assert.equal(result.outcome, "INCOMPLETE");
+    assert.equal(exportedLinksResolve(result.record), true);
   });
 
   test("empty input, denied access and changed revision return gaps", () => {
