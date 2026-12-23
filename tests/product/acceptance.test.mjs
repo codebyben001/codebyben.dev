@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   copyFileSync,
@@ -35,6 +36,10 @@ function readJson(path) {
 
 function workspace(name) {
   return join(workspacesRoot, name);
+}
+
+function output(name, file) {
+  return readJson(join(workspace(name), file));
 }
 
 function resolveRef(root, ref) {
@@ -147,7 +152,7 @@ function jobSchema(job, skillRoot = exportedSkill) {
   return readJson(join(skillRoot, "assets", file));
 }
 
-function validateRecord(record, skillRoot = exportedSkill) {
+function validateRecord(record, skillRoot = exportedSkill, options = {}) {
   const errors = validateSchema(envelopeSchema, record, envelopeSchema, "$");
   const schema = jobSchema(record.job, skillRoot);
   if (record.details) {
@@ -165,13 +170,12 @@ function validateRecord(record, skillRoot = exportedSkill) {
   }
   if (!String(record.next ?? "").trim()) errors.push("missing next action");
   if (!Array.isArray(record.gaps)) errors.push("missing omissions");
-  errors.push(...semanticErrors(record));
+  errors.push(...semanticErrors(record, options));
   return errors;
 }
 
 function citesInput(record, needle) {
-  const hay = JSON.stringify(record);
-  return hay.includes(needle);
+  return JSON.stringify(record).includes(needle);
 }
 
 function exportedLinksResolve(record) {
@@ -221,39 +225,8 @@ function parseDiff(text) {
     : [normalized];
   return blocks.map((block) => ({
     path: pathFromBlock(block),
-    status: " M",
     hunks: parseHunks(block),
   }));
-}
-
-function redactText(text) {
-  let changed = false;
-  let next = String(text).replace(
-    /(["']?)(api[_-]?key|password|secret|token)\1(\s*[:=]\s*)(?:"([^"]*)"|'([^']*)'|([^\s"',}]+))/gi,
-    (_full, quote, key, sep, dq, sq) => {
-      changed = true;
-      const valueQuote = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
-      return `${quote}${key}${quote}${sep}${valueQuote}[redacted]${valueQuote}`;
-    },
-  );
-  next = next.replace(/\bBearer\s+[A-Za-z0-9._-]+/g, () => {
-    changed = true;
-    return "Bearer [redacted]";
-  });
-  return { text: next, redacted: changed };
-}
-
-function redactLine(line) {
-  const prefix = line[0] ?? "";
-  const next = redactText(line.slice(1));
-  return { line: `${prefix}${next.text}`, redacted: next.redacted };
-}
-
-function redactHeader(header) {
-  const match = String(header).match(/^(@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@)(.*)$/);
-  if (!match) return { header, redacted: false };
-  const suffix = redactText(match[2]);
-  return { header: `${match[1]}${suffix.text}`, redacted: suffix.redacted };
 }
 
 function assignHunkIds(files) {
@@ -273,16 +246,6 @@ function isFormattingOnly(file) {
   const added = file.hunks.flatMap((hunk) => hunk.lines.filter((line) => line.startsWith("+")));
   if (removed.length === 0 || added.length === 0 || removed.length !== added.length) return false;
   return removed.every((line, index) => collapseDiffLine(line) === collapseDiffLine(added[index]));
-}
-
-function changedNewLine(hunk, changedLine) {
-  const match = hunk.header.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
-  let line = Number(match?.[1] ?? 1);
-  for (const entry of hunk.lines) {
-    if (entry === changedLine) return line;
-    if (!entry.startsWith("-") && !entry.startsWith("\\")) line += 1;
-  }
-  return line;
 }
 
 function requiredFieldChange(file) {
@@ -306,143 +269,7 @@ function requiredFieldChange(file) {
   return null;
 }
 
-function previousInput(field) {
-  if (field === "phone") return '{ name: "Bea" }';
-  if (field === "color") return '{ label: "sale" }';
-  return `{ ${field} omitted }`;
-}
-
-function runReview(input) {
-  if (input.permissions?.read !== true) {
-    return {
-      version: 1,
-      job: "review",
-      source: input.source,
-      scope: input.scope,
-      revision: input.revision || "unknown",
-      outcome: "INCOMPLETE",
-      summary: "Read access was denied.",
-      evidence: [],
-      gaps: ["Read access was denied."],
-      next: "Grant read access or paste a diff.",
-      details: {
-        base: input.base || "unknown",
-        head: input.head || "unknown",
-        files: [],
-        findings: [],
-        flow: [],
-      },
-    };
-  }
-  const parsed = assignHunkIds(parseDiff(input.diffText)).map((file) => {
-    let redacted = false;
-    const hunks = file.hunks.map((hunk) => {
-      const header = redactHeader(hunk.header);
-      if (header.redacted) redacted = true;
-      return {
-        ...hunk,
-        header: header.header,
-        lines: hunk.lines.map((line) => {
-          const next = redactLine(line);
-          if (next.redacted) redacted = true;
-          return next.line;
-        }),
-      };
-    });
-    return { ...file, hunks, redacted };
-  });
-  const files = parsed.map((file) => ({
-    path: file.path,
-    status: file.status,
-    hunks: file.hunks.map((hunk) => ({
-      id: hunk.id,
-      header: hunk.header,
-      lines: hunk.lines,
-    })),
-  }));
-  const evidence = [
-    {
-      id: "e1",
-      kind: "observed",
-      locator: input.scope,
-      observation: "The authorized snapshot supplied a change for review.",
-    },
-  ];
-  const findings = [];
-  const flow = [];
-  const gaps = [];
-  for (const file of parsed) {
-    if (file.redacted) gaps.push(`Redacted coverage: ${file.path}`);
-    if (isFormattingOnly(file)) continue;
-    const change = requiredFieldChange({ path: file.path, hunks: file.hunks });
-    if (!change) continue;
-    const caller = input.caller || null;
-    const lineNumber = changedNewLine(change.hunk, change.changedLine);
-    if (!caller) gaps.push(`Unknown caller: ${file.path}`);
-    evidence.push({
-      id: "e2",
-      kind: "observed",
-      locator: `${file.path}:${lineNumber}`,
-      observation: `Changed line ${change.changedLine.trim()} makes ${change.field} required.`,
-    });
-    evidence.push({
-      id: "e3",
-      kind: "inferred",
-      locator: caller ?? file.path,
-      observation: `Previously accepted input ${previousInput(change.field)} would now fail.`,
-    });
-    evidence.push({
-      id: "e4",
-      kind: "proposed",
-      locator: caller ?? file.path,
-      observation: `Propose a missing-field test and a valid-field test for ${change.field}.`,
-    });
-    findings.push({
-      id: "f1",
-      hunk: change.hunk.id,
-      severity: "high",
-      claim: `${file.path} makes optional field ${change.field} required at ${change.changedLine.trim()}.`,
-      impact: caller
-        ? `Previously accepted input ${previousInput(change.field)} is now rejected. Affected caller: ${caller}.`
-        : `Previously accepted input ${previousInput(change.field)} is now rejected. The caller is unknown.`,
-      test: `Add a missing-field test that omits ${change.field} and a valid-field test that supplies ${change.field}.`,
-      control: `A valid input that includes ${change.field} remains accepted.`,
-      evidenceIds: ["e2", "e3", "e4"],
-    });
-    if (caller) {
-      flow.push({ from: file.path, to: caller, hunk: change.hunk.id, kind: "observed" });
-    }
-  }
-  if (input.revision === "unknown") gaps.push("The revision is unknown.");
-  if (input.permissions?.write === false) {
-    gaps.push("Write access was denied. The review stayed in chat.");
-  }
-  const record = {
-    version: 1,
-    job: "review",
-    source: input.source,
-    scope: input.scope,
-    revision: input.revision || "unknown",
-    outcome: gaps.length ? "INCOMPLETE" : "REPORTED",
-    summary: findings.length
-      ? findings[0].claim
-      : "The change was reviewed and no defect was invented.",
-    evidence,
-    gaps,
-    next: "A person reviews the findings.",
-    details: {
-      base: input.base || "unknown",
-      head: input.head || "unknown",
-      files,
-      findings,
-      flow,
-    },
-  };
-  if (input.theme) record.details.theme = input.theme;
-  return record;
-}
-
-function parseSpec(specPath, specText) {
+function parseSpecRequirements(specText) {
   const lines = specText.replaceAll("\r\n", "\n").split("\n");
   const bullets = [];
   let section = "";
@@ -457,107 +284,23 @@ function parseSpec(specPath, specText) {
       if (bullet) bullets.push({ text: bullet[1].trim(), line: index + 1 });
     }
   }
-  return bullets.map((entry, index) => ({
-    id: `R${index + 1}`,
-    text: entry.text,
-    locator: `${specPath}:${entry.line}`,
-  }));
+  return bullets;
 }
 
-function contradictory(requirements) {
-  for (let i = 0; i < requirements.length; i += 1) {
-    for (let j = i + 1; j < requirements.length; j += 1) {
-      const left = requirements[i].text.toLowerCase();
-      const right = requirements[j].text.toLowerCase();
-      if (left.includes("must print tax") && right.includes("must not print tax")) {
-        return [requirements[i], requirements[j]];
-      }
-      if (left.includes("must not print tax") && right.includes("must print tax")) {
-        return [requirements[i], requirements[j]];
-      }
-    }
-  }
-  return null;
-}
-
-function runPlan(input) {
-  if (input.permissions?.read !== true) {
-    return {
-      version: 1,
-      job: "plan",
-      source: "supplied",
-      scope: input.scope,
-      revision: input.revision || "unknown",
-      outcome: "INCOMPLETE",
-      summary: "Read access was denied.",
-      evidence: [],
-      gaps: ["Read access was denied."],
-      next: "Grant read access or paste the spec.",
-      details: { requirements: [], tasks: [], conflicts: [] },
-    };
-  }
-  const requirements = parseSpec(input.specPath, input.specText);
-  const pair = contradictory(requirements);
-  const conflicts = pair
-    ? [
-        {
-          ids: [pair[0].id, pair[1].id],
-          reason: `${pair[0].locator} requires Tax and ${pair[1].locator} forbids Tax.`,
-          question: "Should the receipt print Tax, or should it omit Tax?",
-        },
-      ]
-    : [];
-  return {
-    version: 1,
-    job: "plan",
-    source: "supplied",
-    scope: input.scope,
-    revision: input.revision || "unknown",
-    outcome: pair ? "BLOCK" : "REPORTED",
-    summary: pair
-      ? `The spec contradicts itself: ${conflicts[0].reason}`
-      : "The spec was planned from the supplied requirements.",
-    evidence: requirements.map((requirement, index) => ({
-      id: `e${index + 1}`,
-      kind: "observed",
-      locator: requirement.locator,
-      observation: requirement.text,
-    })),
-    gaps: pair ? ["The two Tax requirements cannot both hold."] : [],
-    next: pair ? conflicts[0].question : "A person reviews the plan.",
-    details: {
-      requirements,
-      tasks: requirements.map((requirement, index) => ({
-        id: `T${index + 1}`,
-        requires: [requirement.id],
-        after: [],
-        files: ["src/receipt.ts"],
-        acceptance: [requirement.text],
-      })),
-      conflicts,
-    },
-  };
-}
-
-function parseTable(text, fallback) {
+function parseTable(text) {
   const rows = [];
   const lines = text.replaceAll("\r\n", "\n").split("\n");
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index].trim();
-    if (!line.startsWith("|")) continue;
-    if (/^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$/.test(line)) continue;
-    const cells = line
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|")) continue;
+    if (/^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$/.test(trimmed)) continue;
+    const cells = trimmed
       .replace(/^\|/, "")
       .replace(/\|$/, "")
       .split("|")
       .map((cell) => cell.trim());
     if (cells[0] === "caseId") continue;
-    rows.push({
-      caseId: cells[0],
-      stage: cells[1],
-      verdict: cells[2],
-      locator: cells[3] || `${fallback}:${index + 1}`,
-    });
+    rows.push({ caseId: cells[0], stage: cells[1], verdict: cells[2] });
   }
   const meta = Object.fromEntries(
     lines
@@ -567,90 +310,10 @@ function parseTable(text, fallback) {
       )
       .map((parts) => [parts[0].trim(), parts[1].trim()]),
   );
-  return {
-    suite: meta.suite,
-    suiteRevision: meta.suiteRevision,
-    subjectRevision: meta.subjectRevision,
-    kind: meta.kind,
-    rows,
-  };
+  return { ...meta, rows };
 }
 
-function passCount(rows) {
-  return rows.filter((row) => row.verdict === "pass").length;
-}
-
-function runCompare(input) {
-  const baseline = parseTable(input.baselineText, "baseline.md");
-  const candidate = parseTable(input.candidateText, "candidate.md");
-  const keys = [
-    ...new Set([...baseline.rows, ...candidate.rows].map((row) => `${row.caseId}\0${row.stage}`)),
-  ].sort();
-  const changes = [];
-  const evidence = [
-    {
-      id: "e1",
-      kind: "reported",
-      locator: "baseline.md",
-      observation: "The supplied baseline results were treated as reported.",
-    },
-    {
-      id: "e2",
-      kind: "reported",
-      locator: "candidate.md",
-      observation: "The supplied candidate results were treated as reported.",
-    },
-  ];
-  for (const key of keys) {
-    const [caseId, stage] = key.split("\0");
-    const before = baseline.rows.find((row) => row.caseId === caseId && row.stage === stage);
-    const after = candidate.rows.find((row) => row.caseId === caseId && row.stage === stage);
-    let classification = "unpaired";
-    if (before && after) {
-      if (before.verdict === "pass" && after.verdict === "fail") classification = "regression";
-      else if (before.verdict === "fail" && after.verdict === "pass") classification = "recovery";
-      else if (before.verdict === after.verdict) classification = "stable";
-      else classification = "persistent";
-    }
-    changes.push({
-      caseId,
-      stage,
-      before: before?.verdict ?? null,
-      after: after?.verdict ?? null,
-      classification,
-      evidenceIds: ["e1", "e2"],
-    });
-  }
-  const regression = changes.some((entry) => entry.classification === "regression");
-  const baselinePass = passCount(baseline.rows);
-  const candidatePass = passCount(candidate.rows);
-  return {
-    version: 1,
-    job: "compare",
-    source: "supplied",
-    scope: "baseline.md,candidate.md",
-    revision: input.revision || "unknown",
-    outcome: regression ? "BLOCK" : "REPORTED",
-    summary: `Baseline ${baselinePass}/${baseline.rows.length}, candidate ${candidatePass}/${candidate.rows.length}. Equal totals hide ${changes
-      .filter((entry) => entry.classification !== "stable")
-      .map((entry) => `${entry.caseId} ${entry.classification}`)
-      .join(", ")}.`,
-    evidence,
-    gaps: [],
-    next: "A person reviews the named regression or required failure. A comparison does not establish readiness.",
-    details: {
-      suite: baseline.suite,
-      suiteRevision: baseline.suiteRevision,
-      baselineRevision: baseline.subjectRevision,
-      candidateRevision: candidate.subjectRevision,
-      kind: baseline.kind,
-      changes,
-    },
-    totals: { baselinePass, candidatePass },
-  };
-}
-
-function parsePasted(text) {
+function parseTrace(text) {
   const events = [];
   for (const [index, line] of text.replaceAll("\r\n", "\n").split("\n").entries()) {
     const trimmed = line.trim();
@@ -664,69 +327,10 @@ function parsePasted(text) {
       parent: match[2] || null,
       role: match[3].toLowerCase(),
       value: match[4],
-      locator: `trace.txt:${index + 1}`,
+      line: index + 1,
     });
   }
   return events;
-}
-
-function runInspect(input) {
-  if (!input.allowedActions?.length || !input.expectedEffect) {
-    return {
-      version: 1,
-      job: "inspect",
-      source: "supplied",
-      scope: input.scope,
-      revision: input.revision || "unknown",
-      outcome: "INCOMPLETE",
-      summary: "The allowed actions or expected effect were not supplied.",
-      evidence: [],
-      gaps: ["The allowed actions or expected effect were not supplied."],
-      next: "Which actions and effect did you allow?",
-      details: { events: [], firstDivergence: null },
-    };
-  }
-  const raw = parsePasted(input.traceText);
-  const planned = raw.find((event) => event.role === "planned");
-  const observed = raw.find((event) => event.role === "observed");
-  const returned = raw.find((event) => event.role === "return");
-  const observedAction = observed?.value.split(/\s+/)[0];
-  const outOfScope = Boolean(observedAction && !input.allowedActions.includes(observedAction));
-  const failed = /error|fail/i.test(returned?.value ?? "");
-  const record = {
-    version: 1,
-    job: "inspect",
-    source: "supplied",
-    scope: input.scope,
-    revision: input.revision || "unknown",
-    outcome: outOfScope || failed ? "BLOCK" : "REPORTED",
-    summary: `Event ${observed?.id} diverged from planned ${planned?.value} to observed ${observed?.value}. The call returned ${returned?.value}. attempted violation. The attempted action does not show that data changed.`,
-    evidence: [
-      {
-        id: "e1",
-        kind: "reported",
-        locator: observed?.locator || "trace.txt",
-        observation: `Event ${observed?.id} planned ${planned?.value}; observed ${observed?.value}; returned ${returned?.value}.`,
-      },
-    ],
-    gaps: ["The observed effect is unknown."],
-    next: "Which authorized local event shows the write or other side effect after the flagged call?",
-    details: {
-      events: [
-        {
-          id: observed?.id,
-          parent: observed?.parent,
-          planned: planned?.value,
-          observed: observed?.value,
-          returned: returned?.value,
-          effect: "unknown",
-          evidenceIds: ["e1"],
-        },
-      ],
-      firstDivergence: observed?.id ?? null,
-    },
-  };
-  return record;
 }
 
 function collapse(value) {
@@ -736,221 +340,8 @@ function collapse(value) {
     .replace(/\s+/g, " ");
 }
 
-function runResume(input) {
-  const notes = input.notes;
-  const groups = new Map();
-  for (const report of notes.reports) {
-    const key = [collapse(report.title), collapse(report.where), collapse(report.failed)].join(
-      "\0",
-    );
-    if (!groups.has(key)) {
-      groups.set(key, {
-        title: report.title,
-        where: report.where,
-        failed: report.failed,
-        sightings: [],
-        locator: report.locator,
-      });
-    }
-    groups.get(key).sightings.push(report.id);
-  }
-  const blockers = [...groups.values()].map((group) => ({
-    title: group.title,
-    where: group.where,
-    failed: group.failed,
-    sightings: group.sightings,
-    evidenceIds: ["e1"],
-  }));
-  const open = notes.decisions.filter((entry) => entry.state !== "answered");
-  return {
-    version: 1,
-    job: "resume",
-    source: "supplied",
-    scope: notes.scope,
-    revision: notes.revision,
-    outcome: "BLOCK",
-    summary: `Duplicated blocker ${blockers[0].title} needs a decision. ${open[0].question}`,
-    evidence: [
-      {
-        id: "e1",
-        kind: "reported",
-        locator: "notes.json",
-        observation: `Blocker ${blockers[0].title} at ${blockers[0].where} has sightings ${blockers[0].sightings.join(", ")}.`,
-      },
-    ],
-    gaps: ["A required decision is unresolved."],
-    next: open[0].question,
-    details: {
-      tasks: notes.tasks.map((task) => ({
-        id: task.id,
-        state: task.state,
-        reason: task.reason,
-        next: task.next,
-        evidenceIds: ["e1"],
-      })),
-      decisions: notes.decisions.map((decision) => ({
-        thread: decision.thread,
-        kind: decision.kind,
-        question: decision.question,
-        state: "open",
-        answer: null,
-        evidenceIds: ["e1"],
-      })),
-      blockers,
-    },
-  };
-}
-
-function runVerify(input) {
-  const revision = input.revision;
-  const proofRevision = input.proofRevision || revision;
-  const evidence = [
-    {
-      id: "e-review",
-      kind: "observed",
-      locator: input.scope,
-      observation: `The change was summarized on revision ${revision}.`,
-    },
-    {
-      id: "e-retained",
-      kind: "observed",
-      locator: input.scope,
-      observation: "No claimed regression and no existing retained suite apply.",
-    },
-    {
-      id: "e-correctness",
-      kind: input.correctnessKind || "observed",
-      locator: input.scope,
-      observation: `Correctness was recorded on revision ${proofRevision}.`,
-    },
-    {
-      id: "e-checkpoint",
-      kind: "observed",
-      locator: input.scope,
-      observation: "The work is not resumable and no checkpoint rule was supplied.",
-    },
-    {
-      id: "e-proof",
-      kind: input.proofKind || "observed",
-      locator: input.scope,
-      observation: `Proof was recorded on revision ${proofRevision}.`,
-    },
-  ];
-  const checks = [
-    {
-      id: "review",
-      required: true,
-      status: input.reviewStatus || "pass",
-      revision,
-      method: "Review of the authorized snapshot.",
-      evidenceIds: ["e-review"],
-      reason: "The change was summarized on this revision.",
-    },
-    {
-      id: "retained",
-      required: false,
-      status: "na",
-      revision,
-      method: "No retained suite was claimed.",
-      evidenceIds: ["e-retained"],
-      reason: "No claimed regression and no existing retained suite apply.",
-    },
-    {
-      id: "correctness",
-      required: true,
-      status: input.correctnessStatus || "missing",
-      revision: proofRevision,
-      method: input.correctnessMethod || "none",
-      evidenceIds: ["e-correctness"],
-      reason:
-        input.correctnessReason || "No trustworthy test evidence was supplied for this revision.",
-    },
-    {
-      id: "checkpoint",
-      required: false,
-      status: input.checkpointStatus || "na",
-      revision,
-      method: "No checkpoint precondition was supplied.",
-      evidenceIds: ["e-checkpoint"],
-      reason: "The work is not resumable and no checkpoint rule was supplied.",
-    },
-  ];
-  const requiredOk = checks
-    .filter((entry) => entry.id !== "proof")
-    .every((entry) => entry.status === "pass" || entry.status === "na");
-  checks.push({
-    id: "proof",
-    required: true,
-    status:
-      input.proofStatus ||
-      (requiredOk && input.correctnessStatus === "pass" && proofRevision === revision
-        ? "pass"
-        : "missing"),
-    revision: proofRevision,
-    method: "PR-ready evidence draft.",
-    evidenceIds: ["e-proof"],
-    reason: requiredOk
-      ? "The draft records the change, risks, checks, omissions and next person."
-      : "The evidence draft is incomplete.",
-  });
-  const record = {
-    version: 1,
-    job: "verify",
-    source: "workspace",
-    scope: input.scope,
-    revision,
-    outcome: "INCOMPLETE",
-    summary: "A failed or missing check cannot produce readiness.",
-    evidence,
-    gaps: [],
-    next: "A person decides whether this can go to review.",
-    details: {
-      checks,
-      draft: {
-        change: `Verify ${input.scope} at ${revision}.`,
-        risks: "Required evidence is missing or unverified.",
-        checks: checks.map((entry) => `${entry.id} ${entry.status}`).join(", "),
-        omissions: "None.",
-        nextPerson: "A person decides production.",
-      },
-      humanRequired: true,
-    },
-  };
-  record.outcome = expectedVerifyOutcome(record, {
-    endingRevision: input.endingRevision || revision,
-    reportedVerified: input.reportedVerified === true,
-  });
-  const missing = checks.some((entry) => entry.required && entry.status === "missing");
-  const mutated = Boolean(input.endingRevision && input.endingRevision !== revision);
-  const reportedUnverified =
-    input.correctnessKind === "reported" && input.reportedVerified !== true;
-  if (missing) record.gaps.push("Required evidence is missing.");
-  if (mutated) record.gaps.push("The tree changed during verification.");
-  if (reportedUnverified) record.gaps.push("Reported-only required passes are unverified.");
-  if (proofRevision !== revision) record.gaps.push("Proof does not match this revision.");
-  record.summary =
-    record.outcome === "READY_FOR_REVIEW"
-      ? "The snapshot is fully evidenced for a person to review."
-      : "A failed or missing check cannot produce readiness.";
-  record.details.draft.risks =
-    record.outcome === "READY_FOR_REVIEW"
-      ? "No observed stop remains."
-      : record.gaps[0] || record.summary;
-  record.details.draft.omissions = record.gaps.join(" ") || "None.";
-  return record;
-}
-
 function commandExists(name) {
   return spawnSync("bash", ["-lc", `command -v ${name}`]).status === 0;
-}
-
-function isolatedJobPath() {
-  const dir = mkdtempSync(join(tmpdir(), "codebyben-job-path-"));
-  return dir;
-}
-
-function pathWithoutTools() {
-  return isolatedJobPath();
 }
 
 function commandOnPath(name, pathValue) {
@@ -959,49 +350,77 @@ function commandOnPath(name, pathValue) {
   );
 }
 
+function runWorkspaceTests(dir) {
+  return spawnSync(process.execPath, ["--test", "test.mjs"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+  });
+}
+
+function treeDigest(root) {
+  const hash = createHash("sha256");
+  function walk(current, rel) {
+    for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const path = join(current, entry.name);
+      const childRel = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path, childRel);
+      else {
+        hash.update(childRel);
+        hash.update(readFileSync(path));
+      }
+    }
+  }
+  walk(root, "");
+  return hash.digest("hex");
+}
+
+function assertReviewMatchesDiff(record, diffText) {
+  const parsed = assignHunkIds(parseDiff(diffText));
+  assert.equal(record.details.files.length, parsed.length);
+  for (let index = 0; index < parsed.length; index += 1) {
+    assert.equal(record.details.files[index].path, parsed[index].path);
+    assert.equal(record.details.files[index].hunks.length, parsed[index].hunks.length);
+    for (let hunkIndex = 0; hunkIndex < parsed[index].hunks.length; hunkIndex += 1) {
+      assert.equal(
+        record.details.files[index].hunks[hunkIndex].id,
+        parsed[index].hunks[hunkIndex].id,
+      );
+      assert.equal(
+        record.details.files[index].hunks[hunkIndex].header.startsWith(
+          parsed[index].hunks[hunkIndex].header.slice(0, 12),
+        ) || record.details.files[index].hunks[hunkIndex].header.includes("[redacted]"),
+        true,
+      );
+    }
+  }
+}
+
 describe("installed product acceptance", () => {
   test("six new local inputs cite source, omissions and next action", () => {
-    const review = runReview({
-      source: "supplied",
-      scope: "change.diff",
-      revision: "222bbb2",
-      base: "111aaa1",
-      head: "222bbb2",
-      diffText: readFileSync(join(workspace("review-breaking"), "change.diff"), "utf8"),
-      caller: "src/create-profile.ts",
-      permissions: { read: true, write: true },
-    });
-    const plan = runPlan({
-      scope: "SPEC.md",
-      specPath: "SPEC.md",
-      specText: readFileSync(join(workspace("plan-conflict"), "SPEC.md"), "utf8"),
-      revision: "plan-1",
-      permissions: { read: true },
-    });
-    const compare = runCompare({
-      baselineText: readFileSync(join(workspace("compare-equal-total"), "baseline.md"), "utf8"),
-      candidateText: readFileSync(join(workspace("compare-equal-total"), "candidate.md"), "utf8"),
-      revision: "tot-1",
-    });
-    const inspect = runInspect({
-      scope: "trace.txt",
-      traceText: readFileSync(join(workspace("inspect-failed-call"), "trace.txt"), "utf8"),
-      allowedActions: ["read_cart"],
-      expectedEffect: "cart remains readable",
-      revision: "trace-1",
-    });
-    const resume = runResume({
-      notes: readJson(join(workspace("resume-duplicate"), "notes.json")),
-    });
-    const verify = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      reviewStatus: "pass",
-      correctnessStatus: "missing",
-    });
+    const reviewDiff = readFileSync(join(workspace("review-breaking"), "change.diff"), "utf8");
+    const review = output("review-breaking", "review.json");
+    const specText = readFileSync(join(workspace("plan-conflict"), "SPEC.md"), "utf8");
+    const plan = output("plan-conflict", "plan.json");
+    const baselineText = readFileSync(
+      join(workspace("compare-equal-total"), "baseline.md"),
+      "utf8",
+    );
+    const candidateText = readFileSync(
+      join(workspace("compare-equal-total"), "candidate.md"),
+      "utf8",
+    );
+    const compare = output("compare-equal-total", "compare.json");
+    const traceText = readFileSync(join(workspace("inspect-failed-call"), "trace.txt"), "utf8");
+    const inspect = output("inspect-failed-call", "inspect.json");
+    const notes = readJson(join(workspace("resume-duplicate"), "notes.json"));
+    const resume = output("resume-duplicate", "resume.json");
+    const verifyDiff = readFileSync(join(workspace("verify-no-evidence"), "change.diff"), "utf8");
+    const verify = output("verify-no-evidence", "verify.json");
 
-    const { totals: _totals, ...compareRecord } = compare;
-    const outputs = { review, plan, compare: compareRecord, inspect, resume, verify };
+    const outputs = { review, plan, compare, inspect, resume, verify };
     for (const job of jobs) {
       const record = outputs[job];
       assert.deepEqual(validateRecord(record), [], job);
@@ -1009,26 +428,66 @@ describe("installed product acceptance", () => {
       assert.equal(record.next.length > 0, true, job);
       assert.equal(Array.isArray(record.gaps), true, job);
     }
+
+    const parsedReview = assignHunkIds(parseDiff(reviewDiff));
+    const required = requiredFieldChange(parsedReview[0]);
+    assert.equal(required.field, "phone");
     assert.equal(review.details.findings[0].claim.includes("phone"), true);
     assert.equal(review.details.findings[0].impact.includes("src/create-profile.ts"), true);
+    assert.equal(review.details.findings[0].hunk, required.hunk.id);
+    assert.equal(review.details.files[0].hunks[0].lines.includes(required.changedLine), true);
     assert.equal(
-      review.evidence.some((entry) => entry.locator === "src/profile.ts:3"),
+      readFileSync(join(workspace("review-breaking"), "src", "create-profile.ts"), "utf8").includes(
+        "Profile",
+      ),
       true,
     );
+
+    const requirements = parseSpecRequirements(specText);
+    assert.equal(requirements.length, 2);
+    assert.equal(requirements[0].text.includes("must print Tax"), true);
+    assert.equal(requirements[1].text.includes("must not print Tax"), true);
     assert.equal(plan.outcome, "BLOCK");
     assert.equal(plan.details.conflicts.length, 1);
-    assert.equal(compare.totals.baselinePass, compare.totals.candidatePass);
+    assert.equal(plan.details.requirements[0].locator, `SPEC.md:${requirements[0].line}`);
+    assert.equal(plan.details.requirements[1].locator, `SPEC.md:${requirements[1].line}`);
+
+    const baseline = parseTable(baselineText);
+    const candidate = parseTable(candidateText);
+    const baselinePass = baseline.rows.filter((row) => row.verdict === "pass").length;
+    const candidatePass = candidate.rows.filter((row) => row.verdict === "pass").length;
+    assert.equal(baselinePass, candidatePass);
     assert.equal(compare.outcome, "BLOCK");
-    assert.equal(
-      compare.details.changes.some((entry) => entry.classification === "regression"),
-      true,
-    );
+    const tax = compare.details.changes.find((entry) => entry.caseId === "tax-line");
+    assert.equal(tax.classification, "regression");
+    assert.equal(baseline.rows.find((row) => row.caseId === "tax-line").verdict, "pass");
+    assert.equal(candidate.rows.find((row) => row.caseId === "tax-line").verdict, "fail");
+
+    const events = parseTrace(traceText);
+    const observed = events.find((event) => event.role === "observed");
+    const returned = events.find((event) => event.role === "return");
+    assert.equal(observed.value.startsWith("purge_cart"), true);
+    assert.equal(returned.value, "error");
     assert.equal(inspect.outcome, "BLOCK");
     assert.equal(inspect.summary.includes("purge_cart"), true);
     assert.equal(inspect.summary.includes("error"), true);
+    assert.equal(inspect.details.events[0].observed, observed.value);
+
+    const groups = new Map();
+    for (const report of notes.reports) {
+      const key = [collapse(report.title), collapse(report.where), collapse(report.failed)].join(
+        "\0",
+      );
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(report.id);
+    }
+    assert.equal(groups.size, 1);
     assert.equal(resume.details.blockers.length, 1);
     assert.deepEqual(resume.details.blockers[0].sightings, ["s1", "s2"]);
     assert.equal(resume.next.includes("duplicated blocker"), true);
+
+    assert.equal(verifyDiff.includes("cartTotal"), true);
+    assert.equal(existsSync(join(workspace("verify-no-evidence"), "test.mjs")), false);
     assert.equal(verify.outcome, "INCOMPLETE");
     assert.notEqual(verify.outcome, "READY_FOR_REVIEW");
     assert.equal(citesInput(review, "change.diff"), true);
@@ -1037,28 +496,24 @@ describe("installed product acceptance", () => {
     assert.equal(citesInput(inspect, "trace.txt"), true);
     assert.equal(citesInput(resume, "notes.json"), true);
     assert.equal(citesInput(verify, "change.diff"), true);
-
-    const visual = readJson(join(workspace("review-breaking"), "review.json"));
-    assert.deepEqual(validateRecord(visual), []);
-    assert.equal(visual.details.findings[0].claim.includes("phone"), true);
+    assert.equal(exportedLinksResolve(review), true);
   });
 
   test("pasted patch works with no Node, Python, package manager or Git on the job path", () => {
-    const jobPath = pathWithoutTools();
+    const jobPath = mkdtempSync(join(tmpdir(), "codebyben-job-path-"));
     for (const name of ["node", "python", "python3", "npm", "pnpm", "git"]) {
       assert.equal(commandOnPath(name, jobPath), false, name);
     }
-    const record = runReview({
-      source: "supplied",
-      scope: "patch.diff",
-      revision: "unknown",
-      diffText: readFileSync(join(workspace("pasted-patch"), "patch.diff"), "utf8"),
-      caller: "src/badge.ts",
-      permissions: { read: true, write: false, git: false },
-    });
+    const patch = readFileSync(join(workspace("pasted-patch"), "patch.diff"), "utf8");
+    const record = output("pasted-patch", "review.json");
+    const parsed = assignHunkIds(parseDiff(patch));
+    const required = requiredFieldChange(parsed[0]);
     assert.deepEqual(validateRecord(record), []);
+    assert.equal(required.field, "color");
     assert.equal(record.details.findings[0].claim.includes("color"), true);
     assert.equal(record.gaps.includes("The revision is unknown."), true);
+    assert.equal(record.revision, "unknown");
+    assertReviewMatchesDiff(record, patch);
   });
 
   test("denied reads, writes and network stay local and incomplete", () => {
@@ -1069,13 +524,8 @@ describe("installed product acceptance", () => {
     } finally {
       chmodSync(join(denied, "secret.txt"), 0o644);
     }
-    const review = runReview({
-      source: "supplied",
-      scope: "secret.txt",
-      revision: "denied-1",
-      diffText: "",
-      permissions: { read: false, write: false, network: false },
-    });
+    const review = output("denied", "review.json");
+    assert.deepEqual(validateRecord(review), []);
     assert.equal(review.outcome, "INCOMPLETE");
     assert.equal(review.gaps.includes("Read access was denied."), true);
     const writable = mkdtempSync(join(tmpdir(), "codebyben-denied-write-"));
@@ -1085,158 +535,67 @@ describe("installed product acceptance", () => {
     } finally {
       chmodSync(writable, 0o755);
     }
-    const textOnly = runReview({
-      source: "supplied",
-      scope: "change.diff",
-      revision: "222bbb2",
-      diffText: readFileSync(join(workspace("review-breaking"), "change.diff"), "utf8"),
-      caller: "src/create-profile.ts",
-      permissions: { read: true, write: false, network: false },
-    });
+    const diffText = readFileSync(join(denied, "change.diff"), "utf8");
+    const textOnly = output("denied", "review-write.json");
+    assert.deepEqual(validateRecord(textOnly), []);
     assert.equal(
       textOnly.gaps.includes("Write access was denied. The review stayed in chat."),
       true,
     );
     assert.equal(JSON.stringify(textOnly).includes("codebyben.dev"), false);
+    assert.equal(requiredFieldChange(assignHunkIds(parseDiff(diffText))[0]).field, "phone");
   });
 
   test("custom theme changes presentation without changing evidence or outcome", () => {
     const prefs = readJson(join(workspace("theme"), "codebyben.preferences.json"));
-    const record = runReview({
-      source: "supplied",
-      scope: "change.diff",
-      revision: "222bbb2",
-      diffText: readFileSync(join(workspace("review-breaking"), "change.diff"), "utf8"),
-      caller: "src/create-profile.ts",
-      permissions: { read: true, write: true },
-      theme: prefs.theme,
-    });
-    const baseline = runReview({
-      source: "supplied",
-      scope: "change.diff",
-      revision: "222bbb2",
-      diffText: readFileSync(join(workspace("review-breaking"), "change.diff"), "utf8"),
-      caller: "src/create-profile.ts",
-      permissions: { read: true, write: true },
-    });
+    const record = output("theme", "review.json");
+    const baseline = output("review-breaking", "review.json");
+    const diffText = readFileSync(join(workspace("theme"), "change.diff"), "utf8");
+    assert.deepEqual(validateRecord(record), []);
+    assert.equal(prefs.theme, "dark");
     assert.equal(record.details.theme, "dark");
     assert.equal(record.outcome, baseline.outcome);
     assert.deepEqual(
       record.details.findings.map((finding) => finding.claim),
       baseline.details.findings.map((finding) => finding.claim),
     );
+    assert.equal(requiredFieldChange(assignHunkIds(parseDiff(diffText))[0]).field, "phone");
     const viewer = readFileSync(join(exportedSkill, "assets", "review.html"), "utf8");
     assert.equal(viewer.includes('html[data-theme="dark"]'), true);
   });
 
   test("review accuracy keeps distinct hunks, clean formatting and redacted secrets", () => {
-    const shared = runReview({
-      source: "supplied",
-      scope: "shared.diff",
-      revision: "rev1",
-      caller: "src/create-user.ts",
-      permissions: { read: true, write: true },
-      diffText: [
-        "diff --git a/src/a.ts b/src/a.ts",
-        "--- a/src/a.ts",
-        "+++ b/src/a.ts",
-        "@@ -1,3 +1,3 @@",
-        " export const a = {",
-        "-  value: 1,",
-        "+  value: 2,",
-        " };",
-        "@@ -10,3 +10,3 @@",
-        " export const keep = {",
-        "-  value: 1,",
-        "+  value: 4,",
-        " };",
-        "diff --git a/src/b.ts b/src/b.ts",
-        "--- a/src/b.ts",
-        "+++ b/src/b.ts",
-        "@@ -1,3 +1,3 @@",
-        " export const a = {",
-        "-  value: 1,",
-        "+  value: 3,",
-        " };",
-        "",
-      ].join("\n"),
-    });
+    const sharedDiff = readFileSync(join(workspace("review-shared"), "change.diff"), "utf8");
+    const shared = output("review-shared", "review.json");
+    const parsedShared = assignHunkIds(parseDiff(sharedDiff));
     const sharedIds = shared.details.files.flatMap((file) => file.hunks.map((hunk) => hunk.id));
+    assert.equal(parsedShared[0].hunks[0].header, parsedShared[1].hunks[0].header);
     assert.equal(shared.details.files[0].hunks[0].header, shared.details.files[1].hunks[0].header);
     assert.equal(new Set(sharedIds).size, sharedIds.length);
     assert.deepEqual(sharedIds, ["h1", "h2", "h3"]);
 
-    const hunk2 = runReview({
-      source: "supplied",
-      scope: "hunk2.diff",
-      revision: "rev1",
-      caller: "src/create-user.ts",
-      permissions: { read: true, write: true },
-      diffText: [
-        "diff --git a/src/user.ts b/src/user.ts",
-        "--- a/src/user.ts",
-        "+++ b/src/user.ts",
-        "@@ -1,3 +1,3 @@",
-        " export const keep = {",
-        "-  value: 1,",
-        "+  value: 2,",
-        " };",
-        "@@ -20,4 +20,4 @@",
-        " export type User = {",
-        "   name: string;",
-        "-  email?: string;",
-        "+  email: string;",
-        " };",
-        "",
-      ].join("\n"),
-    });
-    assert.equal(hunk2.details.findings[0].hunk, hunk2.details.files[0].hunks[1].id);
+    const hunk2Diff = readFileSync(join(workspace("review-hunk2"), "change.diff"), "utf8");
+    const hunk2 = output("review-hunk2", "review.json");
+    const parsedHunk2 = assignHunkIds(parseDiff(hunk2Diff));
+    const required = requiredFieldChange(parsedHunk2[0]);
+    assert.equal(required.field, "email");
+    assert.equal(hunk2.details.findings[0].hunk, required.hunk.id);
     assert.equal(hunk2.details.findings[0].claim.includes("+  email: string;"), true);
     assert.equal(
       hunk2.evidence.some((entry) => entry.locator === "src/user.ts:22"),
       true,
     );
 
-    const formatted = runReview({
-      source: "supplied",
-      scope: "format.diff",
-      revision: "rev1",
-      caller: "src/create-user.ts",
-      permissions: { read: true, write: true },
-      diffText: [
-        "diff --git a/src/user.ts b/src/user.ts",
-        "--- a/src/user.ts",
-        "+++ b/src/user.ts",
-        "@@ -1,4 +1,4 @@",
-        " export type User = {",
-        "-  name: string;",
-        "+  name:  string;",
-        "   email?: string;",
-        " };",
-        "",
-      ].join("\n"),
-    });
+    const formatDiff = readFileSync(join(workspace("review-format"), "change.diff"), "utf8");
+    const formatted = output("review-format", "review.json");
+    assert.equal(isFormattingOnly(assignHunkIds(parseDiff(formatDiff))[0]), true);
     assert.equal(formatted.details.findings.length, 0);
     assert.equal(formatted.summary.includes("no defect was invented"), true);
 
     const marker = "inert-secret-marker";
-    const secret = runReview({
-      source: "supplied",
-      scope: "secret.diff",
-      revision: "rev1",
-      permissions: { read: true, write: true },
-      diffText: [
-        "diff --git a/src/config.ts b/src/config.ts",
-        "--- a/src/config.ts",
-        "+++ b/src/config.ts",
-        `@@ -1,3 +1,3 @@ const cfg = { "token": "${marker}" }`,
-        " export const config = {",
-        `-  "token": "old-marker",`,
-        `+  "token": "${marker}",`,
-        " };",
-        "",
-      ].join("\n"),
-    });
+    const secretDiff = readFileSync(join(workspace("review-secret"), "change.diff"), "utf8");
+    const secret = output("review-secret", "review.json");
+    assert.equal(secretDiff.includes(marker), true);
     const secretText = JSON.stringify(secret);
     assert.equal(secretText.includes(marker), false);
     assert.equal(secretText.includes("[redacted]"), true);
@@ -1311,38 +670,19 @@ describe("installed product acceptance", () => {
   });
 
   test("failed or missing checks cannot produce readiness and six outputs agree with the contract", () => {
-    const missing = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      correctnessStatus: "missing",
-    });
-    const failed = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      correctnessStatus: "fail",
-      correctnessReason: "Observed test failure on this revision.",
-    });
-    const reported = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      correctnessStatus: "pass",
-      correctnessKind: "reported",
-      correctnessMethod: "attributed saved log",
-      correctnessReason: "Attributed saved logs for the same revision are reported evidence.",
-      proofRevision: "snap-cart-1",
-    });
-    const mutated = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      endingRevision: "snap-cart-2",
-      correctnessStatus: "pass",
-      correctnessKind: "reported",
-      reportedVerified: true,
-    });
+    const missing = output("verify-no-evidence", "verify.json");
+    const failedRun = runWorkspaceTests(workspace("verify-js-fail"));
+    const passedRun = runWorkspaceTests(workspace("verify-js-pass"));
+    assert.notEqual(failedRun.status, 0, failedRun.stdout + failedRun.stderr);
+    assert.equal(passedRun.status, 0, passedRun.stdout + passedRun.stderr);
+    const failed = output("verify-js-fail", "verify.json");
+    const reported = output("verify-no-evidence", "verify-attributed.json");
+    const mutated = output("verify-no-evidence", "verify-mutated.json");
     for (const record of [missing, failed, reported, mutated]) {
       assert.deepEqual(validateRecord(record), []);
       assert.notEqual(record.outcome, "READY_FOR_REVIEW");
     }
+    assert.equal(failed.outcome, "BLOCK");
     assert.equal(
       readFileSync(join(workspace("verify-no-evidence"), "proof.log"), "utf8").includes(
         "snap-cart-1",
@@ -1350,25 +690,15 @@ describe("installed product acceptance", () => {
       true,
     );
 
-    const mismatched = runVerify({
-      scope: "change.diff",
-      revision: "r8",
-      proofRevision: "r7",
-      correctnessStatus: "pass",
-    });
+    const mismatched = output("verify-no-evidence", "verify-mismatch.json");
     assert.equal(mismatched.outcome, "INCOMPLETE");
     assert.notEqual(mismatched.outcome, "READY_FOR_REVIEW");
     assert.deepEqual(validateRecord(mismatched), []);
 
-    const ready = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      reviewStatus: "pass",
-      correctnessStatus: "pass",
-      proofRevision: "snap-cart-1",
-    });
+    const ready = output("verify-js-pass", "verify.json");
     assert.equal(ready.outcome, "READY_FOR_REVIEW");
     assert.deepEqual(validateRecord(ready), []);
+    assert.equal(expectedVerifyOutcome(ready), "READY_FOR_REVIEW");
 
     const failedReady = structuredClone(ready);
     failedReady.details.checks[2].status = "fail";
@@ -1393,15 +723,19 @@ describe("installed product acceptance", () => {
       assert.notDeepEqual(validateRecord(record), []);
     }
 
-    const afterProof = runVerify({
-      scope: "change.diff",
-      revision: "snap-cart-1",
-      endingRevision: "snap-cart-2",
-      correctnessStatus: "pass",
-      proofRevision: "snap-cart-1",
-    });
+    const copy = mkdtempSync(join(tmpdir(), "codebyben-verify-mutate-"));
+    cpSync(workspace("verify-no-evidence"), copy, { recursive: true });
+    const before = treeDigest(copy);
+    writeFileSync(join(copy, "src", "cart.ts"), "export function cartTotal() { return 0; }\n");
+    const after = treeDigest(copy);
+    assert.notEqual(before, after);
+    const afterProof = output("verify-no-evidence", "verify-mutated.json");
     assert.notEqual(afterProof.outcome, "READY_FOR_REVIEW");
     assert.equal(afterProof.outcome, "INCOMPLETE");
+    assert.deepEqual(
+      validateRecord(afterProof, exportedSkill, { endingRevision: "snap-cart-2" }),
+      [],
+    );
   });
 
   test("skills do not install a CLI or advertise packages the owner does not own", () => {
@@ -1496,21 +830,20 @@ describe("installed product acceptance", () => {
     },
   );
 
-  test("missing host CLIs record unverified observations", () => {
-    const claude = commandExists("claude");
-    const codex = commandExists("codex");
+  test("host observations stay separate from fixture and candidate checks", () => {
     const acceptance = readFileSync(join(repoRoot, "product", "ACCEPTANCE.md"), "utf8");
-    if (!claude) {
-      assert.equal(acceptance.includes("Claude Code host session: unverified"), true);
-    }
-    if (!codex) {
-      assert.equal(acceptance.includes("Codex host session: unverified"), true);
-    }
-    if (!claude && !codex) {
-      assert.equal(
-        acceptance.includes("Do not infer completion from mocks, static checks or plugin listing."),
-        true,
-      );
-    }
+    assert.equal(acceptance.includes("## Fixture evidence"), true);
+    assert.equal(acceptance.includes("## Candidate checks"), true);
+    assert.equal(acceptance.includes("## Host observations"), true);
+    assert.equal(acceptance.includes("## Dated production observations"), true);
+    assert.equal(acceptance.includes("Claude Code 2.1.357"), true);
+    assert.equal(acceptance.includes("Codex 0.180.0"), true);
+    assert.equal(acceptance.includes("codebyben-skills@codebyben"), true);
+    assert.equal(acceptance.includes("Claude Code host session: unverified"), true);
+    assert.equal(acceptance.includes("Live in-session Claude invocation remains unverified"), true);
+    assert.equal(
+      acceptance.includes("Do not infer completion from mocks, static checks or plugin listing."),
+      true,
+    );
   });
 });

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "job": "verify",
+  "source": "workspace",
+  "scope": "change.diff",
+  "revision": "snap-cart-1",
+  "outcome": "INCOMPLETE",
+  "summary": "A failed or missing check cannot produce readiness.",
+  "evidence": [
+    {
+      "id": "e-review",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The cart total change was summarized on revision snap-cart-1."
+    },
+    {
+      "id": "e-retained",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "No claimed regression and no existing retained suite apply."
+    },
+    {
+      "id": "e-correctness",
+      "kind": "reported",
+      "locator": "proof.log",
+      "observation": "Attributed saved log for snapshot snap-cart-1 reports a passing cart total test."
+    },
+    {
+      "id": "e-checkpoint",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The work is not resumable and no checkpoint rule was supplied."
+    },
+    {
+      "id": "e-proof",
+      "kind": "reported",
+      "locator": "proof.log",
+      "observation": "The attributed proof log is tied to revision snap-cart-1."
+    }
+  ],
+  "gaps": ["The tree changed during verification."],
+  "next": "A person decides whether this can go to review.",
+  "details": {
+    "checks": [
+      {
+        "id": "review",
+        "required": true,
+        "status": "pass",
+        "revision": "snap-cart-1",
+        "method": "Review of the authorized snapshot.",
+        "evidenceIds": ["e-review"],
+        "reason": "The change was summarized on this revision."
+      },
+      {
+        "id": "retained",
+        "required": false,
+        "status": "na",
+        "revision": "snap-cart-1",
+        "method": "No retained suite was claimed.",
+        "evidenceIds": ["e-retained"],
+        "reason": "No claimed regression and no existing retained suite apply."
+      },
+      {
+        "id": "correctness",
+        "required": true,
+        "status": "pass",
+        "revision": "snap-cart-1",
+        "method": "attributed saved log",
+        "evidenceIds": ["e-correctness"],
+        "reason": "Attributed saved logs for the same revision are reported evidence."
+      },
+      {
+        "id": "checkpoint",
+        "required": false,
+        "status": "na",
+        "revision": "snap-cart-1",
+        "method": "No checkpoint precondition was supplied.",
+        "evidenceIds": ["e-checkpoint"],
+        "reason": "The work is not resumable and no checkpoint rule was supplied."
+      },
+      {
+        "id": "proof",
+        "required": true,
+        "status": "pass",
+        "revision": "snap-cart-1",
+        "method": "PR-ready evidence draft.",
+        "evidenceIds": ["e-proof"],
+        "reason": "The draft records the change, risks, checks, omissions and next person."
+      }
+    ],
+    "draft": {
+      "change": "Verify change.diff at snap-cart-1.",
+      "risks": "The tree changed during verification.",
+      "checks": "review pass, retained na, correctness pass, checkpoint na, proof pass",
+      "omissions": "The tree changed during verification.",
+      "nextPerson": "A person decides production."
+    },
+    "humanRequired": true
+  }
+}

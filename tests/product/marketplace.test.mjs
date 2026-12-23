@@ -123,6 +123,118 @@ function commandExists(name) {
   return result.status === 0;
 }
 
+function parseJsonOutput(text) {
+  const trimmed = String(text ?? "").trim();
+  const objectAt = trimmed.indexOf("{");
+  const arrayAt = trimmed.indexOf("[");
+  const starts = [objectAt, arrayAt].filter((index) => index >= 0);
+  if (starts.length === 0) throw new Error(`no JSON in output:\n${trimmed}`);
+  return JSON.parse(trimmed.slice(Math.min(...starts)));
+}
+
+function pluginManifestVersion(root) {
+  for (const rel of [
+    "plugin.json",
+    join(".claude-plugin", "plugin.json"),
+    join(".codex-plugin", "plugin.json"),
+  ]) {
+    const path = join(root, rel);
+    if (!existsSync(path)) continue;
+    const manifest = JSON.parse(readFileSync(path, "utf8"));
+    if (manifest.name === PLUGIN_NAME && typeof manifest.version === "string") {
+      return manifest.version;
+    }
+  }
+  throw new Error(`plugin manifest missing at ${root}`);
+}
+
+function skillRootFromPlugin(pluginRoot) {
+  const skill = join(pluginRoot, "skills", PRODUCT_SKILL);
+  assert.equal(existsSync(join(skill, "SKILL.md")), true, skill);
+  return skill;
+}
+
+function assertInstalledPlugin(pluginRoot, listedVersion) {
+  assert.equal(existsSync(pluginRoot), true, pluginRoot);
+  assert.equal(lstatSync(pluginRoot).isDirectory(), true, pluginRoot);
+  const version = pluginManifestVersion(pluginRoot);
+  assert.equal(version, PLUGIN_VERSION);
+  if (listedVersion) assert.equal(listedVersion, PLUGIN_VERSION);
+  const skills = findSkillFiles(pluginRoot).filter((path) =>
+    path.endsWith(join(PRODUCT_SKILL, "SKILL.md")),
+  );
+  assert.equal(skills.length, 1, skills.join("\n"));
+  const skillRoot = skillRootFromPlugin(pluginRoot);
+  const candidateSkill = join(repoRoot, PLUGIN_ROOT, "skills", PRODUCT_SKILL);
+  assert.equal(
+    Buffer.compare(
+      readFileSync(join(skillRoot, "assets", "review.html")),
+      readFileSync(join(candidateSkill, "assets", "review.html")),
+    ),
+    0,
+  );
+  assert.equal(
+    Buffer.compare(
+      readFileSync(join(skillRoot, "assets", "result.schema.json")),
+      readFileSync(join(candidateSkill, "assets", "result.schema.json")),
+    ),
+    0,
+  );
+  const workspace = mkdtempSync(join(tmpdir(), "codebyben-installed-read-"));
+  const copied = join(workspace, PRODUCT_SKILL);
+  cpSync(skillRoot, copied, { recursive: true });
+  assert.equal(workspace.startsWith(pluginRoot), false);
+  assert.equal(
+    Buffer.compare(
+      readFileSync(join(copied, "assets", "review.html")),
+      readFileSync(join(candidateSkill, "assets", "review.html")),
+    ),
+    0,
+  );
+  rmSync(workspace, { recursive: true, force: true });
+  return { root: pluginRoot, version, skillRoot };
+}
+
+function resolveClaudeInstall(listStdout) {
+  const parsed = parseJsonOutput(listStdout);
+  const rows = Array.isArray(parsed) ? parsed : (parsed.plugins ?? parsed.installed ?? []);
+  const matches = rows.filter((row) => {
+    const id = String(row.id ?? row.pluginId ?? row.name ?? "");
+    return id === pluginId || id === PLUGIN_NAME || id.startsWith(`${PLUGIN_NAME}@`);
+  });
+  assert.equal(matches.length, 1, JSON.stringify(rows));
+  const entry = matches[0];
+  const root = entry.installPath || entry.readFromFolder;
+  assert.equal(typeof root, "string", JSON.stringify(entry));
+  assert.equal(root.length > 0, true);
+  return assertInstalledPlugin(root, entry.folderVersion || entry.version);
+}
+
+function resolveCodexInstall(listStdout, addStdout, env) {
+  const parsed = parseJsonOutput(listStdout);
+  const rows = Array.isArray(parsed) ? parsed : (parsed.installed ?? []);
+  const matches = rows.filter((row) => {
+    const id = String(row.pluginId ?? row.id ?? "");
+    return (
+      (id === pluginId || row.name === PLUGIN_NAME) &&
+      (row.marketplaceName === MARKETPLACE_NAME || id.endsWith(`@${MARKETPLACE_NAME}`)) &&
+      row.installed !== false
+    );
+  });
+  assert.equal(matches.length, 1, JSON.stringify(rows));
+  const entry = matches[0];
+  let root = null;
+  if (addStdout) {
+    const added = parseJsonOutput(addStdout);
+    root = added.installedPath || added.installPath || null;
+  }
+  if (!root) {
+    const version = entry.version || PLUGIN_VERSION;
+    root = join(env.CODEX_HOME, "plugins", "cache", MARKETPLACE_NAME, PLUGIN_NAME, version);
+  }
+  return assertInstalledPlugin(root, entry.version);
+}
+
 describe("marketplace plugin", () => {
   test("build is reproducible and trees match the product source", () => {
     const first = buildPlugin();
@@ -380,6 +492,99 @@ describe("marketplace plugin", () => {
     }
   });
 
+  test("installed plugin root and version resolve from host list records", () => {
+    const home = mkdtempSync(join(tmpdir(), "codebyben-resolve-"));
+    const env = isolatedEnv(home);
+    const claudeRoot = join(
+      env.CLAUDE_CONFIG_DIR,
+      "plugins",
+      "cache",
+      MARKETPLACE_NAME,
+      PLUGIN_NAME,
+      PLUGIN_VERSION,
+    );
+    const codexRoot = join(
+      env.CODEX_HOME,
+      "plugins",
+      "cache",
+      MARKETPLACE_NAME,
+      PLUGIN_NAME,
+      PLUGIN_VERSION,
+    );
+    cpSync(join(repoRoot, PLUGIN_ROOT), claudeRoot, { recursive: true });
+    cpSync(join(repoRoot, PLUGIN_ROOT), codexRoot, { recursive: true });
+    const claude = resolveClaudeInstall(
+      JSON.stringify([
+        {
+          id: pluginId,
+          version: PLUGIN_VERSION,
+          scope: "user",
+          enabled: true,
+          installPath: claudeRoot,
+        },
+      ]),
+    );
+    const inplace = resolveClaudeInstall(
+      JSON.stringify([
+        {
+          id: pluginId,
+          version: PLUGIN_VERSION,
+          scope: "user",
+          enabled: true,
+          readFromFolder: claudeRoot,
+          folderVersion: PLUGIN_VERSION,
+        },
+      ]),
+    );
+    const codex = resolveCodexInstall(
+      JSON.stringify({
+        installed: [
+          {
+            pluginId,
+            name: PLUGIN_NAME,
+            marketplaceName: MARKETPLACE_NAME,
+            version: PLUGIN_VERSION,
+            installed: true,
+            enabled: true,
+            source: { source: "local", path: join(repoRoot, PLUGIN_ROOT) },
+          },
+        ],
+        available: [],
+      }),
+      JSON.stringify({
+        pluginId,
+        name: PLUGIN_NAME,
+        marketplaceName: MARKETPLACE_NAME,
+        version: PLUGIN_VERSION,
+        installedPath: codexRoot,
+      }),
+      env,
+    );
+    const cached = resolveCodexInstall(
+      JSON.stringify({
+        installed: [
+          {
+            pluginId,
+            name: PLUGIN_NAME,
+            marketplaceName: MARKETPLACE_NAME,
+            version: PLUGIN_VERSION,
+            installed: true,
+            enabled: true,
+          },
+        ],
+      }),
+      null,
+      env,
+    );
+    assert.equal(claude.root, claudeRoot);
+    assert.equal(inplace.root, claudeRoot);
+    assert.equal(codex.root, codexRoot);
+    assert.equal(cached.root, codexRoot);
+    assert.equal(claude.version, PLUGIN_VERSION);
+    assert.equal(codex.version, PLUGIN_VERSION);
+    rmSync(home, { recursive: true, force: true });
+  });
+
   test("customized installed copy is left in place", () => {
     const profile = mkdtempSync(join(tmpdir(), "codebyben-profile-"));
     const installed = join(profile, ".agents", "skills", PRODUCT_SKILL);
@@ -416,7 +621,10 @@ describe("marketplace plugin", () => {
           run("codex", ["plugin", "marketplace", "add", source], { env, cwd }),
           "codex marketplace add",
         );
-        requireOk(run("codex", ["plugin", "add", pluginId], { env, cwd }), "codex plugin add");
+        const codexAdd = requireOk(
+          run("codex", ["plugin", "add", pluginId, "--json"], { env, cwd }),
+          "codex plugin add",
+        );
         const claudeList = requireOk(
           run("claude", ["plugin", "list", "--json"], { env, cwd }),
           "claude plugin list",
@@ -428,27 +636,11 @@ describe("marketplace plugin", () => {
           }),
           "codex plugin list",
         );
-        assert.equal(claudeList.stdout.includes(PLUGIN_NAME), true);
-        assert.equal(codexList.stdout.includes(PLUGIN_NAME), true);
-        const skillFiles = [
-          ...findSkillFiles(join(home, "claude")),
-          ...findSkillFiles(join(home, "codex")),
-          ...findSkillFiles(home),
-        ];
-        const unique = [...new Set(skillFiles)];
-        const codebyben = unique.filter(
-          (path) => path.endsWith(`${PRODUCT_SKILL}/SKILL.md`) || path.includes("/codebyben/"),
-        );
-        assert.equal(codebyben.length >= 1, true);
-        for (const path of unique) {
-          const text = readFileSync(path, "utf8");
-          if (text.includes("name: codebyben")) {
-            const skillDir = dirname(path);
-            assert.equal(existsSync(join(skillDir, "assets", "review.html")), true);
-            assert.equal(existsSync(join(skillDir, "assets", "result.schema.json")), true);
-          }
-        }
-        return { home, env, cwd };
+        const claude = resolveClaudeInstall(claudeList.stdout);
+        const codex = resolveCodexInstall(codexList.stdout, codexAdd.stdout, env);
+        assert.equal(claude.version, PLUGIN_VERSION);
+        assert.equal(codex.version, PLUGIN_VERSION);
+        return { home, env, cwd, claude, codex };
       }
 
       const local = installHost("local", candidate);
