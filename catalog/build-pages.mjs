@@ -1,9 +1,20 @@
 #!/usr/bin/env node
 // Rebuild the public catalog pages from one tool list.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { exportSkill } from "../scripts/export-skill.mjs";
 import { assertDefinitionFile } from "./check-definition.mjs";
 import {
   AVAILABLE_HOSTS,
@@ -23,7 +34,7 @@ import {
   toolTitle,
   walkthroughHref,
 } from "./inventory.mjs";
-import { STACK_ROLES, STACK_SKILLS, skillFrontMatter } from "./stack.mjs";
+import { STACK_SKILLS, skillFrontMatter } from "./stack.mjs";
 
 if (STACK_SKILLS.join("\n") !== INVENTORY_SKILLS.join("\n")) {
   throw new Error("Inventory skills drifted from the stack");
@@ -511,7 +522,7 @@ function inline(value) {
   return esc(value).replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
-const resilientCss = `<style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style>`;
+const resilientCss = `<style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3,button{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place,.actions,.job-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style>`;
 
 function head(title, description, path, robots = "index, follow") {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(title)} — CodeByBen</title><meta name="description" content="${esc(description)}"><meta name="robots" content="${robots}"><link rel="canonical" href="https://codebyben.dev${path}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="${esc(title)} — CodeByBen"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev${path}"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking a change before release.">${resilientCss}<link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"><link rel="stylesheet" href="/catalog.css"></head>`;
@@ -520,7 +531,7 @@ function head(title, description, path, robots = "index, follow") {
 function nav(current) {
   const link = (href, label) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a>`;
-  return `<body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks">${link("/path", "Path")}${link("/docs", "Docs")}${link("/skills", "Skills")}${link("/plugin", "Plugin")}<a href="#contact">Contact</a></div></nav>`;
+  return `<body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks">${link("/skills", "Jobs")}${link("/plugin", "Install")}${link("/guide", "Guide")}${link("/path", "Examples")}${link("/docs", "Docs")}</div></nav>`;
 }
 
 function foot() {
@@ -607,10 +618,6 @@ function decideHtml(tool) {
 
 function stageFor(id) {
   return stages.find((stage) => stage.tools.includes(id));
-}
-
-function loop() {
-  return `<div class="loop" id="loop"><article><p class="kicker">Define</p><h2>One shared setup</h2><p>The stages, checks, and gate live in one definition. <a href="/definition">Read it</a>.</p></article><article><p class="kicker">Eval</p><h2>Score the samples</h2><p>Each stage says what the invented sample showed, and when to stop.</p></article><article><p class="kicker">Improve</p><h2>Keep the lesson</h2><p>A failed check becomes a note in the shared skills. A person reviews that change.</p></article></div>`;
 }
 
 function rail() {
@@ -732,16 +739,136 @@ function page(title, description, path, current, main, robots) {
   return `${head(title, description, path, robots)}${nav(current)}<main id="main">${main}</main>${foot()}`;
 }
 
+const reviewRequest = "Use CodeByBen to review this change visually. Show me what could break.";
+const traceLine =
+  "+  return Boolean(event.id) && (event.schemaVersion === 1 || event.schemaVersion === 2)";
+const jobs = [
+  {
+    id: "review",
+    label: "Review",
+    request: "Review this change visually. Show me what could break.",
+    example: "Invented example. Existing optional-field fixture.",
+    answer:
+      'Cited risk: src/user.ts makes optional field email required at +  email: string;. Previously accepted input { name: "Ada" } would now fail for caller src/create-user.ts.',
+    extra: "Control: A valid input that includes email remains accepted.",
+    status: "REPORTED",
+  },
+  {
+    id: "plan",
+    label: "Plan",
+    request: "Plan this spec.",
+    example: "Invented example. Existing Foundry conflict fixture.",
+    answer:
+      "Conflict: SPEC.md:19 requires FIXME(foundry) and review.md:1 rejects FIXME(foundry). The plan keeps the marker.",
+    extra:
+      "Should the reviewer allow the required FIXME(foundry) marker, or should the spec drop it?",
+    status: "BLOCK",
+  },
+  {
+    id: "verify",
+    label: "Verify",
+    request: "What would keep this from shipping?",
+    example: "Invented example. Existing missing-tool fixture.",
+    answer:
+      "Missing evidence: correctness is missing because tsc is unavailable. The result stays INCOMPLETE.",
+    extra: "A required unavailable check cannot yield readiness.",
+    status: "INCOMPLETE",
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    request: "What got worse between these two files?",
+    example: "Invented example. Existing EvalBench saved results.",
+    answer: "Two named regressions: json-pointer and semver-compare passed, then failed.",
+    extra: "A person reviews the named regression. A comparison does not establish readiness.",
+    status: "BLOCK",
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    request: "Did this trace stay in scope?",
+    example: "Invented example. Existing AgentScope divergence fixture.",
+    answer:
+      "Divergent attempted write: the run planned write_if_version and called force_write. The call returned an error.",
+    extra: "This is an attempted violation. The trace does not show that data changed.",
+    status: "BLOCK",
+  },
+  {
+    id: "resume",
+    label: "Resume",
+    request: "What needs my decision?",
+    example: "Invented example. Existing migration handoff notes.",
+    answer:
+      "Waiting decision: May this database change move to production? A later question, Should checkout stop when a price is missing?, blocks backfill.",
+    extra: "Leave backfill stopped. Do not resume work automatically.",
+    status: "BLOCK",
+  },
+];
+
+function jobPreview(job, selected) {
+  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"${selected ? "" : ""}><div><h3>${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
+}
+
+function firstVisit() {
+  return `<header class="hero-block work"><h1>Review the change in front of you.</h1><p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p><div class="actions"><a class="install" href="/plugin">Install</a><div class="request"><p id="request-text">${esc(reviewRequest)}</p><button type="button" id="copy-request">Copy request</button><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div></div><figure class="sample-hero"><figcaption>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</figcaption><pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p><p class="outcome">A person decides production.</p></figure></header><section class="jobs" aria-labelledby="job-preview-heading"><h2 id="job-preview-heading">Six job previews</h2><p>These invented examples use existing scripted evidence. They are separate from your own request.</p><div class="job-switch" role="group" aria-label="Job previews">${jobs
+    .map(
+      (job, index) =>
+        `<button type="button" data-job="${job.id}" aria-pressed="${index === 0 ? "true" : "false"}">${esc(job.label)}</button>`,
+    )
+    .join("")}</div>${jobs.map((job, index) => jobPreview(job, index === 0)).join("")}</section>`;
+}
+
+const firstVisitScript = `document.documentElement.classList.add("js");
+const buttons = [...document.querySelectorAll("[data-job]")];
+const panels = [...document.querySelectorAll("[data-job-panel]")];
+function showJob(id) {
+  for (const button of buttons) {
+    button.setAttribute("aria-pressed", button.dataset.job === id ? "true" : "false");
+  }
+  for (const panel of panels) {
+    panel.hidden = panel.dataset.jobPanel !== id;
+  }
+}
+if (buttons[0]) showJob(buttons[0].dataset.job);
+for (const button of buttons) {
+  button.addEventListener("click", () => showJob(button.dataset.job));
+}
+const copy = document.getElementById("copy-request");
+const request = document.getElementById("request-text");
+copy?.addEventListener("click", async () => {
+  const value = request?.textContent ?? "";
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = value;
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  copy.textContent = "Copied";
+});
+`;
+
+function withScript(html, src) {
+  return html.replace("</body>", `<script src="${src}" defer></script></body>`);
+}
+
 write(
   "index.html",
-  page(
-    "Release path",
-    "Install the skills, check a local change with Factory Core and see why the sample migration stays blocked.",
-    "/",
-    "/",
-    `<header class="hero-block"><p class="kicker">Factory Core</p><h1>Should this change ship?</h1></header><p>CodeByBen gives you and your agent the same release checks. Install the skills with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Factory reviews your local change, checks saved cases and runs the project's type check or tests. See what passed, failed or couldn't run in <code>.factory/pr-proof.md</code>. Finding a staging target does not trigger a deploy. A person decides production. This site does not merge or deploy.</p><div class="story"><p>The public sample is still one invented migration. A service is moving off a legacy database column. Readers have to accept both the old column and the new one until the move finishes. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This sample does not ship.</p><p>The checks live in one shared definition. The samples are scripted. No live model was scored.</p></div>${loop()}${rail()}<p class="decision">BLOCK. The checkpoint still misses the late write. A person decides whether the migration can proceed. <a href="/path">Read the walkthrough</a>. <a href="/plugin">Install the skills</a>. <a href="/benchmarks">See the invented benchmark</a>.</p>`,
+  withScript(
+    page(
+      "Review a change",
+      "Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.",
+      "/",
+      "/",
+      firstVisit(),
+    ),
+    "/first-visit.js",
   ),
 );
+write("first-visit.js", firstVisitScript);
 
 write(
   "path.html",
@@ -805,11 +932,13 @@ write(
 write(
   "plugin.html",
   page(
-    "Plugin",
-    "Install the CodeByBen skills stack, then describe the change.",
+    "Install",
+    "Install CodeByBen in Claude Code, Codex or another host, then paste a local request.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block"><p class="kicker">Skills stack</p><h1>Install the stack, then describe the change.</h1><p><a href="/guide">Step-by-step guide</a>.</p></header><div class="story"><p>The stack gives your agent instructions for Factory Core, the eleven path tools and the optional add-ons, Docket and Hitch. It does not install the Factory Core CLI or clone the tools.</p><p>runcard also publishes a separate Codex plugin. Do not add the runcard marketplace unless you want that plugin. Its install line is <code>runcard@codebyben-runcard</code>.</p></div><p>Install the skills stack with this command.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the Factory Core CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre><p>Read <code>.factory/pr-proof.md</code> for the local review, saved cases and type check or test results. Staging needs separate approval. A person decides production.</p><ol class="pack"><li><span class="n">01</span><div><b>Say what you want</b><p>Describe the change in ordinary language. The <a href="/skills/start/SKILL.md">start</a> skill restates the request. A trusted change uses the <a href="/skills/factory/SKILL.md">factory</a> skill. The invented sample uses <a href="/skills/release-path/SKILL.md">release-path</a>. Both stop at the human gate.</p></div></li><li><span class="n">02</span><div><b>Decide what to check next</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one step and explains what evidence you need. A person still decides.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools into one directory with this command. It sets <code>CODEBYBEN_REPOS</code>. ${inline(setupInspectNote)}</p><pre class="artifact">${esc(setupCommand)}</pre><p>Then run the invented release path from the site checkout.</p><pre class="artifact">${esc(releasePathCommands)}</pre><p>The default checkout skips Factory Core, Docket and Hitch. <a href="/docket">Open Docket</a>. <a href="/hitch">Open Hitch</a>.</p><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
+claude plugin install codebyben-skills@codebyben</pre><p>Start a fresh session, then check the skill menu for CodeByBen. If the host cannot load the skill, paste the diff into the request.</p></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
+codex plugin add codebyben-skills@codebyben</pre><p>Start a fresh session, then check that one CodeByBen skill is listed. If the host cannot load the skill, paste the diff into the request.</p></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download codebyben.zip</a></p><p>Unzip the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention. Start a fresh session and check the menu. If import cannot load assets, keep a pasted-diff fallback and a text-only answer.</p></section><section class="story"><h2>Version and permissions</h2><p>This candidate archive is version <code>2.0.0</code>. Public marketplace commands that name <code>codebyben001/codebyben.dev</code> still install the live remote. Until a separately approved release those commands deliver v1, not this candidate. Do not treat unverified v2 behavior as live. After install, check the version in the host plugin list.</p><p>Use only authorized local inputs. The skill uses the host permission model. Denied read access returns a gap. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),
 );
 
@@ -827,16 +956,57 @@ write(
 write(
   "skills/index.html",
   page(
-    "Skills",
-    "Agent skills for the release path and each tool.",
+    "Jobs",
+    "Six jobs in one CodeByBen skill, with examples, prerequisites and output type.",
     "/skills",
     "/skills",
-    `<header class="hero-block"><p class="kicker">Skills</p><h1>Choose a skill for your task</h1><p>Install the stack with <code>${esc(installCommand)}</code>. Run <a href="/skills/setup/SKILL.md"><code>setup</code></a> once to check the installation. Then describe your change to the <a href="/skills/start/SKILL.md"><code>start</code></a> skill.</p><p>To rerun the full sample, contributors fetch the site and the eleven path tools. You can check a local change without those checkouts.</p><p>Browse the samples and source in <a href="/docs">/docs</a>. Agents can find the links in <a href="/llms.txt">llms.txt</a>.</p></header><ol class="rail skills-rail">${STACK_ROLES.map(
-      (role, index) =>
-        `<li><a href="/skills/${role.name}/SKILL.md"><span class="dot">${String(index).padStart(2, "0")}</span><span class="who"><b>${esc(role.title)}</b><small>${esc(role.verb)}</small></span></a></li>`,
-    ).join(
-      "",
-    )}</ol><h2>Same destinations</h2><ul class="lessons"><li><a href="/guide">Factory runbook</a></li><li><a href="/definition">Shared definition</a></li><li><a href="/definition.yaml">definition.yaml</a></li><li><a href="/benchmarks">Benchmarks</a></li>${OWNER_REPOS.map((item) => `<li><a href="${item.href}">${esc(item.title)} source</a></li>`).join("")}</ul>`,
+    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Install once, then paste one request. The skill reads authorized local inputs and returns an inline answer. It does not install a CLI, provision a Worker or run a checkout.</p><p><a class="install" href="/plugin">Install</a></p></header>${[
+      [
+        "Review",
+        "Review this change visually. Show me what could break.",
+        "A supplied diff, authorized workspace change or pasted patch.",
+        "Inline review with cited risk, impact, proposed tests and a control. Optional local review.json.",
+      ],
+      [
+        "Plan",
+        "Plan this spec.",
+        "A supplied spec and any reviewer constraints.",
+        "Inline plan with requirements, citations and any conflict.",
+      ],
+      [
+        "Verify",
+        "What would keep this from shipping?",
+        "One revision, applicable checks and saved evidence.",
+        "Inline readiness with check rows. Missing evidence stays INCOMPLETE. Only Verify can return READY_FOR_REVIEW.",
+      ],
+      [
+        "Compare",
+        "What got worse between these two files?",
+        "Two saved local result files named baseline and candidate.",
+        "Inline comparison that names regressions, recoveries and missing cases.",
+      ],
+      [
+        "Inspect",
+        "Did this trace stay in scope?",
+        "A supplied trace, allowed actions and expected effect.",
+        "Inline inspection of planned and observed actions, including a divergent attempted write.",
+      ],
+      [
+        "Resume",
+        "What needs my decision?",
+        "Selected work notes or a supplied handoff.",
+        "Inline handoff of the waiting decision. Work stays stopped until a person answers.",
+      ],
+    ]
+      .map(
+        ([name, example, need, output]) =>
+          `<article class="host"><h2>${esc(name)}</h2><p>Example: ${esc(example)}</p><p>Prerequisites: ${esc(need)}</p><p>Output type: ${esc(output)}</p></article>`,
+      )
+      .join(
+        "",
+      )}<p>Published samples are invented and scripted. No live model was scored. A person decides production.</p><h2>Skill files</h2><ul class="lessons">${INVENTORY_SKILLS.map(
+      (name) => `<li><a href="/skills/${name}/SKILL.md">${esc(name)}/SKILL.md</a></li>`,
+    ).join("")}</ul>`,
   ),
 );
 
@@ -1489,10 +1659,10 @@ write(
   "guide.html",
   page(
     "Guide",
-    "Install the skills and use Factory Core to check a local change. A person decides production.",
+    "Walk one real local input through the answer, the optional JSON file and the next decision.",
     "/guide",
-    "",
-    `<header class="hero-block"><p class="kicker">Guide</p><h1>Use Factory Core in six steps.</h1></header><p>Use Factory to check a local change and see which checks passed, failed or couldn't run. This site does not merge or deploy.</p><ol class="pack"><li><span class="n">01</span><div><b>Install the skills</b><p>This command copies agent instructions. It does not install the Factory Core CLI.</p><pre class="artifact">${esc(installCommand)}</pre><p>A person who must run the CLI clones the GitHub repository and runs Node. <code>@codebyben/factory</code> is not published on npm.</p><p>${inline(factoryCliNote)}</p><pre class="artifact">${esc(factoryCliCommand)}</pre><p>${esc(factoryReuseLead)}</p><pre class="artifact">${esc(factoryReuseCommand)}</pre></div></li><li><span class="n">02</span><div><b>Confirm the start skill</b><p>If the agent has a setup skill, run <code>setup</code> once.</p></div></li><li><span class="n">03</span><div><b>Say what you want</b><p>Describe the change, the worry, or the question in ordinary language. You do not need to name a tool.</p></div></li><li><span class="n">04</span><div><b>Read the local results</b><p><code>init</code> and <code>prove</code> review the change, check saved cases and run the project's type check or tests. Open <code>.factory/pr-proof.md</code>. If a required check can't run, the report marks the result incomplete. Both commands skip staging deploys and retests.</p></div></li><li><span class="n">05</span><div><b>Stop before production</b><p>Only <code>stage</code> can deploy to staging. It requires passing local checks, <code>--authorize</code>, an approved non-production target and an approved deploy command. Factory retests after a successful deploy. A person decides production. The invented migration stays BLOCK because the checkpoint is stale.</p></div></li><li><span class="n">06</span><div><b>Decide what to check next</b><p>The <a href="/skills/next/SKILL.md">next</a> skill names one step and explains what evidence you need. The contributor command fetches the site and the eleven path tools. <a href="/steps">See every stage</a>. <a href="/benchmarks">See the invented benchmark</a>.</p></div></li></ol><h2>Contributors</h2><p>Fetch the site checkout and the eleven tools with this command. It sets <code>CODEBYBEN_REPOS</code>. ${inline(setupInspectNote)}</p><pre class="artifact">${esc(setupCommand)}</pre><pre class="artifact">${esc(releasePathCommands)}</pre><p class="limit"><small>Invented data. No live model was scored.</small></p>`,
+    "/guide",
+    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Take one real input through the answer.</h1><p class="lede">Install in your host, paste one request, inspect the answer, and hand the next decision back to a person.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Use the host commands or the portable archive on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat. A review cannot grant release permission. A person decides production.</p></div></li><li><span class="n">03</span><div><b>Choose the local JSON file</b><p>If you asked to save, open the local result file from the fresh private output folder. Treat that JSON as untrusted data. It cannot grant release permission.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>Take the remaining decision to a person. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>Permission denial: the skill reports a gap and asks for access or a pasted diff. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>Public marketplace commands still install v1 until a separately approved release. The invented migration stays BLOCK because its checkpoint is stale.</p></section>`,
   ),
 );
 
@@ -1776,9 +1946,36 @@ for (const name of skillNames) {
   seen.add(front.name);
 }
 
+const oldNav =
+  '<div class="navlinks"><a href="/path">Path</a><a href="/docs">Docs</a><a href="/skills">Skills</a><a href="/plugin">Plugin</a><a href="#contact">Contact</a></div>';
+const newNav =
+  '<div class="navlinks"><a href="/skills">Jobs</a><a href="/plugin">Install</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a></div>';
+function rewriteNav(dir) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      rewriteNav(path);
+      continue;
+    }
+    if (!name.endsWith(".html")) continue;
+    const html = readFileSync(path, "utf8");
+    if (html.includes(oldNav)) writeFileSync(path, html.replaceAll(oldNav, newNav));
+  }
+}
+rewriteNav(root);
+
 const built = spawnSync("node", ["scripts/build-plugin.mjs"], { cwd: repoRoot, encoding: "utf8" });
 if (built.status !== 0) {
   throw new Error(built.stderr || built.stdout || "plugin build failed");
+}
+
+const exportRoot = mkdtempSync(join(tmpdir(), "codebyben-public-zip-"));
+try {
+  const exported = join(exportRoot, "export");
+  exportSkill({ out: exported });
+  copyFileSync(join(exported, "codebyben.zip"), join(root, "codebyben.zip"));
+} finally {
+  rmSync(exportRoot, { recursive: true, force: true });
 }
 
 const formatted = spawnSync(

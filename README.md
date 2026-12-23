@@ -1,32 +1,16 @@
 # codebyben.dev
 
-The public catalog is `https://codebyben.dev`. Install the skills first. Use Factory Core to check a local change. The invented migration sample stays blocked. No live model was scored.
+The public catalog is `https://codebyben.dev`. Review the change in front of you. Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.
 
-Install the skills stack with this command:
+Install from [https://codebyben.dev/plugin](https://codebyben.dev/plugin). Copy this request:
 
-```sh
-npx skills@latest add codebyben001/codebyben.dev
+```
+Use CodeByBen to review this change visually. Show me what could break.
 ```
 
-Skills copy agent instructions. They do not install the Factory Core CLI. A person who must run that CLI clones the GitHub repository:
+Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself. Public marketplace commands still install v1 until a separately approved release.
 
-The first line runs `init` as soon as the clone succeeds. Use a fresh destination. Run only the part before `&&` first. Check the origin and revision, inspect the clone and review the project's scripts. Then run the Node command from the approved project. Before reuse, confirm the origin and revision still match. Never update the checkout without approval.
-
-```sh
-git clone --depth 1 https://github.com/codebyben001/factory.git "$HOME/.cache/codebyben-factory" && node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
-git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
-```
-
-For an existing checkout, check the two Git results before you run the last line.
-
-```sh
-git -C "$HOME/.cache/codebyben-factory" remote get-url origin
-git -C "$HOME/.cache/codebyben-factory" rev-parse HEAD
-node "$HOME/.cache/codebyben-factory/bin/factory.mjs" init
-```
-
-`@codebyben/factory` is not published on npm. The helper at https://codebyben.dev/install.sh stays available for inspection. Do not pipe a downloaded script into a shell.
+The published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
@@ -92,37 +76,4 @@ Expected: Wrangler writes a bundle for `codebyben-preview` and does not publish 
 
 Foundry and AgentScope are off unless `preview.foundry.enabled` or `preview.agentscope.enabled` is set in `src/data/site.ts`. Their links are the `url` values next to those flags. EvalBench stays on. `preview.evalbenchComparisonUrl` points at the public EvalBench comparison. `preview.evalbenchSampleUrl` is `https://github.com/codebyben001/evalbench#fixture`, the section with `pnpm fixture`.
 
-The public catalog files are in `catalog/`. Open `https://codebyben.dev` for the published site. This preview is not that catalog.
-
-## Release path
-
-To rerun the invented [release path](https://codebyben.dev/path), follow the steps below. Fetch the site checkout and the eleven tools with this command. It sets `CODEBYBEN_REPOS`. This line downloads and runs a script. Run the part before `&&` on its own. Inspect `/tmp/codebyben-setup.sh` before you source it. Then run the release path from the site checkout.
-
-```sh
-curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh
-cd "$CODEBYBEN_REPOS/codebyben.dev"
-bash catalog/prepare-release-path.sh
-node catalog/release-path.mjs
-```
-
-Expected: exit 0, `Decision BLOCK`, and `Checker passed`. The samples are scripted. No live model was scored.
-
-## Optional add-on
-
-Docket ranks decisions that need a person. The skill is in the default install. Running Docket stays optional. It is not one of the eleven-tool checkouts.
-
-```sh
-git clone https://github.com/codebyben001/docket.git
-cd docket
-node docket.mjs demo
-```
-
-Hitch files the hitch an agent hit. The skill is in the default install. Running Hitch stays optional. It is not one of the eleven-tool checkouts.
-
-```sh
-git clone https://github.com/codebyben001/hitch.git
-cd hitch
-node hitch.mjs demo
-```
-
-The sample is invented and scripted. No live model was scored. A person still decides. Do not merge or deploy.
+The public catalog files are in `catalog/`. Open `https://codebyben.dev` for the published site. This preview is not that catalog. Contributor commands for the invented sample live in the catalog maintainer section of `catalog/README.md`.

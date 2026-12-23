@@ -79,6 +79,11 @@ nav .navlinks a:first-child {
   max-width: 18ch;
 }
 
+.work h1,
+.hero-block.work h1 {
+  max-width: none;
+}
+
 footer {
   flex-wrap: wrap;
 }
@@ -475,5 +480,152 @@ h2 + .artifact,
   .brand,
   nav a.brand:first-child {
     font-size: 20px;
+  }
+}
+
+.work {
+  padding: 20px 0 8px;
+}
+
+.work h1 {
+  margin: 0 0 10px;
+  font-size: clamp(36px, 5vw, 56px);
+}
+
+.work .lede {
+  max-width: 62ch;
+  margin: 0 0 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.install {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  flex: none;
+  min-height: 48px;
+  padding: 12px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  font: 400 14px/1.4 IBM Plex Mono, monospace;
+}
+
+.install:hover,
+.install:focus-visible {
+  color: var(--paper);
+}
+
+.request {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--wash);
+  border-left: 3px solid var(--accent);
+}
+
+.request p {
+  margin: 0 0 8px;
+  max-width: none;
+}
+
+.request button,
+.job-switch button {
+  min-height: 40px;
+}
+
+.sample-hero,
+.job-preview,
+.host {
+  min-width: 0;
+}
+
+.sample-hero {
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.sample-hero figcaption,
+.job-preview .caption,
+.caption {
+  margin: 0 0 8px;
+  color: var(--soft);
+  font: 400 13px/1.4 IBM Plex Mono, monospace;
+}
+
+.outcome {
+  margin: 10px 0 0;
+}
+
+.jobs {
+  margin-top: 28px;
+}
+
+.job-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.job-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.job-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+html.js .job-preview[hidden] {
+  display: none;
+}
+
+.job-preview h3 {
+  margin: 0 0 8px;
+  font: 400 24px/1.1 Instrument Serif, serif;
+}
+
+.job-preview p,
+.job-preview li {
+  margin: 0 0 8px;
+}
+
+.host {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.host h2 {
+  margin: 0 0 10px;
+  font-size: 32px;
+}
+
+@media (width <= 760px) {
+  .job-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .actions,
+  .request,
+  .install {
+    width: 100%;
   }
 }

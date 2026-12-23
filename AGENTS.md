@@ -8,3 +8,6 @@ On the invented migration sample, keep the shared definition and decision BLOCK.
 
 The published samples are invented and scripted. No live model was scored.
 Do not merge or deploy unless the user explicitly allows it for that request and the change is shown with proof.
+
+Public first visit: https://codebyben.dev
+Install: https://codebyben.dev/plugin
