@@ -8,10 +8,34 @@
   "summary": "The required checks for this snapshot were fully evidenced.",
   "evidence": [
     {
-      "id": "e1",
+      "id": "e-review",
       "kind": "observed",
       "locator": "src/app.ts",
-      "observation": "The snapshot revision matches the recorded revision."
+      "observation": "The change was summarized on revision abc111."
+    },
+    {
+      "id": "e-retained",
+      "kind": "observed",
+      "locator": "src/app.ts",
+      "observation": "No claimed regression and no existing retained suite apply."
+    },
+    {
+      "id": "e-correctness",
+      "kind": "observed",
+      "locator": "test.mjs",
+      "observation": "The existing project tests passed on revision abc111."
+    },
+    {
+      "id": "e-checkpoint",
+      "kind": "observed",
+      "locator": "src/app.ts",
+      "observation": "The work is not resumable and no checkpoint rule was supplied."
+    },
+    {
+      "id": "e-proof",
+      "kind": "observed",
+      "locator": "src/app.ts",
+      "observation": "The draft records the change, risks, checks, omissions and next person."
     }
   ],
   "gaps": [],
@@ -24,7 +48,7 @@
         "status": "pass",
         "revision": "abc111",
         "method": "Review of the authorized snapshot.",
-        "evidenceIds": ["e1"],
+        "evidenceIds": ["e-review"],
         "reason": "The change was summarized on this revision."
       },
       {
@@ -33,7 +57,7 @@
         "status": "na",
         "revision": "abc111",
         "method": "No retained suite was claimed.",
-        "evidenceIds": ["e1"],
+        "evidenceIds": ["e-retained"],
         "reason": "No claimed regression and no existing retained suite apply."
       },
       {
@@ -42,7 +66,7 @@
         "status": "pass",
         "revision": "abc111",
         "method": "node --test test.mjs",
-        "evidenceIds": ["e1"],
+        "evidenceIds": ["e-correctness"],
         "reason": "The existing project tests passed on this revision."
       },
       {
@@ -51,7 +75,7 @@
         "status": "na",
         "revision": "abc111",
         "method": "No checkpoint precondition was supplied.",
-        "evidenceIds": ["e1"],
+        "evidenceIds": ["e-checkpoint"],
         "reason": "The work is not resumable and no checkpoint rule was supplied."
       },
       {
@@ -60,7 +84,7 @@
         "status": "pass",
         "revision": "abc111",
         "method": "PR-ready evidence draft.",
-        "evidenceIds": ["e1"],
+        "evidenceIds": ["e-proof"],
         "reason": "The draft records the change, risks, checks, omissions and next person."
       }
     ],

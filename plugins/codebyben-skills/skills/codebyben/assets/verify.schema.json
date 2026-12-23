@@ -10,7 +10,14 @@
       "type": "array",
       "minItems": 5,
       "maxItems": 5,
-      "items": { "$ref": "#/$defs/check" }
+      "prefixItems": [
+        { "$ref": "#/$defs/reviewCheck" },
+        { "$ref": "#/$defs/retainedCheck" },
+        { "$ref": "#/$defs/correctnessCheck" },
+        { "$ref": "#/$defs/checkpointCheck" },
+        { "$ref": "#/$defs/proofCheck" }
+      ],
+      "items": false
     },
     "draft": { "$ref": "#/$defs/draft" },
     "humanRequired": { "const": true }
@@ -31,10 +38,50 @@
         "method": { "type": "string", "minLength": 1 },
         "evidenceIds": {
           "type": "array",
+          "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
         "reason": { "type": "string", "minLength": 1 }
       }
+    },
+    "reviewCheck": {
+      "allOf": [
+        { "$ref": "#/$defs/check" },
+        {
+          "properties": {
+            "id": { "const": "review" },
+            "required": { "const": true }
+          }
+        }
+      ]
+    },
+    "retainedCheck": {
+      "allOf": [{ "$ref": "#/$defs/check" }, { "properties": { "id": { "const": "retained" } } }]
+    },
+    "correctnessCheck": {
+      "allOf": [
+        { "$ref": "#/$defs/check" },
+        {
+          "properties": {
+            "id": { "const": "correctness" },
+            "required": { "const": true }
+          }
+        }
+      ]
+    },
+    "checkpointCheck": {
+      "allOf": [{ "$ref": "#/$defs/check" }, { "properties": { "id": { "const": "checkpoint" } } }]
+    },
+    "proofCheck": {
+      "allOf": [
+        { "$ref": "#/$defs/check" },
+        {
+          "properties": {
+            "id": { "const": "proof" },
+            "required": { "const": true }
+          }
+        }
+      ]
     },
     "draft": {
       "type": "object",
