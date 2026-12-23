@@ -1,35 +1,13 @@
----
-name: setup
-description: Use once after the CodeByBen stack is installed. Confirm the start skill is present and point the agent at it. Do not ask a setup questionnaire.
----
+# Legacy migration pointer: setup
 
-# Setup
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Skills copy instructions. They do not install the Factory Core CLI. A person who must run the CLI clones https://github.com/codebyben001/factory and runs Node. This skill does not install the stack again.
+Job: entry and permissions
 
-## When
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-The stack was just installed, or the start skill did not load.
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/setup/SKILL.md
 
-## Run
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-1. Confirm the start skill is loaded for this agent.
-2. Check that the installed skills came from `codebyben001/codebyben.dev`.
-3. Name any missing skill from this list: start, setup, next, release-path, factory, ctxpack, runcard, baton, foundry, agentscope, plugkit, redline, tracecanvas, casequay, hold, evalbench, docket, hitch.
-4. Tell the user to describe the change in ordinary language.
-5. Open the start skill.
-
-## Expect
-
-- The start skill is present
-- The skill origin is codebyben001/codebyben.dev
-- Missing names are listed
-- No questionnaire
-
-## Stop
-
-- Do not merge or deploy.
-- Do not install the stack from this skill.
-- Do not install a second copy of the same skills in the same agent.
-
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

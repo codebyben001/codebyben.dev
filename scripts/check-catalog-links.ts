@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import { INVENTORY_SKILLS, SITE_FILES, checkInventory } from "../catalog/inventory.mjs";
+import {
+  ACTIVE_SKILLS,
+  HISTORICAL_ALIASES,
+  KEEP_REACHABLE,
+  SITE_FILES,
+  checkInventory,
+} from "../catalog/inventory.mjs";
 
 const root = resolve("catalog/public");
 const siteHost = "codebyben.dev";
@@ -102,11 +108,34 @@ const docsHtml = readFileSync(join(root, "docs/index.html"), "utf8");
 const sitemap = readFileSync(join(root, "sitemap-0.xml"), "utf8");
 const llms = readFileSync(join(root, "llms.txt"), "utf8");
 const skillsHtml = readFileSync(join(root, "skills/index.html"), "utf8");
-failures.push(...checkInventory({ docsHtml, sitemap, llms, skillsHtml }));
+const pluginJson = readFileSync(join(root, "skills/plugin.json"), "utf8");
+failures.push(...checkInventory({ docsHtml, sitemap, llms, skillsHtml, pluginJson }));
 
-for (const name of INVENTORY_SKILLS) {
-  const file = join(root, "skills", name, "SKILL.md");
-  if (!existsSync(file)) failures.push(`missing skill file ${name}`);
+for (const alias of HISTORICAL_ALIASES) {
+  const file = join(root, "skills", alias.name, "SKILL.md");
+  if (!existsSync(file)) failures.push(`missing alias file ${alias.name}`);
+  else {
+    const text = readFileSync(file, "utf8");
+    if (text.startsWith("---")) failures.push(`alias ${alias.name} has front matter`);
+    if (!text.includes(`Job: ${alias.job}`))
+      failures.push(`alias ${alias.name} job mapping drifted`);
+    if (text.includes("```") || text.includes("git clone") || text.includes("npx ")) {
+      failures.push(`alias ${alias.name} still has runnable instructions`);
+    }
+  }
+}
+for (const skill of ACTIVE_SKILLS) {
+  const dir = join(root, "skills", skill.name);
+  if (!existsSync(join(dir, "SKILL.md"))) failures.push(`missing current skill ${skill.name}`);
+  if (!existsSync(join(dir, "references", "review.md"))) {
+    failures.push("current skill is missing relative references");
+  }
+  if (!existsSync(join(dir, "assets", "review.html"))) {
+    failures.push("current skill is missing relative assets");
+  }
+}
+for (const path of KEEP_REACHABLE) {
+  if (!fileForPath(path)) failures.push(`keep reachable missing ${path}`);
 }
 for (const item of SITE_FILES) {
   if (!existsSync(join(root, item.file))) failures.push(`missing site file ${item.file}`);

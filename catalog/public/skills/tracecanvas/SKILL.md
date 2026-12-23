@@ -1,41 +1,13 @@
----
-name: tracecanvas
-description: A contract change needs the diff and the missing evidence together.
----
+# Legacy migration pointer: tracecanvas
 
-# TraceCanvas
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Review the contract change.
+Job: Review
 
-Stage: Review
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/tracecanvas/SKILL.md
 
-A contract change needs the diff and the missing evidence together.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-Open https://codebyben.dev/tracecanvas and follow Contract guard, then Evidence. After cloning, open offline/TraceCanvas.html. The synthetic review runs no tests.
-
-```
-git clone https://github.com/codebyben001/tracecanvas.git
-cd tracecanvas
-node scripts/check.mjs
-```
-
-## Expect
-
-- changes requested
-- old producer rejected
-- v2 without amount accepted
-
-## Stop
-
-- Do not claim that tests ran.
-- Do not post a review from the demo.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/tracecanvas
-Board: https://codebyben.dev/docs/tracecanvas
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

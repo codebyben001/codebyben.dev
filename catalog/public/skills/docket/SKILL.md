@@ -1,42 +1,13 @@
----
-name: docket
-description: Rank the decisions that need a person, using one artifact per thread.
----
+# Legacy migration pointer: docket
 
-# Docket
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Rank the decisions that need a person.
+Job: Resume
 
-This skill is included in the default skills install. Running Docket stays optional.
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/docket/SKILL.md
 
-A thread has produced chat, and a person still needs to choose. Production approval is one decision.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/docket.git
-cd docket
-node docket.mjs demo
-node --test test/*.test.mjs
-```
-
-## Expect
-
-- cart stays off the inbox
-- ranked inbox is migration, missing-price, receipt-copy
-- migration keeps one production decision after twelve chat turns
-- the recorded choice is hold
-- after the choice the inbox is missing-price, receipt-copy
-
-## Stop
-
-- Do not treat chat turns as extra production decisions.
-- Do not merge or deploy.
-- Do not report a live-model score.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/docket
-Board: https://codebyben.dev/docs/docket
-Walkthrough: https://codebyben.dev/docket
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

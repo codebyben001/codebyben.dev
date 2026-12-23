@@ -1,40 +1,13 @@
----
-name: agentscope
-description: A finished-looking run may have left the planned tool call.
----
+# Legacy migration pointer: agentscope
 
-# AgentScope
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Show the diverged write.
+Job: Inspect
 
-Stage: Security check
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/agentscope/SKILL.md
 
-Use this when you need to compare the planned tool call with the call the agent made.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/agentscope.git
-cd agentscope
-pnpm install --frozen-lockfile
-pnpm fixture
-```
-
-## Expect
-
-- planned write_if_version
-- diverged force_write
-- status error
-
-## Stop
-
-- Do not treat mock replay as a safe tool rerun.
-- Do not call a model provider for this sample.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/agentscope
-Board: https://codebyben.dev/docs/agentscope
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

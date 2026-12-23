@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/handoff.schema.json",
+  "title": "CodeByBen resume handoff details",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tasks", "decisions", "blockers"],
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/task" }
+    },
+    "decisions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decision" }
+    },
+    "blockers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/blocker" }
+    }
+  },
+  "$defs": {
+    "evidenceIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "state", "reason", "next", "evidenceIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "state": { "type": "string", "enum": ["working", "blocked", "review", "done"] },
+        "reason": { "type": "string", "minLength": 1 },
+        "next": { "type": "string", "minLength": 1 },
+        "evidenceIds": { "$ref": "#/$defs/evidenceIds" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thread", "kind", "question", "state", "answer", "evidenceIds"],
+      "properties": {
+        "thread": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["production", "judgment"] },
+        "question": { "type": "string", "minLength": 1 },
+        "state": { "type": "string", "enum": ["open", "answered"] },
+        "answer": {
+          "anyOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "evidenceIds": { "$ref": "#/$defs/evidenceIds" }
+      }
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "where", "failed", "sightings", "evidenceIds"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "where": { "type": "string", "minLength": 1 },
+        "failed": { "type": "string", "minLength": 1 },
+        "sightings": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "evidenceIds": { "$ref": "#/$defs/evidenceIds" }
+      }
+    }
+  }
+}

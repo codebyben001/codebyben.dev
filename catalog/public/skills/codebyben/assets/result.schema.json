@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/result.schema.json",
+  "title": "CodeByBen result envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "job",
+    "source",
+    "scope",
+    "revision",
+    "outcome",
+    "summary",
+    "evidence",
+    "gaps",
+    "next",
+    "details"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "job": {
+      "type": "string",
+      "enum": ["review", "plan", "verify", "compare", "inspect", "resume"]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["workspace", "supplied", "example"]
+    },
+    "scope": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 },
+    "outcome": {
+      "type": "string",
+      "enum": ["BLOCK", "INCOMPLETE", "READY_FOR_REVIEW", "REPORTED"]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "gaps": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "next": { "type": "string", "minLength": 1 },
+    "details": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "outcome": { "const": "READY_FOR_REVIEW" } },
+        "required": ["outcome"]
+      },
+      "then": {
+        "properties": { "job": { "const": "verify" } }
+      }
+    }
+  ],
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "locator", "observation"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["observed", "reported", "inferred", "proposed"]
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "anyOf": [
+              { "pattern": "^/" },
+              { "pattern": "^[A-Za-z]:[\\\\/]" },
+              { "pattern": "://" },
+              { "pattern": "(^|/)\\.\\.(/|$)" }
+            ]
+          }
+        },
+        "observation": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

@@ -381,13 +381,12 @@ test("public first-run copy stays inspectable and does not pipe a downloaded hel
   ];
   for (const page of pages) {
     const text = readFileSync(join(repoRoot, page), "utf8");
-    assert.match(text, /git clone --depth 1 https:\/\/github.com\/codebyben001\/factory\.git/);
-    assert.match(text, /remote get-url origin/);
-    assert.match(text, /rev-parse HEAD/);
     assert.equal(/curl[^\n]*install\.sh[^\n]*\|/.test(text), false, page);
     assert.equal(text.includes("npx --yes github:codebyben001/factory"), false, page);
   }
   const helper = readFileSync(siteHelper, "utf8");
   assert.equal(helper.includes('rm -rf "$cache"'), false);
   assert.match(helper, /https:\/\/github.com\/codebyben001\/factory\.git/);
+  assert.match(helper, /remote.origin.url/);
+  assert.match(helper, /rev-parse HEAD/);
 });

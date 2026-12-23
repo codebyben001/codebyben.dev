@@ -1,38 +1,13 @@
----
-name: plugkit
-description: A tool result has to be read before an incident is routed.
----
+# Legacy migration pointer: plugkit
 
-# PlugKit
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Read what the tool returns.
+Job: Inspect
 
-Stage: Security check
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-## When
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/plugkit/SKILL.md
 
-A tool result has to be read before an incident is routed.
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-## Run
-
-```
-git clone https://github.com/codebyben001/plugkit.git
-cd plugkit
-node --experimental-strip-types scripts/classify-cutover.mjs
-```
-
-## Expect
-
-- kind bug
-- crash matched before documentation
-
-## Stop
-
-- Do not treat the classifier as a model.
-- Do not write from the public demo.
-- Do not merge or deploy.
-- No live model was scored.
-
-Source: https://github.com/codebyben001/plugkit
-Board: https://codebyben.dev/docs/plugkit
-Plugin: https://codebyben.dev/plugin
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

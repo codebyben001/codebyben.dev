@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-dC0m0JGcNmC42sxQAmLZPI33lHZT9Fc54y9ZBwUd2+4='; style-src 'sha256-K/praimtw8NvZs0hr546+LLZR+yB7fcCB1NIndHBNZs='"
+    />
+    <title>CodeByBen review</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4f1ea;
+        --ink: #1c1b19;
+        --soft: #3f3c38;
+        --stroke: #8a847a;
+        --panel: #fffdf8;
+        --accent: #0b4f6c;
+        --focus: #9a3412;
+        --add: #d7eadc;
+        --del: #f6d6d2;
+        --warn: #f3e3c3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        max-width: 100%;
+        overflow-x: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        font: 16px/1.45 system-ui, sans-serif;
+      }
+      body {
+        min-height: 100vh;
+      }
+      button,
+      input,
+      textarea,
+      label {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-radius: 6px;
+        padding: 8px 12px;
+      }
+      button[aria-pressed="true"],
+      button[aria-current="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      header,
+      main,
+      .picker,
+      .meta,
+      .layout,
+      .files,
+      .findings,
+      .hunk,
+      .flow,
+      .notes {
+        max-width: 100%;
+      }
+      header {
+        padding: 16px;
+        border-bottom: 1px solid var(--stroke);
+        background: var(--panel);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 8px;
+        overflow-wrap: anywhere;
+      }
+      .picker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .drop {
+        border: 2px dashed var(--stroke);
+        border-radius: 8px;
+        padding: 12px;
+        min-width: min(100%, 280px);
+        background: var(--paper);
+      }
+      #status {
+        min-height: 1.45em;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      html[data-theme="light"] {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --paper: #1c1b19;
+        --ink: #f4f1ea;
+        --soft: #c8c2b8;
+        --stroke: #8a847a;
+        --panel: #2a2825;
+        --accent: #7eb6d4;
+        --focus: #fdba74;
+        --add: #1e3d2a;
+        --del: #4a2420;
+        --warn: #4a3b1d;
+      }
+      html[data-theme="dark"] #error {
+        color: #fecaca;
+      }
+      @media (prefers-color-scheme: dark) {
+        html[data-theme="system"] {
+          color-scheme: dark;
+          --paper: #1c1b19;
+          --ink: #f4f1ea;
+          --soft: #c8c2b8;
+          --stroke: #8a847a;
+          --panel: #2a2825;
+          --accent: #7eb6d4;
+          --focus: #fdba74;
+          --add: #1e3d2a;
+          --del: #4a2420;
+          --warn: #4a3b1d;
+        }
+        html[data-theme="system"] #error {
+          color: #fecaca;
+        }
+      }
+      #error {
+        color: #7f1d1d;
+        overflow-wrap: anywhere;
+      }
+      .meta {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .meta div {
+        overflow-wrap: anywhere;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 280px);
+        gap: 12px;
+        padding: 0 16px 24px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-radius: 8px;
+        padding: 12px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .files,
+      .findings,
+      .flow-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .hunk {
+        overflow-x: auto;
+        max-width: 100%;
+        font: 13px/1.4 ui-monospace, monospace;
+      }
+      .line {
+        display: grid;
+        grid-template-columns: 3.5em 3.5em 7.5em minmax(0, 1fr);
+        gap: 8px;
+        padding: 2px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        width: 100%;
+      }
+      .line.add {
+        background: var(--add);
+      }
+      .line.del {
+        background: var(--del);
+      }
+      .kind {
+        font-weight: 700;
+      }
+      .notes textarea {
+        width: 100%;
+        min-height: 72px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          display: flex;
+          flex-direction: column;
+          padding: 0 12px 24px;
+        }
+        #back {
+          display: inline-flex;
+        }
+      }
+      @media (min-width: 761px) {
+        #back {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body data-pane="files">
+    <header>
+      <h1>Local review</h1>
+      <div class="picker">
+        <label for="picker">Choose review.json</label>
+        <input id="picker" type="file" accept=".json,application/json" />
+        <div class="drop" id="drop" tabindex="0">Drop review.json here</div>
+        <button type="button" id="export" disabled>Export notes</button>
+      </div>
+      <p id="status" role="status">Choose review.json</p>
+      <p id="error" role="alert"></p>
+      <div id="blank">
+        <p>Choose review.json</p>
+      </div>
+      <div id="summary" class="meta hidden"></div>
+      <div class="tabs hidden" id="tabs">
+        <button type="button" id="tab-review" aria-pressed="true">Review</button>
+        <button type="button" id="tab-flow" aria-pressed="false">Flow</button>
+        <button type="button" id="back">Back</button>
+      </div>
+    </header>
+    <main id="workspace" class="hidden">
+      <div class="layout" id="review-layout">
+        <section class="panel left" aria-label="Files">
+          <h2>Files</h2>
+          <div class="files" id="files"></div>
+        </section>
+        <section class="panel center" aria-label="Hunk">
+          <h2>Hunk</h2>
+          <p id="hunk-header"></p>
+          <div class="hunk" id="hunk"></div>
+          <div class="notes">
+            <label for="note">Note</label>
+            <textarea id="note"></textarea>
+          </div>
+        </section>
+        <section class="panel right" aria-label="Findings">
+          <h2>Findings</h2>
+          <div class="findings" id="findings"></div>
+        </section>
+      </div>
+      <section class="panel flow hidden" id="flow-panel" aria-label="Flow">
+        <h2>Flow</h2>
+        <div class="flow-list" id="flow"></div>
+      </section>
+    </main>
+    <script>
+      (function () {
+        var MAX_BYTES = 5 * 1024 * 1024;
+        var ENVELOPE_KEYS = [
+          "version",
+          "job",
+          "source",
+          "scope",
+          "revision",
+          "outcome",
+          "summary",
+          "evidence",
+          "gaps",
+          "next",
+          "details",
+        ];
+        var DETAIL_KEYS = ["base", "head", "files", "findings", "flow"];
+        var DETAIL_OPTIONAL = ["theme"];
+        var THEMES = ["system", "light", "dark"];
+        var FILE_KEYS = ["path", "status", "hunks"];
+        var HUNK_KEYS = ["id", "header", "lines"];
+        var FINDING_KEYS = [
+          "id",
+          "hunk",
+          "severity",
+          "claim",
+          "impact",
+          "test",
+          "control",
+          "evidenceIds",
+        ];
+        var FLOW_KEYS = ["from", "to", "hunk", "kind"];
+        var EVIDENCE_KEYS = ["id", "kind", "locator", "observation"];
+        var current = null;
+        var notes = [];
+        var selectedPath = "";
+        var selectedHunk = "";
+        var selectedFinding = "";
+
+        var picker = document.getElementById("picker");
+        var drop = document.getElementById("drop");
+        var statusEl = document.getElementById("status");
+        var errorEl = document.getElementById("error");
+        var blankEl = document.getElementById("blank");
+        var summaryEl = document.getElementById("summary");
+        var tabsEl = document.getElementById("tabs");
+        var workspaceEl = document.getElementById("workspace");
+        var filesEl = document.getElementById("files");
+        var hunkEl = document.getElementById("hunk");
+        var hunkHeaderEl = document.getElementById("hunk-header");
+        var findingsEl = document.getElementById("findings");
+        var flowEl = document.getElementById("flow");
+        var flowPanel = document.getElementById("flow-panel");
+        var reviewLayout = document.getElementById("review-layout");
+        var noteEl = document.getElementById("note");
+        var exportBtn = document.getElementById("export");
+        var backBtn = document.getElementById("back");
+        var tabReview = document.getElementById("tab-review");
+        var tabFlow = document.getElementById("tab-flow");
+
+        function text(node, value) {
+          node.textContent = value == null ? "" : String(value);
+        }
+
+        function clear(node) {
+          while (node.firstChild) node.removeChild(node.firstChild);
+        }
+
+        function el(name, attrs) {
+          var node = document.createElement(name);
+          if (attrs) {
+            Object.keys(attrs).forEach(function (key) {
+              if (key === "text") text(node, attrs[key]);
+              else node.setAttribute(key, attrs[key]);
+            });
+          }
+          return node;
+        }
+
+        function isObject(value) {
+          return value !== null && typeof value === "object" && !Array.isArray(value);
+        }
+
+        function keysExact(value, keys) {
+          if (!isObject(value)) return false;
+          var actual = Object.keys(value);
+          if (actual.length !== keys.length) return false;
+          return keys.every(function (key) {
+            return Object.prototype.hasOwnProperty.call(value, key);
+          });
+        }
+
+        function keysWithOptional(value, required, optional) {
+          if (!isObject(value)) return false;
+          var actual = Object.keys(value);
+          var allowed = required.concat(optional);
+          if (
+            !required.every(function (key) {
+              return Object.prototype.hasOwnProperty.call(value, key);
+            })
+          ) {
+            return false;
+          }
+          return actual.every(function (key) {
+            return allowed.indexOf(key) !== -1;
+          });
+        }
+
+        function nonempty(value) {
+          return typeof value === "string" && value.length > 0;
+        }
+
+        function relativePath(value) {
+          if (!nonempty(value)) return false;
+          if (value.charAt(0) === "/") return false;
+          if (/^[A-Za-z]:[\\/]/.test(value)) return false;
+          if (value.indexOf("://") !== -1) return false;
+          if (/(^|\/)\.\.(\/|$)/.test(value)) return false;
+          return true;
+        }
+
+        function unique(ids) {
+          return ids.length === new Set(ids).size;
+        }
+
+        function fail(reason) {
+          throw new Error(reason);
+        }
+
+        function validate(record) {
+          if (!keysExact(record, ENVELOPE_KEYS)) fail("Unknown schema.");
+          if (record.version !== 1) fail("Unknown schema.");
+          if (record.job !== "review") fail("Unknown schema.");
+          if (["workspace", "supplied", "example"].indexOf(record.source) === -1) {
+            fail("Unknown schema.");
+          }
+          if (!nonempty(record.scope) || !nonempty(record.revision)) fail("Unknown schema.");
+          if (!nonempty(record.summary) || !nonempty(record.next)) fail("Unknown schema.");
+          if (["BLOCK", "INCOMPLETE", "READY_FOR_REVIEW", "REPORTED"].indexOf(record.outcome) === -1) {
+            fail("Unknown schema.");
+          }
+          if (record.outcome === "READY_FOR_REVIEW") fail("Review cannot be ready for review.");
+          if (!Array.isArray(record.evidence) || !Array.isArray(record.gaps)) fail("Unknown schema.");
+          if (!keysWithOptional(record.details, DETAIL_KEYS, DETAIL_OPTIONAL)) fail("Unknown schema.");
+          if (!nonempty(record.details.base) || !nonempty(record.details.head)) fail("Unknown schema.");
+          if (!Array.isArray(record.details.files)) fail("Unknown schema.");
+          if (!Array.isArray(record.details.findings)) fail("Unknown schema.");
+          if (!Array.isArray(record.details.flow)) fail("Unknown schema.");
+          if (
+            Object.prototype.hasOwnProperty.call(record.details, "theme") &&
+            THEMES.indexOf(record.details.theme) === -1
+          ) {
+            fail("Unknown schema.");
+          }
+
+          var evidenceIds = [];
+          record.evidence.forEach(function (entry) {
+            if (!keysExact(entry, EVIDENCE_KEYS)) fail("Unknown schema.");
+            if (!nonempty(entry.id) || !nonempty(entry.observation)) fail("Unknown schema.");
+            if (["observed", "reported", "inferred", "proposed"].indexOf(entry.kind) === -1) {
+              fail("Unknown schema.");
+            }
+            if (!relativePath(entry.locator)) fail("Relative paths required.");
+            evidenceIds.push(entry.id);
+          });
+          if (!unique(evidenceIds)) fail("Duplicate ids.");
+          record.gaps.forEach(function (gap) {
+            if (!nonempty(gap)) fail("Unknown schema.");
+          });
+
+          var hunkIds = [];
+          var hunkIndex = {};
+          record.details.files.forEach(function (file) {
+            if (!keysExact(file, FILE_KEYS)) fail("Unknown schema.");
+            if (!relativePath(file.path) || !nonempty(file.status)) fail("Relative paths required.");
+            if (!Array.isArray(file.hunks)) fail("Unknown schema.");
+            file.hunks.forEach(function (hunk) {
+              if (!keysExact(hunk, HUNK_KEYS)) fail("Unknown schema.");
+              if (!/^h[1-9][0-9]*$/.test(hunk.id) || !nonempty(hunk.header)) fail("Unknown schema.");
+              if (!Array.isArray(hunk.lines)) fail("Unknown schema.");
+              hunk.lines.forEach(function (line) {
+                if (!nonempty(line) || !/^[ +\-]/.test(line)) fail("Unknown schema.");
+              });
+              hunkIds.push(hunk.id);
+              hunkIndex[hunk.id] = { file: file, hunk: hunk };
+            });
+          });
+          if (!unique(hunkIds)) fail("Duplicate ids.");
+
+          var findingIds = [];
+          record.details.findings.forEach(function (finding) {
+            if (!keysExact(finding, FINDING_KEYS)) fail("Unknown schema.");
+            if (!/^f[1-9][0-9]*$/.test(finding.id)) fail("Unknown schema.");
+            if (!/^h[1-9][0-9]*$/.test(finding.hunk)) fail("Broken links.");
+            if (["high", "medium", "low"].indexOf(finding.severity) === -1) fail("Unknown schema.");
+            ["claim", "impact", "test", "control"].forEach(function (key) {
+              if (!nonempty(finding[key])) fail("Unknown schema.");
+            });
+            if (!Array.isArray(finding.evidenceIds)) fail("Unknown schema.");
+            if (!hunkIndex[finding.hunk]) fail("Broken links.");
+            finding.evidenceIds.forEach(function (id) {
+              if (evidenceIds.indexOf(id) === -1) fail("Broken links.");
+            });
+            findingIds.push(finding.id);
+          });
+          if (!unique(findingIds)) fail("Duplicate ids.");
+
+          record.details.flow.forEach(function (step) {
+            if (!keysExact(step, FLOW_KEYS)) fail("Unknown schema.");
+            if (!relativePath(step.from) || !relativePath(step.to)) fail("Relative paths required.");
+            if (!hunkIndex[step.hunk]) fail("Broken links.");
+            if (step.kind !== "observed" && step.kind !== "inferred") fail("Unknown schema.");
+          });
+
+          return hunkIndex;
+        }
+
+        function parseHeader(header) {
+          var match = header.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+          return {
+            oldLine: match ? Number(match[1]) : 1,
+            newLine: match ? Number(match[2]) : 1,
+          };
+        }
+
+        function findingCount(path) {
+          if (!current) return 0;
+          return current.record.details.findings.filter(function (finding) {
+            var located = current.hunkIndex[finding.hunk];
+            return located && located.file.path === path;
+          }).length;
+        }
+
+        function coverageText(record) {
+          return record.details.files
+            .map(function (file) {
+              return file.path + " (" + file.status.trim() + ")";
+            })
+            .join(", ");
+        }
+
+        function setPane(pane) {
+          document.body.setAttribute("data-pane", pane);
+        }
+
+        function renderSummary(record) {
+          clear(summaryEl);
+          [
+            ["Scope", record.scope],
+            ["Revisions", record.details.base + " → " + record.details.head],
+            ["Coverage", coverageText(record) || "None"],
+            ["Outcome", record.outcome],
+            ["Gaps", record.gaps.length ? record.gaps.join(" ") : "None"],
+          ].forEach(function (pair) {
+            var row = el("div");
+            row.appendChild(el("strong", { text: pair[0] + ": " }));
+            row.appendChild(document.createTextNode(pair[1]));
+            summaryEl.appendChild(row);
+          });
+        }
+
+        function renderHunk() {
+          clear(hunkEl);
+          text(hunkHeaderEl, "");
+          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) return;
+          var located = current.hunkIndex[selectedHunk];
+          text(hunkHeaderEl, located.file.path + " " + located.hunk.header);
+          var nums = parseHeader(located.hunk.header);
+          located.hunk.lines.forEach(function (line) {
+            var kind = "Context";
+            var cls = "line";
+            var oldNo = "";
+            var newNo = "";
+            if (line.charAt(0) === "+") {
+              kind = "Addition";
+              cls += " add";
+              newNo = String(nums.newLine);
+              nums.newLine += 1;
+            } else if (line.charAt(0) === "-") {
+              kind = "Deletion";
+              cls += " del";
+              oldNo = String(nums.oldLine);
+              nums.oldLine += 1;
+            } else {
+              oldNo = String(nums.oldLine);
+              newNo = String(nums.newLine);
+              nums.oldLine += 1;
+              nums.newLine += 1;
+            }
+            var row = el("div", { class: cls });
+            row.appendChild(el("span", { text: oldNo }));
+            row.appendChild(el("span", { text: newNo }));
+            row.appendChild(el("span", { class: "kind", text: kind }));
+            row.appendChild(el("span", { text: line }));
+            hunkEl.appendChild(row);
+          });
+          var existing = notes.find(function (note) {
+            return note.path === located.file.path && note.hunk === located.hunk.id;
+          });
+          noteEl.value = existing ? existing.text : "";
+        }
+
+        function renderFiles() {
+          clear(filesEl);
+          current.record.details.files.forEach(function (file) {
+            var button = el("button", {
+              type: "button",
+              text: file.path + " (" + findingCount(file.path) + ")",
+            });
+            if (file.path === selectedPath) button.setAttribute("aria-current", "true");
+            button.addEventListener("click", function () {
+              selectedPath = file.path;
+              selectedHunk = file.hunks[0] ? file.hunks[0].id : "";
+              selectedFinding = "";
+              setPane("hunk");
+              renderAll();
+              var currentFile = filesEl.querySelector('[aria-current="true"]');
+              if (currentFile) currentFile.focus();
+            });
+            filesEl.appendChild(button);
+          });
+        }
+
+        function renderFindings() {
+          clear(findingsEl);
+          current.record.details.findings.forEach(function (finding) {
+            var button = el("button", { type: "button" });
+            if (finding.id === selectedFinding) button.setAttribute("aria-current", "true");
+            button.appendChild(el("strong", { text: finding.id + " " + finding.severity }));
+            button.appendChild(el("div", { text: finding.claim }));
+            button.appendChild(el("div", { text: "Impact: " + finding.impact }));
+            button.appendChild(el("div", { text: "Test: " + finding.test }));
+            button.appendChild(el("div", { text: "Control: " + finding.control }));
+            finding.evidenceIds.forEach(function (id) {
+              var evidence = current.record.evidence.find(function (entry) {
+                return entry.id === id;
+              });
+              if (!evidence) return;
+              button.appendChild(
+                el("div", {
+                  text:
+                    evidence.id +
+                    " " +
+                    evidence.kind +
+                    " " +
+                    evidence.locator +
+                    ": " +
+                    evidence.observation,
+                }),
+              );
+            });
+            button.addEventListener("click", function () {
+              selectedFinding = finding.id;
+              selectedHunk = finding.hunk;
+              selectedPath = current.hunkIndex[finding.hunk].file.path;
+              setPane("finding");
+              renderAll();
+              var currentFinding = findingsEl.querySelector('[aria-current="true"]');
+              if (currentFinding) currentFinding.focus();
+            });
+            findingsEl.appendChild(button);
+          });
+        }
+
+        function renderFlow() {
+          clear(flowEl);
+          current.record.details.flow.forEach(function (step) {
+            var label = step.kind === "inferred" ? "Inferred" : "Observed";
+            var row = el("button", {
+              type: "button",
+              text: label + ": " + step.from + " → " + step.to + " (" + step.hunk + ")",
+            });
+            row.addEventListener("click", function () {
+              selectedHunk = step.hunk;
+              selectedPath = current.hunkIndex[step.hunk].file.path;
+              setPane("hunk");
+              showReviewTab();
+              renderAll();
+            });
+            flowEl.appendChild(row);
+          });
+        }
+
+        function renderAll() {
+          if (!current) return;
+          blankEl.classList.add("hidden");
+          summaryEl.classList.remove("hidden");
+          tabsEl.classList.remove("hidden");
+          workspaceEl.classList.remove("hidden");
+          exportBtn.disabled = false;
+          renderSummary(current.record);
+          renderFiles();
+          renderFindings();
+          renderHunk();
+          renderFlow();
+          text(statusEl, current.record.summary);
+        }
+
+        function showReviewTab() {
+          tabReview.setAttribute("aria-pressed", "true");
+          tabFlow.setAttribute("aria-pressed", "false");
+          reviewLayout.classList.remove("hidden");
+          flowPanel.classList.add("hidden");
+        }
+
+        function showFlowTab() {
+          tabReview.setAttribute("aria-pressed", "false");
+          tabFlow.setAttribute("aria-pressed", "true");
+          reviewLayout.classList.add("hidden");
+          flowPanel.classList.remove("hidden");
+        }
+
+        function sameRevision(record) {
+          return (
+            current &&
+            current.record.scope === record.scope &&
+            current.record.details.base === record.details.base &&
+            current.record.details.head === record.details.head
+          );
+        }
+
+        function applyTheme(theme) {
+          if (theme) document.documentElement.setAttribute("data-theme", theme);
+          else document.documentElement.removeAttribute("data-theme");
+        }
+
+        function applyRecord(record) {
+          var hunkIndex = validate(record);
+          applyTheme(record.details.theme);
+          if (current && notes.length && !sameRevision(record)) {
+            if (!window.confirm("Unsaved notes will be discarded.")) return;
+          } else if (current && notes.length && sameRevision(record) === false) {
+            notes = [];
+          }
+          if (!sameRevision(record)) notes = [];
+          current = { record: record, hunkIndex: hunkIndex };
+          selectedPath = record.details.files[0] ? record.details.files[0].path : "";
+          selectedHunk =
+            record.details.files[0] && record.details.files[0].hunks[0]
+              ? record.details.files[0].hunks[0].id
+              : "";
+          selectedFinding = "";
+          errorEl.textContent = "";
+          setPane("files");
+          showReviewTab();
+          renderAll();
+        }
+
+        function showError(message) {
+          text(errorEl, message);
+          if (!current) text(statusEl, "Choose review.json");
+        }
+
+        function readFile(file) {
+          if (!file) return;
+          if (file.size > MAX_BYTES) {
+            showError("File exceeds 5 MiB.");
+            return;
+          }
+          file
+            .text()
+            .then(function (raw) {
+              if (raw.length > MAX_BYTES) {
+                showError("File exceeds 5 MiB.");
+                return;
+              }
+              var parsed;
+              try {
+                parsed = JSON.parse(raw);
+              } catch (err) {
+                showError("Unknown schema.");
+                return;
+              }
+              try {
+                applyRecord(parsed);
+              } catch (err) {
+                showError(err && err.message ? err.message : "Unknown schema.");
+              }
+            })
+            .catch(function () {
+              showError("File could not be read.");
+            });
+        }
+
+        function rememberNote() {
+          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) return;
+          var located = current.hunkIndex[selectedHunk];
+          var value = noteEl.value;
+          notes = notes.filter(function (note) {
+            return !(note.path === located.file.path && note.hunk === located.hunk.id);
+          });
+          if (value) {
+            notes.push({
+              path: located.file.path,
+              hunk: located.hunk.id,
+              header: located.hunk.header,
+              text: value,
+            });
+          }
+        }
+
+        picker.addEventListener("change", function () {
+          var file = picker.files && picker.files[0];
+          readFile(file);
+          picker.value = "";
+        });
+        drop.addEventListener("dragover", function (event) {
+          event.preventDefault();
+        });
+        drop.addEventListener("drop", function (event) {
+          event.preventDefault();
+          var file = event.dataTransfer && event.dataTransfer.files[0];
+          readFile(file);
+        });
+        drop.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            picker.click();
+          }
+        });
+        noteEl.addEventListener("input", rememberNote);
+        exportBtn.addEventListener("click", function () {
+          if (!current) return;
+          rememberNote();
+          var payload = {
+            version: 1,
+            scope: current.record.scope,
+            base: current.record.details.base,
+            head: current.record.details.head,
+            notes: notes.map(function (note) {
+              return {
+                path: note.path,
+                hunk: note.hunk,
+                header: note.header,
+                text: note.text,
+              };
+            }),
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "notes.json";
+          link.click();
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+        });
+        tabReview.addEventListener("click", showReviewTab);
+        tabFlow.addEventListener("click", showFlowTab);
+        backBtn.addEventListener("click", function () {
+          setPane("files");
+          picker.focus();
+          picker.scrollIntoView({ block: "nearest" });
+        });
+        window.addEventListener("beforeunload", function (event) {
+          if (!notes.length) return;
+          event.preventDefault();
+          event.returnValue = "";
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -29,6 +29,8 @@ export const V1_SKILLS = [
 
 export const STACK_SKILLS = V1_SKILLS;
 
+export const ACTIVE_STACK_SKILLS = ["codebyben"];
+
 export const STACK_ROLES = [
   { name: "start", title: "Start", verb: "Describe the change, then run the checks" },
   { name: "setup", title: "Setup", verb: "Confirm the start skill once" },
@@ -57,9 +59,13 @@ export function skillFrontMatter(text) {
 }
 
 export {
+  ACTIVE_SKILLS,
+  EXAMPLE_HOSTS,
+  HISTORICAL_ALIASES,
   INVENTORY_SKILLS,
   OWNER_REPOS,
   SITEMAP_PATHS,
+  TASKS,
   AVAILABLE_HOSTS,
   PROTOCOL_ENDPOINTS,
   DEMO_LIMITS,

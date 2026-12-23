@@ -1,34 +1,13 @@
----
-name: next
-description: Use after a release check, or when someone asks what to build next. Name one next build from the shared path and the last benchmark. Do not merge or deploy.
----
+# Legacy migration pointer: next
 
-# Next
+This path is a historical alias. It is not a current skill and it has no runnable instructions.
 
-Recommend one action.
+Job: entry and permissions
 
-## When
+Open the current CodeByBen skill at https://codebyben.dev/skills/codebyben/SKILL.md
 
-A check has finished, or the user asks what to build next.
+Historical source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/next/SKILL.md
 
-## Run
+Moving branch files removed after the v1 pin cannot be redirected by this site.
 
-1. Read the last decision. On the invented migration, the decision is BLOCK because the checkpoint is still stale.
-2. For the blocked migration, ask for a checkpoint that includes the late write. A person still decides whether to proceed.
-3. If asked what to build next, recommend checking one real local change with the tool checkouts present. Identify the missing evidence and stop for a person's decision.
-4. Explain why this step comes next and when to stop.
-
-## Expect
-
-- One next step
-- The reason it is next
-- The stop condition
-
-## Stop
-
-- Do not merge or deploy.
-- Do not treat the invented benchmark as a live-model score.
-- Do not start a new product.
-- A person makes the release decision.
-
-Benchmark: https://codebyben.dev/benchmarks
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.

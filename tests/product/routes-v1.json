@@ -1,0 +1,295 @@
+{
+  "pin": "73f99ee434c1bdf6bde5506ccbfb8d07912fc276",
+  "htmlRoutes": [
+    "/",
+    "/path",
+    "/definition",
+    "/learnings",
+    "/method",
+    "/skills",
+    "/plugin",
+    "/guide",
+    "/steps",
+    "/benchmarks",
+    "/alternatives",
+    "/comparison",
+    "/ctxpack",
+    "/docs/ctxpack",
+    "/agents/ctxpack",
+    "/runcard",
+    "/docs/runcard",
+    "/agents/runcard",
+    "/baton",
+    "/docs/baton",
+    "/agents/baton",
+    "/foundry",
+    "/docs/foundry",
+    "/agents/foundry",
+    "/agentscope",
+    "/docs/agentscope",
+    "/agents/agentscope",
+    "/plugkit",
+    "/docs/plugkit",
+    "/agents/plugkit",
+    "/redline",
+    "/docs/redline",
+    "/agents/redline",
+    "/tracecanvas",
+    "/docs/tracecanvas",
+    "/agents/tracecanvas",
+    "/casequay",
+    "/docs/casequay",
+    "/agents/casequay",
+    "/hold",
+    "/docs/hold",
+    "/agents/hold",
+    "/evalbench",
+    "/docs/evalbench",
+    "/agents/evalbench",
+    "/docket",
+    "/docs/docket",
+    "/agents/docket",
+    "/hitch",
+    "/docs/hitch",
+    "/agents/hitch",
+    "/docs"
+  ],
+  "aliases": [
+    {
+      "name": "start",
+      "path": "/skills/start/SKILL.md",
+      "url": "https://codebyben.dev/skills/start/SKILL.md"
+    },
+    {
+      "name": "setup",
+      "path": "/skills/setup/SKILL.md",
+      "url": "https://codebyben.dev/skills/setup/SKILL.md"
+    },
+    {
+      "name": "next",
+      "path": "/skills/next/SKILL.md",
+      "url": "https://codebyben.dev/skills/next/SKILL.md"
+    },
+    {
+      "name": "release-path",
+      "path": "/skills/release-path/SKILL.md",
+      "url": "https://codebyben.dev/skills/release-path/SKILL.md"
+    },
+    {
+      "name": "factory",
+      "path": "/skills/factory/SKILL.md",
+      "url": "https://codebyben.dev/skills/factory/SKILL.md"
+    },
+    {
+      "name": "ctxpack",
+      "path": "/skills/ctxpack/SKILL.md",
+      "url": "https://codebyben.dev/skills/ctxpack/SKILL.md"
+    },
+    {
+      "name": "runcard",
+      "path": "/skills/runcard/SKILL.md",
+      "url": "https://codebyben.dev/skills/runcard/SKILL.md"
+    },
+    {
+      "name": "baton",
+      "path": "/skills/baton/SKILL.md",
+      "url": "https://codebyben.dev/skills/baton/SKILL.md"
+    },
+    {
+      "name": "foundry",
+      "path": "/skills/foundry/SKILL.md",
+      "url": "https://codebyben.dev/skills/foundry/SKILL.md"
+    },
+    {
+      "name": "agentscope",
+      "path": "/skills/agentscope/SKILL.md",
+      "url": "https://codebyben.dev/skills/agentscope/SKILL.md"
+    },
+    {
+      "name": "plugkit",
+      "path": "/skills/plugkit/SKILL.md",
+      "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
+    },
+    {
+      "name": "redline",
+      "path": "/skills/redline/SKILL.md",
+      "url": "https://codebyben.dev/skills/redline/SKILL.md"
+    },
+    {
+      "name": "tracecanvas",
+      "path": "/skills/tracecanvas/SKILL.md",
+      "url": "https://codebyben.dev/skills/tracecanvas/SKILL.md"
+    },
+    {
+      "name": "casequay",
+      "path": "/skills/casequay/SKILL.md",
+      "url": "https://codebyben.dev/skills/casequay/SKILL.md"
+    },
+    {
+      "name": "hold",
+      "path": "/skills/hold/SKILL.md",
+      "url": "https://codebyben.dev/skills/hold/SKILL.md"
+    },
+    {
+      "name": "evalbench",
+      "path": "/skills/evalbench/SKILL.md",
+      "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
+    },
+    {
+      "name": "docket",
+      "path": "/skills/docket/SKILL.md",
+      "url": "https://codebyben.dev/skills/docket/SKILL.md"
+    },
+    {
+      "name": "hitch",
+      "path": "/skills/hitch/SKILL.md",
+      "url": "https://codebyben.dev/skills/hitch/SKILL.md"
+    }
+  ],
+  "resources": [
+    "/docs",
+    "/skills/plugin.json",
+    "/llms.txt",
+    "/sitemap-0.xml",
+    "/sitemap-index.xml",
+    "/definition",
+    "/definition.yaml",
+    "/benchmarks",
+    "/benchmarks.json",
+    "/install.sh",
+    "/setup-checkouts.sh",
+    "/robots.txt",
+    "/codebyben.zip"
+  ],
+  "demos": [
+    {
+      "href": "https://codebyben.dev",
+      "kind": "site"
+    },
+    {
+      "href": "https://ctxpack.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://foundry.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://agentscope.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://plugkit.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://redline.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://evalbench.codebyben.dev",
+      "kind": "example-host"
+    },
+    {
+      "href": "https://ctxpack.codebyben.dev/api/pack",
+      "kind": "protocol",
+      "expectGet": 405
+    },
+    {
+      "href": "https://plugkit.codebyben.dev/mcp",
+      "kind": "protocol",
+      "expectGet": 405
+    },
+    {
+      "href": "https://ctxpack.codebyben.dev/api/health",
+      "kind": "health"
+    },
+    {
+      "href": "https://agentscope.codebyben.dev/api/meta",
+      "kind": "health"
+    },
+    {
+      "href": "https://evalbench.codebyben.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222",
+      "kind": "compare"
+    }
+  ],
+  "oldManifest": {
+    "name": "codebyben-skills",
+    "description": "Skills for the CodeByBen release path. Samples are scripted. No live model was scored.",
+    "start": "https://codebyben.dev/skills/start/SKILL.md",
+    "skills": [
+      {
+        "name": "start",
+        "url": "https://codebyben.dev/skills/start/SKILL.md"
+      },
+      {
+        "name": "setup",
+        "url": "https://codebyben.dev/skills/setup/SKILL.md"
+      },
+      {
+        "name": "next",
+        "url": "https://codebyben.dev/skills/next/SKILL.md"
+      },
+      {
+        "name": "release-path",
+        "url": "https://codebyben.dev/skills/release-path/SKILL.md"
+      },
+      {
+        "name": "factory",
+        "url": "https://codebyben.dev/skills/factory/SKILL.md"
+      },
+      {
+        "name": "ctxpack",
+        "url": "https://codebyben.dev/skills/ctxpack/SKILL.md"
+      },
+      {
+        "name": "runcard",
+        "url": "https://codebyben.dev/skills/runcard/SKILL.md"
+      },
+      {
+        "name": "baton",
+        "url": "https://codebyben.dev/skills/baton/SKILL.md"
+      },
+      {
+        "name": "foundry",
+        "url": "https://codebyben.dev/skills/foundry/SKILL.md"
+      },
+      {
+        "name": "agentscope",
+        "url": "https://codebyben.dev/skills/agentscope/SKILL.md"
+      },
+      {
+        "name": "plugkit",
+        "url": "https://codebyben.dev/skills/plugkit/SKILL.md"
+      },
+      {
+        "name": "redline",
+        "url": "https://codebyben.dev/skills/redline/SKILL.md"
+      },
+      {
+        "name": "tracecanvas",
+        "url": "https://codebyben.dev/skills/tracecanvas/SKILL.md"
+      },
+      {
+        "name": "casequay",
+        "url": "https://codebyben.dev/skills/casequay/SKILL.md"
+      },
+      {
+        "name": "hold",
+        "url": "https://codebyben.dev/skills/hold/SKILL.md"
+      },
+      {
+        "name": "evalbench",
+        "url": "https://codebyben.dev/skills/evalbench/SKILL.md"
+      },
+      {
+        "name": "docket",
+        "url": "https://codebyben.dev/skills/docket/SKILL.md"
+      },
+      {
+        "name": "hitch",
+        "url": "https://codebyben.dev/skills/hitch/SKILL.md"
+      }
+    ]
+  }
+}

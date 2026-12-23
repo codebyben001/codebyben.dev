@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/compare.schema.json",
+  "title": "CodeByBen compare details",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suite",
+    "suiteRevision",
+    "baselineRevision",
+    "candidateRevision",
+    "kind",
+    "changes"
+  ],
+  "properties": {
+    "suite": { "type": "string", "minLength": 1 },
+    "suiteRevision": { "type": "string", "minLength": 1 },
+    "baselineRevision": { "type": "string", "minLength": 1 },
+    "candidateRevision": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["test", "answer"] },
+    "changes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/change" }
+    }
+  },
+  "$defs": {
+    "verdict": {
+      "anyOf": [{ "type": "string", "enum": ["pass", "fail", "unknown"] }, { "type": "null" }]
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caseId", "stage", "before", "after", "classification", "evidenceIds"],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 1 },
+        "stage": { "type": "string", "minLength": 1 },
+        "before": { "$ref": "#/$defs/verdict" },
+        "after": { "$ref": "#/$defs/verdict" },
+        "classification": {
+          "type": "string",
+          "enum": ["regression", "recovery", "persistent", "stable", "unpaired"]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

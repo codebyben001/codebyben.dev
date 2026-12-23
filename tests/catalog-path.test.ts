@@ -90,11 +90,10 @@ describe("catalog release path", () => {
     expect(elements).toContain("definition");
     expect(elements).toContain("stage");
     expect(elements).toContain("rail");
-    expect(skill).toContain("Decision BLOCK");
-    expect(plugin).toContain("release-path");
+    expect(skill).toContain("Job: Verify");
     expect(plugin).toContain("codebyben-skills");
-    expect(plugin).toContain("/skills/start/SKILL.md");
-    expect(plugin).toContain("/skills/setup/SKILL.md");
+    expect(plugin).toContain("/skills/codebyben/SKILL.md");
+    expect(plugin).not.toContain("/skills/start/SKILL.md");
     const start = readFileSync("catalog/public/skills/start/SKILL.md", "utf8");
     const next = readFileSync("catalog/public/skills/next/SKILL.md", "utf8");
     const pluginPage = readFileSync("catalog/public/plugin.html", "utf8");
@@ -105,15 +104,12 @@ describe("catalog release path", () => {
     const runcardSkill = readFileSync("catalog/public/skills/runcard/SKILL.md", "utf8");
     const batonSkill = readFileSync("catalog/public/skills/baton/SKILL.md", "utf8");
     const benchmarks = readFileSync("catalog/public/benchmarks.html", "utf8");
-    expect(start).toContain("name: start");
-    expect(start).toContain("CODEBYBEN_REPOS");
+    expect(start).toContain("Legacy migration pointer: start");
+    expect(start).toContain("Job: entry and permissions");
     expect(start).not.toContain("disable-model-invocation");
-    const nextBody = next.replace(/^---\n[\s\S]*?\n---\n/, "");
-    expect(nextBody).toContain("Recommend one action.");
-    expect(nextBody).toContain("checkpoint that includes the late write");
-    expect(nextBody).toContain("A person still decides whether to proceed.");
-    expect(nextBody).not.toContain("one next build");
-    expect(next).toMatch(/^---\nname: next\ndescription: .*Name one next build/);
+    expect(next).toContain("Legacy migration pointer: next");
+    expect(next).toContain("Job: entry and permissions");
+    expect(next).not.toMatch(/^---/);
     expect(pluginPage).toContain("claude plugin marketplace add codebyben001/codebyben.dev");
     expect(pluginPage).toContain("claude plugin install codebyben-skills@codebyben");
     expect(pluginPage).toContain("codex plugin marketplace add codebyben001/codebyben.dev");
@@ -156,28 +152,23 @@ describe("catalog release path", () => {
       "Do not merge or deploy.",
     );
     expect(readFileSync("catalog/public/skills/tracecanvas/SKILL.md", "utf8")).toContain(
-      "https://codebyben.dev/tracecanvas",
-    );
-    expect(readFileSync("catalog/public/skills/tracecanvas/SKILL.md", "utf8")).toMatch(
-      /Open https:\/\/codebyben.dev\/tracecanvas[\s\S]*```\ngit clone/,
-    );
-    expect(readFileSync("catalog/public/skills/tracecanvas/SKILL.md", "utf8")).not.toMatch(
-      /```[\s\S]*Open https:\/\/codebyben.dev\/tracecanvas/,
+      "Job: Review",
     );
     expect(readFileSync("catalog/public/skills/setup/SKILL.md", "utf8")).toContain(
-      "start skill is loaded",
-    );
-    expect(readFileSync("catalog/public/skills/setup/SKILL.md", "utf8")).toContain(
-      "codebyben001/codebyben.dev",
+      "Job: entry and permissions",
     );
     expect(readFileSync("catalog/public/skills/setup/SKILL.md", "utf8")).not.toContain(
       "npx skills@latest add codebyben001/factory",
     );
     expect(readFileSync("catalog/public/skills/factory/SKILL.md", "utf8")).toContain(
-      "name: factory",
+      "Legacy migration pointer: factory",
     );
-    expect(readFileSync("catalog/public/skills/docket/SKILL.md", "utf8")).toContain("name: docket");
-    expect(readFileSync("catalog/public/skills/hitch/SKILL.md", "utf8")).toContain("name: hitch");
+    expect(readFileSync("catalog/public/skills/docket/SKILL.md", "utf8")).toContain(
+      "Legacy migration pointer: docket",
+    );
+    expect(readFileSync("catalog/public/skills/hitch/SKILL.md", "utf8")).toContain(
+      "Legacy migration pointer: hitch",
+    );
     expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
       "npx skills@latest add codebyben001/codebyben.dev",
     );
@@ -200,7 +191,7 @@ describe("catalog release path", () => {
       "A person decides production.",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
-      "Report missing checks as incomplete.",
+      "The invented migration stays BLOCK because its checkpoint is stale.",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "The published samples are invented and scripted. No live model was scored.",
@@ -208,10 +199,9 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
       "https://codebyben.dev/setup-checkouts.sh",
     );
-    expect(skillsIndex).toContain("/skills/setup/SKILL.md");
-    expect(skillsIndex).toContain("/skills/factory/SKILL.md");
-    expect(skillsIndex).toContain("/skills/docket/SKILL.md");
-    expect(skillsIndex).toContain("/skills/hitch/SKILL.md");
+    expect(skillsIndex).toContain("/skills/codebyben/SKILL.md");
+    expect(skillsIndex).not.toContain("/skills/setup/SKILL.md");
+    expect(skillsIndex).not.toContain("/skills/factory/SKILL.md");
     expect(skillsIndex).toContain("Six jobs in one skill.");
     expect(skillsIndex).toContain("Review this change visually. Show me what could break.");
     expect(skillsIndex).not.toContain("npx skills@latest add codebyben001/codebyben.dev");
@@ -229,24 +219,25 @@ describe("catalog release path", () => {
     expect(readFileSync("README.md", "utf8")).not.toContain(
       "git clone --depth 1 https://github.com/codebyben001/factory.git",
     );
-    expect(start).toContain("https://codebyben.dev/llms.txt");
-    expect(start).toContain("decision BLOCK");
-    expect(start).toContain("not a live model score");
+    expect(start).toContain("https://codebyben.dev/skills/codebyben/SKILL.md");
+    expect(start).toContain("stays BLOCK because its checkpoint is stale");
+    expect(start).toContain("No live model was scored");
     expect(readFileSync("catalog/public/skills/release-path/SKILL.md", "utf8")).toContain(
-      "curl -fsSL https://codebyben.dev/setup-checkouts.sh -o /tmp/codebyben-setup.sh && . /tmp/codebyben-setup.sh",
+      "Job: Verify",
     );
     expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).toContain(
-      "pnpm redline scan",
+      "Job: Inspect",
     );
     expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).not.toContain(
       "npx redline",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
-      "npx skills@latest add codebyben001/codebyben.dev",
+      "https://codebyben.dev/skills/codebyben/SKILL.md",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain(
       "npx skills@latest add codebyben001/factory",
     );
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain("git clone ");
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "https://codebyben.dev/definition.yaml",
     );
@@ -303,55 +294,34 @@ describe("catalog release path", () => {
     expect(evalbench).toContain('href="/comparison"');
     expect(runcard).toContain("--attempt 2");
     expect(runcard).toContain("examples/checkpoint");
-    expect(runcardSkill).toContain("--attempt 2");
-    expect(runcardSkill).toContain("cd runcard");
-    expect(runcardSkill).toContain('test "$rc" -eq 2');
-    expect(runcardSkill).toContain("stale attempt 2 stops with exit 2");
-    expect(runcardSkill).toContain("fresh fixture exits 0 for human review");
+    expect(runcard).toContain("Labelled example");
+    expect(runcardSkill).toContain("Job: Verify");
+    expect(runcardSkill).not.toContain("git clone");
     expect(readFileSync("catalog/public/skills/agentscope/SKILL.md", "utf8")).toContain(
-      "pnpm install --frozen-lockfile",
-    );
-    expect(readFileSync("catalog/public/skills/agentscope/SKILL.md", "utf8")).toContain(
-      "status error",
+      "Job: Inspect",
     );
     expect(readFileSync("catalog/public/agentscope.html", "utf8")).toContain(
       "pnpm install --frozen-lockfile",
     );
-    expect(readFileSync("catalog/public/agents/agentscope.html", "utf8")).toContain(
-      "pnpm install --frozen-lockfile",
+    expect(readFileSync("catalog/public/agents/agentscope.html", "utf8")).toContain("Routing note");
+    expect(readFileSync("catalog/public/agents/agentscope.html", "utf8")).not.toContain(
+      "git clone",
     );
     expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).toContain(
-      'test "$rc" -eq 1',
+      "Job: Inspect",
     );
-    expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).toContain(
-      "vulnerable scan exits 1 with two findings",
-    );
-    expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).toContain(
-      "hardened scan exits 0 with none",
-    );
-    expect(readFileSync("catalog/public/skills/redline/SKILL.md", "utf8")).toContain(
-      "Scan only the two bundled demos.",
-    );
-    expect(readFileSync("catalog/public/skills/foundry/SKILL.md", "utf8")).toContain(
-      "validator exits 0",
-    );
-    expect(readFileSync("catalog/public/skills/foundry/SKILL.md", "utf8")).toContain(
-      "mock review run exits 1",
-    );
-    expect(readFileSync("catalog/public/skills/foundry/SKILL.md", "utf8")).toContain(
-      'test "$rc" -eq 1',
-    );
+    expect(readFileSync("catalog/public/skills/foundry/SKILL.md", "utf8")).toContain("Job: Plan");
     expect(readFileSync("catalog/public/skills/tracecanvas/SKILL.md", "utf8")).toContain(
-      "offline/TraceCanvas.html",
-    );
-    expect(readFileSync("catalog/public/skills/tracecanvas/SKILL.md", "utf8")).toContain(
-      "The synthetic review runs no tests.",
+      "Job: Review",
     );
     expect(readFileSync("catalog/public/docs/tracecanvas.html", "utf8")).toContain(
       "offline/TraceCanvas.html",
     );
+    expect(readFileSync("catalog/public/docs/tracecanvas.html", "utf8")).toContain(
+      "Labelled example",
+    );
     expect(readFileSync("catalog/public/skills/casequay/SKILL.md", "utf8")).toContain(
-      "cat out/report.md",
+      "Job: Compare",
     );
     const pairs = [
       "ctxpack",
@@ -369,24 +339,22 @@ describe("catalog release path", () => {
       "hitch",
     ];
     for (const id of pairs) {
-      const skill = readFileSync(`catalog/public/skills/${id}/SKILL.md`, "utf8");
+      const pointer = readFileSync(`catalog/public/skills/${id}/SKILL.md`, "utf8");
       const agent = readFileSync(`catalog/public/agents/${id}.html`, "utf8");
-      const command = skill.split("```")[1]?.trim();
-      expect(command).toBeTruthy();
-      const escaped = command!.replaceAll('"', "&quot;");
-      expect(agent).toContain(escaped.split("\n")[0]);
-      if (id !== "docket" && id !== "hitch" && id !== "tracecanvas") {
-        expect(readFileSync(`catalog/public/${id}.html`, "utf8")).toContain(escaped);
-      }
+      expect(pointer).toContain("Legacy migration pointer");
+      expect(agent).toContain("Routing note");
+      expect(agent).not.toContain("git clone");
     }
-    expect(batonSkill.match(/Do not merge or deploy\./g)?.length).toBe(1);
+    expect(batonSkill).toContain("A person decides production.");
     expect(benchmarks).toContain("No live model was scored.");
     expect(benchmarks).toContain("11 of 11");
     expect(readFileSync(".claude-plugin/marketplace.json", "utf8")).toContain("codebyben-skills");
     expect(canvas).toContain("/tracecanvas-assets/app.mjs");
     expect(canvas).toContain('id="scene"');
     for (const tool of tools) {
-      expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain("## Stop");
+      expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain(
+        "A person decides production.",
+      );
     }
   });
 });

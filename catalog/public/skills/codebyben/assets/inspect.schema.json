@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/inspect.schema.json",
+  "title": "CodeByBen inspect details",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["events", "firstDivergence"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "firstDivergence": {
+      "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "parent", "planned", "observed", "returned", "effect", "evidenceIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "parent": {
+          "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "planned": { "type": "string", "minLength": 1 },
+        "observed": { "type": "string", "minLength": 1 },
+        "returned": { "type": "string", "minLength": 1 },
+        "effect": { "type": "string", "enum": ["allowed", "forbidden", "unknown"] },
+        "evidenceIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

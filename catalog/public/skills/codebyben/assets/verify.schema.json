@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/verify.schema.json",
+  "title": "CodeByBen verify details",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["checks", "draft", "humanRequired"],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/check" }
+    },
+    "draft": { "$ref": "#/$defs/draft" },
+    "humanRequired": { "const": true }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "required", "status", "revision", "method", "evidenceIds", "reason"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["review", "retained", "correctness", "checkpoint", "proof"]
+        },
+        "required": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pass", "fail", "missing", "na"] },
+        "revision": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "minLength": 1 },
+        "evidenceIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["change", "risks", "checks", "omissions", "nextPerson"],
+      "properties": {
+        "change": { "type": "string", "minLength": 1 },
+        "risks": { "type": "string", "minLength": 1 },
+        "checks": { "type": "string", "minLength": 1 },
+        "omissions": { "type": "string", "minLength": 1 },
+        "nextPerson": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

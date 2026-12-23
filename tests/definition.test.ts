@@ -83,4 +83,35 @@ describe("shared definition checks", () => {
     approved.decision = "SHIP";
     expect(() => assertBenchmark(definition, approved)).toThrow(/not approval/);
   });
+
+  it("keeps the public gate, skipped stages, and BLOCK semantics", () => {
+    const yaml = readFileSync("catalog/public/definition.yaml", "utf8");
+    const path = readFileSync("catalog/public/path.html", "utf8");
+    const steps = readFileSync("catalog/public/steps.html", "utf8");
+    const llms = readFileSync("catalog/public/llms.txt", "utf8");
+    expect(Object.keys(definition.stages)).toHaveLength(11);
+    expect(yaml).toContain("gate: human");
+    expect(yaml).toContain("result: block");
+    expect(definition.stages.implement.runs).toBe(false);
+    expect(definition.stages["staging-qa"].runs).toBe(false);
+    expect(path).toContain("Decision: block");
+    expect(path).toContain("Migration approval");
+    expect(steps).toContain("The migration gate is where a person decides.");
+    expect(llms).toContain("The invented migration stays BLOCK because its checkpoint is stale.");
+    expect(llms).toContain("A person decides production.");
+  });
+
+  it("fails a missing gate, a false successful migration, or a skipped failed check", () => {
+    const missingGate = clone(definition);
+    delete missingGate.stages["migration-approval"].gate;
+    expect(() => assertDefinition(missingGate)).toThrow(/gate: human/);
+
+    const shipped = clone(definition);
+    shipped.stages["migration-approval"].result = "pass";
+    expect(() => assertDefinition(shipped)).toThrow(/result: block/);
+
+    const implemented = clone(definition);
+    implemented.stages.implement.runs = true;
+    expect(() => assertDefinition(implemented)).toThrow(/implement/);
+  });
 });
