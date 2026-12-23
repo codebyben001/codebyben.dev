@@ -12,5 +12,10 @@
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts", "playwright.catalog.config.ts"]
+  "include": [
+    "e2e/**/*.ts",
+    "playwright.config.ts",
+    "playwright.catalog.config.ts",
+    "playwright.local-review.config.ts"
+  ]
 }

@@ -702,19 +702,27 @@ describe("codebyben review", () => {
   test("skill guides and schema stay closed and local", () => {
     const review = readFileSync(join(skillRoot, "references", "review.md"), "utf8");
     const context = readFileSync(join(skillRoot, "references", "context.md"), "utf8");
-    assert.equal(existsSync(join(skillRoot, "assets", "review.html")), false);
+    const visual = readFileSync(join(skillRoot, "references", "visual.md"), "utf8");
+    const viewer = readFileSync(join(skillRoot, "assets", "review.html"), "utf8");
+    assert.equal(existsSync(join(skillRoot, "assets", "review.html")), true);
+    assert.equal(existsSync(join(skillRoot, "references", "visual.md")), true);
     assert.equal(reviewSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
     assert.equal(reviewSchema.additionalProperties, false);
     assert.deepEqual(reviewSchema.required, ["base", "head", "files", "findings", "flow"]);
-    for (const text of [review, context]) {
+    for (const text of [review, context, visual]) {
       assert.equal(text.includes("npx "), false);
       assert.equal(text.includes("npm "), false);
     }
     const reported = runReview(loadFixture("formatting-only.json"));
     assert.equal(/\btokens?\b/i.test(JSON.stringify(reported.record)), false);
-    assert.equal(review.includes("assets/review.html"), false);
-    assert.equal(review.includes("installed viewer"), true);
+    assert.equal(review.includes("assets/review.html"), true);
+    assert.equal(review.includes("references/visual.md"), true);
     assert.equal(review.includes("keep the inline answer"), true);
+    assert.equal(visual.includes("byte for byte"), true);
+    assert.equal(viewer.includes("Choose review.json"), true);
+    assert.equal(viewer.includes("Content-Security-Policy"), true);
+    assert.equal(/\bapprove\b/i.test(viewer), false);
+    assert.equal(viewer.includes("innerHTML"), false);
   });
 
   test("optional field required finding cites hunk, caller and tests", () => {
