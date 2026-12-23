@@ -71,7 +71,7 @@ Keep this checklist until all six job guides exist. An assembled distribution mu
 
 - [x] `references/review.md`
 - [x] `references/plan.md`
-- [ ] `references/verify.md`
+- [x] `references/verify.md`
 - [x] `references/compare.md`
 - [x] `references/inspect.md`
 - [x] `references/resume.md`
