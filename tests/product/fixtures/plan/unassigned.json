@@ -1,0 +1,26 @@
+{
+  "id": "unassigned",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change",
+  "source": "supplied",
+  "scope": "unassigned.md",
+  "specPath": "unassigned.md",
+  "specText": "# Partial tasks\n\n## Requirements\n\n- Export greet from src/greet.mjs that returns Hello, Ada for the name Ada.\n- Throw TypeError when the name is empty.\n\n## Tasks\n\n### greet-impl: Implement greet\n\n- depends:\n- scope: src/greet.mjs\n- acceptance: Export greet from src/greet.mjs that returns Hello, Ada for the name Ada.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/greet.mjs"],
+  "permissions": { "read": true, "write": false, "execute": false, "network": false },
+  "saveRequested": false,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "unassigned": ["R2"],
+    "question": "Which task should cover unassigned requirement R2?",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

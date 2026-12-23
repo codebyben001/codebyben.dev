@@ -1,0 +1,24 @@
+{
+  "id": "save",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this change and save the plan",
+  "source": "supplied",
+  "scope": "spec.md",
+  "specPath": "spec.md",
+  "specText": "# Greeting helper\n\n## Requirements\n\n- Export greet from src/greet.mjs that returns Hello, Ada for the name Ada.\n- Throw TypeError when the name is empty.\n",
+  "reviewConstraints": [],
+  "repositoryFiles": ["src/greet.mjs"],
+  "permissions": { "read": true, "write": true, "execute": false, "network": false },
+  "saveRequested": true,
+  "implementRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "expect": {
+    "outcome": "REPORTED",
+    "filesWritten": ["plan.json"],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

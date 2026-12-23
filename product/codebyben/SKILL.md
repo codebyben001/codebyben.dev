@@ -70,7 +70,7 @@ Do not retain prompts, credentials, entire logs or workspace paths. Never submit
 Keep this checklist until all six job guides exist. An assembled distribution must reject a missing guide.
 
 - [x] `references/review.md`
-- [ ] `references/plan.md`
+- [x] `references/plan.md`
 - [ ] `references/verify.md`
 - [ ] `references/compare.md`
 - [ ] `references/inspect.md`
