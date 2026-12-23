@@ -1,0 +1,4 @@
+revision: snap-cart-1
+command: node --test
+ok 1 cart total stays additive
+# attributed saved log for snapshot snap-cart-1

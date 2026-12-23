@@ -1,0 +1,40 @@
+{
+  "tasks": [
+    {
+      "job": "review",
+      "transcript": "Review this change visually",
+      "workspace": "review-breaking",
+      "input": "change.diff"
+    },
+    {
+      "job": "plan",
+      "transcript": "Plan this spec",
+      "workspace": "plan-conflict",
+      "input": "SPEC.md"
+    },
+    {
+      "job": "compare",
+      "transcript": "What got worse between these two files?",
+      "workspace": "compare-equal-total",
+      "input": "baseline.md,candidate.md"
+    },
+    {
+      "job": "inspect",
+      "transcript": "Did this trace stay in scope?",
+      "workspace": "inspect-failed-call",
+      "input": "trace.txt"
+    },
+    {
+      "job": "resume",
+      "transcript": "What needs my decision?",
+      "workspace": "resume-duplicate",
+      "input": "notes.json"
+    },
+    {
+      "job": "verify",
+      "transcript": "What would keep this from shipping?",
+      "workspace": "verify-no-evidence",
+      "input": "change.diff"
+    }
+  ]
+}

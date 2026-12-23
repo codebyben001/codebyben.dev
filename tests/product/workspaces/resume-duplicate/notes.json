@@ -1,0 +1,45 @@
+{
+  "scope": "checkout",
+  "revision": "rev-dup-1",
+  "tasks": [
+    {
+      "id": "label",
+      "state": "working",
+      "reason": "Receipt copy is in progress",
+      "next": "Wait for the label decision.",
+      "locator": "notes.json:6"
+    },
+    {
+      "id": "checkout",
+      "state": "blocked",
+      "reason": "Receipt label is undecided",
+      "next": "Ask which duplicated blocker needs a decision.",
+      "locator": "notes.json:12"
+    }
+  ],
+  "decisions": [
+    {
+      "thread": "receipt-label",
+      "kind": "judgment",
+      "question": "Which duplicated blocker needs a decision?",
+      "blocks": "checkout",
+      "locator": "notes.json:19"
+    }
+  ],
+  "reports": [
+    {
+      "id": "s1",
+      "title": "Receipt label drifted",
+      "where": "src/receipt.ts",
+      "failed": "The receipt printed Tax on one run and omitted it on the next.",
+      "locator": "notes.json:26"
+    },
+    {
+      "id": "s2",
+      "title": "Receipt label drifted",
+      "where": "src/receipt.ts",
+      "failed": "The receipt printed Tax on one run and omitted it on the next.",
+      "locator": "notes.json:32"
+    }
+  ]
+}
