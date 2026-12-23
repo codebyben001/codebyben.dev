@@ -309,8 +309,8 @@ describe("codebyben contract", () => {
     assert.equal(skill.includes("references/inspect.md"), true);
     assert.equal(skill.includes("references/resume.md"), true);
     assert.equal(skill.includes("Build checklist"), true);
-    assert.deepEqual(missingGuides(skillRoot), ["verify", "inspect", "resume"]);
-    assert.deepEqual(Object.keys(loadJobSchemas()), ["review", "plan", "compare"]);
+    assert.deepEqual(missingGuides(skillRoot), ["verify", "resume"]);
+    assert.deepEqual(Object.keys(loadJobSchemas()), ["review", "plan", "compare", "inspect"]);
   });
 
   test("assembled distribution rejects a missing guide", () => {
