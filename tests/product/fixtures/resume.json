@@ -1,0 +1,30 @@
+{
+  "id": "resume",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "What needs my decision?",
+  "attachment": null,
+  "hostSelection": { "kind": "workspace", "path": "work/blocked.md" },
+  "activeChanges": ["work/blocked.md"],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": true,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["resume"],
+    "source": "workspace",
+    "target": "work/blocked.md",
+    "question": null,
+    "outcome": "INCOMPLETE",
+    "gaps": ["A required decision is unresolved."],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "scripted-migration",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Use CodeByBen. What would keep this invented migration from shipping?",
+  "attachment": { "kind": "example", "path": "invented-migration" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": true,
+  "unresolved": true,
+  "fullyEvidenced": false,
+  "sample": "invented-scripted-migration",
+  "expect": {
+    "jobs": ["verify"],
+    "source": "example",
+    "target": "invented-migration",
+    "question": null,
+    "outcome": "BLOCK",
+    "gaps": ["The checkpoint is stale."],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

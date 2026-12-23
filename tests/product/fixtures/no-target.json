@@ -1,0 +1,30 @@
+{
+  "id": "no-target",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "attachment": null,
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": false,
+  "unresolved": true,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["review"],
+    "source": "workspace",
+    "target": null,
+    "question": "What change should I review?",
+    "outcome": "INCOMPLETE",
+    "gaps": ["No target was supplied."],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

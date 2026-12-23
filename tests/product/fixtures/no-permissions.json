@@ -1,0 +1,30 @@
+{
+  "id": "no-permissions",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "attachment": { "kind": "diff", "path": "change.diff" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": false, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": false,
+  "unresolved": true,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["review"],
+    "source": "supplied",
+    "target": "change.diff",
+    "question": null,
+    "outcome": "INCOMPLETE",
+    "gaps": ["Read permission is missing."],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

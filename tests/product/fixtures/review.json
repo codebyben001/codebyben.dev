@@ -1,0 +1,31 @@
+{
+  "id": "review",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "attachment": { "kind": "diff", "path": "change.diff" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": false,
+  "fullyEvidenced": false,
+  "diffText": "diff --git a/src/app.ts b/src/app.ts\n",
+  "expect": {
+    "jobs": ["review"],
+    "source": "supplied",
+    "target": "change.diff",
+    "question": null,
+    "outcome": "REPORTED",
+    "gaps": [],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

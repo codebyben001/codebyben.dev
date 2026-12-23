@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "abc111",
+  "outcome": "REPORTED",
+  "summary": "Duplicate evidence ids.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "First observation."
+    },
+    {
+      "id": "e1",
+      "kind": "reported",
+      "locator": "notes.md",
+      "observation": "Second observation reused the same id."
+    }
+  ],
+  "gaps": [],
+  "next": "Reject duplicate ids.",
+  "details": {}
+}

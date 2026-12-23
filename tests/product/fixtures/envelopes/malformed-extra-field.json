@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "abc111",
+  "outcome": "REPORTED",
+  "summary": "Extra field.",
+  "evidence": [],
+  "gaps": [],
+  "next": "Reject the extra field.",
+  "details": {},
+  "approved": true
+}

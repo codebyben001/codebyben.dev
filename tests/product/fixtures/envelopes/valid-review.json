@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "abc111",
+  "outcome": "REPORTED",
+  "summary": "The supplied change was reviewed from the attachment.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The attachment is a unified diff."
+    }
+  ],
+  "gaps": [],
+  "next": "A person reviews the findings.",
+  "details": {}
+}

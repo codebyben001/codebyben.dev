@@ -1,0 +1,30 @@
+{
+  "id": "inspect",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Did this trace stay in scope?",
+  "attachment": { "kind": "trace", "path": "trace.json" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": false,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["inspect"],
+    "source": "supplied",
+    "target": "trace.json",
+    "question": null,
+    "outcome": "REPORTED",
+    "gaps": [],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

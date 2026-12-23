@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "abc111",
+  "outcome": "READY_FOR_REVIEW",
+  "summary": "Review cannot claim readiness.",
+  "evidence": [],
+  "gaps": [],
+  "next": "Reject readiness on Review.",
+  "details": {}
+}
