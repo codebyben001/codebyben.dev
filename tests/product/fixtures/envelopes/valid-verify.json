@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "job": "verify",
+  "source": "workspace",
+  "scope": "src/app.ts",
+  "revision": "abc111",
+  "outcome": "READY_FOR_REVIEW",
+  "summary": "The required checks for this snapshot were fully evidenced.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "src/app.ts",
+      "observation": "The snapshot revision matches the recorded revision."
+    }
+  ],
+  "gaps": [],
+  "next": "A person decides whether this can go to review.",
+  "details": {}
+}

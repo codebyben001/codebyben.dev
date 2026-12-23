@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "workspace",
+  "scope": "src/app.ts",
+  "revision": "abc111",
+  "outcome": "REPORTED",
+  "summary": "Absolute locator.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "/tmp/workspace/src/app.ts",
+      "observation": "Workspace path must not be retained."
+    }
+  ],
+  "gaps": [],
+  "next": "Reject the absolute locator.",
+  "details": {}
+}

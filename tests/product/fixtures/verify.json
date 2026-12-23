@@ -1,0 +1,30 @@
+{
+  "id": "verify",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "What would keep this from shipping?",
+  "attachment": null,
+  "hostSelection": { "kind": "workspace", "path": "src/app.ts" },
+  "activeChanges": ["src/app.ts"],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": false,
+  "fullyEvidenced": true,
+  "expect": {
+    "jobs": ["verify"],
+    "source": "workspace",
+    "target": "src/app.ts",
+    "question": null,
+    "outcome": "READY_FOR_REVIEW",
+    "gaps": [],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

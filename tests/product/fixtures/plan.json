@@ -1,0 +1,30 @@
+{
+  "id": "plan",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Plan this spec",
+  "attachment": { "kind": "spec", "path": "spec.md" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": false,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["plan"],
+    "source": "supplied",
+    "target": "spec.md",
+    "question": null,
+    "outcome": "REPORTED",
+    "gaps": [],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

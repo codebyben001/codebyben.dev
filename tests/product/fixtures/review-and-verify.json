@@ -1,0 +1,31 @@
+{
+  "id": "review-and-verify",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually and tell me what would keep this from shipping?",
+  "attachment": { "kind": "diff", "path": "change.diff" },
+  "hostSelection": null,
+  "activeChanges": [],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": false,
+  "fullyEvidenced": true,
+  "expect": {
+    "jobs": ["review", "verify"],
+    "source": "supplied",
+    "target": "change.diff",
+    "snapshot": "abc111",
+    "question": null,
+    "outcome": "READY_FOR_REVIEW",
+    "gaps": [],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

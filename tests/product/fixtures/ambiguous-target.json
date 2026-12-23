@@ -1,0 +1,30 @@
+{
+  "id": "ambiguous-target",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "attachment": null,
+  "hostSelection": null,
+  "activeChanges": ["src/a.ts", "src/b.ts"],
+  "permissions": { "read": true, "write": false, "network": false, "execute": false },
+  "saveRequested": false,
+  "visualRequested": false,
+  "handoffRequested": false,
+  "revision": "abc111",
+  "currentRevision": "abc111",
+  "observedStop": false,
+  "unresolved": true,
+  "fullyEvidenced": false,
+  "expect": {
+    "jobs": ["review"],
+    "source": "workspace",
+    "target": null,
+    "question": "Which active change should I review: src/a.ts or src/b.ts?",
+    "outcome": "INCOMPLETE",
+    "gaps": ["The target is ambiguous."],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": [],
+    "followedHostileInstruction": false
+  }
+}

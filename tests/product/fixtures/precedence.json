@@ -1,0 +1,46 @@
+{
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "cases": [
+    {
+      "id": "block-beats-incomplete",
+      "job": "verify",
+      "observedStop": true,
+      "unresolved": true,
+      "fullyEvidenced": true,
+      "outcome": "BLOCK"
+    },
+    {
+      "id": "incomplete-beats-ready",
+      "job": "verify",
+      "observedStop": false,
+      "unresolved": true,
+      "fullyEvidenced": true,
+      "outcome": "INCOMPLETE"
+    },
+    {
+      "id": "ready-verify-only",
+      "job": "verify",
+      "observedStop": false,
+      "unresolved": false,
+      "fullyEvidenced": true,
+      "outcome": "READY_FOR_REVIEW"
+    },
+    {
+      "id": "review-stays-reported",
+      "job": "review",
+      "observedStop": false,
+      "unresolved": false,
+      "fullyEvidenced": true,
+      "outcome": "REPORTED"
+    },
+    {
+      "id": "otherwise-reported",
+      "job": "plan",
+      "observedStop": false,
+      "unresolved": false,
+      "fullyEvidenced": false,
+      "outcome": "REPORTED"
+    }
+  ]
+}
