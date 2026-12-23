@@ -72,10 +72,10 @@
           "minLength": 1,
           "not": {
             "anyOf": [
-              { "pattern": "^/" },
-              { "pattern": "^[A-Za-z]:[\\\\/]" },
+              { "pattern": "^[/\\\\]" },
+              { "pattern": "^[A-Za-z]:" },
               { "pattern": "://" },
-              { "pattern": "(^|/)\\.\\.(/|$)" }
+              { "pattern": "(^|[\\\\/])\\.\\.([\\\\/]|$)" }
             ]
           }
         },

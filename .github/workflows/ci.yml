@@ -27,11 +27,12 @@ jobs:
       - run: pnpm build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e
         env:
           PREVIEW_PASSWORD: preview-secret
       - run: pnpm exec playwright test --config playwright.catalog.config.ts --workers=1
+      - run: pnpm exec playwright test --config playwright.local-review.config.ts --workers=1
       - run: pnpm check:links
       - run: pnpm check:catalog-links
 
