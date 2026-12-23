@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const viewports = [
@@ -255,5 +258,80 @@ test.describe("catalog layout", () => {
         fullPage: true,
       });
     }
+  });
+
+  for (const viewport of viewports) {
+    test(`first visit stays usable at ${viewport.width}px`, async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { name: "Review the change in front of you." }),
+      ).toBeVisible();
+      const nav = page.getByRole("navigation", { name: "Main" });
+      await expect(nav.getByRole("link", { name: "Jobs" })).toHaveAttribute("href", "/skills");
+      await expect(nav.getByRole("link", { name: "Install" })).toHaveAttribute("href", "/plugin");
+      await expect(nav.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/guide");
+      await expect(nav.getByRole("link", { name: "Examples" })).toHaveAttribute("href", "/path");
+      await expect(nav.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "/docs");
+      await expect(page.locator("a.install")).toHaveAttribute("href", "/plugin");
+      await expect(page.locator("#request-text")).toHaveText(
+        "Use CodeByBen to review this change visually. Show me what could break.",
+      );
+      await page.getByRole("button", { name: "Copy request" }).click();
+      await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toBe(
+        "Use CodeByBen to review this change visually. Show me what could break.",
+      );
+      await page.getByRole("button", { name: "Plan" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#job-plan")).toBeVisible();
+      await expect(page.locator("#job-review")).toBeHidden();
+      await expect(page.locator("#job-plan")).toContainText("FIXME(foundry)");
+      for (const name of ["Verify", "Compare", "Inspect", "Resume", "Review"]) {
+        await page.getByRole("button", { name }).click();
+        await expect(page.locator(`#job-${name.toLowerCase()}`)).toBeVisible();
+      }
+      await expect(page.getByText("A person decides production.").first()).toBeVisible();
+      await documentFits(page);
+      await commandsStayIntact(page);
+      await page.locator("a.install").click();
+      await expect(page).toHaveURL(/\/plugin$/);
+      await expect(
+        page.getByText("claude plugin marketplace add codebyben001/codebyben.dev"),
+      ).toBeVisible();
+      await documentFits(page);
+      await commandsStayIntact(page);
+    });
+  }
+
+  test("first visit works without JavaScript", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/");
+    await expect(page.locator("a.install")).toBeVisible();
+    await expect(page.locator("#request-text")).toHaveText(
+      "Use CodeByBen to review this change visually. Show me what could break.",
+    );
+    await expect(page.locator("#job-review")).toBeVisible();
+    await expect(page.locator("#job-resume")).toBeVisible();
+    await documentFits(page);
+    await page.locator("a.install").click();
+    await expect(page.getByRole("heading", { name: "Claude Code" })).toBeVisible();
+    await context.close();
+  });
+
+  test("portable archive extracts the skill", async ({ request }) => {
+    const response = await request.get("/codebyben.zip");
+    expect(response.ok()).toBeTruthy();
+    const dir = mkdtempSync(join(tmpdir(), "codebyben-zip-"));
+    const zipPath = join(dir, "codebyben.zip");
+    writeFileSync(zipPath, Buffer.from(await response.body()));
+    execFileSync("unzip", ["-q", zipPath, "-d", dir]);
+    const skill = readFileSync(join(dir, "codebyben", "SKILL.md"), "utf8");
+    expect(skill).toContain("name: codebyben");
+    expect(skill).toContain("Review this change visually");
   });
 });

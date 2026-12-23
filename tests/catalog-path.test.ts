@@ -33,13 +33,25 @@ describe("catalog release path", () => {
     const home = readFileSync("catalog/public/index.html", "utf8");
     const sitemap = readFileSync("catalog/public/sitemap-0.xml", "utf8");
     expect(home).toContain('href="/path"');
-    expect(home).toContain('id="flow"');
-    expect(home).toContain('class="rail"');
-    expect(home).toContain("Should this change ship?");
-    expect(home).toContain("legacy database column");
-    expect(home).toContain("one shared definition");
-    expect(home).toContain('id="loop"');
-    expect(home).toContain("Migration approval");
+    expect(home).toContain("Review the change in front of you.");
+    expect(home).toContain("Give your agent a change, a spec or saved results.");
+    expect(home).toContain(
+      "Use CodeByBen to review this change visually. Show me what could break.",
+    );
+    expect(home).toContain("Invented example");
+    expect(home).toContain(
+      "+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)",
+    );
+    expect(home).toContain("A person decides production.");
+    expect(home).toContain('href="/plugin"');
+    expect(home).toContain("json-pointer");
+    expect(home).toContain("semver-compare");
+    expect(home).toContain("FIXME(foundry)");
+    expect(home).toContain("force_write");
+    expect(home).toContain("tsc is unavailable");
+    expect(home).not.toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
+    expect(home).not.toContain("runcard@codebyben-runcard");
+    expect(home).not.toContain("npx skills@latest add");
     expect(sitemap).toContain("https://codebyben.dev/path");
     expect(sitemap).toContain("https://codebyben.dev/alternatives");
     expect(sitemap).toContain("https://codebyben.dev/plugin");
@@ -102,16 +114,22 @@ describe("catalog release path", () => {
     expect(nextBody).toContain("A person still decides whether to proceed.");
     expect(nextBody).not.toContain("one next build");
     expect(next).toMatch(/^---\nname: next\ndescription: .*Name one next build/);
-    expect(pluginPage).toContain("npx skills@latest add codebyben001/codebyben.dev");
+    expect(pluginPage).toContain("claude plugin marketplace add codebyben001/codebyben.dev");
+    expect(pluginPage).toContain("claude plugin install codebyben-skills@codebyben");
+    expect(pluginPage).toContain("codex plugin marketplace add codebyben001/codebyben.dev");
+    expect(pluginPage).toContain("codex plugin add codebyben-skills@codebyben");
+    expect(pluginPage).toContain('href="/codebyben.zip"');
+    expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
+    expect(pluginPage).toContain("2.0.0");
+    expect(pluginPage).toContain("still install the live remote");
+    expect(pluginPage).toContain("pasted-diff fallback");
+    expect(pluginPage).not.toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/factory");
-    expect(pluginPage).toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
-    expect(pluginPage).toContain("bin/factory.mjs");
-    expect(pluginPage).toContain("remote get-url origin");
-    expect(pluginPage).toContain("rev-parse HEAD");
+    expect(pluginPage).not.toContain(
+      "git clone --depth 1 https://github.com/codebyben001/factory.git",
+    );
     expect(pluginPage).not.toContain("curl -fsSL https://codebyben.dev/install.sh");
     expect(pluginPage).not.toContain("npx --yes github:codebyben001/factory init");
-    expect(pluginPage).not.toContain("claude plugin marketplace add codebyben001/codebyben.dev");
-    expect(pluginPage).not.toContain("codex plugin marketplace add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("copilot plugin marketplace add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain(
       "gemini skills install https://github.com/codebyben001/codebyben.dev.git --path skills",
@@ -127,15 +145,12 @@ describe("catalog release path", () => {
     expect(readFileSync("README.md", "utf8")).not.toContain(
       "Claude Code, Codex, GitHub Copilot, and Gemini CLI",
     );
-    expect(pluginPage).toContain("CODEBYBEN_REPOS");
-    expect(pluginPage).toContain("https://codebyben.dev/setup-checkouts.sh");
+    expect(pluginPage).not.toContain("CODEBYBEN_REPOS");
+    expect(pluginPage).not.toContain("https://codebyben.dev/setup-checkouts.sh");
     expect(pluginPage).not.toContain("git clone https://github.com/codebyben001/ctxpack.git");
-    expect(pluginPage).toContain(
-      "The stack gives your agent instructions for Factory Core, the eleven path tools and the optional add-ons, Docket and Hitch.",
-    );
-    expect(pluginPage).toContain("runcard@codebyben-runcard");
+    expect(pluginPage).not.toContain("runcard@codebyben-runcard");
     expect(pluginPage).not.toContain("ramble");
-    expect(readFileSync("catalog/public/index.html", "utf8")).toContain("Install the skills");
+    expect(readFileSync("catalog/public/index.html", "utf8")).toContain(">Install</a>");
     expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain("Walkthrough");
     expect(readFileSync("catalog/public/agents/runcard.html", "utf8")).toContain(
       "Do not merge or deploy.",
@@ -163,7 +178,7 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("catalog/public/skills/docket/SKILL.md", "utf8")).toContain("name: docket");
     expect(readFileSync("catalog/public/skills/hitch/SKILL.md", "utf8")).toContain("name: hitch");
-    expect(readFileSync("catalog/public/index.html", "utf8")).toContain(
+    expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
       "npx skills@latest add codebyben001/codebyben.dev",
     );
     expect(readFileSync("catalog/public/index.html", "utf8")).not.toContain(
@@ -171,20 +186,18 @@ describe("catalog release path", () => {
     );
     const home = readFileSync("catalog/public/index.html", "utf8");
     const guide = readFileSync("catalog/public/guide.html", "utf8");
-    expect(home).toContain("Finding a staging target does not trigger a deploy.");
-    expect(home).toContain("runs the project's type check or tests");
-    expect(home).toContain(".factory/pr-proof.md");
+    expect(home).toContain("Copy request");
     expect(home).not.toContain("If staging exists or can be created, Factory deploys staging only");
-    expect(guide).toContain("Both commands skip staging deploys and retests.");
-    expect(guide).toContain(
-      "If a required check can't run, the report marks the result incomplete.",
-    );
-    expect(guide).toContain("Only <code>stage</code> can deploy to staging.");
-    expect(guide).toContain("<code>--authorize</code>");
-    expect(guide).toContain("Factory retests after a successful deploy.");
+    expect(guide).toContain("Choose the local JSON file");
+    expect(guide).toContain("Permission denial");
+    expect(guide).toContain("Host model privacy");
+    expect(guide).toContain("Customization");
+    expect(guide).toContain("Private mirrors");
+    expect(guide).toContain("Manual upgrade");
+    expect(guide).toContain("checkpoint is stale");
     expect(guide).not.toContain("Staging deploys only when a staging target exists.");
     expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain(
-      "Staging needs separate approval.",
+      "A person decides production.",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
       "Report missing checks as incomplete.",
@@ -199,13 +212,22 @@ describe("catalog release path", () => {
     expect(skillsIndex).toContain("/skills/factory/SKILL.md");
     expect(skillsIndex).toContain("/skills/docket/SKILL.md");
     expect(skillsIndex).toContain("/skills/hitch/SKILL.md");
-    expect(skillsIndex).toContain("npx skills@latest add codebyben001/codebyben.dev");
+    expect(skillsIndex).toContain("Six jobs in one skill.");
+    expect(skillsIndex).toContain("Review this change visually. Show me what could break.");
+    expect(skillsIndex).not.toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(skillsIndex).not.toContain("npx skills@latest add codebyben001/factory");
-    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain(
+    expect(readFileSync("catalog/public/plugin.html", "utf8")).not.toContain(
       "https://codebyben.dev/setup-checkouts.sh",
     );
-    expect(readFileSync("catalog/public/guide.html", "utf8")).toContain(
+    expect(readFileSync("catalog/public/guide.html", "utf8")).not.toContain(
       "https://codebyben.dev/setup-checkouts.sh",
+    );
+    expect(readFileSync("catalog/README.md", "utf8")).toContain(
+      "https://codebyben.dev/setup-checkouts.sh",
+    );
+    expect(readFileSync("README.md", "utf8")).toContain("https://codebyben.dev/plugin");
+    expect(readFileSync("README.md", "utf8")).not.toContain(
+      "git clone --depth 1 https://github.com/codebyben001/factory.git",
     );
     expect(start).toContain("https://codebyben.dev/llms.txt");
     expect(start).toContain("decision BLOCK");
@@ -246,8 +268,8 @@ describe("catalog release path", () => {
     );
     expect(readFileSync("catalog/public/hitch.html", "utf8")).toContain("node hitch.mjs demo");
     expect(readFileSync("catalog/public/hitch.html", "utf8")).not.toContain("addons/hitch");
-    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/docket"');
-    expect(readFileSync("catalog/public/plugin.html", "utf8")).toContain('href="/hitch"');
+    expect(readFileSync("catalog/public/docs/index.html", "utf8")).toContain('href="/docket"');
+    expect(readFileSync("catalog/public/docs/index.html", "utf8")).toContain('href="/hitch"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/docket"');
     expect(readFileSync("catalog/public/path.html", "utf8")).not.toContain('href="/hitch"');
     expect(readFileSync("catalog/public/setup-checkouts.sh", "utf8")).toBe(
