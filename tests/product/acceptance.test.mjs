@@ -830,21 +830,20 @@ describe("installed product acceptance", () => {
     },
   );
 
-  test("missing host CLIs record unverified observations", () => {
-    const claude = commandExists("claude");
-    const codex = commandExists("codex");
+  test("host observations stay separate from fixture and candidate checks", () => {
     const acceptance = readFileSync(join(repoRoot, "product", "ACCEPTANCE.md"), "utf8");
-    if (!claude) {
-      assert.equal(acceptance.includes("Claude Code host session: unverified"), true);
-    }
-    if (!codex) {
-      assert.equal(acceptance.includes("Codex host session: unverified"), true);
-    }
-    if (!claude && !codex) {
-      assert.equal(
-        acceptance.includes("Do not infer completion from mocks, static checks or plugin listing."),
-        true,
-      );
-    }
+    assert.equal(acceptance.includes("## Fixture evidence"), true);
+    assert.equal(acceptance.includes("## Candidate checks"), true);
+    assert.equal(acceptance.includes("## Host observations"), true);
+    assert.equal(acceptance.includes("## Dated production observations"), true);
+    assert.equal(acceptance.includes("Claude Code 2.1.357"), true);
+    assert.equal(acceptance.includes("Codex 0.180.0"), true);
+    assert.equal(acceptance.includes("codebyben-skills@codebyben"), true);
+    assert.equal(acceptance.includes("Claude Code host session: unverified"), true);
+    assert.equal(acceptance.includes("Live in-session Claude invocation remains unverified"), true);
+    assert.equal(
+      acceptance.includes("Do not infer completion from mocks, static checks or plugin listing."),
+      true,
+    );
   });
 });

@@ -33,13 +33,15 @@ A first-time tester path was checked on the local homepage and the local review 
 
 ## Host observations
 
-Claude Code host session: unverified. The `claude` CLI is missing on this implementer host, so marketplace add, plugin install, in-session skill selection, materialized outputs and action history were not observed.
+Checked 24 December 2026 on macOS 27.3.1, Bash 3.2.57, Node v24.9.0, against pull request 76 head `6a784bb0a3a0418fe466c8953dd6093a7fd0c4a4`. Isolated Claude Code 2.1.357 and Codex 0.180.0 marketplace add and plugin install succeeded for `codebyben-skills@codebyben` version `2.0.0`. Skill registration was observed on both hosts. `node --test --test-concurrency=1 tests/product/*.test.mjs` passed 118/118 on that macOS host.
 
-Codex host session: unverified. The `codex` CLI is missing on this implementer host, so marketplace add, plugin add, in-session skill selection, materialized outputs and action history were not observed.
+Claude Code host session: unverified. Live in-session Claude invocation remains unverified because the host CLI login expired. Materialized outputs and action history from a live Claude session were not observed.
+
+Codex host session: isolated marketplace add, plugin add and skill registration were observed. Live in-session Codex invocation was not observed as a scored model run.
 
 Do not infer completion from mocks, static checks or plugin listing. No live model was scored. Task transcripts stay private. Review evidence redacts environment details.
 
-When those host CLIs are present, the marketplace test resolves the installed plugin root from the host list record, then checks version `2.0.0`, one CodeByBen skill, and the bundled viewer and schema bytes.
+The marketplace test resolves the installed plugin root from the host list record, then checks version `2.0.0`, one CodeByBen skill, and the bundled viewer and schema bytes.
 
 ## Dated production observations
 

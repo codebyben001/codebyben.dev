@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -197,6 +198,10 @@ function storedOrigin(dir) {
   return git(["-C", dir, "config", "--get", "remote.origin.url"]);
 }
 
+function assertSameCwd(actual, expected) {
+  assert.equal(realpathSync(actual), realpathSync(expected));
+}
+
 function setupWorkspace(prefix) {
   const home = mkdtempSync(join(tmpdir(), `${prefix} home `));
   const cwd = mkdtempSync(join(tmpdir(), `${prefix} work `));
@@ -227,7 +232,7 @@ for (const helper of helpers) {
     });
     assert.equal(result.status, 0, result.stderr);
     const stamp = JSON.parse(readFileSync(ws.stamp, "utf8"));
-    assert.equal(stamp.cwd, ws.cwd);
+    assertSameCwd(stamp.cwd, ws.cwd);
     assert.deepEqual(stamp.argv, ["init", "--staging-url", "http://127.0.0.1:9"]);
     const cache = cacheDir(ws.home);
     assert.equal(storedOrigin(cache), ownedUrl);
@@ -250,7 +255,7 @@ for (const helper of helpers) {
     assert.match(second.stderr, new RegExp(`Reusing Factory checkout at ${head}`));
     const log = readFileSync(ws.logFile, "utf8");
     assert.equal(/\b(fetch|pull|clone)\b/.test(log), false, log);
-    assert.equal(JSON.parse(readFileSync(ws.stamp, "utf8")).cwd, ws.cwd);
+    assertSameCwd(JSON.parse(readFileSync(ws.stamp, "utf8")).cwd, ws.cwd);
   });
 
   test(`${helper.name} helper refuses an incomplete cache and leaves original bytes`, () => {
@@ -367,7 +372,7 @@ for (const helper of helpers) {
         env: makeEnv(ws.home, ws),
       });
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(JSON.parse(readFileSync(ws.stamp, "utf8")).cwd, ws.cwd);
+      assertSameCwd(JSON.parse(readFileSync(ws.stamp, "utf8")).cwd, ws.cwd);
       assertSameSnapshot(before, snapshot(cache));
     });
   }
