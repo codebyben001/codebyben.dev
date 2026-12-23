@@ -149,4 +149,36 @@ describe("skills install", () => {
     assert.equal(new Set(names).size, names.length);
     assert.deepEqual(names, [PRODUCT_SKILL]);
   });
+
+  test("install success is not product success", () => {
+    const plugin = JSON.parse(
+      readFileSync(join(repoRoot, "catalog", "public", "skills", "plugin.json"), "utf8"),
+    );
+    assert.equal(plugin.skills.length, 1);
+    assert.equal(plugin.skills.length === 18, false);
+    assert.equal(plugin.skills[0].name, PRODUCT_SKILL);
+    const home = readFileSync(join(repoRoot, "catalog", "public", "index.html"), "utf8");
+    assert.equal(home.includes("npx skills@latest add"), false);
+    const sample = readFileSync(join(repoRoot, "catalog", "public", "path.html"), "utf8");
+    assert.equal(sample.includes("Decision: block"), true);
+    const acceptance = readFileSync(join(repoRoot, "product", "ACCEPTANCE.md"), "utf8");
+    assert.equal(
+      acceptance.includes("Do not infer completion from mocks, static checks or plugin listing."),
+      true,
+    );
+    assert.equal(
+      readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md"), "utf8").includes(
+        "Do not install a CLI",
+      ),
+      true,
+    );
+  });
+
+  test("historical helper install stays separate from product success", () => {
+    assert.equal(existsSync(join(repoRoot, "catalog", "public", "install.sh")), true);
+    assert.equal(existsSync(join(repoRoot, "tests", "install-helper.test.mjs")), true);
+    assert.equal(existsSync(join(repoRoot, "tests", "checkout.test.mjs")), true);
+    const helper = readFileSync(join(repoRoot, "tests", "install-helper.test.mjs"), "utf8");
+    assert.equal(helper.includes("install.sh"), true);
+  });
 });

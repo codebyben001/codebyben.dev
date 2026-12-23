@@ -1,0 +1,10 @@
+diff --git a/src/badge.ts b/src/badge.ts
+index 555eee5..666fff6 100644
+--- a/src/badge.ts
++++ b/src/badge.ts
+@@ -1,4 +1,4 @@
+ export type Badge = {
+   label: string;
+-  color?: string;
++  color: string;
+ };

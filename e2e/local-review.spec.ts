@@ -378,4 +378,34 @@ test.describe("local review viewer", () => {
     expect(html.includes("innerHTML")).toBe(false);
     expect(/\bapprove\b/i.test(html)).toBe(false);
   });
+
+  test("new breaking diff renders in the local viewer and text fallback", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const source = join(
+      repoRoot,
+      "tests",
+      "product",
+      "workspaces",
+      "review-breaking",
+      "review.json",
+    );
+    const space = workspace();
+    const copied = join(space.dir, "review.json");
+    copyFileSync(source, copied);
+    const requests = await openViewer(page, space.url);
+    await chooseFile(page, copied);
+    await expect(page.locator("#status")).toContainText("optional field phone required");
+    await expect(page.getByRole("button", { name: /f1 high/ })).toBeVisible();
+    await expect(page.getByText("src/create-profile.ts").first()).toBeVisible();
+    await expect(page.getByText("REPORTED")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(requests).toEqual([]);
+    await documentFits(page);
+
+    const text = readFileSync(source, "utf8");
+    expect(text).toContain("phone");
+    expect(text).toContain("src/create-profile.ts");
+    expect(text).toContain("A person reviews the findings.");
+    expect(text).toContain('"gaps": []');
+  });
 });

@@ -430,4 +430,71 @@ test.describe("catalog layout", () => {
     await page.goto("/tracecanvas");
     await expect(page.locator("#viewport")).toBeVisible();
   });
+
+  test("first-time tester starts at the local homepage without a tool name", async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Review the change in front of you." }),
+    ).toBeVisible();
+    await expect(page.locator("#request-text")).toHaveText(
+      "Use CodeByBen to review this change visually. Show me what could break.",
+    );
+    const home = await page.content();
+    for (const name of [
+      "ctxpack",
+      "runcard",
+      "baton",
+      "foundry",
+      "agentscope",
+      "plugkit",
+      "redline",
+      "tracecanvas",
+      "casequay",
+      "hold",
+      "evalbench",
+      "docket",
+      "hitch",
+      "factory",
+    ]) {
+      expect(home.toLowerCase()).not.toContain(`install ${name}`);
+    }
+    expect(home).not.toContain("git clone");
+    expect(home).not.toMatch(/\bnpm install\b/);
+    expect(home).not.toContain("npx ");
+    await page.locator("a.install").click();
+    await expect(page).toHaveURL(/\/plugin$/);
+    await expect(page.getByRole("heading", { name: "Claude Code" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Other hosts" })).toBeVisible();
+    await page.goto("/guide");
+    await expect(page.getByText("Choose the local JSON file")).toBeVisible();
+    await expect(page.getByText("A person decides production.").first()).toBeVisible();
+    const plugin = await (await request.get("/skills/plugin.json")).json();
+    expect(plugin.skills).toHaveLength(1);
+    expect(plugin.skills[0].name).toBe("codebyben");
+    const reachable = await request.get("/definition.yaml");
+    expect(reachable.ok()).toBeTruthy();
+    const definition = await reachable.text();
+    expect(definition).toContain("result: block");
+    expect(definition).toContain("A person makes the release decision.");
+  });
+
+  test("HTTP status alone is not product success", async ({ request }) => {
+    const plugin = await request.get("/plugin");
+    expect(plugin.ok()).toBeTruthy();
+    const html = await plugin.text();
+    expect(html).toContain(
+      "Installation does not run tests, download a runtime or perform work by itself.",
+    );
+    const path = await (await request.get("/path")).text();
+    expect(path).toContain("Decision: block");
+    expect(path).toContain("No live model was scored.");
+    const home = await (await request.get("/")).text();
+    expect(home).toContain("Invented example");
+    expect(home).toContain("A person decides production.");
+  });
 });
