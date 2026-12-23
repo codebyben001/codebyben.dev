@@ -16,5 +16,11 @@
   ],
   "gaps": [],
   "next": "Reject the absolute locator.",
-  "details": {}
+  "details": {
+    "base": "unknown",
+    "head": "abc111",
+    "files": [],
+    "findings": [],
+    "flow": []
+  }
 }

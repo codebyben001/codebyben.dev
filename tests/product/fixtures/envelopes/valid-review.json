@@ -16,5 +16,23 @@
   ],
   "gaps": [],
   "next": "A person reviews the findings.",
-  "details": {}
+  "details": {
+    "base": "unknown",
+    "head": "abc111",
+    "files": [
+      {
+        "path": "src/app.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,1 +1,1 @@",
+            "lines": ["-export const n = 1;", "+export const n = 2;"]
+          }
+        ]
+      }
+    ],
+    "findings": [],
+    "flow": []
+  }
 }

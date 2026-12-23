@@ -1,0 +1,31 @@
+{
+  "id": "thirteen-files",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "many.diff",
+  "attachment": { "kind": "diff", "path": "many.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "mmm111",
+  "revision": "mmm111",
+  "currentRevision": "mmm111",
+  "observedStop": false,
+  "thirteenFiles": true,
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "reviewedCount": 12,
+    "excludedCount": 1,
+    "gapIncludes": "Excluded",
+    "nextIncludes": "Continue",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

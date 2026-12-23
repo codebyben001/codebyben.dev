@@ -1,0 +1,38 @@
+{
+  "id": "optional-required",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "required-email.diff",
+  "attachment": { "kind": "diff", "path": "required-email.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "aaa111",
+  "head": "bbb222",
+  "revision": "bbb222",
+  "currentRevision": "bbb222",
+  "observedStop": false,
+  "diffText": "diff --git a/src/user.ts b/src/user.ts\n--- a/src/user.ts\n+++ b/src/user.ts\n@@ -1,4 +1,4 @@\n export type User = {\n   name: string;\n-  email?: string;\n+  email: string;\n };\n",
+  "related": {
+    "src/create-user.ts": "import type { User } from \"./user.ts\";\nexport function createUser(input: User) {\n  return input;\n}\n",
+    "src/create-user.test.ts": "import { createUser } from \"./create-user.ts\";\ncreateUser({ name: \"Ada\" });\n"
+  },
+  "expect": {
+    "outcome": "REPORTED",
+    "base": "aaa111",
+    "head": "bbb222",
+    "findingCount": 1,
+    "changedLine": "+  email: string;",
+    "previouslyAccepted": "{ name: \"Ada\" }",
+    "caller": "src/create-user.ts",
+    "missingFieldTest": true,
+    "validFieldTest": true,
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

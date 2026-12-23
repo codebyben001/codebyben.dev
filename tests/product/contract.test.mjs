@@ -309,12 +309,12 @@ describe("codebyben contract", () => {
     assert.equal(skill.includes("references/inspect.md"), true);
     assert.equal(skill.includes("references/resume.md"), true);
     assert.equal(skill.includes("Build checklist"), true);
-    assert.deepEqual(missingGuides(skillRoot), jobs);
-    assert.deepEqual(Object.keys(loadJobSchemas()), []);
+    assert.deepEqual(missingGuides(skillRoot), ["plan", "verify", "compare", "inspect", "resume"]);
+    assert.deepEqual(Object.keys(loadJobSchemas()), ["review"]);
   });
 
   test("assembled distribution rejects a missing guide", () => {
-    assert.throws(() => assembleDistribution(skillRoot), /missing references\/review\.md/);
+    assert.throws(() => assembleDistribution(skillRoot), /missing references\/plan\.md/);
     const complete = mkdtempSync(join(tmpdir(), "codebyben-assemble-"));
     mkdirSync(join(complete, "references"), { recursive: true });
     mkdirSync(join(complete, "assets"), { recursive: true });

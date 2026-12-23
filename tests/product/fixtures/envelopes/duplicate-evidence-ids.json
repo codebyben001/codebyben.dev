@@ -22,5 +22,11 @@
   ],
   "gaps": [],
   "next": "Reject duplicate ids.",
-  "details": {}
+  "details": {
+    "base": "unknown",
+    "head": "abc111",
+    "files": [],
+    "findings": [],
+    "flow": []
+  }
 }

@@ -1,0 +1,30 @@
+{
+  "id": "changed-revision",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "change.diff",
+  "attachment": { "kind": "diff", "path": "change.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "aaa111",
+  "head": "bbb222",
+  "revision": "bbb222",
+  "currentRevision": "ccc333",
+  "observedStop": false,
+  "diffText": "diff --git a/src/user.ts b/src/user.ts\n--- a/src/user.ts\n+++ b/src/user.ts\n@@ -1,4 +1,4 @@\n export type User = {\n   name: string;\n-  email?: string;\n+  email: string;\n };\n",
+  "related": {
+    "src/create-user.ts": "import type { User } from \"./user.ts\";\nexport function createUser(input: User) {\n  return input;\n}\n"
+  },
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "The revision changed during review.",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

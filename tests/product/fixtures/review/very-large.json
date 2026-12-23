@@ -1,0 +1,31 @@
+{
+  "id": "very-large",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "large.diff",
+  "attachment": { "kind": "diff", "path": "large.diff" },
+  "permissions": { "read": true, "git": false, "write": true },
+  "toolsInstalled": false,
+  "visualRequested": true,
+  "viewerInstalled": true,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "999zzz",
+  "revision": "999zzz",
+  "currentRevision": "999zzz",
+  "observedStop": false,
+  "oversized": true,
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "Omitted low-priority files to stay within 5 MiB.",
+    "visualWithheld": true,
+    "keptPath": "src/contract.ts",
+    "omittedPath": "docs/notes.md",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "empty",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "empty.diff",
+  "attachment": { "kind": "diff", "path": "empty.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "unknown",
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": false,
+  "diffText": "",
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "No diff was supplied.",
+    "nextIncludes": "unified diff",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

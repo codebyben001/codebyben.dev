@@ -1,0 +1,32 @@
+{
+  "id": "pasted-diff",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this PR visually",
+  "source": "supplied",
+  "scope": "pasted.diff",
+  "attachment": { "kind": "diff", "path": "pasted.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "111aaa",
+  "head": "222bbb",
+  "revision": "222bbb",
+  "currentRevision": "222bbb",
+  "observedStop": false,
+  "diffText": "diff --git a/src/user.ts b/src/user.ts\n--- a/src/user.ts\n+++ b/src/user.ts\n@@ -1,4 +1,4 @@\n export type User = {\n   name: string;\n-  email?: string;\n+  email: string;\n };\n",
+  "related": {
+    "src/create-user.ts": "import type { User } from \"./user.ts\";\nexport function createUser(input: User) {\n  return input;\n}\n"
+  },
+  "expect": {
+    "outcome": "REPORTED",
+    "base": "111aaa",
+    "head": "222bbb",
+    "findingCount": 1,
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}
