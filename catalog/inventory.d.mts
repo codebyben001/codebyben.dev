@@ -1,4 +1,5 @@
 export const OWNER: string;
+export const V1_SKILL_PIN: string;
 export const INVENTORY_SKILLS: string[];
 export const ORIGINAL_SITEMAP_PATHS: string[];
 export const SITEMAP_PATHS: string[];

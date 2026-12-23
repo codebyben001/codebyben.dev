@@ -442,12 +442,14 @@ describe("codebyben contract", () => {
     assert.deepEqual(review.filesWritten, []);
   });
 
-  test("v1 manifests stay unswitched while modules are incomplete", () => {
-    assert.equal(existsSync(join(repoRoot, "skills", "codebyben")), false);
-    assert.deepEqual(readdirSync(join(repoRoot, "skills")).sort(), [...STACK_SKILLS].sort());
+  test("v2 distribution uses the reviewed skill only", () => {
+    assert.equal(existsSync(join(repoRoot, "skills", "codebyben", "SKILL.md")), true);
+    assert.deepEqual(readdirSync(join(repoRoot, "skills")).sort(), ["codebyben"]);
+    assert.equal(existsSync(join(repoRoot, "plugin.json")), false);
     assert.equal(
-      JSON.parse(readFileSync(join(repoRoot, "plugin.json"), "utf8")).skills,
-      "./skills/",
+      JSON.parse(readFileSync(join(repoRoot, "plugins", "codebyben-skills", "plugin.json"), "utf8"))
+        .version,
+      "2.0.0",
     );
     assert.equal(STACK_SKILLS.includes("codebyben"), false);
     const skill = readFileSync(join(skillRoot, "SKILL.md"), "utf8");

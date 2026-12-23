@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/preferences.schema.json",
+  "title": "CodeByBen preferences",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "focus", "detail", "theme"],
+  "properties": {
+    "version": { "const": 1 },
+    "focus": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9 ,.'/-]*$"
+      }
+    },
+    "detail": { "type": "string", "enum": ["brief", "full"] },
+    "theme": { "type": "string", "enum": ["system", "light", "dark"] }
+  }
+}

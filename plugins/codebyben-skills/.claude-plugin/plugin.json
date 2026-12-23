@@ -1,0 +1,13 @@
+{
+  "name": "codebyben-skills",
+  "version": "2.0.0",
+  "description": "CodeByBen skill for one reviewed local job. Samples are scripted. No live model was scored.",
+  "author": {
+    "name": "CodeByBen",
+    "url": "https://codebyben.dev"
+  },
+  "homepage": "https://codebyben.dev/plugin",
+  "repository": "https://github.com/codebyben001/codebyben.dev",
+  "license": "MIT",
+  "keywords": ["release", "skills", "eval", "review"]
+}

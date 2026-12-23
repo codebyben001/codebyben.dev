@@ -376,7 +376,7 @@ test("public first-run copy stays inspectable and does not pipe a downloaded hel
     "catalog/public/guide.html",
     "catalog/public/plugin.html",
     "catalog/public/llms.txt",
-    "skills/start/SKILL.md",
+    "catalog/public/skills/start/SKILL.md",
     "README.md",
   ];
   for (const page of pages) {
