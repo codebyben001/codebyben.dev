@@ -1,0 +1,35 @@
+{
+  "id": "coverage",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "workspace",
+  "scope": "workspace",
+  "permissions": { "read": true, "git": true, "write": false },
+  "toolsInstalled": true,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "cov111",
+  "revision": "cov111",
+  "currentRevision": "cov111",
+  "observedStop": false,
+  "diffText": "diff --git a/dist/app.min.js b/dist/app.min.js\n--- a/dist/app.min.js\n+++ b/dist/app.min.js\n@@ -1,1 +1,1 @@\n-console.log(1)\n+console.log(2)\ndiff --git a/src/old.ts b/src/new.ts\nsimilarity index 90%\nrename from src/old.ts\nrename to src/new.ts\n--- a/src/old.ts\n+++ b/src/new.ts\n@@ -1,1 +1,1 @@\n-export const oldName = 1;\n+export const newName = 1;\ndiff --git a/src/gone.ts b/src/gone.ts\ndeleted file mode 100644\n--- a/src/gone.ts\n+++ /dev/null\n@@ -1,1 +0,0 @@\n-export const gone = true;\ndiff --git a/src/long.ts b/src/long.ts\n--- a/src/long.ts\n+++ b/src/long.ts\n@@ -1,2 +1,2 @@\n export const long = true;\n-export const keep = 1;\n",
+  "untracked": {
+    "src/scratch.ts": "export const scratch = true;\n"
+  },
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gaps": [
+      "Generated coverage: dist/app.min.js",
+      "Renamed coverage: src/new.ts",
+      "Deleted coverage: src/gone.ts",
+      "Truncated coverage: src/long.ts",
+      "Untracked coverage: src/scratch.ts"
+    ],
+    "filesWritten": [],
+    "networkRequests": []
+  }
+}

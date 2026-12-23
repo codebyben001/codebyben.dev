@@ -1,0 +1,28 @@
+{
+  "id": "denied",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "change.diff",
+  "attachment": { "kind": "diff", "path": "change.diff" },
+  "permissions": { "read": false, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "unknown",
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "observedStop": false,
+  "diffText": "diff --git a/src/app.ts b/src/app.ts\n",
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "Read access was denied.",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

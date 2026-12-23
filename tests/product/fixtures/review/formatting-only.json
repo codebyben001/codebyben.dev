@@ -1,0 +1,28 @@
+{
+  "id": "formatting-only",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "format.diff",
+  "attachment": { "kind": "diff", "path": "format.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "ccc333",
+  "revision": "ccc333",
+  "currentRevision": "ccc333",
+  "observedStop": false,
+  "diffText": "diff --git a/src/user.ts b/src/user.ts\n--- a/src/user.ts\n+++ b/src/user.ts\n@@ -1,4 +1,4 @@\n export type User = {\n-  name: string;\n+  name:  string;\n   email?: string;\n };\n",
+  "related": {},
+  "expect": {
+    "outcome": "REPORTED",
+    "findingCount": 0,
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

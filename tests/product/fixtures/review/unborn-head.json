@@ -1,0 +1,31 @@
+{
+  "id": "unborn-head",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "workspace",
+  "scope": "src/app.ts",
+  "permissions": { "read": true, "git": true, "write": false },
+  "toolsInstalled": true,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "unknown",
+  "revision": "unknown",
+  "currentRevision": "unknown",
+  "unbornHead": true,
+  "observedStop": false,
+  "addedText": {
+    "src/app.ts": "export const ready = true;\n"
+  },
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "HEAD is unborn.",
+    "path": "src/app.ts",
+    "status": "??",
+    "filesWritten": [],
+    "networkRequests": []
+  }
+}

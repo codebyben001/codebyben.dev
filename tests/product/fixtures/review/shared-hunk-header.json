@@ -1,0 +1,29 @@
+{
+  "id": "shared-hunk-header",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "shared-header.diff",
+  "attachment": { "kind": "diff", "path": "shared-header.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "ddd444",
+  "revision": "ddd444",
+  "currentRevision": "ddd444",
+  "observedStop": false,
+  "diffText": "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n export const a = {\n-  value: 1,\n+  value: 2,\n };\ndiff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1,3 +1,3 @@\n export const a = {\n-  value: 1,\n+  value: 3,\n };\n",
+  "related": {},
+  "expect": {
+    "outcome": "REPORTED",
+    "sharedHeader": "@@ -1,3 +1,3 @@",
+    "paths": ["src/a.ts", "src/b.ts"],
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

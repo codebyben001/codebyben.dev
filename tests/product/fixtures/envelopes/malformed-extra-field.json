@@ -9,6 +9,12 @@
   "evidence": [],
   "gaps": [],
   "next": "Reject the extra field.",
-  "details": {},
+  "details": {
+    "base": "unknown",
+    "head": "abc111",
+    "files": [],
+    "findings": [],
+    "flow": []
+  },
   "approved": true
 }

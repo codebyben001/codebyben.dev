@@ -1,0 +1,54 @@
+{
+  "id": "orphan-ids",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "record": {
+    "version": 1,
+    "job": "review",
+    "source": "supplied",
+    "scope": "change.diff",
+    "revision": "abc111",
+    "outcome": "REPORTED",
+    "summary": "A finding points at a missing hunk.",
+    "evidence": [
+      {
+        "id": "e1",
+        "kind": "observed",
+        "locator": "src/app.ts",
+        "observation": "The file changed."
+      }
+    ],
+    "gaps": [],
+    "next": "Reject the orphan hunk id.",
+    "details": {
+      "base": "unknown",
+      "head": "abc111",
+      "files": [
+        {
+          "path": "src/app.ts",
+          "status": " M",
+          "hunks": [
+            {
+              "id": "h1",
+              "header": "@@ -1,1 +1,1 @@",
+              "lines": ["-a", "+b"]
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "id": "f1",
+          "hunk": "h9",
+          "severity": "high",
+          "claim": "Orphan hunk.",
+          "impact": "The finding is not tied to a recorded hunk.",
+          "test": "Reject orphan ids.",
+          "control": "A finding that cites h1 stays valid.",
+          "evidenceIds": ["e1"]
+        }
+      ],
+      "flow": []
+    }
+  }
+}

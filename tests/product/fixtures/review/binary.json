@@ -1,0 +1,29 @@
+{
+  "id": "binary",
+  "kind": "deterministic-fixture",
+  "observedHostSession": false,
+  "transcript": "Review this change visually",
+  "source": "supplied",
+  "scope": "binary.diff",
+  "attachment": { "kind": "diff", "path": "binary.diff" },
+  "permissions": { "read": true, "git": false, "write": false },
+  "toolsInstalled": false,
+  "visualRequested": false,
+  "viewerInstalled": false,
+  "saveRequested": false,
+  "base": "unknown",
+  "head": "eee555",
+  "revision": "eee555",
+  "currentRevision": "eee555",
+  "observedStop": false,
+  "diffText": "diff --git a/logo.png b/logo.png\nindex 1111111..2222222 100644\nBinary files a/logo.png and b/logo.png differ\n",
+  "related": {},
+  "expect": {
+    "outcome": "INCOMPLETE",
+    "gapIncludes": "Binary coverage: logo.png",
+    "path": "logo.png",
+    "filesWritten": [],
+    "processesStarted": [],
+    "networkRequests": []
+  }
+}

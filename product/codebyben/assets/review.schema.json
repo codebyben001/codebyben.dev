@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebyben.dev/product/codebyben/assets/review.schema.json",
+  "title": "CodeByBen review details",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["base", "head", "files", "findings", "flow"],
+  "properties": {
+    "base": { "type": "string", "minLength": 1 },
+    "head": { "type": "string", "minLength": 1 },
+    "files": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/file" }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "flow": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/flow" }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          { "pattern": "^/" },
+          { "pattern": "^[A-Za-z]:[\\\\/]" },
+          { "pattern": "://" },
+          { "pattern": "(^|/)\\.\\.(/|$)" }
+        ]
+      }
+    },
+    "hunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "header", "lines"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^h[1-9][0-9]*$" },
+        "header": { "type": "string", "minLength": 1 },
+        "lines": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "pattern": "^[ +\\\\-]" }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "status", "hunks"],
+      "properties": {
+        "path": { "$ref": "#/$defs/relativePath" },
+        "status": { "type": "string", "minLength": 1 },
+        "hunks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hunk" }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "hunk", "severity", "claim", "impact", "test", "control", "evidenceIds"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^f[1-9][0-9]*$" },
+        "hunk": { "type": "string", "pattern": "^h[1-9][0-9]*$" },
+        "severity": { "type": "string", "enum": ["high", "medium", "low"] },
+        "claim": { "type": "string", "minLength": 1 },
+        "impact": { "type": "string", "minLength": 1 },
+        "test": { "type": "string", "minLength": 1 },
+        "control": { "type": "string", "minLength": 1 },
+        "evidenceIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "hunk", "kind"],
+      "properties": {
+        "from": { "$ref": "#/$defs/relativePath" },
+        "to": { "$ref": "#/$defs/relativePath" },
+        "hunk": { "type": "string", "pattern": "^h[1-9][0-9]*$" },
+        "kind": { "type": "string", "enum": ["observed", "inferred"] }
+      }
+    }
+  }
+}

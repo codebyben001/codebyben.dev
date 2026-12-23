@@ -9,5 +9,11 @@
   "evidence": [],
   "gaps": [],
   "next": "Reject readiness on Review.",
-  "details": {}
+  "details": {
+    "base": "unknown",
+    "head": "abc111",
+    "files": [],
+    "findings": [],
+    "flow": []
+  }
 }
