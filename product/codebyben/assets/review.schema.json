@@ -19,7 +19,8 @@
     "flow": {
       "type": "array",
       "items": { "$ref": "#/$defs/flow" }
-    }
+    },
+    "theme": { "type": "string", "enum": ["system", "light", "dark"] }
   },
   "$defs": {
     "relativePath": {

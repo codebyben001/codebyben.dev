@@ -18,7 +18,7 @@ Do not interpolate a patch into HTML. Do not send customer work to a publisher s
 
 Save only with a request or a requested local visual, in a fresh private output folder, using the save rules in the contract.
 
-Write `review.json` as the closed v1 envelope. Copy `assets/review.html` byte for byte beside `review.json` through the host's local artifact API, named `review.html`. The reviewed asset is a complete static file with inline CSS and a fixed script. If a safe write is unavailable, stay in chat.
+Write `review.json` as the closed v1 envelope. If preferences resolved a theme, include optional validated `details.theme`. Copy `assets/review.html` byte for byte beside `review.json` through the host's local artifact API, named `review.html`. The reviewed asset is a complete static file with inline CSS and a fixed script. If a safe write is unavailable, stay in chat. If imports cannot load the viewer, keep the text-only answer.
 
 On an explicit visual request, open the local HTML where allowed or return both file links. If local file launch is unsupported, the person can open the two local files manually or read the inline answer. Browser permissions or file handling may vary by host.
 
