@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 import {
+  closeSync,
+  constants,
   existsSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -24,7 +27,6 @@ import { readDeclaredTree, SKILL_FILES } from "./export-skill.mjs";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pluginRoot = join(repoRoot, PLUGIN_ROOT);
 const publicSkillRoot = join(repoRoot, "skills", PRODUCT_SKILL);
-const pluginSkillRoot = join(pluginRoot, "skills", PRODUCT_SKILL);
 const PORTABLE_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const DESCRIPTION =
   "CodeByBen skill for one reviewed local job. Samples are scripted. No live model was scored.";
@@ -44,11 +46,48 @@ const PLUGIN_DIRS = [
   `skills/${PRODUCT_SKILL}/assets`,
   `skills/${PRODUCT_SKILL}/references`,
 ];
+const GENERATED_FILES = [
+  ...SKILL_FILES.map((name) => `skills/${PRODUCT_SKILL}/${name}`),
+  ...PLUGIN_FILES.map((name) => `${PLUGIN_ROOT}/${name}`),
+  ".claude-plugin/marketplace.json",
+  ".agents/plugins/marketplace.json",
+];
+const GENERATED_FILE_SET = new Set(GENERATED_FILES);
+const FORMAT_FILES = GENERATED_FILES.filter(
+  (name) => name.endsWith(".md") || name.endsWith(".json"),
+);
+const ROOT_PLUGIN_SOURCES = [
+  "plugin.json",
+  ".claude-plugin/plugin.json",
+  ".codex-plugin/plugin.json",
+  ".codex-plugin",
+];
 
 function contained(root, candidate) {
   const resolvedRoot = resolve(root);
   const resolved = resolve(candidate);
   return resolved === resolvedRoot || resolved.startsWith(`${resolvedRoot}${sep}`);
+}
+
+function repoRel(path) {
+  return relative(repoRoot, path).split(sep).join("/");
+}
+
+function namedPath(path) {
+  const resolved = resolve(path);
+  if (contained(repoRoot, resolved)) return repoRel(resolved);
+  return path;
+}
+
+function pathStat(path) {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
 }
 
 function listTree(root) {
@@ -59,34 +98,118 @@ function listTree(root) {
       const path = join(current, name);
       const stat = lstatSync(path);
       const rel = relative(root, path).split(sep).join("/");
-      if (stat.isSymbolicLink()) throw new Error(`symlink ${rel}`);
+      if (stat.isSymbolicLink()) throw new Error(`symlink ${namedPath(path)}`);
       if (stat.isDirectory()) {
         dirs.push(rel);
         walk(path);
       } else if (stat.isFile()) {
         files.push(rel);
       } else {
-        throw new Error(`unknown member ${rel}`);
+        throw new Error(`unknown member ${namedPath(path)}`);
       }
     }
   }
-  if (!existsSync(root)) return { files, dirs };
-  if (lstatSync(root).isSymbolicLink()) throw new Error(`symlink ${root}`);
+  const start = pathStat(root);
+  if (!start) return { files, dirs };
+  if (start.isSymbolicLink()) throw new Error(`symlink ${namedPath(root)}`);
+  if (!start.isDirectory()) throw new Error(`conflict ${namedPath(root)}`);
   walk(root);
   return { files: files.sort(), dirs: dirs.sort() };
 }
 
-function writeJson(path, value) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+function assertNoSymlinkPath(rel) {
+  let current = repoRoot;
+  for (const part of rel.split("/")) {
+    current = join(current, part);
+    const stat = pathStat(current);
+    if (!stat) return;
+    if (stat.isSymbolicLink()) throw new Error(`symlink ${repoRel(current)}`);
+  }
+}
+
+function assertGeneratedFileOrMissing(rel) {
+  assertNoSymlinkPath(rel);
+  const stat = pathStat(join(repoRoot, rel));
+  if (!stat) return;
+  if (!stat.isFile()) throw new Error(`conflict ${rel}`);
+}
+
+function assertAllowedChildren(rel, allowed) {
+  assertNoSymlinkPath(rel);
+  const path = join(repoRoot, rel);
+  const stat = pathStat(path);
+  if (!stat) return;
+  if (!stat.isDirectory()) throw new Error(`conflict ${rel}`);
+  for (const name of readdirSync(path).sort()) {
+    const child = `${rel}/${name}`;
+    const childStat = pathStat(join(path, name));
+    if (childStat?.isSymbolicLink()) throw new Error(`symlink ${child}`);
+    if (!allowed.includes(name)) throw new Error(`unknown entry ${child}`);
+  }
+}
+
+function ensureParentDirs(filePath) {
+  const parts = [];
+  let current = dirname(filePath);
+  while (contained(repoRoot, current) && current !== repoRoot) {
+    parts.push(current);
+    current = dirname(current);
+  }
+  parts.reverse();
+  for (const dir of parts) {
+    const stat = pathStat(dir);
+    if (!stat) {
+      mkdirSync(dir);
+      continue;
+    }
+    if (stat.isSymbolicLink()) throw new Error(`symlink ${namedPath(dir)}`);
+    if (!stat.isDirectory()) throw new Error(`conflict ${namedPath(dir)}`);
+  }
+}
+
+function writeDeclared(rel, data) {
+  if (!GENERATED_FILE_SET.has(rel)) throw new Error(`undeclared write ${rel}`);
+  const path = join(repoRoot, rel);
+  if (!contained(repoRoot, path)) throw new Error("write escaped destination");
+  ensureParentDirs(path);
+  const stat = pathStat(path);
+  if (stat) {
+    if (stat.isSymbolicLink()) throw new Error(`symlink ${rel}`);
+    if (!stat.isFile()) throw new Error(`conflict ${rel}`);
+  }
+  const buffer = Buffer.isBuffer(data) ? data : Buffer.from(data);
+  let fd;
+  try {
+    fd = openSync(
+      path,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW,
+      0o644,
+    );
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ELOOP") {
+      throw new Error(`symlink ${rel}`);
+    }
+    throw error;
+  }
+  try {
+    let offset = 0;
+    while (offset < buffer.length) {
+      offset += writeSync(fd, buffer, offset, buffer.length - offset);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function writeJson(rel, value) {
+  writeDeclared(rel, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 function formatGenerated() {
-  const formatted = spawnSync(
-    "pnpm",
-    ["exec", "prettier", "--write", ".claude-plugin", ".agents/plugins", "plugins", "skills"],
-    { cwd: repoRoot, encoding: "utf8" },
-  );
+  const formatted = spawnSync("pnpm", ["exec", "prettier", "--write", ...FORMAT_FILES], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
   if (formatted.status !== 0) throw new Error(formatted.stderr || "prettier failed");
 }
 
@@ -224,24 +347,24 @@ function assertPortablePlugin(doc) {
 }
 
 function assertManagedTarget(root, allowedFiles, allowedDirs) {
-  if (!existsSync(root)) return;
+  if (!pathStat(root)) return;
   const tree = listTree(root);
   for (const dir of tree.dirs) {
-    if (!allowedDirs.includes(dir)) throw new Error(`undeclared directory ${dir} in ${root}`);
+    if (!allowedDirs.includes(dir)) {
+      throw new Error(`undeclared directory ${namedPath(join(root, dir))}`);
+    }
   }
   for (const file of tree.files) {
-    if (!allowedFiles.includes(file)) throw new Error(`undeclared file ${file} in ${root}`);
+    if (!allowedFiles.includes(file)) {
+      throw new Error(`undeclared file ${namedPath(join(root, file))}`);
+    }
   }
 }
 
-function writeSkillTree(destination, files) {
-  mkdirSync(destination, { recursive: true });
+function writeSkillTree(destinationRel, files) {
   for (const file of files) {
     if (file.relativePath === "LICENSE") continue;
-    const target = join(destination, file.relativePath);
-    if (!contained(destination, target)) throw new Error("write escaped destination");
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, file.data);
+    writeDeclared(`${destinationRel}/${file.relativePath}`, file.data);
   }
 }
 
@@ -297,33 +420,59 @@ function assertMigrationLinks() {
   }
 }
 
-function removeV1Sources() {
+function assertSkillsRoot() {
+  assertNoSymlinkPath("skills");
   const skillsRoot = join(repoRoot, "skills");
-  if (!existsSync(skillsRoot)) return;
-  if (lstatSync(skillsRoot).isSymbolicLink()) throw new Error("skills root is a symlink");
-  for (const name of V1_SKILLS) {
-    const target = join(skillsRoot, name);
-    if (!existsSync(target)) continue;
-    const stat = lstatSync(target);
-    if (stat.isSymbolicLink()) throw new Error(`symlink v1 skill ${name}`);
-    rmSync(target, { recursive: true, force: true });
-  }
-  for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
-    if (entry.name === PRODUCT_SKILL) continue;
-    throw new Error(`undeclared skill entry ${entry.name}`);
+  const stat = pathStat(skillsRoot);
+  if (!stat) return;
+  if (!stat.isDirectory()) throw new Error("conflict skills");
+  for (const name of readdirSync(skillsRoot).sort()) {
+    const rel = `skills/${name}`;
+    assertNoSymlinkPath(rel);
+    const entry = pathStat(join(skillsRoot, name));
+    if (!entry) continue;
+    if (V1_SKILLS.includes(name)) throw new Error(`legacy folder ${rel}`);
+    if (name !== PRODUCT_SKILL) throw new Error(`unknown entry ${rel}`);
+    if (!entry.isDirectory()) throw new Error(`conflict ${rel}`);
   }
 }
 
-function removeRootPluginSources() {
-  for (const rel of ["plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"]) {
-    const path = join(repoRoot, rel);
-    if (!existsSync(path)) continue;
-    if (lstatSync(path).isSymbolicLink()) throw new Error(`symlink ${rel}`);
-    rmSync(path);
+function assertRootPluginSourcesAbsent() {
+  for (const rel of ROOT_PLUGIN_SOURCES) {
+    assertNoSymlinkPath(rel);
+    const stat = pathStat(join(repoRoot, rel));
+    if (!stat) continue;
+    if (rel === ".codex-plugin") throw new Error(`conflict ${rel}`);
+    throw new Error(`custom manifest ${rel}`);
   }
-  const codexDir = join(repoRoot, ".codex-plugin");
-  if (existsSync(codexDir) && readdirSync(codexDir).length === 0)
-    rmSync(codexDir, { recursive: true });
+}
+
+function preflightBuild() {
+  for (const rel of [
+    "skills",
+    `skills/${PRODUCT_SKILL}`,
+    "plugins",
+    PLUGIN_ROOT,
+    ".claude-plugin",
+    ".agents",
+    ".agents/plugins",
+    ...GENERATED_FILES,
+    ...V1_SKILLS.map((name) => `skills/${name}`),
+    ...ROOT_PLUGIN_SOURCES,
+  ]) {
+    assertNoSymlinkPath(rel);
+  }
+  assertRootPluginSourcesAbsent();
+  assertSkillsRoot();
+  assertAllowedChildren(".claude-plugin", ["marketplace.json"]);
+  assertAllowedChildren(".agents", ["plugins"]);
+  assertAllowedChildren(".agents/plugins", ["marketplace.json"]);
+  assertAllowedChildren("plugins", [PLUGIN_NAME]);
+  assertGeneratedFileOrMissing(".claude-plugin/marketplace.json");
+  assertGeneratedFileOrMissing(".agents/plugins/marketplace.json");
+  assertManagedTarget(publicSkillRoot, SKILL_FILES, ["assets", "references"]);
+  assertManagedTarget(pluginRoot, PLUGIN_FILES, PLUGIN_DIRS);
+  for (const rel of GENERATED_FILES) assertGeneratedFileOrMissing(rel);
 }
 
 export function validateDistribution(root = repoRoot) {
@@ -345,25 +494,21 @@ export function validateDistribution(root = repoRoot) {
 export function buildPlugin({ root = repoRoot } = {}) {
   if (root !== repoRoot) throw new Error("build uses the repository root");
   assertMigrationLinks();
-  assertManagedTarget(publicSkillRoot, SKILL_FILES, ["assets", "references"]);
-  assertManagedTarget(pluginRoot, PLUGIN_FILES, PLUGIN_DIRS);
+  preflightBuild();
   const files = readDeclaredTree();
-  writeSkillTree(publicSkillRoot, files);
-  mkdirSync(pluginRoot, { recursive: true });
-  writeSkillTree(pluginSkillRoot, files);
+  writeSkillTree(`skills/${PRODUCT_SKILL}`, files);
+  writeSkillTree(`${PLUGIN_ROOT}/skills/${PRODUCT_SKILL}`, files);
   const license = files.find((file) => file.relativePath === "LICENSE");
   if (!license) throw new Error("LICENSE missing from declared tree");
-  writeFileSync(join(pluginRoot, "LICENSE"), license.data);
-  writeJson(join(pluginRoot, ".claude-plugin", "plugin.json"), claudePlugin());
-  writeJson(join(pluginRoot, ".codex-plugin", "plugin.json"), codexPlugin());
-  writeJson(join(pluginRoot, "plugin.json"), portablePlugin());
-  writeJson(join(repoRoot, ".claude-plugin", "marketplace.json"), marketplaceClaude());
-  writeJson(join(repoRoot, ".agents", "plugins", "marketplace.json"), marketplaceCodex());
+  writeDeclared(`${PLUGIN_ROOT}/LICENSE`, license.data);
+  writeJson(`${PLUGIN_ROOT}/.claude-plugin/plugin.json`, claudePlugin());
+  writeJson(`${PLUGIN_ROOT}/.codex-plugin/plugin.json`, codexPlugin());
+  writeJson(`${PLUGIN_ROOT}/plugin.json`, portablePlugin());
+  writeJson(".claude-plugin/marketplace.json", marketplaceClaude());
+  writeJson(".agents/plugins/marketplace.json", marketplaceCodex());
   assertManagedTarget(publicSkillRoot, SKILL_FILES, ["assets", "references"]);
   assertManagedTarget(pluginRoot, PLUGIN_FILES, PLUGIN_DIRS);
   assertNoForbiddenPluginMembers(pluginRoot);
-  removeV1Sources();
-  removeRootPluginSources();
   formatGenerated();
   validateDistribution();
   return { pluginRoot, version: PLUGIN_VERSION };
