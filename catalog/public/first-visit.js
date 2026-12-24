@@ -58,8 +58,15 @@ function offsetWithin(node, root) {
   }
   return { x, y };
 }
+function visibleWaypoint(name) {
+  const nodes = document.querySelectorAll('[data-waypoint="' + name + '"]');
+  for (const node of nodes) {
+    if (node.offsetParent !== null || node.getClientRects().length) return node;
+  }
+  return nodes[0];
+}
 function placeMarble(name) {
-  const waypoint = document.querySelector('[data-waypoint="' + name + '"]');
+  const waypoint = visibleWaypoint(name);
   if (!waypoint || !marble || !factory) return;
   const point = offsetWithin(waypoint, factory);
   const x = point.x + waypoint.offsetWidth / 2 - marble.offsetWidth / 2;

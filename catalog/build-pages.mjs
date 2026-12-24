@@ -827,11 +827,15 @@ function stanchions(points) {
 }
 
 function chapterTrack(desktop, mobile) {
-  return `<svg class="chapter-track track-desktop" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">${desktop}</svg><svg class="chapter-track track-mobile" viewBox="0 0 390 800" preserveAspectRatio="none" aria-hidden="true">${mobile}</svg>`;
+  return `<svg class="chapter-track track-desktop" viewBox="0 0 140 800" preserveAspectRatio="none" aria-hidden="true">${desktop}</svg><svg class="chapter-track track-mobile" viewBox="0 0 390 800" preserveAspectRatio="none" aria-hidden="true">${mobile}</svg>`;
 }
 
 function spineDesktop(x) {
-  return `M${x} 0 C ${x + 36} 88 ${x - 18} 176 ${x + 20} 276 S ${x + 40} 430 ${x} 536 C ${x - 10} 616 ${x + 86} 676 ${x + 228} 706 S ${x + 64} 760 ${x} 800`;
+  return `M${x} 0 C ${x + 16} 110 ${x - 10} 230 ${x + 8} 360 S ${x + 14} 560 ${x} 680 C ${x - 6} 740 ${x + 6} 780 ${x} 800`;
+}
+
+function stageInline(name) {
+  return `<div class="stage-inline" aria-hidden="true"><svg viewBox="0 0 320 56" preserveAspectRatio="none">${twinRails("M8 20 H 312", "M8 36 H 312")}</svg>${waypoint(name)}</div>`;
 }
 
 function spineMobile(x) {
@@ -839,12 +843,12 @@ function spineMobile(x) {
 }
 
 function frameDesktop() {
-  return `${twinRails(spineDesktop(68), spineDesktop(90))}${stanchions([
-    [58, 148],
-    [78, 292],
-    [60, 468],
-    [228, 692],
-    [96, 752],
+  return `${twinRails(spineDesktop(48), spineDesktop(70))}${stanchions([
+    [40, 148],
+    [62, 292],
+    [42, 468],
+    [58, 692],
+    [52, 752],
   ])}`;
 }
 
@@ -878,20 +882,11 @@ function firstVisit() {
   const planMobile = frameMobile();
   const reviewDesktop = frameDesktop();
   const reviewMobile = frameMobile();
-  const verifyTrackDesktop = `${frameDesktop()}${twinRails(
-    "M90 276 C 140 276 168 300 196 328",
-    "M90 298 C 148 298 176 322 208 348",
-  )}`;
+  const verifyTrackDesktop = frameDesktop();
   const verifyMobile = frameMobile();
-  const compareTrackDesktop = `${frameDesktop()}${twinRails(
-    "M90 276 C 150 276 176 248 220 248",
-    "M90 298 C 158 298 184 270 228 270",
-  )}`;
+  const compareTrackDesktop = frameDesktop();
   const compareMobile = frameMobile();
-  const gateTrackDesktop = `${frameDesktop()}${twinRails(
-    "M90 276 C 160 276 188 248 240 248 H 980",
-    "M90 298 C 168 298 196 270 248 270 H 980",
-  )}`;
+  const gateTrackDesktop = frameDesktop();
   const gateMobile = frameMobile();
   const finaleDesktop = frameDesktop();
   const finaleMobile = frameMobile();
@@ -925,6 +920,7 @@ ${chapterTrack(launchDesktop, launchMobile)}
 <div class="launch-cradle" aria-hidden="true"><span class="cradle-lintel"></span><span class="cradle-post cradle-post-left"></span><span class="cradle-post cradle-post-right"></span><span class="cradle-bed"></span></div>
 ${waypoint("launch")}
 <div class="chapter-inner">
+${stageInline("launch")}
 <p class="kicker">01 · Request / Launch</p>
 <p class="sample-label">Scripted sample. No live model was scored.</p>
 <h1 tabindex="-1">Review the change in front of you.</h1>
@@ -949,6 +945,7 @@ ${waypoint("launch")}
 ${chapterTrack(planDesktop, planMobile)}
 ${waypoint("plan")}
 <div class="chapter-inner">
+${stageInline("plan")}
 <ol class="plan-stops" aria-hidden="true">
 <li data-plan-stop="queued" data-active="true">Queued</li>
 <li data-plan-stop="scoping">Scoping</li>
@@ -969,6 +966,7 @@ ${jobPreview(plan)}
 ${chapterTrack(reviewDesktop, reviewMobile)}
 ${waypoint("review")}
 <div class="chapter-inner">
+${stageInline("review")}
 <p class="kicker">03 · Evidence / Review</p>
 <h2 id="review-heading">Gather the evidence, then review it.</h2>
 <p>The marble stays on the same track. Review cites the invented optional-field fixture.</p>
@@ -1036,6 +1034,7 @@ ${jobPreview(resume)}
 ${chapterTrack(finaleDesktop, finaleMobile)}
 ${waypoint("finale")}
 <div class="chapter-inner">
+${stageInline("finale")}
 <p class="kicker">07 · Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
 <p>The marble has one continuous path through the six jobs. Install stays the primary action. Replay reruns the scripted sample.</p>
@@ -1141,8 +1140,15 @@ function offsetWithin(node, root) {
   }
   return { x, y };
 }
+function visibleWaypoint(name) {
+  const nodes = document.querySelectorAll('[data-waypoint="' + name + '"]');
+  for (const node of nodes) {
+    if (node.offsetParent !== null || node.getClientRects().length) return node;
+  }
+  return nodes[0];
+}
 function placeMarble(name) {
-  const waypoint = document.querySelector('[data-waypoint="' + name + '"]');
+  const waypoint = visibleWaypoint(name);
   if (!waypoint || !marble || !factory) return;
   const point = offsetWithin(waypoint, factory);
   const x = point.x + waypoint.offsetWidth / 2 - marble.offsetWidth / 2;

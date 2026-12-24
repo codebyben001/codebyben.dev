@@ -634,6 +634,96 @@ test.describe("factory landing", () => {
     });
   }
 
+  for (const viewport of [
+    { name: "w320", width: 320, height: 720 },
+    { name: "w390", width: 390, height: 844 },
+  ] as const) {
+    test(`mobile rails stay off copy at ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await expect(page.locator(".chapter-track").first()).toBeHidden();
+      const hits = await page.evaluate(() => {
+        const graphics = [...document.querySelectorAll("svg")].filter((node) => {
+          const style = getComputedStyle(node);
+          return style.display !== "none" && style.visibility !== "hidden";
+        });
+        const copy = [
+          ...document.querySelectorAll(
+            "h1, h2, h3, p, button, a.install, .job-preview, .request, figcaption, .sample-hero, li, .kicker",
+          ),
+        ];
+        const overlaps = [];
+        for (const graphic of graphics) {
+          const a = graphic.getBoundingClientRect();
+          if (a.width === 0 || a.height === 0) continue;
+          for (const node of copy) {
+            const b = node.getBoundingClientRect();
+            if (b.width === 0 || b.height === 0) continue;
+            const hit = !(
+              a.right <= b.left ||
+              b.right <= a.left ||
+              a.bottom <= b.top ||
+              b.bottom <= a.top
+            );
+            if (hit) {
+              overlaps.push(
+                `${graphic.className.baseVal || graphic.className} ∩ ${node.tagName}.${node.className}`,
+              );
+            }
+          }
+        }
+        return overlaps;
+      });
+      expect(hits).toEqual([]);
+      await documentFits(page);
+    });
+  }
+
+  for (const viewport of [
+    { name: "w768", width: 768, height: 1024 },
+    { name: "w1024", width: 1024, height: 900 },
+    { name: "w1280", width: 1280, height: 800 },
+    { name: "w1440", width: 1440, height: 900 },
+  ] as const) {
+    test(`desktop rails stay in the left column at ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+      const hits = await page.evaluate(() => {
+        const rails = [...document.querySelectorAll(".chapter-track.track-desktop")];
+        const copy = [
+          ...document.querySelectorAll(
+            ".chapter-inner h1, .chapter-inner h2, .chapter-inner h3, .chapter-inner p, .chapter-inner button, .chapter-inner a, .chapter-inner li, .chapter-inner figcaption, .outcome",
+          ),
+        ];
+        const overlaps = [];
+        for (const rail of rails) {
+          const a = rail.getBoundingClientRect();
+          if (a.width === 0 || a.height === 0) continue;
+          for (const node of copy) {
+            const b = node.getBoundingClientRect();
+            if (b.width === 0 || b.height === 0) continue;
+            const hit = !(
+              a.right <= b.left ||
+              b.right <= a.left ||
+              a.bottom <= b.top ||
+              b.bottom <= a.top
+            );
+            if (hit)
+              overlaps.push(`${rail.closest(".chapter")?.id} ∩ ${node.textContent?.slice(0, 40)}`);
+          }
+        }
+        return overlaps;
+      });
+      expect(hits).toEqual([]);
+      await expect(page.locator("#chapter-verify .retry-loop")).toBeVisible();
+      const verifyPaths = await page
+        .locator("#chapter-verify .chapter-track.track-desktop path")
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("d") ?? ""));
+      expect(verifyPaths.some((d) => d.includes("196 328") || d.includes("228"))).toBe(false);
+    });
+  }
+
   test("keyboard can launch, retry, lift, and replay", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");

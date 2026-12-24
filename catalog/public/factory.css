@@ -70,6 +70,30 @@ body:has(.factory) .skip:focus-visible {
   display: none;
 }
 
+.chapter-track.track-desktop {
+  inset: 0 auto 0 0;
+  width: 112px;
+  right: auto;
+}
+
+.stage-inline {
+  display: none;
+  position: relative;
+  height: 56px;
+  margin: 0 0 12px;
+}
+
+.stage-inline svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+.stage-inline .track-waypoint {
+  left: 46%;
+  top: 19px;
+}
+
 .twin-rail {
   fill: none;
   stroke-linecap: round;
@@ -498,7 +522,7 @@ body:has(.factory) .skip:focus-visible {
 }
 
 .chapter-verify .retry-loop {
-  margin-left: -48px;
+  margin-left: 0;
 }
 
 .retry-loop {
@@ -536,8 +560,8 @@ body:has(.factory) .skip:focus-visible {
 }
 
 .compare-fork {
-  width: calc(100% + 72px);
-  margin: 8px 0 4px -72px;
+  width: 100%;
+  margin: 8px 0 4px;
 }
 
 .compare-grid,
@@ -573,8 +597,8 @@ body:has(.factory) .skip:focus-visible {
 
 .gate-track {
   height: 132px;
-  width: calc(100% + 72px);
-  margin-left: -72px;
+  width: 100%;
+  margin-left: 0;
 }
 
 .gate-barrier {
@@ -751,18 +775,18 @@ body:has(.factory) .skip:focus-visible {
   height: 10px;
 }
 
-.chapter-launch [data-waypoint="launch"] {
-  left: 66px;
+.chapter-launch > [data-waypoint="launch"] {
+  left: 50px;
   top: 46px;
 }
 
-.chapter-plan [data-waypoint="plan"] {
-  left: 72px;
+.chapter-plan > [data-waypoint="plan"] {
+  left: 50px;
   top: 168px;
 }
 
-.chapter-review [data-waypoint="review"] {
-  left: 70px;
+.chapter-review > [data-waypoint="review"] {
+  left: 50px;
   top: 150px;
 }
 
@@ -806,8 +830,8 @@ body:has(.factory) .skip:focus-visible {
   top: 48px;
 }
 
-.chapter-finale [data-waypoint="finale"] {
-  left: 86px;
+.chapter-finale > [data-waypoint="finale"] {
+  left: 50px;
   top: 210px;
 }
 
@@ -946,21 +970,26 @@ body:has(.factory) .skip:focus-visible {
   }
 }
 
-@media (width <= 760px) {
+@media (width < 768px) {
   .chapter {
     padding: 28px 0 52px;
   }
 
-  .chapter-track.track-desktop {
+  .chapter-track,
+  .chapter-track.track-desktop,
+  .chapter-track.track-mobile,
+  .launch-cradle,
+  .chapter > .track-waypoint {
     display: none;
   }
 
-  .chapter-track.track-mobile {
+  .stage-inline {
     display: block;
   }
 
   .chapter-inner {
-    padding: 0 16px 0 58px;
+    width: min(1180px, 94%);
+    padding: 0 16px;
   }
 
   .chapter h1,
@@ -969,26 +998,8 @@ body:has(.factory) .skip:focus-visible {
     font-size: clamp(30px, 9vw, 40px);
   }
 
-  .launch-cradle {
-    left: 6px;
-    width: 52px;
-    height: 58px;
-  }
-
-  .chapter-launch [data-waypoint="launch"] {
-    left: 22px;
-    top: 36px;
-  }
-
   .plan-stops {
     padding: 0;
-  }
-
-  .chapter-plan [data-waypoint="plan"],
-  .chapter-review [data-waypoint="review"],
-  .chapter-verify [data-waypoint="verify"],
-  .chapter-finale [data-waypoint="finale"] {
-    left: 22px;
   }
 
   .job-preview,
@@ -1058,7 +1069,7 @@ body:has(.factory) .skip:focus-visible {
 @media (width <= 420px) {
   .chapter-inner {
     width: min(1180px, 94%);
-    padding-left: 52px;
+    padding-left: 16px;
   }
 
   .plan-stops {
