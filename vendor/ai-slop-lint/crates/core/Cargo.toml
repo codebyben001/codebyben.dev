@@ -1,0 +1,12 @@
+[package]
+name = "ai-slop-lint-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-dependency, build-time compiled prose and writing-habit linting engine"
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]

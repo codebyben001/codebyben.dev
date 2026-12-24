@@ -1,0 +1,55 @@
+name: ai-slop-lint
+description: Fast, zero-dependency prose and writing-habit linter for Markdown and docs
+inputs:
+  paths:
+    description: Whitespace-separated files or directories to lint
+    required: false
+    default: "."
+  profile:
+    description: Optional genre profile override (general, agent, readme, blog, email, chat, social)
+    required: false
+    default: ""
+  format:
+    description: Output format (github, sarif, json, text)
+    required: false
+    default: "github"
+  fail-on:
+    description: Minimum severity that fails the job (error, warn, advise)
+    required: false
+    default: "error"
+  pack:
+    description: Optional custom TOML rulepack path
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Build ai-slop-lint
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        cargo build --release --manifest-path "$ACTION_PATH/../Cargo.toml" --bin ai-slop-lint
+    - name: Run ai-slop-lint
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PACK: ${{ inputs.pack }}
+      run: |
+        set -euo pipefail
+        BIN="$ACTION_PATH/../target/release/ai-slop-lint"
+        read -r -a PATH_LIST <<< "$INPUT_PATHS"
+        ARGS=(check --limit 0 --format "$INPUT_FORMAT" --fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_PROFILE" ]; then
+          ARGS+=(--profile "$INPUT_PROFILE")
+        fi
+        if [ -n "$INPUT_PACK" ]; then
+          ARGS+=(--pack "$INPUT_PACK")
+        fi
+        ARGS+=("${PATH_LIST[@]}")
+        "$BIN" "${ARGS[@]}"

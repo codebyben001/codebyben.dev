@@ -1,0 +1,17 @@
+[package]
+name = "ai-slop-lint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Fast, zero-dependency prose and writing-habit linter for AI agents, editors, and CI"
+keywords.workspace = true
+categories.workspace = true
+
+[[bin]]
+name = "ai-slop-lint"
+path = "src/main.rs"
+
+[dependencies]
+ai-slop-lint-core = { path = "../core", version = "0.1.0" }

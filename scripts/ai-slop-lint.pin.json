@@ -1,0 +1,10 @@
+{
+  "name": "ai-slop-lint",
+  "repository": "https://github.com/0xBreadguy/ai-slop-lint",
+  "commit": "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9",
+  "tree": "a0b31ea2ab4c0a6ea0317799bc24cc343b4a9b16",
+  "license": "MIT OR Apache-2.0",
+  "rustVersion": "1.85.0",
+  "vendorDir": "vendor/ai-slop-lint",
+  "checksums": "scripts/ai-slop-lint.sha256"
+}

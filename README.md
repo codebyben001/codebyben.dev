@@ -61,6 +61,16 @@ pnpm typecheck
 
 Expected: each command exits 0.
 
+Optional local prose check for canonical public Markdown only. This is advisory. It does not rewrite files, send prose over the network, or ship in the CodeByBen skill ZIP. The build uses vendored source pinned at commit `5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9` (tree `a0b31ea2ab4c0a6ea0317799bc24cc343b4a9b16`), dual-licensed MIT OR Apache-2.0. The local binary is not claimed to be byte-reproducible.
+
+```sh
+node scripts/build-ai-slop-lint.mjs
+node scripts/prose-check.mjs brief --profile readme
+node scripts/prose-check.mjs check README.md --profile readme
+```
+
+Expected: the build writes a local binary under `.cache/ai-slop-lint/`. The wrapper always passes `--no-config`, prints rule IDs, counts, and file/line locations, or a skip notice if the binary is missing, and exits 0 for style or `--against` findings. Exit 2 means a tool failure. Allowed inputs are the canonical public Markdown files listed in `scripts/ai-slop-lint-lib.mjs`. Generated mirrors, HTML/JS, fixtures, and private notes are refused. Do not run `init` or load packs. After a revision of an allowed file, `--against` can flag lost numbers, URLs, inline code, or negation for review. Those flags are not proof of meaning: a swapped negation can pass, a lost duplicate number can pass, and an unchanged contrast sentence can falsely report an added negation. Keep facts, quotes, code, and brand voice. A person still decides what to change.
+
 ## Bundle
 
 The preview Worker is `codebyben-preview` on workers.dev, with no routes or custom domains. The public catalog is `codebyben-public` on `codebyben.dev`. A local bundle only:
