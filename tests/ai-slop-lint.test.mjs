@@ -1557,6 +1557,9 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       );
       const addedText = added.summary.lines.join("\n");
       assert.match(addedText, /(?:added|changed) negation/);
+      assert.equal(added.summary.droppedCount, 0);
+      assert.equal(added.summary.changedCount, 1);
+      assert.equal(added.summary.lines[0].includes("dropped"), false);
       assert.equal(addedText.includes("dropped negation"), false);
       assertNoRawRevisionProse(addedText, [
         "The process is ready.",
@@ -1572,6 +1575,9 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       );
       const removedText = removed.summary.lines.join("\n");
       assert.match(removedText, /(?:dropped|changed) negation/);
+      assert.equal(removed.summary.droppedCount, 1);
+      assert.equal(removed.summary.changedCount, 0);
+      assert.match(removed.summary.lines[0], /1 dropped anchor/);
       assertNoRawRevisionProse(removedText, [
         "The process is ready.",
         "The process is not ready.",
@@ -1686,5 +1692,96 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       "README.md",
     );
     assert.equal(mismatched.lines.filter((line) => line.includes("core/cliche-delve")).length, 3);
+  });
+
+  test("against counts separate real drops from added or changed polarity", () => {
+    ensureBuilt();
+    const dir = mkdtempSync(join(tmpdir(), "ai-slop-lint-counts-"));
+    const ready = join(dir, "ready.md");
+    const notReady = join(dir, "not-ready.md");
+    const numbered = join(dir, "numbered.md");
+    const mixed = join(dir, "mixed.md");
+    try {
+      writeFileSync(ready, "The process is ready.\n");
+      writeFileSync(notReady, "The process is not ready.\n");
+      writeFileSync(numbered, "Keep 18 ms of latency. The process is ready.\n");
+      writeFileSync(mixed, "Keep the latency. The process is not ready.\n");
+
+      const added = runRevision(notReady, ready);
+      assert.equal(added.summary.droppedCount, 0);
+      assert.equal(added.summary.changedCount, 1);
+      assert.equal(added.summary.lines[0].includes("dropped"), false);
+      assert.match(added.summary.lines[0], /1 added\/changed/);
+      assertNoRawRevisionProse(added.summary.lines.join("\n"), [
+        "The process is ready.",
+        "The process is not ready.",
+      ]);
+
+      const mixedSummary = runRevision(mixed, numbered);
+      const mixedKinds = mixedSummary.report.dropped_anchors.map((item) => item.kind);
+      assert.equal(mixedKinds.includes("number"), true);
+      assert.equal(mixedKinds.includes("negation"), true);
+      assert.equal(mixedSummary.summary.droppedCount, 1);
+      assert.equal(mixedSummary.summary.changedCount, 1);
+      assert.match(mixedSummary.summary.lines[0], /1 dropped anchor/);
+      assert.match(mixedSummary.summary.lines[0], /1 added\/changed/);
+      assertNoRawRevisionProse(mixedSummary.summary.lines.join("\n"), [
+        "Keep 18 ms of latency.",
+        "Keep the latency.",
+        "The process is ready.",
+        "The process is not ready.",
+      ]);
+
+      const removed = runRevision(ready, notReady);
+      assert.equal(removed.summary.droppedCount, 1);
+      assert.equal(removed.summary.changedCount, 0);
+      assert.match(removed.summary.lines[0], /1 dropped anchor/);
+      assert.equal(removed.summary.lines[0].includes("added/changed"), false);
+      assertNoRawRevisionProse(removed.summary.lines.join("\n"), [
+        "The process is ready.",
+        "The process is not ready.",
+      ]);
+
+      const unchanged = runRevision(ready, ready);
+      assert.equal(unchanged.summary.droppedCount, 0);
+      assert.equal(unchanged.summary.changedCount, 0);
+      assert.equal(unchanged.summary.lines[0].includes("dropped"), false);
+      assert.equal(unchanged.summary.lines[0].includes("added/changed"), false);
+      assertNoRawRevisionProse(unchanged.summary.lines.join("\n"), ["The process is ready."]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const root = makeTempRoot("ai-slop-lint-against-json-");
+    const capture = { stdout: "" };
+    const originalOut = process.stdout.write.bind(process.stdout);
+    try {
+      writeFileSync(join(root, "README.md"), "The process is not ready.\n");
+      mkdirSync(join(root, ".cache", "ai-slop-lint", "against"), { recursive: true });
+      writeFileSync(
+        join(root, ".cache", "ai-slop-lint", "against", "README.md"),
+        "The process is ready.\n",
+      );
+      process.stdout.write = (chunk) => {
+        capture.stdout += chunk;
+        return true;
+      };
+      const status = runProseCheck(
+        ["check", "README.md", "--against", ".cache/ai-slop-lint/against/README.md", "--json"],
+        { binary: acquireSessionBinary().binaryPath, root },
+      );
+      process.stdout.write = originalOut;
+      assert.equal(status, 0);
+      const payload = JSON.parse(capture.stdout);
+      assert.equal(payload.advisory, true);
+      assert.equal(payload.droppedCount, 0);
+      assert.equal(payload.changedCount, 1);
+      assert.equal(payload.lines[0].includes("dropped"), false);
+      assert.equal(JSON.stringify(payload).includes("The process is not ready."), false);
+      assert.equal(JSON.stringify(payload).includes("The process is ready."), false);
+    } finally {
+      process.stdout.write = originalOut;
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

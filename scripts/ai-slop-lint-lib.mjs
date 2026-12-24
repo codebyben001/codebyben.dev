@@ -1341,6 +1341,18 @@ function anchorSummaryLabel(anchor) {
   return "changed negation";
 }
 
+function isAddedOrChangedAnchor(anchor) {
+  const label = anchorSummaryLabel(anchor);
+  return label === "added negation" || label === "changed negation";
+}
+
+function revisionHeadline(safePath, introducedCount, droppedCount, changedCount) {
+  const parts = [`${introducedCount} introduced`];
+  if (droppedCount > 0) parts.push(`${droppedCount} dropped anchor(s)`);
+  if (changedCount > 0) parts.push(`${changedCount} added/changed`);
+  return `prose-check ${safePath}: ${parts.join(", ")} (advisory; not a semantic proof)`;
+}
+
 export function summarizeReport(report, displayPath) {
   const safePath = requireSafeToken(displayPath);
   const lines = [];
@@ -1354,11 +1366,17 @@ export function summarizeReport(report, displayPath) {
     for (const finding of findings) {
       lines.push(assertSafeLogLine(`  ${finding.id} ${safePath}:${finding.line}:${finding.col}`));
     }
-    return { lines, findingCount: findings.length, droppedCount: 0 };
+    return { lines, findingCount: findings.length, droppedCount: 0, changedCount: 0 };
   }
+  const droppedCount = report.dropped_anchors.filter(
+    (anchor) => !isAddedOrChangedAnchor(anchor),
+  ).length;
+  const changedCount = report.dropped_anchors.filter((anchor) =>
+    isAddedOrChangedAnchor(anchor),
+  ).length;
   lines.push(
     assertSafeLogLine(
-      `prose-check ${safePath}: ${report.introduced.length} introduced, ${report.dropped_anchors.length} dropped anchor(s) (advisory; not a semantic proof)`,
+      revisionHeadline(safePath, report.introduced.length, droppedCount, changedCount),
     ),
   );
   const introducedKeys = new Map();
@@ -1386,7 +1404,8 @@ export function summarizeReport(report, displayPath) {
   return {
     lines,
     findingCount: report.remaining.length,
-    droppedCount: report.dropped_anchors.length,
+    droppedCount,
+    changedCount,
   };
 }
 

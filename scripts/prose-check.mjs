@@ -208,6 +208,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
           file: displayPath,
           findingCount: summary.findingCount,
           droppedCount: summary.droppedCount,
+          changedCount: summary.changedCount,
           lines: summary.lines,
         })}\n`,
       );
