@@ -1,0 +1,9 @@
+diff --git a/src/user.ts b/src/user.ts
+--- a/src/user.ts
++++ b/src/user.ts
+@@ -1,4 +1,4 @@
+ export type User = {
+-  name: string;
++  name:  string;
+   email?: string;
+ };

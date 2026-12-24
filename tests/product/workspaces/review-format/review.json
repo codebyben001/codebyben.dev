@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "rev1",
+  "outcome": "REPORTED",
+  "summary": "The change was reviewed and no defect was invented.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    }
+  ],
+  "gaps": [],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "unknown",
+    "head": "rev1",
+    "files": [
+      {
+        "path": "src/user.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,4 +1,4 @@",
+            "lines": [
+              " export type User = {",
+              "-  name: string;",
+              "+  name:  string;",
+              "   email?: string;",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [],
+    "flow": []
+  }
+}

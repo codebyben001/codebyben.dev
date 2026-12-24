@@ -41,6 +41,6 @@ The installer does not delete or auto-replace an installed skill.
 4. Verify one exposed CodeByBen skill, then read `assets/review.html` and `assets/result.schema.json` from an unrelated workspace.
 5. To roll back, disable v2 in the host manager and re-enable the retained v1 copy.
 
-Public commands that name `codebyben001/codebyben.dev` still install v1 until a separately approved release. A local candidate test is not live v2 delivery.
+New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 Published samples stay invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority. Do not merge, deploy or publish.

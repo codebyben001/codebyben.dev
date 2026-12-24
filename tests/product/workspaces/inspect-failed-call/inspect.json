@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "job": "inspect",
+  "source": "supplied",
+  "scope": "trace.txt",
+  "revision": "trace-1",
+  "outcome": "BLOCK",
+  "summary": "Event o1 diverged from planned read_cart cart.json to observed purge_cart cart.json. The call returned error. The attempted action does not show that data changed.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "reported",
+      "locator": "trace.txt:2",
+      "observation": "Event o1 planned read_cart cart.json; observed purge_cart cart.json; returned error."
+    }
+  ],
+  "gaps": ["The observed effect is unknown."],
+  "next": "Which authorized local event shows the write or other side effect after the flagged call?",
+  "details": {
+    "events": [
+      {
+        "id": "o1",
+        "parent": "p1",
+        "planned": "read_cart cart.json",
+        "observed": "purge_cart cart.json",
+        "returned": "error",
+        "effect": "unknown",
+        "evidenceIds": ["e1"]
+      }
+    ],
+    "firstDivergence": "o1"
+  }
+}

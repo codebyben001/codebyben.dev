@@ -52,7 +52,11 @@
         "required": ["outcome"]
       },
       "then": {
-        "properties": { "job": { "const": "verify" } }
+        "properties": {
+          "job": { "const": "verify" },
+          "revision": { "not": { "const": "unknown" } },
+          "evidence": { "minItems": 1 }
+        }
       }
     }
   ],
@@ -72,14 +76,36 @@
           "minLength": 1,
           "not": {
             "anyOf": [
-              { "pattern": "^/" },
-              { "pattern": "^[A-Za-z]:[\\\\/]" },
+              { "pattern": "^[/\\\\]" },
+              { "pattern": "^[A-Za-z]:" },
               { "pattern": "://" },
-              { "pattern": "(^|/)\\.\\.(/|$)" }
+              { "pattern": "(^|[\\\\/])\\.\\.([\\\\/]|$)" }
             ]
           }
         },
-        "observation": { "type": "string", "minLength": 1 }
+        "observation": { "type": "string", "minLength": 1 },
+        "checkId": {
+          "type": "string",
+          "enum": ["review", "retained", "correctness", "checkpoint", "proof"]
+        },
+        "executed": { "type": "boolean" },
+        "exitCode": { "type": "integer" },
+        "signal": { "type": "string", "minLength": 1 },
+        "outcome": {
+          "type": "string",
+          "enum": ["pass", "fail", "skipped", "aborted", "missing"]
+        },
+        "scope": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Nonblank run or source lineage identifier. Whitespace-only values are invalid. Current matching uses checkId, scope, sourceId and revision."
+        },
+        "revision": { "type": "string", "minLength": 1 },
+        "executedCount": { "type": "integer", "minimum": 0 },
+        "failureCount": { "type": "integer", "minimum": 0 }
       }
     }
   }

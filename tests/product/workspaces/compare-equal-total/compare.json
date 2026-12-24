@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "job": "compare",
+  "source": "supplied",
+  "scope": "baseline.md,candidate.md",
+  "revision": "tot-1",
+  "outcome": "BLOCK",
+  "summary": "Baseline 1/2, candidate 1/2. Equal totals hide tax-line regression, ship-line recovery.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "reported",
+      "locator": "baseline.md",
+      "observation": "The supplied baseline results were treated as reported."
+    },
+    {
+      "id": "e2",
+      "kind": "reported",
+      "locator": "candidate.md",
+      "observation": "The supplied candidate results were treated as reported."
+    }
+  ],
+  "gaps": [],
+  "next": "A person reviews the named regression or required failure. A comparison does not establish readiness.",
+  "details": {
+    "suite": "checkout-totals",
+    "suiteRevision": "tot-1",
+    "baselineRevision": "base-aaa",
+    "candidateRevision": "cand-bbb",
+    "kind": "test",
+    "changes": [
+      {
+        "caseId": "ship-line",
+        "stage": "eval",
+        "before": "fail",
+        "after": "pass",
+        "classification": "recovery",
+        "evidenceIds": ["e1", "e2"]
+      },
+      {
+        "caseId": "tax-line",
+        "stage": "eval",
+        "before": "pass",
+        "after": "fail",
+        "classification": "regression",
+        "evidenceIds": ["e1", "e2"]
+      }
+    ]
+  }
+}

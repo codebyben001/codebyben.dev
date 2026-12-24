@@ -1,5 +1,33 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function zipBytesMatch(left: Buffer, right: Buffer): boolean {
+  return left.equals(right) && sha256(left) === sha256(right);
+}
+
+function exportCanonicalZip(parent: string): Buffer {
+  const destination = join(parent, "export");
+  execFileSync(process.execPath, ["scripts/export-skill.mjs", "--out", destination]);
+  return readFileSync(join(destination, "codebyben.zip"));
+}
+
+function zipWithExtraMember(source: Buffer, destination: string): Buffer {
+  writeFileSync(destination, source);
+  execFileSync("python3", [
+    "-c",
+    "import sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], 'a') as archive:\n    archive.writestr('codebyben/stale.txt', 'stale')\n",
+    destination,
+  ]);
+  return readFileSync(destination);
+}
 
 const tools = [
   "ctxpack",
@@ -49,6 +77,10 @@ describe("catalog release path", () => {
     expect(home).toContain("FIXME(foundry)");
     expect(home).toContain("force_write");
     expect(home).toContain("tsc is unavailable");
+    expect(home).toContain(
+      "Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.",
+    );
+    expect(home).not.toContain("blocks backfill");
     expect(home).not.toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
     expect(home).not.toContain("runcard@codebyben-runcard");
     expect(home).not.toContain("npx skills@latest add");
@@ -117,8 +149,12 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain('href="/codebyben.zip"');
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
     expect(pluginPage).toContain("2.0.0");
-    expect(pluginPage).toContain("still install the live remote");
-    expect(pluginPage).toContain("pasted-diff fallback");
+    expect(pluginPage).toContain(
+      "New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.",
+    );
+    expect(pluginPage).toContain("Paste a diff only when workspace reads are denied.");
+    expect(pluginPage).not.toContain("still install the live remote");
+    expect(pluginPage).not.toContain("install v1");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/factory");
     expect(pluginPage).not.toContain(
@@ -179,7 +215,10 @@ describe("catalog release path", () => {
     const guide = readFileSync("catalog/public/guide.html", "utf8");
     expect(home).toContain("Copy request");
     expect(home).not.toContain("If staging exists or can be created, Factory deploys staging only");
-    expect(guide).toContain("Choose the local JSON file");
+    expect(guide).toContain(
+      "Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.",
+    );
+    expect(guide).not.toContain("Choose the local JSON file");
     expect(guide).toContain("Permission denial");
     expect(guide).toContain("Host model privacy");
     expect(guide).toContain("Customization");
@@ -249,6 +288,18 @@ describe("catalog release path", () => {
       "https://codebyben.dev/hitch",
     );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain("Add-on · optional");
+    expect(readFileSync("catalog/public/agents/docket.html", "utf8")).toContain(
+      "For new work, use Resume in CodeByBen. This page documents the historical example.",
+    );
+    expect(readFileSync("catalog/public/agents/hitch.html", "utf8")).toContain(
+      "For new work, use Resume in CodeByBen. This page documents the historical example.",
+    );
+    expect(readFileSync("catalog/public/agents/docket.html", "utf8")).not.toContain(
+      "The stack includes this skill.",
+    );
+    expect(readFileSync("catalog/public/agents/hitch.html", "utf8")).not.toContain(
+      "The stack includes this skill.",
+    );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain(
       "git clone https://github.com/codebyben001/docket.git",
     );
@@ -355,6 +406,37 @@ describe("catalog release path", () => {
       expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain(
         "A person decides production.",
       );
+    }
+  });
+
+  it("matches the tracked catalog zip to a canonical export", () => {
+    const trackedPath = "catalog/public/codebyben.zip";
+    const trackedBefore = readFileSync(trackedPath);
+    const dir = mkdtempSync(join(tmpdir(), "codebyben-catalog-zip-"));
+    try {
+      const exported = exportCanonicalZip(dir);
+      expect(zipBytesMatch(exported, trackedBefore)).toBe(true);
+      expect(readFileSync(trackedPath).equals(trackedBefore)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails the zip comparison when bytes drift or a stale member appears", () => {
+    const trackedPath = "catalog/public/codebyben.zip";
+    const trackedBefore = readFileSync(trackedPath);
+    const dir = mkdtempSync(join(tmpdir(), "codebyben-catalog-zip-drift-"));
+    try {
+      const exported = exportCanonicalZip(dir);
+      const mutated = Buffer.from(trackedBefore);
+      mutated[mutated.length - 1] ^= 0xff;
+      const extra = zipWithExtraMember(trackedBefore, join(dir, "extra.zip"));
+      expect(zipBytesMatch(exported, mutated)).toBe(false);
+      expect(zipBytesMatch(exported, extra)).toBe(false);
+      expect(zipBytesMatch(exported, trackedBefore)).toBe(true);
+      expect(readFileSync(trackedPath).equals(trackedBefore)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
