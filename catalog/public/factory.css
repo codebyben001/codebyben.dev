@@ -739,9 +739,9 @@ body:has(.factory) .skip:focus-visible {
 }
 
 .overview-track li[data-reached="true"] .overview-dot {
-  box-shadow:
-    0 0 0 3px #b4331c,
-    0 3px 0 rgba(0, 0, 0, 0.25);
+  background: #b4331c;
+  border-color: #7a1f12;
+  box-shadow: 0 0 0 3px #b4331c;
 }
 
 .overview-track li[data-state="unfinished"] {
@@ -752,8 +752,9 @@ body:has(.factory) .skip:focus-visible {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #fff7ea, #8d7354 70%, #3d3126);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  border: 2px solid #8d7354;
+  background: transparent;
+  box-shadow: none;
 }
 
 .finale-links {

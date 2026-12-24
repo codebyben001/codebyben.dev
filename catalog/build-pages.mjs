@@ -1709,25 +1709,46 @@ function noteArrival(stage) {
 function unfinishedStages() {
   return progressOrder.filter((name) => !arrived.has(name));
 }
+function finaleCaption() {
+  const stage = marble?.dataset.stage ?? "launch";
+  const missing = unfinishedStages();
+  if (stage !== "finale") {
+    if (factory?.dataset.gate === "lifted") {
+      return missing.length
+        ? "Hold lifted. Unfinished: " + missing.join(", ") + ". A person still decides production."
+        : "Sample hold lifted. A person still decides production.";
+    }
+    if (arrived.has("gate")) {
+      return "Marble stopped at the human hold. A person still decides production.";
+    }
+    if (arrived.has("compare")) {
+      return "Marble reached Compare and Inspect. Human disposition still missing.";
+    }
+    if (arrived.has("verify")) {
+      return "Illustrative verify loop finished. Missing-tool fixture stays INCOMPLETE. Human disposition still missing.";
+    }
+    if (arrived.has("review")) {
+      return "Marble reached Review. Human disposition still missing.";
+    }
+    if (arrived.has("plan")) {
+      return "Marble reached Plan. Human disposition still missing.";
+    }
+    return "Marble at launch. Human disposition still missing.";
+  }
+  if (missing.length) {
+    return (
+      "Marble reached the overview. Unfinished: " +
+      missing.join(", ") +
+      ". A person still decides production."
+    );
+  }
+  return "Marble reached the overview. A person still decides production.";
+}
 function setProgress(name) {
   if (!factory) return;
   factory.dataset.progress = name;
   paintOverview();
-  const missing = unfinishedStages();
-  const labels = {
-    launch: "Marble at launch. Human disposition still missing.",
-    plan: "Marble reached Plan. Human disposition still missing.",
-    review: "Marble reached Review. Human disposition still missing.",
-    verify: "Illustrative verify loop finished. Missing-tool fixture stays INCOMPLETE. Human disposition still missing.",
-    compare: "Marble reached Compare and Inspect. Human disposition still missing.",
-    inspect: "Marble reached Inspect. Human disposition still missing.",
-    gate: "Marble stopped at the human hold. A person still decides production.",
-    lifted: "Sample hold lifted. A person still decides production.",
-    finale: missing.length
-      ? "Marble reached the overview. Unfinished: " + missing.join(", ") + ". A person still decides production."
-      : "Marble reached the overview. A person still decides production.",
-  };
-  setStatus(finaleProgress, labels[name] ?? labels.launch);
+  setStatus(finaleProgress, finaleCaption());
 }
 function waitMs(ms) {
   return new Promise((resolve) => {

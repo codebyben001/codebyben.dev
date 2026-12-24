@@ -1178,6 +1178,42 @@ test.describe("factory landing", () => {
     });
   }
 
+  test("idle Finale does not claim the marble reached the overview", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+    await expect(page.locator("#finale-progress")).toHaveText(
+      "Marble at launch. Human disposition still missing.",
+    );
+    await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
+    await expect(page.locator('[data-overview="launch"]')).toHaveAttribute("data-reached", "true");
+    for (const key of ["plan", "review", "verify", "compare", "gate"]) {
+      await expect(page.locator(`[data-overview="${key}"]`)).toHaveAttribute(
+        "data-reached",
+        "false",
+      );
+    }
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+  });
+
+  test("completed run marks every overview stage and names the arrival", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await followLaunch(page);
+    await followVerify(page);
+    await followLift(page);
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale");
+    await expect(page.locator("#finale-progress")).toHaveText(
+      "Marble reached the overview. A person still decides production.",
+    );
+    for (const key of ["launch", "plan", "review", "verify", "compare", "gate"]) {
+      await expect(page.locator(`[data-overview="${key}"]`)).toHaveAttribute(
+        "data-reached",
+        "true",
+      );
+    }
+  });
+
   test("idle lift leaves unrun stages unfinished", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");

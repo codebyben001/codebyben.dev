@@ -93,6 +93,9 @@ describe("factory landing", () => {
     expect(script).toContain("whenChapterInView");
     expect(script).toContain("finishMotion");
     expect(script).toContain("unfinished");
+    expect(script).toContain("finaleCaption");
+    expect(script).toContain('stage !== "finale"');
+    expect(css).toContain("background: transparent");
     expect(css).toContain(".track-schematic");
     expect(css).toContain("height: 480px");
     expect(css).toContain(".schematic-gate");
