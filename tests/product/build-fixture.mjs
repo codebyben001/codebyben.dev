@@ -36,6 +36,23 @@ export function copyFixture(source, destination) {
   });
 }
 
+// copyFileSync follows links, including links in parent directories.
+function fixtureSourcePath(name) {
+  const parts = name.split("/");
+  if (parts.some((part) => !part || part === "." || part === ".." || /[\\:]/.test(part))) {
+    throw new Error("unsafe fixture path");
+  }
+  let rel = "";
+  for (const part of parts) {
+    rel = rel ? `${rel}/${part}` : part;
+    const stat = lstatSync(join(source, rel));
+    if (stat.isSymbolicLink()) throw new Error(`symlink ${rel}`);
+    if (rel !== name && !stat.isDirectory()) throw new Error(`not a directory ${rel}`);
+    if (rel === name && !stat.isFile()) throw new Error(`not a file ${rel}`);
+  }
+  return join(source, name);
+}
+
 // Both scripts resolve their roots from import.meta.url. Copy only their inputs,
 // never a developer's existing output trees, legacy folders or root manifests.
 export async function buildCheckout(t, extraFiles = []) {
@@ -57,9 +74,10 @@ export async function buildCheckout(t, extraFiles = []) {
     ".prettierignore",
     ...extraFiles,
   ]) {
+    const input = fixtureSourcePath(name);
     const target = join(root, name);
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(source, name), target, constants.COPYFILE_EXCL);
+    copyFileSync(input, target, constants.COPYFILE_EXCL);
   }
   symlinkSync(join(source, "node_modules"), join(root, "node_modules"), "dir");
   const builder = await import(pathToFileURL(join(root, "scripts/build-plugin.mjs")));

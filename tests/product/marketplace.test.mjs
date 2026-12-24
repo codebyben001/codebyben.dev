@@ -8,13 +8,14 @@ import fs, {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { dirname, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -81,6 +82,14 @@ async function conflictCheckout(t) {
   // Make even an otherwise byte-identical early rebuild observable.
   writeFileSync(join(checkout.root, "skills", PRODUCT_SKILL, "assets/defaults.json"), "{}\n");
   return checkout;
+}
+
+// Load the helper from a disposable checkout so only its inputs are mutated.
+async function fixtureSource(t) {
+  const file = "tests/product/build-fixture.mjs";
+  const { root, buildPlugin } = await buildCheckout(t, [file]);
+  const fixture = await import(pathToFileURL(join(root, file)));
+  return { root, buildPlugin, fixture };
 }
 
 function assertPreserved({ root, buildPlugin }, pattern) {
@@ -288,6 +297,38 @@ function resolveCodexInstall(t, listStdout, addStdout, env) {
 }
 
 describe("marketplace plugin", () => {
+  for (const [name, type] of [
+    ["LICENSE", "file"],
+    [`product/${PRODUCT_SKILL}/assets`, "dir"],
+  ]) {
+    test(`fixture source rejects a symlink at ${name}`, async (t) => {
+      const { root, buildPlugin, fixture } = await fixtureSource(t);
+      const path = join(root, name);
+      const outside = join(dirname(root), "outside");
+      renameSync(path, outside);
+      symlinkSync(outside, path, type);
+      assert.throws(() => buildPlugin(), /symlink/);
+      await assert.rejects(fixture.buildCheckout(t), { message: `symlink ${name}` });
+    });
+  }
+
+  test("fixture source requires a regular file at the leaf", async (t) => {
+    const { root, fixture } = await fixtureSource(t);
+    const license = join(root, "LICENSE");
+    rmSync(license);
+    mkdirSync(license);
+    await assert.rejects(fixture.buildCheckout(t), /not a file LICENSE/);
+  });
+
+  test("fixture source rejects paths outside the checkout", async (t) => {
+    const { root, fixture } = await fixtureSource(t);
+    const outside = join(dirname(root), "outside.txt");
+    writeFileSync(outside, "outside\n", { flag: "wx" });
+    for (const name of ["../outside.txt", outside, "..\\outside.txt"]) {
+      await assert.rejects(fixture.buildCheckout(t, [name]), /unsafe fixture path/);
+    }
+  });
+
   test("build is reproducible and trees match the product source", async (t) => {
     const { root, buildPlugin, validateDistribution } = await buildCheckout(t);
     const first = buildPlugin();
