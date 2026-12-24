@@ -97,7 +97,12 @@
         },
         "scope": { "type": "string", "minLength": 1 },
         "command": { "type": "string", "minLength": 1 },
-        "sourceId": { "type": "string", "minLength": 1 },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Nonblank run or source lineage identifier. Whitespace-only values are invalid. Current matching uses checkId, scope, sourceId and revision."
+        },
         "revision": { "type": "string", "minLength": 1 },
         "executedCount": { "type": "integer", "minimum": 0 },
         "failureCount": { "type": "integer", "minimum": 0 }

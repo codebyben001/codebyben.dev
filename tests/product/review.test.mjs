@@ -196,7 +196,99 @@ function readQuotedValue(text, start) {
   return null;
 }
 
-function redactText(text) {
+function tryParseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function redactDeep(value, depth = 0) {
+  if (depth > 8) return { value, changed: false };
+  if (typeof value === "string") {
+    const nested = tryParseJson(value);
+    if (nested !== undefined && nested !== value) {
+      const inner = redactDeep(nested, depth + 1);
+      if (inner.changed) return { value: JSON.stringify(inner.value), changed: true };
+    }
+    const text = redactQuotedSecrets(value);
+    return { value: text.text, changed: text.redacted };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((entry) => {
+      const inner = redactDeep(entry, depth + 1);
+      changed = changed || inner.changed;
+      return inner.value;
+    });
+    return { value: next, changed };
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (new RegExp(`^${SECRET_KEY}$`, "i").test(key) && typeof entry === "string") {
+        out[key] = "[redacted]";
+        changed = true;
+      } else {
+        const inner = redactDeep(entry, depth + 1);
+        out[key] = inner.value;
+        changed = changed || inner.changed;
+      }
+    }
+    return { value: out, changed };
+  }
+  return { value, changed: false };
+}
+
+function redactSerializedFragments(text) {
+  let source = String(text);
+  let changed = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const startChar = source[index];
+    if (startChar !== '"' && startChar !== "{" && startChar !== "[") continue;
+    for (let end = source.length; end > index; end -= 1) {
+      const slice = source.slice(index, end).replace(/,\s*$/, "");
+      const parsed = tryParseJson(slice);
+      if (parsed === undefined) continue;
+      const redacted = redactDeep(parsed);
+      if (redacted.changed) {
+        const replacement = JSON.stringify(redacted.value);
+        source = `${source.slice(0, index)}${replacement}${source.slice(index + slice.length)}`;
+        changed = true;
+        index += replacement.length - 1;
+      }
+      break;
+    }
+  }
+  return { text: source, redacted: changed };
+}
+
+function failClosedSecretTail(text) {
+  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "i");
+  const match = keyRe.exec(text);
+  if (!match) return { text, redacted: false };
+  const value = text.slice(match.index + match[0].length).trim();
+  if (
+    value === "[redacted]" ||
+    value === '"[redacted]"' ||
+    value === "'[redacted]'" ||
+    value === '\\"[redacted]\\"' ||
+    value.startsWith("[redacted]")
+  ) {
+    return { text, redacted: false };
+  }
+  if (value.includes("[redacted]") && !/[A-Za-z0-9]/.test(value.replaceAll("[redacted]", ""))) {
+    return { text, redacted: false };
+  }
+  return {
+    text: `${text.slice(0, match.index + match[0].length)}[redacted]`,
+    redacted: true,
+  };
+}
+
+function redactQuotedSecrets(text) {
   let changed = false;
   let source = String(text).replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, (full) => {
     changed = true;
@@ -229,6 +321,16 @@ function redactText(text) {
   }
   next += source.slice(last);
   return { text: next, redacted: changed };
+}
+
+function redactText(text) {
+  const serialized = redactSerializedFragments(text);
+  const quoted = redactQuotedSecrets(serialized.text);
+  const closed = failClosedSecretTail(quoted.text);
+  return {
+    text: closed.text,
+    redacted: serialized.redacted || quoted.redacted || closed.redacted,
+  };
 }
 
 function redactValue(value) {
@@ -1226,6 +1328,37 @@ describe("codebyben review", () => {
     assert.equal(serialized.includes(bearerCanary), false, bearerCanary);
     assert.equal(serialized.includes(slashCanary), false, slashCanary);
     assert.equal(serialized.includes("[redacted]"), true);
+  });
+
+  test("nested serialized tokens with escaped quotes stay redacted", () => {
+    const head = "CANARY";
+    const tail = "tailCANARY";
+    const nested = JSON.stringify(JSON.stringify({ token: `${head}" ${tail}` }));
+    const oldNested = JSON.stringify(JSON.stringify({ token: `old-${head}" old-${tail}` }));
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${oldNested}`,
+          `+  payload: ${nested}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [head, tail, `old-${head}`, `old-${tail}`]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
+      true,
+    );
   });
 
   test("deleted and added secret canaries stay redacted in exported records", () => {

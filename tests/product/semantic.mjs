@@ -33,13 +33,16 @@ function isInteger(value) {
   return Number.isInteger(value);
 }
 
-function tapFailCount(observation) {
-  let count = null;
+function tapHasPositiveFail(observation) {
   for (const line of String(observation ?? "").split(/\r?\n/)) {
     const match = line.trim().match(/^#\s*fail\s+(\d+)$/);
-    if (match) count = Number(match[1]);
+    if (match && Number(match[1]) > 0) return true;
   }
-  return count;
+  return false;
+}
+
+function nonblank(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function tapNotOk(observation) {
@@ -72,8 +75,7 @@ export function observedFailure(entry) {
   if (entry.outcome === "fail") return true;
   if (isInteger(entry.exitCode) && entry.exitCode !== 0) return true;
   if (hasTerminatingSignal(entry)) return true;
-  const tapFails = tapFailCount(entry.observation);
-  if (tapFails !== null && tapFails > 0) return true;
+  if (tapHasPositiveFail(entry.observation)) return true;
   if (tapNotOk(entry.observation)) return true;
   return false;
 }
@@ -84,7 +86,7 @@ function typedPass(record, check, entry) {
   if (entry.checkId !== check.id) return false;
   if (entry.scope !== record.scope) return false;
   if (entry.executed !== true) return false;
-  if (typeof entry.sourceId !== "string" || entry.sourceId.length === 0) return false;
+  if (!nonblank(entry.sourceId)) return false;
   if (entry.revision !== record.revision) return false;
   if (entry.outcome !== "pass") return false;
   if (!TERMINAL_OUTCOMES.has(entry.outcome)) return false;
@@ -103,8 +105,22 @@ function unverifiedOnly(record, check) {
   return supportingObserved(record, check).length === 0;
 }
 
+function currentCheckObservations(record, check) {
+  return (record.evidence ?? []).filter((entry) => {
+    if (!entry || entry.kind !== "observed") return false;
+    if (entry.checkId !== check.id) return false;
+    if (entry.scope !== record.scope) return false;
+    if (entry.revision !== record.revision) return false;
+    if (!nonblank(entry.sourceId)) return false;
+    return typedFieldsPresent(entry);
+  });
+}
+
 function observedFailureCited(record, check) {
-  return citedEvidence(record, check).some((entry) => observedFailure(entry));
+  return (
+    citedEvidence(record, check).some((entry) => observedFailure(entry)) ||
+    currentCheckObservations(record, check).some((entry) => observedFailure(entry))
+  );
 }
 
 function requiredObservedFailure(record) {
@@ -172,6 +188,11 @@ export function semanticErrors(record, options = {}) {
   const evidenceIds = (record.evidence ?? []).map((entry) => entry?.id);
   if (!uniqueIds(evidenceIds)) errors.push("duplicate evidence ids");
   const evidenceSet = new Set(evidenceIds);
+  for (const entry of record.evidence ?? []) {
+    if (entry?.sourceId !== undefined && !nonblank(entry.sourceId)) {
+      errors.push(`blank sourceId ${entry.id ?? "unknown"}`);
+    }
+  }
 
   if (record.job !== "verify") return errors;
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-wXHSEwiJ9g00LhoHTHBFHNJ5njnnSimOMs3sFG1L2Ns='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-7eyY6pRDOmCKkdzIe/LtMTLyP7Tt0hKkCZd64+TN7to='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -485,7 +485,12 @@
           }
           if (Object.hasOwn(entry, "scope") && !nonempty(entry.scope)) return false;
           if (Object.hasOwn(entry, "command") && !nonempty(entry.command)) return false;
-          if (Object.hasOwn(entry, "sourceId") && !nonempty(entry.sourceId)) return false;
+          if (
+            Object.hasOwn(entry, "sourceId") &&
+            (!nonempty(entry.sourceId) || entry.sourceId.trim().length === 0)
+          ) {
+            return false;
+          }
           if (Object.hasOwn(entry, "revision") && !nonempty(entry.revision)) return false;
           if (
             Object.hasOwn(entry, "executedCount") &&

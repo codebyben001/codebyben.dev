@@ -463,6 +463,13 @@ test.describe("local review viewer", () => {
     await chooseFile(page, writeJson(space.dir, "source-id.json", sourced));
     await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
 
+    const blankSource = firstReview();
+    (blankSource.evidence[0] as { sourceId?: string }).sourceId = "   ";
+    blankSource.summary = "Whitespace-only sourceId must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "blank-source-id.json", blankSource));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
     const extraEvidence = firstReview();
     (extraEvidence.evidence[0] as { extra?: boolean }).extra = true;
     extraEvidence.summary = "Unknown evidence keys must fail closed.";
