@@ -147,14 +147,29 @@ function validateReview(record) {
   return errors;
 }
 
+const SECRET_KEY =
+  "(?:api[_-]?key|password|secret|(?:refresh|access)[_-]?token|refreshToken|accessToken|token)";
+
 function redactText(text) {
   let changed = false;
   let next = String(text).replace(
-    /(["']?)(api[_-]?key|password|secret|token)\1(\s*[:=]\s*)(?:"([^"]*)"|'([^']*)'|([^\s"',}]+))/gi,
-    (_full, quote, key, sep, dq, sq) => {
+    new RegExp(
+      String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)((?:\\)?["'])(.*?)(\4)`,
+      "gi",
+    ),
+    (_full, quote, key, sep, valueQuote) => {
       changed = true;
-      const valueQuote = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
       return `${quote}${key}${quote}${sep}${valueQuote}[redacted]${valueQuote}`;
+    },
+  );
+  next = next.replace(
+    new RegExp(
+      String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)(?!(?:\\)?["'])([^\s"',}\\]+)`,
+      "gi",
+    ),
+    (_full, quote, key, sep) => {
+      changed = true;
+      return `${quote}${key}${quote}${sep}[redacted]`;
     },
   );
   next = next.replace(/\bBearer\s+[A-Za-z0-9._-]+/g, () => {
@@ -162,6 +177,23 @@ function redactText(text) {
     return "Bearer [redacted]";
   });
   return { text: next, redacted: changed };
+}
+
+function redactValue(value) {
+  if (typeof value === "string") return redactText(value).text;
+  if (Array.isArray(value)) return value.map((entry) => redactValue(entry));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (new RegExp(`^${SECRET_KEY}$`, "i").test(key) && typeof entry === "string") {
+        out[key] = "[redacted]";
+      } else {
+        out[key] = redactValue(entry);
+      }
+    }
+    return out;
+  }
+  return value;
 }
 
 function redactLine(line) {
@@ -671,6 +703,12 @@ function runReview(fixture) {
     record.summary = "The review was invalidated because the revision changed.";
     record.next = "Re-run the review on the current snapshot.";
   }
+  const redactedRecord = redactValue(record);
+  record.summary = redactedRecord.summary;
+  record.evidence = redactedRecord.evidence;
+  record.gaps = redactedRecord.gaps;
+  record.next = redactedRecord.next;
+  record.details = redactedRecord.details;
 
   if (
     fixture.visualRequested &&
@@ -1008,6 +1046,55 @@ describe("codebyben review", () => {
     );
     assert.equal(result.outcome, "INCOMPLETE");
     assert.equal(exportedLinksResolve(result.record), true);
+  });
+
+  test("escaped quotes and refresh or access token variants stay redacted", () => {
+    const escapedOld = "canary-escaped-old";
+    const escapedNew = "canary-escaped-new";
+    const refreshOld = "canary-refresh-old";
+    const refreshNew = "canary-refresh-new";
+    const accessOld = "canary-access-old";
+    const accessNew = "canary-access-new";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          `@@ -1,6 +1,6 @@ {\\"refresh_token\\":\\"${refreshOld}\\"}`,
+          " export const config = {",
+          `-  \\"token\\": \\"${escapedOld}\\",`,
+          `+  \\"token\\": \\"${escapedNew}\\",`,
+          `-  "refresh_token": "${refreshOld}",`,
+          `+  "refresh_token": "${refreshNew}",`,
+          `-  "accessToken": "${accessOld}",`,
+          `+  "accessToken": "${accessNew}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const text = JSON.stringify(result.record);
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [escapedOld, escapedNew, refreshOld, refreshNew, accessOld, accessNew]) {
+      assert.equal(text.includes(canary), false, canary);
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(text.includes("[redacted]"), true);
+    assert.equal(
+      result.record.details.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes("[redacted]"),
+      ),
+      true,
+    );
+    assert.equal(
+      result.record.evidence.some((entry) =>
+        [escapedOld, escapedNew, refreshOld, refreshNew, accessOld, accessNew].some((canary) =>
+          String(entry.observation).includes(canary),
+        ),
+      ),
+      false,
+    );
   });
 
   test("deleted and added secret canaries stay redacted in exported records", () => {

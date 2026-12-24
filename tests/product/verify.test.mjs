@@ -1330,6 +1330,82 @@ describe("codebyben verify", () => {
     assert.notDeepEqual(verifyErrors(proposed), []);
   });
 
+  test("missing correctness with observed test failure cannot be reported", () => {
+    const ready = runVerify(baseFixture()).record;
+    assert.equal(ready.outcome, "READY_FOR_REVIEW");
+    const hidden = structuredClone(ready);
+    const correctness = hidden.details.checks.find((entry) => entry.id === "correctness");
+    correctness.status = "missing";
+    const cited = hidden.evidence.find((entry) => entry.id === correctness.evidenceIds[0]);
+    cited.kind = "observed";
+    cited.observation = "Existing tests failed.";
+    hidden.outcome = "REPORTED";
+    assert.notEqual(expectedVerifyOutcome(hidden), "READY_FOR_REVIEW");
+    assert.notEqual(expectedVerifyOutcome(hidden), "REPORTED");
+    assert.notDeepEqual(semanticErrors(hidden), []);
+    assert.notDeepEqual(verifyErrors(hidden), []);
+  });
+
+  test("unrelated observed README cannot verify proposed-only correctness", () => {
+    const ready = runVerify(baseFixture()).record;
+    const forged = structuredClone(ready);
+    forged.evidence.push({
+      id: "e-readme",
+      kind: "observed",
+      locator: "README.md",
+      observation: "The README was read.",
+    });
+    const correctness = forged.details.checks.find((entry) => entry.id === "correctness");
+    for (const id of correctness.evidenceIds) {
+      forged.evidence.find((entry) => entry.id === id).kind = "proposed";
+    }
+    correctness.evidenceIds = [...correctness.evidenceIds, "e-readme"];
+    assert.equal(expectedVerifyOutcome(forged), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(forged), []);
+    assert.notDeepEqual(verifyErrors(forged), []);
+  });
+
+  test("observed failure detection catches exit status and TAP without zero-failed false positives", () => {
+    const ready = runVerify(baseFixture()).record;
+    const correctnessId = ready.details.checks.find((entry) => entry.id === "correctness")
+      .evidenceIds[0];
+    const exitStatus = structuredClone(ready);
+    exitStatus.evidence.find((entry) => entry.id === correctnessId).observation =
+      "The command ended with exit status 1.";
+    const tap = structuredClone(ready);
+    tap.evidence.find((entry) => entry.id === correctnessId).observation = "not ok 1 - add";
+    const zeroFailed = structuredClone(ready);
+    zeroFailed.evidence.find((entry) => entry.id === correctnessId).observation =
+      "20 tests passed, 0 tests failed.";
+    const zeroFailedShort = structuredClone(ready);
+    zeroFailedShort.evidence.find((entry) => entry.id === correctnessId).observation =
+      "The existing tests recorded 0 failed.";
+    assert.equal(expectedVerifyOutcome(exitStatus), "BLOCK");
+    assert.notDeepEqual(semanticErrors(exitStatus), []);
+    assert.equal(expectedVerifyOutcome(tap), "BLOCK");
+    assert.notDeepEqual(semanticErrors(tap), []);
+    assert.equal(expectedVerifyOutcome(zeroFailed), "READY_FOR_REVIEW");
+    assert.deepEqual(semanticErrors(zeroFailed), []);
+    assert.equal(expectedVerifyOutcome(zeroFailedShort), "READY_FOR_REVIEW");
+    assert.deepEqual(semanticErrors(zeroFailedShort), []);
+  });
+
+  test("reportedVerified stays aligned between verdict and semantic errors", () => {
+    const ready = runVerify(baseFixture()).record;
+    const reported = structuredClone(ready);
+    for (const check of reported.details.checks) {
+      if (check.status !== "pass") continue;
+      for (const id of check.evidenceIds) {
+        reported.evidence.find((entry) => entry.id === id).kind = "reported";
+      }
+    }
+    reported.outcome = "READY_FOR_REVIEW";
+    assert.equal(expectedVerifyOutcome(reported, { reportedVerified: true }), "READY_FOR_REVIEW");
+    assert.deepEqual(semanticErrors(reported, { reportedVerified: true }), []);
+    assert.equal(expectedVerifyOutcome(reported), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(reported), []);
+  });
+
   test("observed test failure cannot be reported as REPORTED", () => {
     const failed = runVerify(
       baseFixture({

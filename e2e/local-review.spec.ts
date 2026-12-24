@@ -843,6 +843,51 @@ test.describe("local review viewer", () => {
     expect(requests).toEqual([]);
   });
 
+  test("pending Discard stays closed while a later file is still reading", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const space = workspace();
+    const requests = await openViewer(page, space.url);
+    await chooseFile(
+      page,
+      writeJson(space.dir, "open.json", labeledReview("@@ -1,1 +1,1 @@", "Review A stays open.")),
+    );
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await page.locator("#note").fill("Keep A's notes.");
+
+    await chooseFile(
+      page,
+      writeJson(space.dir, "pending-b.json", labeledReview("@@ -2,1 +2,1 @@", "Pending review B.")),
+    );
+    await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
+
+    const failed = labeledReview("@@ -3,1 +3,1 @@", "Failed review C.");
+    failed.details.files[0].path = "C:\\a.ts";
+    await page.evaluate(async (record) => {
+      const input = document.getElementById("picker") as HTMLInputElement;
+      const slow = new File([JSON.stringify(record)], "slow-c.json", { type: "application/json" });
+      Object.defineProperty(slow, "text", {
+        value: () =>
+          new Promise((resolve) => {
+            setTimeout(() => resolve(JSON.stringify(record)), 700);
+          }),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(slow);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change"));
+    }, failed);
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0, { timeout: 250 });
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await expect(page.locator("#note")).toHaveValue("Keep A's notes.");
+    await expect(page.locator("#error")).toContainText("Relative paths required.");
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await expect(page.getByText("Pending review B.")).toHaveCount(0);
+    await expect(page.locator("#note")).toHaveValue("Keep A's notes.");
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
+
+    expect(requests).toEqual([]);
+  });
+
   test("exported secret reviews keep deleted canaries redacted when rendered", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const source = join(repoRoot, "tests", "product", "workspaces", "review-secret", "review.json");

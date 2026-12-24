@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-bnvf5K44cAeusQb5GFJk4n00I277EpLu8Oef+quZl8s='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-uljJ+mwXENEgOjezpVlyGZna23iW2Cwc2lVUcu3gVdg='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -856,11 +856,11 @@
           renderAll();
         }
 
-        function requestApply(record) {
+        function requestApply(record, generation) {
           var hunkIndex = validate(record);
           rememberNote();
           if (current && notes.length) {
-            pending = { record: record, hunkIndex: hunkIndex };
+            pending = { record: record, hunkIndex: hunkIndex, generation: generation };
             showReplace();
             return;
           }
@@ -875,6 +875,7 @@
 
         function readFile(file) {
           var seq = ++loadSeq;
+          hideReplace();
           if (!file) return;
           if (file.size > MAX_BYTES) {
             showError("File exceeds 5 MiB.");
@@ -896,7 +897,7 @@
                 return;
               }
               try {
-                requestApply(parsed);
+                requestApply(parsed, seq);
               } catch (err) {
                 showError(err && err.message ? err.message : "Unknown schema.");
               }
@@ -951,7 +952,7 @@
           hideReplace();
         });
         replaceDiscard.addEventListener("click", function () {
-          if (!pending) return;
+          if (!pending || pending.generation !== loadSeq) return;
           commitRecord(pending.record, pending.hunkIndex);
         });
         exportBtn.addEventListener("click", function () {
