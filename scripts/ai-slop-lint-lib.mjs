@@ -210,6 +210,10 @@ const PUBLIC_ERRORS = new Set([
   "vendored source drifted",
   "untrusted temporary directory",
   "untrusted toolchain",
+  "selected toolchain is missing",
+  "selected toolchain is unsupported",
+  "selected toolchain name is invalid",
+  "selected SDK path is invalid",
   "cached binary is not authentic",
   "incomplete write",
   "Rust 1.85.0 or newer is required to build the pinned ai-slop-lint source",
@@ -424,6 +428,54 @@ export function verifyVendor(root = repoRoot) {
   return { pin, files: present.length };
 }
 
+const SAFE_TOOLCHAIN_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/;
+const MIN_RUSTC = { major: 1, minor: 85, patch: 0 };
+
+function isSafeToolchainName(value) {
+  return typeof value === "string" && SAFE_TOOLCHAIN_NAME.test(value);
+}
+
+function explicitRustupToolchain() {
+  if (!Object.hasOwn(process.env, "RUSTUP_TOOLCHAIN")) return null;
+  const raw = process.env.RUSTUP_TOOLCHAIN;
+  if (raw === undefined || raw === "") return null;
+  if (!isSafeToolchainName(raw)) throw new Error("selected toolchain name is invalid");
+  return raw;
+}
+
+function validatedAbsDir(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 4096) return null;
+  if (/[\u0000-\u001f\u007f]/.test(value) || !isAbsolute(value)) return null;
+  try {
+    const real = realpathSync(value);
+    const stat = lstatSync(real);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) return null;
+    return real;
+  } catch {
+    return null;
+  }
+}
+
+function hasDirectoryToolchain(cwd) {
+  let current;
+  try {
+    current = realpathSync(cwd);
+  } catch {
+    return false;
+  }
+  while (true) {
+    if (
+      existsSync(join(current, "rust-toolchain.toml")) ||
+      existsSync(join(current, "rust-toolchain"))
+    ) {
+      return true;
+    }
+    const parent = dirname(current);
+    if (parent === current) return false;
+    current = parent;
+  }
+}
+
 function parseRustcVersion(text) {
   const match = String(text).match(/rustc (\d+)\.(\d+)\.(\d+)/);
   if (!match) return null;
@@ -454,7 +506,23 @@ export function isolatedBuildEnv(extra = {}) {
     CARGO_TERM_COLOR: "never",
   };
   if (process.env.RUSTUP_HOME) env.RUSTUP_HOME = process.env.RUSTUP_HOME;
-  return { ...env, ...extra };
+  const selected = explicitRustupToolchain();
+  if (selected) env.RUSTUP_TOOLCHAIN = selected;
+  if (process.platform === "darwin") {
+    for (const key of ["SDKROOT", "DEVELOPER_DIR"]) {
+      if (!process.env[key]) continue;
+      const validated = validatedAbsDir(process.env[key]);
+      if (!validated) throw new Error("selected SDK path is invalid");
+      env[key] = validated;
+    }
+  }
+  const merged = { ...env, ...extra };
+  if (Object.hasOwn(merged, "RUSTUP_TOOLCHAIN")) {
+    const value = merged.RUSTUP_TOOLCHAIN;
+    if (value === undefined || value === "") delete merged.RUSTUP_TOOLCHAIN;
+    else if (!isSafeToolchainName(value)) throw new Error("selected toolchain name is invalid");
+  }
+  return merged;
 }
 
 function findOnPath(command) {
@@ -483,17 +551,37 @@ function trustedBinary(path) {
   return real;
 }
 
-function rustupWhich(command, toolchain) {
+function rustupWhich(command, toolchain, cwd) {
   const rustup = findOnPath("rustup");
   if (!rustup) return null;
   const args = toolchain ? ["which", "--toolchain", toolchain, command] : ["which", command];
   const found = runCapture(rustup, args, {
     env: isolatedBuildEnv(),
+    cwd,
   });
   if (found.status !== 0) return null;
   const path = found.stdout.trim();
   if (!path) return null;
   return trustedBinary(path);
+}
+
+function rustupActiveToolchain(cwd) {
+  const rustup = findOnPath("rustup");
+  if (!rustup) return null;
+  const shown = runCapture(rustup, ["show", "active-toolchain"], {
+    env: isolatedBuildEnv(),
+    cwd,
+  });
+  if (shown.status !== 0) return null;
+  const name = shown.stdout.trim().split(/\s+/)[0];
+  return isSafeToolchainName(name) ? name : null;
+}
+
+function requireSelectedToolchain(rustc, cargo, extraEnv = {}) {
+  if (!rustc || !cargo) throw new Error("selected toolchain is missing");
+  const accepted = acceptToolchain(rustc, cargo, extraEnv);
+  if (!accepted) throw new Error("selected toolchain is unsupported");
+  return accepted;
 }
 
 function verifyToolchainPair(rustc, cargo) {
@@ -504,7 +592,7 @@ function verifyToolchainPair(rustc, cargo) {
     throw new Error("untrusted toolchain");
   }
   const parsed = parseRustcVersion(rustcVersion.stdout);
-  if (!versionAtLeast(parsed, { major: 1, minor: 85, patch: 0 })) {
+  if (!versionAtLeast(parsed, MIN_RUSTC)) {
     throw new Error("untrusted toolchain");
   }
   const rustcSysroot = runCapture(rustc, ["--print", "sysroot"], { env });
@@ -523,25 +611,47 @@ function verifyToolchainPair(rustc, cargo) {
 }
 
 function acceptToolchain(rustc, cargo, extraEnv = {}) {
-  const min = { major: 1, minor: 85, patch: 0 };
   const version = runCapture(rustc, ["--version"], { env: isolatedBuildEnv() });
-  if (version.status !== 0 || !versionAtLeast(parseRustcVersion(version.stdout), min)) {
+  if (version.status !== 0 || !versionAtLeast(parseRustcVersion(version.stdout), MIN_RUSTC)) {
     return null;
   }
   verifyToolchainPair(rustc, cargo);
   return { rustc, cargo, env: { ...extraEnv, RUSTC: rustc } };
 }
 
-export function resolveRust() {
+export function resolveRust(cwd = repoRoot) {
   const pin = readPin();
-  const activeRustc = rustupWhich("rustc");
-  const activeCargo = rustupWhich("cargo");
+  const explicit = explicitRustupToolchain();
+  if (explicit) {
+    return requireSelectedToolchain(
+      rustupWhich("rustc", explicit, cwd),
+      rustupWhich("cargo", explicit, cwd),
+      {
+        RUSTUP_TOOLCHAIN: explicit,
+      },
+    );
+  }
+  if (hasDirectoryToolchain(cwd)) {
+    const selected = rustupActiveToolchain(cwd);
+    return requireSelectedToolchain(
+      rustupWhich("rustc", null, cwd),
+      rustupWhich("cargo", null, cwd),
+      {
+        ...(selected ? { RUSTUP_TOOLCHAIN: selected } : {}),
+      },
+    );
+  }
+  const activeRustc = rustupWhich("rustc", null, cwd);
+  const activeCargo = rustupWhich("cargo", null, cwd);
   if (activeRustc && activeCargo) {
-    const accepted = acceptToolchain(activeRustc, activeCargo);
+    const activeName = rustupActiveToolchain(cwd);
+    const accepted = acceptToolchain(activeRustc, activeCargo, {
+      ...(activeName ? { RUSTUP_TOOLCHAIN: activeName } : {}),
+    });
     if (accepted) return accepted;
   }
-  const pinnedRustc = rustupWhich("rustc", pin.rustVersion);
-  const pinnedCargo = rustupWhich("cargo", pin.rustVersion);
+  const pinnedRustc = rustupWhich("rustc", pin.rustVersion, cwd);
+  const pinnedCargo = rustupWhich("cargo", pin.rustVersion, cwd);
   if (pinnedRustc && pinnedCargo) {
     const accepted = acceptToolchain(pinnedRustc, pinnedCargo, {
       RUSTUP_TOOLCHAIN: pin.rustVersion,
@@ -1216,6 +1326,21 @@ function assertSafeLogLine(line) {
   return line;
 }
 
+function anchorSummaryLabel(anchor) {
+  if (anchor.kind !== "negation") return `dropped ${anchor.kind}`;
+  if (/^\d+ negation\(s\) added \(\d+ -> \d+; verify polarity did not flip\)$/.test(anchor.value)) {
+    return "added negation";
+  }
+  if (
+    /^\d+ negation\(s\) dropped \(\d+ -> \d+; verify polarity\/caveats stayed intact\)$/.test(
+      anchor.value,
+    )
+  ) {
+    return "dropped negation";
+  }
+  return "changed negation";
+}
+
 export function summarizeReport(report, displayPath) {
   const safePath = requireSafeToken(displayPath);
   const lines = [];
@@ -1236,18 +1361,27 @@ export function summarizeReport(report, displayPath) {
       `prose-check ${safePath}: ${report.introduced.length} introduced, ${report.dropped_anchors.length} dropped anchor(s) (advisory; not a semantic proof)`,
     ),
   );
+  const introducedKeys = new Map();
   for (const finding of report.introduced) {
+    const key = diagnosticIdentity(finding);
+    introducedKeys.set(key, (introducedKeys.get(key) ?? 0) + 1);
     lines.push(
       assertSafeLogLine(`  introduced ${finding.id} ${safePath}:${finding.line}:${finding.col}`),
     );
   }
   for (const finding of report.remaining) {
+    const key = diagnosticIdentity(finding);
+    const left = introducedKeys.get(key) ?? 0;
+    if (left > 0) {
+      introducedKeys.set(key, left - 1);
+      continue;
+    }
     lines.push(
       assertSafeLogLine(`  remaining ${finding.id} ${safePath}:${finding.line}:${finding.col}`),
     );
   }
   for (const anchor of report.dropped_anchors) {
-    lines.push(assertSafeLogLine(`  dropped ${anchor.kind}`));
+    lines.push(assertSafeLogLine(`  ${anchorSummaryLabel(anchor)}`));
   }
   return {
     lines,

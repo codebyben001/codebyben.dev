@@ -25,7 +25,7 @@ let activeSession = null;
 function compileSession(root) {
   const paths = pathsFor(root);
   const verified = verifyVendor(paths.repoRoot);
-  const rust = resolveRust();
+  const rust = resolveRust(paths.repoRoot);
   if (!rust) {
     throw new Error("Rust 1.85.0 or newer is required to build the pinned ai-slop-lint source");
   }

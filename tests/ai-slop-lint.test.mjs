@@ -31,8 +31,10 @@ import {
   pathsFor,
   removeIsolatedBuildDirs,
   resolveAgainstSnapshot,
+  isolatedBuildEnv,
   makeExcerpt,
   resolvePublicProse,
+  resolveRust,
   summarizeReport,
   verifyVendor,
   writeExclusiveAtomic,
@@ -146,6 +148,67 @@ function makeTempRoot(prefix) {
 
 function ensureBuilt() {
   return acquireSessionBinary();
+}
+
+function withEnv(vars, fn) {
+  const previous = {};
+  for (const [key, value] of Object.entries(vars)) {
+    previous[key] = Object.hasOwn(process.env, key) ? process.env[key] : undefined;
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return fn();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+function rustcVersionText(rustc) {
+  const ran = spawnSync(rustc, ["--version"], { encoding: "utf8" });
+  assert.equal(ran.status, 0);
+  return ran.stdout;
+}
+
+function runRevision(nextPath, prevPath) {
+  const session = acquireSessionBinary();
+  const ran = spawnSync(
+    session.binaryPath,
+    [
+      "check",
+      nextPath,
+      "--against",
+      prevPath,
+      "--profile",
+      "readme",
+      "--fail-on",
+      "advise",
+      "--limit",
+      "0",
+      "--json",
+      "--no-config",
+    ],
+    { encoding: "utf8" },
+  );
+  const report = parseToolJson(ran.stdout, {
+    mode: "revision",
+    expectedPath: nextPath,
+    expectedProfile: "readme",
+    exitStatus: ran.status,
+    source: readFileSync(nextPath),
+  });
+  return { ran, report, summary: summarizeReport(report, "README.md") };
+}
+
+function assertNoRawRevisionProse(text, snippets) {
+  for (const snippet of snippets) {
+    assert.equal(text.includes(snippet), false);
+  }
+  assert.equal(text.includes("verify polarity"), false);
+  assert.equal(/"excerpt"\s*:/.test(text), false);
 }
 
 function makeDisposableRepo(prefix) {
@@ -1411,5 +1474,217 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       rmSync(root, { recursive: true, force: true });
     }
     assert.deepEqual(callerSnapshot(), before);
+  });
+
+  test("toolchain selection honors default, explicit, and directory pins", () => {
+    withEnv({ RUSTUP_TOOLCHAIN: undefined }, () => {
+      const resolved = resolveRust(repoRoot);
+      assert.ok(resolved);
+      assert.match(rustcVersionText(resolved.rustc), /rustc 1\.(8[5-9]|9\d|\d{3,})\./);
+      const env = isolatedBuildEnv();
+      assert.equal(Object.hasOwn(env, "RUSTUP_TOOLCHAIN"), false);
+    });
+    withEnv({ RUSTUP_TOOLCHAIN: "1.85.0" }, () => {
+      assert.equal(isolatedBuildEnv().RUSTUP_TOOLCHAIN, "1.85.0");
+      const resolved = resolveRust(repoRoot);
+      assert.ok(resolved);
+      assert.match(rustcVersionText(resolved.rustc), /rustc 1\.85\.0\b/);
+      assert.equal(resolved.env.RUSTUP_TOOLCHAIN, "1.85.0");
+      const root = makeDisposableRepo("ai-slop-lint-explicit-");
+      try {
+        const built = buildAiSlopLint(root);
+        assert.equal(built.privateBuild, true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+    withEnv({ RUSTUP_TOOLCHAIN: undefined }, () => {
+      const root = makeDisposableRepo("ai-slop-lint-dir-pin-");
+      try {
+        writeFileSync(join(root, "rust-toolchain.toml"), '[toolchain]\nchannel = "1.85.0"\n');
+        const resolved = resolveRust(root);
+        assert.ok(resolved);
+        assert.match(rustcVersionText(resolved.rustc), /rustc 1\.85\.0\b/);
+        const built = buildAiSlopLint(root);
+        assert.equal(built.privateBuild, true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
+  test("explicit or directory incompatible toolchains fail closed", () => {
+    withEnv({ RUSTUP_TOOLCHAIN: "1.83.0" }, () => {
+      assert.throws(() => resolveRust(repoRoot), /selected toolchain is (missing|unsupported)/);
+      const root = makeDisposableRepo("ai-slop-lint-bad-explicit-");
+      try {
+        assert.throws(() => buildAiSlopLint(root), /selected toolchain is (missing|unsupported)/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+    withEnv({ RUSTUP_TOOLCHAIN: "1.70.0-not-installed" }, () => {
+      assert.throws(() => resolveRust(repoRoot), /selected toolchain is missing/);
+    });
+    withEnv({ RUSTUP_TOOLCHAIN: "1.85.0;reboot" }, () => {
+      assert.throws(() => resolveRust(repoRoot), /selected toolchain name is invalid/);
+    });
+    withEnv({ RUSTUP_TOOLCHAIN: undefined }, () => {
+      const root = makeDisposableRepo("ai-slop-lint-bad-dir-");
+      try {
+        writeFileSync(join(root, "rust-toolchain.toml"), '[toolchain]\nchannel = "1.83.0"\n');
+        assert.throws(() => resolveRust(root), /selected toolchain is (missing|unsupported)/);
+        assert.throws(() => buildAiSlopLint(root), /selected toolchain is (missing|unsupported)/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
+  test("revision summaries label added and dropped negation without raw prose", () => {
+    ensureBuilt();
+    const dir = mkdtempSync(join(tmpdir(), "ai-slop-lint-negation-"));
+    const ready = join(dir, "ready.md");
+    const notReady = join(dir, "not-ready.md");
+    try {
+      writeFileSync(ready, "The process is ready.\n");
+      writeFileSync(notReady, "The process is not ready.\n");
+      const added = runRevision(notReady, ready);
+      assert.equal(added.ran.status, 1);
+      assert.equal(
+        added.report.dropped_anchors.some((item) => item.kind === "negation"),
+        true,
+      );
+      const addedText = added.summary.lines.join("\n");
+      assert.match(addedText, /(?:added|changed) negation/);
+      assert.equal(addedText.includes("dropped negation"), false);
+      assertNoRawRevisionProse(addedText, [
+        "The process is ready.",
+        "The process is not ready.",
+        "negation(s) added",
+      ]);
+
+      const removed = runRevision(ready, notReady);
+      assert.equal(removed.ran.status, 1);
+      assert.equal(
+        removed.report.dropped_anchors.some((item) => item.kind === "negation"),
+        true,
+      );
+      const removedText = removed.summary.lines.join("\n");
+      assert.match(removedText, /(?:dropped|changed) negation/);
+      assertNoRawRevisionProse(removedText, [
+        "The process is ready.",
+        "The process is not ready.",
+        "negation(s) dropped",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("repeated rule increases print each current diagnostic once", () => {
+    ensureBuilt();
+    const dir = mkdtempSync(join(tmpdir(), "ai-slop-lint-delve-"));
+    const oldPath = join(dir, "old.md");
+    const newPath = join(dir, "new.md");
+    try {
+      writeFileSync(oldPath, "Let's delve into the cache.\n");
+      writeFileSync(newPath, "Let's delve into the cache.\nLet's delve into the store.\n");
+      const revised = runRevision(newPath, oldPath);
+      assert.equal(revised.report.remaining.length, 2);
+      assert.equal(revised.report.introduced.length, 1);
+      assert.equal(revised.summary.findingCount, 2);
+      const locationLines = revised.summary.lines.filter((line) =>
+        /(?:introduced|remaining) core\/cliche-delve /.test(line),
+      );
+      assert.equal(locationLines.length, 2);
+      assert.equal(locationLines.filter((line) => line.includes("introduced ")).length, 1);
+      assert.equal(locationLines.filter((line) => line.includes("remaining ")).length, 1);
+      const introducedLoc = locationLines.find((line) => line.includes("introduced "));
+      assert.equal(
+        locationLines.some(
+          (line) =>
+            line.includes("remaining ") &&
+            line.endsWith(introducedLoc.slice(introducedLoc.indexOf("README.md"))),
+        ),
+        false,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const kept = sampleFinding({
+      id: "core/cliche-delve",
+      family: "cliche",
+      severity: "warn",
+      action: "add-specific",
+      line: 1,
+      col: 7,
+      span: [6, 11],
+      excerpt: "delve",
+      why: "Keep the first delve.",
+      guidance: "Leave the original sentence.",
+      detail: "kept-detail",
+    });
+    const extra = sampleFinding({
+      id: "core/cliche-delve",
+      family: "cliche",
+      severity: "warn",
+      action: "add-specific",
+      line: 2,
+      col: 7,
+      span: [34, 39],
+      excerpt: "delve",
+      why: "A second delve appeared.",
+      guidance: "Name the specific topic.",
+      detail: "new-detail",
+    });
+    const summary = summarizeReport(
+      {
+        kind: "revision",
+        introduced: [extra],
+        remaining: [kept, extra],
+        dropped_anchors: [],
+      },
+      "README.md",
+    );
+    assert.equal(summary.findingCount, 2);
+    assert.deepEqual(
+      summary.lines.filter((line) => line.includes("core/cliche-delve")),
+      [
+        "  introduced core/cliche-delve README.md:2:7",
+        "  remaining core/cliche-delve README.md:1:7",
+      ],
+    );
+
+    for (const field of ["why", "guidance", "detail"]) {
+      const first = { ...kept, [field]: `${field}-one` };
+      const second = { ...kept, line: 1, col: 7, [field]: `${field}-two` };
+      const distinct = summarizeReport(
+        {
+          kind: "revision",
+          introduced: [],
+          remaining: [first, second],
+          dropped_anchors: [],
+        },
+        "README.md",
+      );
+      assert.equal(distinct.findingCount, 2);
+      assert.equal(
+        distinct.lines.filter((line) => line.includes("remaining core/cliche-delve")).length,
+        2,
+      );
+    }
+
+    const mismatched = summarizeReport(
+      {
+        kind: "revision",
+        introduced: [{ ...extra, why: "Different why." }],
+        remaining: [kept, extra],
+        dropped_anchors: [],
+      },
+      "README.md",
+    );
+    assert.equal(mismatched.lines.filter((line) => line.includes("core/cliche-delve")).length, 3);
   });
 });
