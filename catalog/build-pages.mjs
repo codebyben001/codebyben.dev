@@ -807,36 +807,237 @@ const jobs = [
   },
 ];
 
-function jobPreview(job, selected) {
-  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"${selected ? "" : ""}><div><h3>${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
+function jobById(id) {
+  return jobs.find((job) => job.id === id);
+}
+
+function jobPreview(job) {
+  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"><div><h3>${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
 }
 
 function firstVisit() {
-  return `<header class="hero-block work"><h1>Review the change in front of you.</h1><p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p><div class="actions"><a class="install" href="/plugin">Install</a><div class="request"><p id="request-text">${esc(reviewRequest)}</p><button type="button" id="copy-request">Copy request</button><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div></div><figure class="sample-hero"><figcaption>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</figcaption><pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p><p class="outcome">A person decides production.</p></figure></header><section class="jobs" aria-labelledby="job-preview-heading"><h2 id="job-preview-heading">Six job previews</h2><p>These invented examples use existing scripted evidence. They are separate from your own request.</p><div class="job-switch" role="group" aria-label="Job previews">${jobs
+  const plan = jobById("plan");
+  const review = jobById("review");
+  const verify = jobById("verify");
+  const compare = jobById("compare");
+  const inspect = jobById("inspect");
+  const resume = jobById("resume");
+  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held">
+<div class="factory-track" aria-hidden="true"><div class="factory-rail"></div><div class="factory-marble" id="factory-marble"></div></div>
+<header class="chapter chapter-launch" id="chapter-launch">
+<div class="chapter-inner">
+<p class="kicker">01 · Request / Launch</p>
+<p class="sample-label">Scripted sample. No live model was scored.</p>
+<h1>Review the change in front of you.</h1>
+<p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
+<div class="launch-actions">
+<a class="install" href="/plugin">Install</a>
+<div class="request"><p id="request-text">${esc(reviewRequest)}</p><button type="button" id="copy-request">Copy request</button><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
+</div>
+<button type="button" class="run-sample" id="run-sample">Run the scripted sample</button>
+<p class="factory-status" id="factory-status" role="status">Idle. The marble waits at the launch gate.</p>
+<figure class="sample-hero"><figcaption>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</figcaption><pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p><p class="outcome">A person decides production.</p></figure>
+<div class="job-switch" role="group" aria-label="Job previews">${jobs
     .map(
-      (job, index) =>
-        `<button type="button" data-job="${job.id}" aria-pressed="${index === 0 ? "true" : "false"}">${esc(job.label)}</button>`,
+      (job) =>
+        `<button type="button" data-job="${job.id}" aria-pressed="false">${esc(job.label)}</button>`,
     )
-    .join("")}</div>${jobs.map((job, index) => jobPreview(job, index === 0)).join("")}</section>`;
+    .join("")}</div>
+<p>These invented examples use existing scripted evidence. They are separate from your own request.</p>
+</div>
+</header>
+<section class="chapter chapter-plan" id="chapter-plan" aria-labelledby="plan-heading">
+<div class="chapter-inner">
+<p class="kicker">02 · Scope / Plan</p>
+<h2 id="plan-heading">One entry, then a scoped plan.</h2>
+<p>The request feeds a single planning pass. Status pills mark the scripted sample, not a live run.</p>
+<div class="pill-row" aria-label="Plan status">
+<span class="status-pill" data-plan-pill="queued" data-active="true">Queued</span>
+<span class="status-pill" data-plan-pill="scoping">Scoping</span>
+<span class="status-pill" data-plan-pill="planned">Planned</span>
+</div>
+${jobPreview(plan)}
+</div>
+</section>
+<section class="chapter chapter-review" id="chapter-review" aria-labelledby="review-heading">
+<div class="chapter-inner">
+<p class="kicker">03 · Evidence / Review</p>
+<h2 id="review-heading">Gather the evidence, then review it.</h2>
+<p>The marble stays on the same track. Review cites the invented optional-field fixture.</p>
+${jobPreview(review)}
+</div>
+</section>
+<section class="chapter chapter-verify" id="chapter-verify" aria-labelledby="verify-heading">
+<div class="chapter-inner">
+<p class="kicker">04 · Checks / Verify</p>
+<h2 id="verify-heading">Fail, retry, then pass.</h2>
+<p>Pass 1 hits a fail mark and loops back. Pass 2 hits a pass mark and opens the exit. This is the invented missing-tool fixture.</p>
+<div class="retry-stage">
+<svg class="retry-loop" viewBox="0 0 280 160" role="img" aria-labelledby="retry-title retry-desc">
+<title id="retry-title">Verify retry track</title>
+<desc id="retry-desc">An infinity track. The first pass fails. The second pass succeeds.</desc>
+<path d="M40 80c0-28 22-50 50-50s50 22 50 50-22 50-50 50-50-22-50-50zm100 0c0-28 22-50 50-50s50 22 50 50-22 50-50 50-50-22-50-50z"/>
+<text x="90" y="24" text-anchor="middle" fill="#f7e7c4" font-size="22">×</text>
+<text x="190" y="150" text-anchor="middle" fill="#f7e7c4" font-size="22">✓</text>
+<circle class="loop-ball" id="retry-ball" cx="40" cy="80" r="11"/>
+</svg>
+<div>
+<p class="pass-label" id="verify-pass-label">Waiting for the scripted check.</p>
+<p class="mark" id="verify-mark" aria-hidden="true">·</p>
+<button type="button" class="run-verify" id="run-verify">Run the check loop</button>
+<p class="factory-status" id="verify-status" role="status">Verify idle.</p>
+${jobPreview(verify)}
+</div>
+</div>
+</div>
+</section>
+<section class="chapter chapter-compare" id="chapter-compare" aria-labelledby="compare-heading">
+<div class="chapter-inner">
+<p class="kicker">05 · Compare / Inspect</p>
+<h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
+<p>Two invented samples sit side by side on the same track. Neither sample is a live score.</p>
+<div class="compare-grid">
+<div class="compare-pane">${jobPreview(compare)}</div>
+<div class="inspect-pane">${jobPreview(inspect)}</div>
+</div>
+</div>
+</section>
+<section class="chapter chapter-gate" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
+<div class="chapter-inner">
+<p class="kicker">06 · Resume / Hold</p>
+<h2 id="gate-heading">A person holds or releases.</h2>
+<p class="gate-copy">The barrier is the human production gate. Lifting it on this page only continues the scripted sample. It is not a merge or a deploy.</p>
+<div class="gate-barrier" aria-hidden="true"><div class="gate-rail"></div><div class="gate-bar" id="gate-bar"></div></div>
+<button type="button" class="lift-gate" id="lift-gate">Lift the hold</button>
+<p class="factory-status" id="gate-status" role="status">Hold. A person decides production.</p>
+${jobPreview(resume)}
+</div>
+</section>
+<section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
+<div class="chapter-inner">
+<p class="kicker">07 · Overview</p>
+<h2 id="finale-heading">The whole track, then the next step.</h2>
+<p>The marble has one continuous path through the six jobs. Install stays the primary action. Replay reruns the scripted sample.</p>
+<ol class="overview-track">
+<li><span class="overview-dot" aria-hidden="true"></span><span>Launch · review request</span></li>
+<li><span class="overview-dot" aria-hidden="true"></span><span>Plan · scoped sample</span></li>
+<li><span class="overview-dot" aria-hidden="true"></span><span>Review · cited evidence</span></li>
+<li><span class="overview-dot" aria-hidden="true"></span><span>Verify · fail, then pass</span></li>
+<li><span class="overview-dot" aria-hidden="true"></span><span>Compare and Inspect</span></li>
+<li><span class="overview-dot" aria-hidden="true"></span><span>Hold · human disposition</span></li>
+</ol>
+<div class="finale-actions">
+<a class="install" href="/plugin">Install</a>
+<button type="button" class="replay-sample" id="replay-sample">Run it again</button>
+</div>
+<p class="finale-links"><a href="/plugin">Plugin</a><a href="/skills">Jobs</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a><a href="/definition">Definition</a></p>
+<p class="outcome">A person decides production.</p>
+</div>
+</section>
+</div>`;
 }
 
 const firstVisitScript = `document.documentElement.classList.add("js");
-const buttons = [...document.querySelectorAll("[data-job]")];
-const panels = [...document.querySelectorAll("[data-job-panel]")];
-function showJob(id) {
-  for (const button of buttons) {
-    button.setAttribute("aria-pressed", button.dataset.job === id ? "true" : "false");
-  }
-  for (const panel of panels) {
-    panel.hidden = panel.dataset.jobPanel !== id;
-  }
-}
-if (buttons[0]) showJob(buttons[0].dataset.job);
-for (const button of buttons) {
-  button.addEventListener("click", () => showJob(button.dataset.job));
-}
+const factory = document.querySelector("[data-factory]");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const status = document.getElementById("factory-status");
+const verifyStatus = document.getElementById("verify-status");
+const verifyLabel = document.getElementById("verify-pass-label");
+const verifyMark = document.getElementById("verify-mark");
+const retryBall = document.getElementById("retry-ball");
+const gate = document.getElementById("chapter-gate");
+const gateStatus = document.getElementById("gate-status");
 const copy = document.getElementById("copy-request");
 const request = document.getElementById("request-text");
+const chapters = {
+  review: "chapter-review",
+  plan: "chapter-plan",
+  verify: "chapter-verify",
+  compare: "chapter-compare",
+  inspect: "chapter-compare",
+  resume: "chapter-gate",
+};
+function setStatus(node, text) {
+  if (node) node.textContent = text;
+}
+function setPlanPills(active) {
+  for (const pill of document.querySelectorAll("[data-plan-pill]")) {
+    pill.setAttribute("data-active", pill.dataset.planPill === active ? "true" : "false");
+  }
+}
+function jumpTo(id) {
+  const node = document.getElementById(id);
+  if (!node) return;
+  node.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "auto" : "smooth" });
+  const heading = node.querySelector("h1, h2");
+  if (heading instanceof HTMLElement) heading.setAttribute("tabindex", "-1");
+  heading?.focus({ preventScroll: true });
+}
+function resetSample() {
+  if (!factory) return;
+  factory.dataset.run = "idle";
+  factory.dataset.verify = "idle";
+  factory.dataset.gate = "held";
+  gate?.setAttribute("data-open", "false");
+  setPlanPills("queued");
+  setStatus(status, "Idle. The marble waits at the launch gate.");
+  setStatus(verifyStatus, "Verify idle.");
+  setStatus(verifyLabel, "Waiting for the scripted check.");
+  setStatus(verifyMark, "·");
+  setStatus(gateStatus, "Hold. A person decides production.");
+  if (retryBall) {
+    retryBall.setAttribute("cx", "40");
+    retryBall.setAttribute("cy", "80");
+  }
+}
+function runSample() {
+  if (!factory) return;
+  factory.dataset.run = "running";
+  setPlanPills("scoping");
+  setStatus(status, "Scripted sample running. No live model was scored.");
+  window.setTimeout(() => {
+    setPlanPills("planned");
+    factory.dataset.run = "planned";
+    setStatus(status, "Plan recorded. Continue down the track.");
+  }, reduceMotion.matches ? 0 : 450);
+}
+function placeBall(pass) {
+  if (!retryBall) return;
+  if (pass === 1) {
+    retryBall.setAttribute("cx", "190");
+    retryBall.setAttribute("cy", "80");
+  } else if (pass === 2) {
+    retryBall.setAttribute("cx", "240");
+    retryBall.setAttribute("cy", "80");
+  }
+}
+function runVerify() {
+  if (!factory) return;
+  factory.dataset.verify = "fail";
+  setStatus(verifyLabel, "Pass 1 hits fail.");
+  setStatus(verifyMark, "×");
+  setStatus(verifyStatus, "Pass 1 failed. The track loops back.");
+  placeBall(1);
+  window.setTimeout(() => {
+    factory.dataset.verify = "retry";
+    setStatus(verifyLabel, "Retrying the scripted check.");
+    setStatus(verifyMark, "↻");
+    placeBall(0);
+    window.setTimeout(() => {
+      factory.dataset.verify = "pass";
+      setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
+      setStatus(verifyMark, "✓");
+      setStatus(verifyStatus, "Pass 2 passed. The invented sample still stays incomplete until a person decides.");
+      placeBall(2);
+    }, reduceMotion.matches ? 0 : 420);
+  }, reduceMotion.matches ? 0 : 420);
+}
+function liftGate() {
+  if (!factory || !gate) return;
+  factory.dataset.gate = "lifted";
+  gate.setAttribute("data-open", "true");
+  setStatus(gateStatus, "Barrier lifted for this sample. A person still decides production.");
+}
 copy?.addEventListener("click", async () => {
   const value = request?.textContent ?? "";
   try {
@@ -851,6 +1052,21 @@ copy?.addEventListener("click", async () => {
   }
   copy.textContent = "Copied";
 });
+document.getElementById("run-sample")?.addEventListener("click", runSample);
+document.getElementById("run-verify")?.addEventListener("click", runVerify);
+document.getElementById("lift-gate")?.addEventListener("click", liftGate);
+document.getElementById("replay-sample")?.addEventListener("click", () => {
+  resetSample();
+  jumpTo("chapter-launch");
+});
+for (const button of document.querySelectorAll("[data-job]")) {
+  button.addEventListener("click", () => {
+    for (const other of document.querySelectorAll("[data-job]")) {
+      other.setAttribute("aria-pressed", other === button ? "true" : "false");
+    }
+    jumpTo(chapters[button.dataset.job] ?? "chapter-launch");
+  });
+}
 `;
 
 function withScript(html, src) {
@@ -866,6 +1082,9 @@ write(
       "/",
       "/",
       firstVisit(),
+    ).replace(
+      '<link rel="stylesheet" href="/catalog.css">',
+      '<link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/factory.css">',
     ),
     "/first-visit.js",
   ),

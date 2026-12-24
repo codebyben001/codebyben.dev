@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("factory landing", () => {
+  const home = readFileSync("catalog/public/index.html", "utf8");
+  const script = readFileSync("catalog/public/first-visit.js", "utf8");
+  const css = readFileSync("catalog/public/factory.css", "utf8");
+
+  it("keeps the public CTAs and scripted job evidence on the root page", () => {
+    expect(home).toContain("Review the change in front of you.");
+    expect(home).toContain('href="/plugin"');
+    expect(home).toContain("Copy request");
+    expect(home).toContain(
+      "Use CodeByBen to review this change visually. Show me what could break.",
+    );
+    expect(home).toContain("Invented example");
+    expect(home).toContain("A person decides production.");
+    expect(home).toContain("FIXME(foundry)");
+    expect(home).toContain("json-pointer");
+    expect(home).toContain("force_write");
+    expect(home).toContain("tsc is unavailable");
+    expect(home).not.toContain("npx skills@latest add");
+    expect(home).not.toContain("git clone");
+  });
+
+  it("maps the marble track onto the six jobs and the human gate", () => {
+    for (const id of [
+      "chapter-launch",
+      "chapter-plan",
+      "chapter-review",
+      "chapter-verify",
+      "chapter-compare",
+      "chapter-gate",
+      "chapter-finale",
+      "factory-marble",
+      "run-sample",
+      "run-verify",
+      "lift-gate",
+      "replay-sample",
+    ]) {
+      expect(home).toContain(`id="${id}"`);
+    }
+    expect(home).toContain("Scripted sample. No live model was scored.");
+    expect(home).toContain("Pass 1 hits a fail mark");
+    expect(home).toContain("/factory.css");
+    expect(home).toContain('href="/path"');
+    expect(home).toContain('href="/docs"');
+    expect(home).toContain('href="/skills"');
+  });
+
+  it("keeps motion optional and the sample resettable", () => {
+    expect(css).toContain("prefers-reduced-motion: reduce");
+    expect(script).toContain("prefers-reduced-motion: reduce");
+    expect(home).toContain("Run it again");
+    expect(script).toContain("resetSample");
+    expect(script).not.toContain("panel.hidden");
+  });
+});

@@ -274,7 +274,8 @@ test.describe("catalog layout", () => {
       await expect(nav.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/guide");
       await expect(nav.getByRole("link", { name: "Examples" })).toHaveAttribute("href", "/path");
       await expect(nav.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "/docs");
-      await expect(page.locator("a.install")).toHaveAttribute("href", "/plugin");
+      await expect(page.locator("#chapter-launch a.install")).toHaveAttribute("href", "/plugin");
+      await expect(page.locator("#chapter-finale a.install")).toHaveAttribute("href", "/plugin");
       await expect(page.locator("#request-text")).toHaveText(
         "Use CodeByBen to review this change visually. Show me what could break.",
       );
@@ -284,19 +285,19 @@ test.describe("catalog layout", () => {
       expect(copied).toBe(
         "Use CodeByBen to review this change visually. Show me what could break.",
       );
-      await page.getByRole("button", { name: "Plan" }).focus();
+      await page.getByRole("button", { name: "Plan", exact: true }).focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("#job-plan")).toBeVisible();
-      await expect(page.locator("#job-review")).toBeHidden();
+      await expect(page.locator("#job-review")).toBeVisible();
       await expect(page.locator("#job-plan")).toContainText("FIXME(foundry)");
       for (const name of ["Verify", "Compare", "Inspect", "Resume", "Review"]) {
-        await page.getByRole("button", { name }).click();
+        await page.getByRole("button", { name, exact: true }).click();
         await expect(page.locator(`#job-${name.toLowerCase()}`)).toBeVisible();
       }
       await expect(page.getByText("A person decides production.").first()).toBeVisible();
       await documentFits(page);
       await commandsStayIntact(page);
-      await page.locator("a.install").click();
+      await page.locator("#chapter-launch a.install").click();
       await expect(page).toHaveURL(/\/plugin$/);
       await expect(
         page.getByText("claude plugin marketplace add codebyben001/codebyben.dev"),
@@ -311,14 +312,15 @@ test.describe("catalog layout", () => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/");
-    await expect(page.locator("a.install")).toBeVisible();
+    await expect(page.locator("#chapter-launch a.install")).toBeVisible();
+    await expect(page.locator("#chapter-finale a.install")).toBeVisible();
     await expect(page.locator("#request-text")).toHaveText(
       "Use CodeByBen to review this change visually. Show me what could break.",
     );
     await expect(page.locator("#job-review")).toBeVisible();
     await expect(page.locator("#job-resume")).toBeVisible();
     await documentFits(page);
-    await page.locator("a.install").click();
+    await page.locator("#chapter-launch a.install").click();
     await expect(page.getByRole("heading", { name: "Claude Code" })).toBeVisible();
     await context.close();
   });
@@ -465,7 +467,7 @@ test.describe("catalog layout", () => {
     expect(home).not.toContain("git clone");
     expect(home).not.toMatch(/\bnpm install\b/);
     expect(home).not.toContain("npx ");
-    await page.locator("a.install").click();
+    await page.locator("#chapter-launch a.install").click();
     await expect(page).toHaveURL(/\/plugin$/);
     await expect(page.getByRole("heading", { name: "Claude Code" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
@@ -500,5 +502,92 @@ test.describe("catalog layout", () => {
     const home = await (await request.get("/")).text();
     expect(home).toContain("Invented example");
     expect(home).toContain("A person decides production.");
+  });
+});
+
+const factoryChapters = [
+  { id: "chapter-launch", heading: "Review the change in front of you." },
+  { id: "chapter-plan", heading: "One entry, then a scoped plan." },
+  { id: "chapter-review", heading: "Gather the evidence, then review it." },
+  { id: "chapter-verify", heading: "Fail, retry, then pass." },
+  { id: "chapter-compare", heading: "Compare the results. Inspect the trace." },
+  { id: "chapter-gate", heading: "A person holds or releases." },
+  { id: "chapter-finale", heading: "The whole track, then the next step." },
+] as const;
+
+test.describe("factory landing", () => {
+  for (const viewport of [
+    { name: "mobile", width: 390, height: 844 },
+    { name: "desktop", width: 1440, height: 900 },
+  ] as const) {
+    test(`chapters stay usable at ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await expect(page.locator("#factory-marble")).toBeVisible();
+      await expect(page.getByText("Scripted sample. No live model was scored.")).toBeVisible();
+      for (const chapter of factoryChapters) {
+        const section = page.locator(`#${chapter.id}`);
+        if (chapter.id === "chapter-launch") {
+          await page.evaluate(() => window.scrollTo(0, 0));
+        } else {
+          await section.scrollIntoViewIfNeeded();
+        }
+        await expect(section.getByRole("heading", { name: chapter.heading })).toBeVisible();
+        await documentFits(page);
+        await page.screenshot({
+          path: `test-results/factory-${chapter.id}-${viewport.name}.png`,
+        });
+      }
+      await page.getByRole("button", { name: "Run the scripted sample" }).click();
+      await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+      await expect(page.locator('[data-plan-pill="planned"]')).toHaveAttribute(
+        "data-active",
+        "true",
+      );
+      await page.getByRole("button", { name: "Run the check loop" }).click();
+      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+      await page.getByRole("button", { name: "Lift the hold" }).click();
+      await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
+      await expect(page.locator("#gate-status")).toContainText("A person still decides production");
+      await page.getByRole("button", { name: "Run it again" }).click();
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "idle");
+      await documentFits(page);
+    });
+  }
+
+  test("keyboard can launch, retry, lift, and replay", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the scripted sample" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "planned");
+    await page.getByRole("button", { name: "Plan", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#plan-heading")).toBeFocused();
+    await page.getByRole("button", { name: "Run the check loop" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#verify-mark")).toHaveText("✓");
+    await page.getByRole("button", { name: "Lift the hold" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
+    await page.getByRole("button", { name: "Run it again" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+  });
+
+  test("reduced motion keeps every chapter operable", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    for (const chapter of factoryChapters) {
+      await expect(page.locator(`#${chapter.id}`)).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await expect(page.locator("#verify-pass-label")).toContainText("Pass 2 hits pass");
+    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await expect(page.locator("#gate-status")).toContainText("A person still decides production");
+    await documentFits(page);
   });
 });
