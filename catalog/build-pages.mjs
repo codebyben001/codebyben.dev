@@ -857,7 +857,12 @@ function frameMobile() {
 }
 
 function jobPreview(job) {
-  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"><div><h3>${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
+  const headingId = job.id === "inspect" ? "inspect-heading" : `job-${job.id}-heading`;
+  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"><div><h3 id="${headingId}" tabindex="-1">${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
+}
+
+function waypoint(name) {
+  return `<span class="track-waypoint" data-waypoint="${name}" aria-hidden="true"></span>`;
 }
 
 function firstVisit() {
@@ -873,11 +878,20 @@ function firstVisit() {
   const planMobile = frameMobile();
   const reviewDesktop = frameDesktop();
   const reviewMobile = frameMobile();
-  const verifyTrackDesktop = frameDesktop();
+  const verifyTrackDesktop = `${frameDesktop()}${twinRails(
+    "M90 276 C 140 276 168 300 196 328",
+    "M90 298 C 148 298 176 322 208 348",
+  )}`;
   const verifyMobile = frameMobile();
-  const compareTrackDesktop = frameDesktop();
+  const compareTrackDesktop = `${frameDesktop()}${twinRails(
+    "M90 276 C 150 276 176 248 220 248",
+    "M90 298 C 158 298 184 270 228 270",
+  )}`;
   const compareMobile = frameMobile();
-  const gateTrackDesktop = frameDesktop();
+  const gateTrackDesktop = `${frameDesktop()}${twinRails(
+    "M90 276 C 160 276 188 248 240 248 H 980",
+    "M90 298 C 168 298 196 270 248 270 H 980",
+  )}`;
   const gateMobile = frameMobile();
   const finaleDesktop = frameDesktop();
   const finaleMobile = frameMobile();
@@ -887,7 +901,7 @@ function firstVisit() {
   )}${twinRails(
     "M230 52 C 268 52 296 80 296 118 C 296 156 268 184 230 184 C 192 184 164 156 164 118 C 164 80 192 52 230 52",
     "M230 70 C 258 70 280 90 280 118 C 280 146 258 166 230 166 C 202 166 180 146 180 118 C 180 90 202 70 230 70",
-  )}${twinRails("M296 118 H 332", "M280 136 H 332")}<text class="mark-label" x="110" y="124" text-anchor="middle">×</text><text class="mark-label" x="230" y="124" text-anchor="middle">✓</text><circle class="loop-ball" id="retry-ball" cx="44" cy="118" r="10"/>`;
+  )}${twinRails("M296 118 H 332", "M280 136 H 332")}<text class="mark-label" x="110" y="124" text-anchor="middle">×</text><text class="mark-label" x="230" y="124" text-anchor="middle">✓</text>`;
   const compareFork = `${twinRails(
     "M8 92 H 132 C 168 92 176 40 224 40 H 468 C 508 40 516 92 548 92 H 992",
     "M8 110 H 132 C 168 110 176 58 224 58 H 468 C 508 58 516 110 548 110 H 992",
@@ -904,15 +918,16 @@ function firstVisit() {
     [450, 40],
     [820, 40],
   ])}`;
-  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held">
+  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch" data-progress="launch">
+<div class="factory-marble" id="factory-marble" data-stage="launch" aria-hidden="true"></div>
 <header class="chapter chapter-launch" id="chapter-launch">
 ${chapterTrack(launchDesktop, launchMobile)}
 <div class="launch-cradle" aria-hidden="true"><span class="cradle-lintel"></span><span class="cradle-post cradle-post-left"></span><span class="cradle-post cradle-post-right"></span><span class="cradle-bed"></span></div>
-<div class="marble-slot"><div class="factory-marble" id="factory-marble" aria-hidden="true"></div></div>
+${waypoint("launch")}
 <div class="chapter-inner">
 <p class="kicker">01 · Request / Launch</p>
 <p class="sample-label">Scripted sample. No live model was scored.</p>
-<h1>Review the change in front of you.</h1>
+<h1 tabindex="-1">Review the change in front of you.</h1>
 <p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
 <div class="launch-actions">
 <a class="install" href="/plugin">Install</a>
@@ -932,12 +947,13 @@ ${chapterTrack(launchDesktop, launchMobile)}
 </header>
 <section class="chapter chapter-plan" id="chapter-plan" aria-labelledby="plan-heading">
 ${chapterTrack(planDesktop, planMobile)}
+${waypoint("plan")}
+<div class="chapter-inner">
 <ol class="plan-stops" aria-hidden="true">
 <li data-plan-stop="queued" data-active="true">Queued</li>
 <li data-plan-stop="scoping">Scoping</li>
 <li data-plan-stop="planned">Planned</li>
 </ol>
-<div class="chapter-inner">
 <p class="kicker">02 · Scope / Plan</p>
 <h2 id="plan-heading">One entry, then a scoped plan.</h2>
 <p>The request feeds a single planning pass. Status pills mark the scripted sample, not a live run.</p>
@@ -951,6 +967,7 @@ ${jobPreview(plan)}
 </section>
 <section class="chapter chapter-review" id="chapter-review" aria-labelledby="review-heading">
 ${chapterTrack(reviewDesktop, reviewMobile)}
+${waypoint("review")}
 <div class="chapter-inner">
 <p class="kicker">03 · Evidence / Review</p>
 <h2 id="review-heading">Gather the evidence, then review it.</h2>
@@ -963,13 +980,16 @@ ${chapterTrack(verifyTrackDesktop, verifyMobile)}
 <div class="chapter-inner">
 <p class="kicker">04 · Checks / Verify</p>
 <h2 id="verify-heading">Fail, retry, then pass.</h2>
-<p>Pass 1 hits a fail mark and loops back. Pass 2 hits a pass mark and opens the exit. This is the invented missing-tool fixture.</p>
+<p>Pass 1 hits a fail mark and loops back. Pass 2 hits a pass mark and opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
 <div class="retry-stage">
+<div class="retry-loop-wrap">
 <svg class="retry-loop" viewBox="0 0 340 240" role="img" aria-labelledby="retry-title retry-desc">
 <title id="retry-title">Verify retry track</title>
 <desc id="retry-desc">The continuous track enters a figure-8. The first pass fails. The second pass succeeds.</desc>
 ${retryLoop}
 </svg>
+${waypoint("verify")}${waypoint("verify-fail")}${waypoint("verify-retry")}${waypoint("verify-pass")}
+</div>
 <div>
 <p class="pass-label" id="verify-pass-label">Waiting for the scripted check.</p>
 <p class="mark" id="verify-mark" aria-hidden="true"></p>
@@ -986,10 +1006,13 @@ ${chapterTrack(compareTrackDesktop, compareMobile)}
 <p class="kicker">05 · Compare / Inspect</p>
 <h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
 <p>Two invented samples sit side by side on the same track. Neither sample is a live score.</p>
+<div class="compare-fork-wrap">
 <svg class="compare-fork" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${compareFork}</svg>
+${waypoint("compare")}${waypoint("inspect")}
+</div>
 <div class="compare-grid">
 <div class="compare-pane">${jobPreview(compare)}</div>
-<div class="inspect-pane">${jobPreview(inspect)}</div>
+<div class="inspect-pane" id="inspect-anchor">${jobPreview(inspect)}</div>
 </div>
 </div>
 </section>
@@ -1001,6 +1024,7 @@ ${chapterTrack(gateTrackDesktop, gateMobile)}
 <p class="gate-copy">The barrier is the human production gate. Lifting it on this page only continues the scripted sample. It is not a merge or a deploy.</p>
 <div class="gate-stage">
 <svg class="gate-track" viewBox="0 0 920 132" preserveAspectRatio="none" aria-hidden="true">${gateTrack}</svg>
+${waypoint("gate")}
 <div class="gate-barrier" aria-hidden="true"><span class="gate-post gate-post-left"></span><div class="gate-bar" id="gate-bar"></div><span class="gate-post gate-post-right"></span></div>
 </div>
 <button type="button" class="lift-gate" id="lift-gate">Lift the hold</button>
@@ -1010,10 +1034,12 @@ ${jobPreview(resume)}
 </section>
 <section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
 ${chapterTrack(finaleDesktop, finaleMobile)}
+${waypoint("finale")}
 <div class="chapter-inner">
 <p class="kicker">07 · Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
 <p>The marble has one continuous path through the six jobs. Install stays the primary action. Replay reruns the scripted sample.</p>
+<p class="factory-status" id="finale-progress" role="status">Marble at launch. Human disposition still missing.</p>
 <div class="finale-board">
 <svg class="track-schematic" viewBox="0 0 280 420" role="img" aria-labelledby="schematic-title schematic-desc">
 <title id="schematic-title">Whole track overview</title>
@@ -1036,12 +1062,12 @@ ${twinRails(
 <text class="schematic-label" x="164" y="412">06</text>
 </svg>
 <ol class="overview-track">
-<li><span class="overview-dot" aria-hidden="true"></span><span>Launch · review request</span></li>
-<li><span class="overview-dot" aria-hidden="true"></span><span>Plan · scoped sample</span></li>
-<li><span class="overview-dot" aria-hidden="true"></span><span>Review · cited evidence</span></li>
-<li><span class="overview-dot" aria-hidden="true"></span><span>Verify · fail, then pass</span></li>
-<li><span class="overview-dot" aria-hidden="true"></span><span>Compare and Inspect</span></li>
-<li><span class="overview-dot" aria-hidden="true"></span><span>Hold · human disposition</span></li>
+<li data-overview="launch" data-reached="true"><span class="overview-dot" aria-hidden="true"></span><span>Launch · review request</span></li>
+<li data-overview="plan"><span class="overview-dot" aria-hidden="true"></span><span>Plan · scoped sample</span></li>
+<li data-overview="review"><span class="overview-dot" aria-hidden="true"></span><span>Review · cited evidence</span></li>
+<li data-overview="verify"><span class="overview-dot" aria-hidden="true"></span><span>Verify · fail, then pass</span></li>
+<li data-overview="compare"><span class="overview-dot" aria-hidden="true"></span><span>Compare and Inspect</span></li>
+<li data-overview="gate"><span class="overview-dot" aria-hidden="true"></span><span>Hold · human disposition</span></li>
 </ol>
 </div>
 <div class="finale-actions">
@@ -1062,19 +1088,23 @@ const status = document.getElementById("factory-status");
 const verifyStatus = document.getElementById("verify-status");
 const verifyLabel = document.getElementById("verify-pass-label");
 const verifyMark = document.getElementById("verify-mark");
-const retryBall = document.getElementById("retry-ball");
+const marble = document.getElementById("factory-marble");
 const gate = document.getElementById("chapter-gate");
 const gateStatus = document.getElementById("gate-status");
+const finaleProgress = document.getElementById("finale-progress");
 const copy = document.getElementById("copy-request");
 const request = document.getElementById("request-text");
-const chapters = {
-  review: "chapter-review",
-  plan: "chapter-plan",
-  verify: "chapter-verify",
-  compare: "chapter-compare",
-  inspect: "chapter-compare",
-  resume: "chapter-gate",
+const jobs = {
+  review: { panel: "job-review", heading: "job-review-heading", stage: "review" },
+  plan: { panel: "job-plan", heading: "job-plan-heading", stage: "plan" },
+  verify: { panel: "job-verify", heading: "job-verify-heading", stage: "verify" },
+  compare: { panel: "job-compare", heading: "job-compare-heading", stage: "compare" },
+  inspect: { panel: "job-inspect", heading: "inspect-heading", stage: "inspect" },
+  resume: { panel: "job-resume", heading: "job-resume-heading", stage: "gate" },
 };
+const progressOrder = ["launch", "plan", "review", "verify", "compare", "gate"];
+let runId = 0;
+const timers = new Set();
 function setStatus(node, text) {
   if (node) node.textContent = text;
 }
@@ -1086,16 +1116,73 @@ function setPlanPills(active) {
     stop.setAttribute("data-active", stop.dataset.planStop === active ? "true" : "false");
   }
 }
-function jumpTo(id) {
-  const node = document.getElementById(id);
-  if (!node) return;
-  node.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "auto" : "smooth" });
-  const heading = node.querySelector("h1, h2");
-  if (heading instanceof HTMLElement) heading.setAttribute("tabindex", "-1");
+function later(fn, ms) {
+  const id = runId;
+  const timer = window.setTimeout(() => {
+    timers.delete(timer);
+    if (id !== runId) return;
+    fn();
+  }, reduceMotion.matches ? 0 : ms);
+  timers.add(timer);
+}
+function cancelRuns() {
+  runId += 1;
+  for (const timer of timers) window.clearTimeout(timer);
+  timers.clear();
+}
+function offsetWithin(node, root) {
+  let x = 0;
+  let y = 0;
+  let current = node;
+  while (current && current !== root) {
+    x += current.offsetLeft;
+    y += current.offsetTop;
+    current = current.offsetParent;
+  }
+  return { x, y };
+}
+function placeMarble(name) {
+  const waypoint = document.querySelector('[data-waypoint="' + name + '"]');
+  if (!waypoint || !marble || !factory) return;
+  const point = offsetWithin(waypoint, factory);
+  const x = point.x + waypoint.offsetWidth / 2 - marble.offsetWidth / 2;
+  const y = point.y + waypoint.offsetHeight / 2 - marble.offsetHeight / 2;
+  marble.style.transform = "translate(" + x + "px, " + y + "px)";
+  marble.dataset.stage = name;
+  factory.dataset.stage = name;
+}
+function setProgress(name) {
+  if (!factory) return;
+  factory.dataset.progress = name;
+  const reached = progressOrder.indexOf(name === "inspect" ? "compare" : name);
+  for (const item of document.querySelectorAll("[data-overview]")) {
+    const index = progressOrder.indexOf(item.dataset.overview);
+    item.setAttribute("data-reached", index !== -1 && index <= Math.max(reached, 0) ? "true" : "false");
+  }
+  const labels = {
+    launch: "Marble at launch. Human disposition still missing.",
+    plan: "Marble reached Plan. Human disposition still missing.",
+    review: "Marble reached Review. Human disposition still missing.",
+    verify: "Illustrative verify loop finished. Missing-tool fixture stays INCOMPLETE. Human disposition still missing.",
+    compare: "Marble reached Compare and Inspect. Human disposition still missing.",
+    inspect: "Marble reached Inspect. Human disposition still missing.",
+    gate: "Marble stopped at the human hold. A person still decides production.",
+    lifted: "Sample hold lifted. A person still decides production.",
+    finale: "Marble reached the overview. Human disposition still missing.",
+  };
+  setStatus(finaleProgress, labels[name] ?? labels.launch);
+}
+function jumpToPanel(panelId, headingId, stage) {
+  const panel = document.getElementById(panelId);
+  const heading = document.getElementById(headingId);
+  if (!panel) return;
+  panel.scrollIntoView({ block: "nearest", behavior: "auto" });
   heading?.focus({ preventScroll: true });
+  placeMarble(stage);
 }
 function resetSample() {
   if (!factory) return;
+  cancelRuns();
   factory.dataset.run = "idle";
   factory.dataset.verify = "idle";
   factory.dataset.gate = "held";
@@ -1106,61 +1193,62 @@ function resetSample() {
   setStatus(verifyLabel, "Waiting for the scripted check.");
   setStatus(verifyMark, "");
   setStatus(gateStatus, "Hold. A person decides production.");
-  if (retryBall) {
-    retryBall.setAttribute("cx", "44");
-    retryBall.setAttribute("cy", "118");
+  if (copy) copy.textContent = "Copy request";
+  for (const button of document.querySelectorAll("[data-job]")) {
+    button.setAttribute("aria-pressed", "false");
   }
+  setProgress("launch");
+  placeMarble("launch");
 }
 function runSample() {
   if (!factory) return;
+  cancelRuns();
   factory.dataset.run = "running";
   setPlanPills("scoping");
   setStatus(status, "Scripted sample running. No live model was scored.");
-  window.setTimeout(() => {
+  setProgress("plan");
+  placeMarble("plan");
+  later(() => {
     setPlanPills("planned");
     factory.dataset.run = "planned";
     setStatus(status, "Plan recorded. Continue down the track.");
-  }, reduceMotion.matches ? 0 : 450);
-}
-function placeBall(pass) {
-  if (!retryBall) return;
-  if (pass === 1) {
-    retryBall.setAttribute("cx", "110");
-    retryBall.setAttribute("cy", "184");
-  } else if (pass === 2) {
-    retryBall.setAttribute("cx", "296");
-    retryBall.setAttribute("cy", "118");
-  } else {
-    retryBall.setAttribute("cx", "44");
-    retryBall.setAttribute("cy", "118");
-  }
+    setProgress("review");
+    placeMarble("review");
+  }, 450);
 }
 function runVerify() {
   if (!factory) return;
+  cancelRuns();
   factory.dataset.verify = "fail";
   setStatus(verifyLabel, "Pass 1 hits fail.");
   setStatus(verifyMark, "×");
-  setStatus(verifyStatus, "Pass 1 failed. The track loops back.");
-  placeBall(1);
-  window.setTimeout(() => {
+  setStatus(verifyStatus, "Illustrative pass 1 failed. The track loops back.");
+  placeMarble("verify-fail");
+  later(() => {
     factory.dataset.verify = "retry";
     setStatus(verifyLabel, "Retrying the scripted check.");
     setStatus(verifyMark, "↻");
-    placeBall(0);
-    window.setTimeout(() => {
+    placeMarble("verify-retry");
+    later(() => {
       factory.dataset.verify = "pass";
       setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
       setStatus(verifyMark, "✓");
-      setStatus(verifyStatus, "Pass 2 passed. The invented sample still stays incomplete until a person decides.");
-      placeBall(2);
-    }, reduceMotion.matches ? 0 : 420);
-  }, reduceMotion.matches ? 0 : 420);
+      setStatus(
+        verifyStatus,
+        "Pass 2 passed. The missing-tool fixture stays INCOMPLETE until a person decides.",
+      );
+      setProgress("verify");
+      placeMarble("verify-pass");
+    }, 420);
+  }, 420);
 }
 function liftGate() {
   if (!factory || !gate) return;
   factory.dataset.gate = "lifted";
   gate.setAttribute("data-open", "true");
   setStatus(gateStatus, "Barrier lifted for this sample. A person still decides production.");
+  setProgress("lifted");
+  placeMarble("gate");
 }
 copy?.addEventListener("click", async () => {
   const value = request?.textContent ?? "";
@@ -1181,16 +1269,55 @@ document.getElementById("run-verify")?.addEventListener("click", runVerify);
 document.getElementById("lift-gate")?.addEventListener("click", liftGate);
 document.getElementById("replay-sample")?.addEventListener("click", () => {
   resetSample();
-  jumpTo("chapter-launch");
+  document.getElementById("chapter-launch")?.scrollIntoView({ block: "start", behavior: "auto" });
+  document.querySelector("#chapter-launch h1")?.focus({ preventScroll: true });
 });
 for (const button of document.querySelectorAll("[data-job]")) {
   button.addEventListener("click", () => {
     for (const other of document.querySelectorAll("[data-job]")) {
       other.setAttribute("aria-pressed", other === button ? "true" : "false");
     }
-    jumpTo(chapters[button.dataset.job] ?? "chapter-launch");
+    const job = jobs[button.dataset.job];
+    if (!job) return;
+    jumpToPanel(job.panel, job.heading, job.stage);
+    setProgress(job.stage);
   });
 }
+window.addEventListener("resize", () => {
+  placeMarble(marble?.dataset.stage ?? "launch");
+});
+window.addEventListener("scrollend", () => {
+  placeMarble(marble?.dataset.stage ?? "launch");
+});
+window.addEventListener(
+  "scroll",
+  () => {
+    if (!factory || factory.dataset.verify === "fail" || factory.dataset.verify === "retry") return;
+    const chapters = [
+      ["chapter-launch", "launch"],
+      ["chapter-plan", "plan"],
+      ["chapter-review", "review"],
+      ["chapter-verify", factory.dataset.verify === "pass" ? "verify-pass" : "verify"],
+      ["chapter-compare", "compare"],
+      ["chapter-gate", "gate"],
+      ["chapter-finale", "finale"],
+    ];
+    const mid = window.innerHeight * 0.38;
+    let current = "launch";
+    for (const [id, stage] of chapters) {
+      const node = document.getElementById(id);
+      if (!node) continue;
+      const rect = node.getBoundingClientRect();
+      if (rect.top <= mid && rect.bottom > mid) current = stage;
+    }
+    placeMarble(current);
+  },
+  { passive: true },
+);
+requestAnimationFrame(() => {
+  placeMarble("launch");
+  setProgress("launch");
+});
 `;
 
 function withScript(html, src) {

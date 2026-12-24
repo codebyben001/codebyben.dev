@@ -26,8 +26,13 @@ body:has(.factory) .brand {
   color: #f3ead8;
 }
 
-body:has(.factory) .skip:focus {
-  color: #161311;
+body:has(.factory) .skip:focus,
+body:has(.factory) .skip:focus-visible {
+  background: #f7edd8;
+  color: #1a1612;
+  border: 2px solid #1a1612;
+  outline: 3px solid #1a1612;
+  outline-offset: 3px;
 }
 
 .factory {
@@ -35,6 +40,10 @@ body:has(.factory) .skip:focus {
   --ivory: #fff6e8;
   --gold: #f0d59a;
   --ink: #1a1612;
+  --cta-ink: #1a1612;
+  --cta-cream: #f7edd8;
+  --cta-ivory: #fff6e8;
+  --cta-gold: #f0d59a;
   --rail-metal: #6d6458;
   --rail-core: #f4e6c8;
   position: relative;
@@ -45,7 +54,7 @@ body:has(.factory) .skip:focus {
 .chapter {
   position: relative;
   overflow: hidden;
-  padding: 56px 0 108px;
+  padding: 48px 0 88px;
 }
 
 .chapter-track {
@@ -113,7 +122,7 @@ body:has(.factory) .skip:focus {
   z-index: 2;
   width: min(1180px, 92%);
   margin: 0 auto;
-  padding: 0 48px 0 148px;
+  padding: 0 40px 0 120px;
 }
 
 .chapter h1,
@@ -200,7 +209,7 @@ body:has(.factory) .skip:focus {
 .chapter-finale {
   background: #efe4cc;
   color: #1a1612;
-  padding-bottom: 220px;
+  padding-bottom: 160px;
 }
 
 .chapter-launch .kicker,
@@ -282,14 +291,97 @@ body:has(.factory) .skip:focus {
 .chapter button,
 .chapter-finale .install {
   min-height: 48px;
+  border: 2px solid transparent;
 }
 
+.chapter-launch .install,
+.chapter-launch #copy-request,
+.chapter-launch .run-sample,
+.chapter-launch .job-switch button,
+.chapter-compare .job-switch button,
+.chapter-finale .install,
+.chapter-finale .replay-sample {
+  background: #1a1612;
+  color: #f7edd8;
+  border-color: #1a1612;
+}
+
+.chapter-launch .install:hover,
+.chapter-launch #copy-request:hover,
+.chapter-launch .run-sample:hover,
+.chapter-launch .job-switch button:hover,
+.chapter-finale .install:hover,
+.chapter-finale .replay-sample:hover {
+  background: #3d342c;
+  color: #fff6e8;
+  border-color: #3d342c;
+}
+
+.chapter-launch .install:focus-visible,
+.chapter-launch #copy-request:focus-visible,
+.chapter-launch .run-sample:focus-visible,
+.chapter-launch .job-switch button:focus-visible,
+.chapter-finale .install:focus-visible,
+.chapter-finale .replay-sample:focus-visible {
+  background: #1a1612;
+  color: #fff6e8;
+  border-color: #f0d59a;
+  outline: 3px solid #1a1612;
+  outline-offset: 3px;
+}
+
+.chapter-plan .install,
 .chapter-plan button,
-.chapter-review button,
+.chapter-verify .install,
 .chapter-verify button,
-.chapter-gate button {
+.chapter-gate .install,
+.chapter-gate button,
+.chapter-review .install,
+.chapter-review button {
   background: #f7edd8;
   color: #1a1612;
+  border-color: #f7edd8;
+}
+
+.chapter-plan button:hover,
+.chapter-verify button:hover,
+.chapter-gate button:hover,
+.chapter-review button:hover {
+  background: #fff6e8;
+  color: #1a1612;
+  border-color: #fff6e8;
+}
+
+.chapter-plan button:focus-visible,
+.chapter-verify button:focus-visible,
+.chapter-gate button:focus-visible,
+.chapter-review button:focus-visible {
+  background: #fff6e8;
+  color: #1a1612;
+  border-color: #f0d59a;
+  outline: 3px solid #f7edd8;
+  outline-offset: 3px;
+}
+
+.chapter-compare .install,
+.chapter-compare button {
+  background: #1a1612;
+  color: #fff6e8;
+  border-color: #1a1612;
+}
+
+.chapter-compare button:hover {
+  background: #3d342c;
+  color: #fff6e8;
+  border-color: #3d342c;
+}
+
+.chapter-compare button:focus-visible {
+  background: #1a1612;
+  color: #fff6e8;
+  border-color: #f0d59a;
+  outline: 3px solid #1a1612;
+  outline-offset: 3px;
 }
 
 .chapter .request {
@@ -304,14 +396,6 @@ body:has(.factory) .skip:focus {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.run-sample,
-.replay-sample,
-.lift-gate,
-.run-verify {
-  background: #1a1612;
-  color: #f7edd8;
-}
-
 .job-switch {
   margin: 22px 0 8px;
 }
@@ -320,11 +404,14 @@ body:has(.factory) .skip:focus {
 .job-switch button {
   min-height: 40px;
   padding: 10px 14px;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
   text-decoration: none;
   font: 400 13px / 1.3 IBM Plex Mono, monospace;
+}
+
+.job-switch button[aria-pressed="true"] {
+  background: #b4331c;
+  color: #fff6e8;
+  border-color: #b4331c;
 }
 
 .sample-hero,
@@ -336,7 +423,7 @@ body:has(.factory) .skip:focus {
 
 .job-preview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
   gap: 18px;
 }
 
@@ -382,20 +469,19 @@ body:has(.factory) .skip:focus {
 }
 
 .plan-stops {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  left: 128px;
-  top: 132px;
-  display: grid;
-  gap: 54px;
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 12px;
   padding: 0;
   list-style: none;
 }
 
 .plan-stops li {
   max-width: none;
-  padding: 2px 0 2px 28px;
+  padding: 2px 0;
   color: inherit;
 }
 
@@ -405,14 +491,14 @@ body:has(.factory) .skip:focus {
 
 .retry-stage {
   display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 340px) minmax(240px, 1fr);
   gap: 24px;
   align-items: center;
   margin-top: 18px;
 }
 
 .chapter-verify .retry-loop {
-  margin-left: calc(-1 * (max(0px, (100vw - min(1180px, 92vw)) / 2) + 148px - 6.4vw));
+  margin-left: -48px;
 }
 
 .retry-loop {
@@ -423,9 +509,7 @@ body:has(.factory) .skip:focus {
 }
 
 .retry-loop .loop-ball {
-  fill: #f0d59a;
-  stroke: #3d3126;
-  stroke-width: 2;
+  display: none;
 }
 
 .retry-loop .mark-label {
@@ -452,24 +536,28 @@ body:has(.factory) .skip:focus {
 }
 
 .compare-fork {
-  width: calc(100% + max(0px, (100vw - min(1180px, 92vw)) / 2) + 148px - 6.4vw);
-  margin: 8px 0 4px calc(-1 * (max(0px, (100vw - min(1180px, 92vw)) / 2) + 148px - 6.4vw));
+  width: calc(100% + 72px);
+  margin: 8px 0 4px -72px;
 }
 
 .compare-grid,
 .inspect-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
   gap: 28px;
   margin-top: 8px;
 }
 
 .compare-pane,
 .inspect-pane {
-  min-width: 0;
+  min-width: 240px;
   padding: 14px 12px 8px;
   border-top: 2px solid currentColor;
   background: rgba(247, 237, 216, 0.28);
+}
+
+.inspect-pane {
+  scroll-margin-top: 24px;
 }
 
 .chapter-gate .job-preview {
@@ -478,20 +566,21 @@ body:has(.factory) .skip:focus {
 
 .gate-stage {
   position: relative;
-  margin: 8px 0 18px;
-  min-height: 132px;
+  margin: 20px 0 18px;
+  min-height: 148px;
+  padding-top: 8px;
 }
 
 .gate-track {
   height: 132px;
-  width: calc(100% + max(0px, (100vw - min(1180px, 92vw)) / 2) + 148px - 6.4vw);
-  margin-left: calc(-1 * (max(0px, (100vw - min(1180px, 92vw)) / 2) + 148px - 6.4vw));
+  width: calc(100% + 72px);
+  margin-left: -72px;
 }
 
 .gate-barrier {
   position: absolute;
   z-index: 4;
-  inset: 0;
+  inset: 8px 0 0;
   margin: 0;
   pointer-events: none;
 }
@@ -529,7 +618,7 @@ body:has(.factory) .skip:focus {
 }
 
 .chapter-gate[data-open="true"] .gate-bar {
-  transform: translateY(-88px);
+  transform: translateY(-36px);
 }
 
 .chapter-gate .lift-gate,
@@ -571,6 +660,12 @@ body:has(.factory) .skip:focus {
   max-width: none;
 }
 
+.overview-track li[data-reached="true"] .overview-dot {
+  box-shadow:
+    0 0 0 3px #b4331c,
+    0 3px 0 rgba(0, 0, 0, 0.25);
+}
+
 .overview-dot {
   width: 16px;
   height: 16px;
@@ -586,22 +681,36 @@ body:has(.factory) .skip:focus {
   margin-top: 16px;
 }
 
+.track-waypoint {
+  position: absolute;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
 .factory-marble {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  top: 0;
   display: block;
   width: 34px;
   height: 34px;
   border-radius: 50%;
+  pointer-events: none;
   background: radial-gradient(circle at 32% 28%, #fff7ea 0 18%, #d7c4a4 38%, #8d7354 72%, #3d3126 100%);
   box-shadow:
     0 10px 0 rgba(0, 0, 0, 0.28),
     inset -6px -8px 10px rgba(40, 28, 16, 0.35),
     inset 4px 5px 8px rgba(255, 255, 255, 0.55);
+  transition: transform 420ms ease;
 }
 
 .launch-cradle {
   position: absolute;
   z-index: 3;
-  left: 46px;
+  left: 38px;
   top: 18px;
   width: 92px;
   height: 78px;
@@ -642,11 +751,158 @@ body:has(.factory) .skip:focus {
   height: 10px;
 }
 
-.marble-slot {
-  position: absolute;
-  z-index: 4;
-  left: 74px;
-  top: 52px;
+.chapter-launch [data-waypoint="launch"] {
+  left: 66px;
+  top: 46px;
+}
+
+.chapter-plan [data-waypoint="plan"] {
+  left: 72px;
+  top: 168px;
+}
+
+.chapter-review [data-waypoint="review"] {
+  left: 70px;
+  top: 150px;
+}
+
+.retry-loop-wrap,
+.compare-fork-wrap {
+  position: relative;
+}
+
+.chapter-verify [data-waypoint="verify"] {
+  left: 8px;
+  top: 108px;
+}
+
+.chapter-verify [data-waypoint="verify-fail"] {
+  left: 100px;
+  top: 174px;
+}
+
+.chapter-verify [data-waypoint="verify-retry"] {
+  left: 44px;
+  top: 108px;
+}
+
+.chapter-verify [data-waypoint="verify-pass"] {
+  left: 286px;
+  top: 108px;
+}
+
+.chapter-compare [data-waypoint="compare"] {
+  left: 28%;
+  top: 28px;
+}
+
+.chapter-compare [data-waypoint="inspect"] {
+  left: 42%;
+  top: 148px;
+}
+
+.chapter-gate [data-waypoint="gate"] {
+  left: 38%;
+  top: 48px;
+}
+
+.chapter-finale [data-waypoint="finale"] {
+  left: 86px;
+  top: 210px;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:has(.factory) .skip:focus,
+  body:has(.factory) .skip:focus-visible {
+    background: #fff6e8;
+    color: #1a1612;
+    border-color: #f0d59a;
+    outline-color: #fff6e8;
+  }
+
+  .chapter-launch .install,
+  .chapter-launch #copy-request,
+  .chapter-launch .run-sample,
+  .chapter-launch .job-switch button,
+  .chapter-finale .install,
+  .chapter-finale .replay-sample {
+    background: #1a1612;
+    color: #fff6e8;
+    border-color: #f0d59a;
+  }
+
+  .chapter-launch .install:hover,
+  .chapter-launch #copy-request:hover,
+  .chapter-launch .run-sample:hover,
+  .chapter-launch .job-switch button:hover,
+  .chapter-finale .install:hover,
+  .chapter-finale .replay-sample:hover {
+    background: #2c241c;
+    color: #fff6e8;
+    border-color: #f7edd8;
+  }
+
+  .chapter-launch .install:focus-visible,
+  .chapter-launch #copy-request:focus-visible,
+  .chapter-launch .run-sample:focus-visible,
+  .chapter-launch .job-switch button:focus-visible,
+  .chapter-finale .install:focus-visible,
+  .chapter-finale .replay-sample:focus-visible {
+    background: #1a1612;
+    color: #fff6e8;
+    border-color: #fff6e8;
+    outline: 3px solid #f0d59a;
+    outline-offset: 3px;
+  }
+
+  .chapter-plan button,
+  .chapter-verify button,
+  .chapter-gate button,
+  .chapter-review button {
+    background: #fff6e8;
+    color: #1a1612;
+    border-color: #f0d59a;
+  }
+
+  .chapter-plan button:hover,
+  .chapter-verify button:hover,
+  .chapter-gate button:hover,
+  .chapter-review button:hover {
+    background: #f7edd8;
+    color: #1a1612;
+    border-color: #fff6e8;
+  }
+
+  .chapter-plan button:focus-visible,
+  .chapter-verify button:focus-visible,
+  .chapter-gate button:focus-visible,
+  .chapter-review button:focus-visible {
+    background: #fff6e8;
+    color: #1a1612;
+    border-color: #fff6e8;
+    outline: 3px solid #f0d59a;
+    outline-offset: 3px;
+  }
+
+  .chapter-compare button {
+    background: #1a1612;
+    color: #fff6e8;
+    border-color: #f0d59a;
+  }
+
+  .chapter-compare button:hover {
+    background: #2c241c;
+    color: #fff6e8;
+    border-color: #f7edd8;
+  }
+
+  .chapter-compare button:focus-visible {
+    background: #1a1612;
+    color: #fff6e8;
+    border-color: #fff6e8;
+    outline: 3px solid #f0d59a;
+    outline-offset: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -658,9 +914,41 @@ body:has(.factory) .skip:focus {
   }
 }
 
+@media (width <= 1100px) {
+  .job-preview,
+  .retry-stage,
+  .compare-grid,
+  .inspect-pair,
+  .finale-board {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-pane,
+  .inspect-pane,
+  .job-preview,
+  .retry-stage > div {
+    min-width: 0;
+  }
+
+  .chapter-inner {
+    padding-left: 108px;
+  }
+
+  .plan-stops {
+    padding: 0;
+  }
+
+  .chapter-verify .retry-loop,
+  .compare-fork,
+  .gate-track {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 @media (width <= 760px) {
   .chapter {
-    padding-bottom: 72px;
+    padding: 28px 0 52px;
   }
 
   .chapter-track.track-desktop {
@@ -672,43 +960,35 @@ body:has(.factory) .skip:focus {
   }
 
   .chapter-inner {
-    padding: 0 18px 0 124px;
+    padding: 0 16px 0 58px;
+  }
+
+  .chapter h1,
+  .chapter h2 {
+    max-width: none;
+    font-size: clamp(30px, 9vw, 40px);
   }
 
   .launch-cradle {
-    left: 4px;
-    width: 64px;
-    height: 70px;
+    left: 6px;
+    width: 52px;
+    height: 58px;
   }
 
-  .marble-slot {
-    left: 18px;
-    top: 48px;
-  }
-
-  .chapter-plan .chapter-inner {
-    padding-left: 142px;
+  .chapter-launch [data-waypoint="launch"] {
+    left: 22px;
+    top: 36px;
   }
 
   .plan-stops {
-    left: 62px;
-    top: 196px;
-    gap: 36px;
-    font-size: 10px;
+    padding: 0;
   }
 
-  .plan-stops li {
-    padding-left: 0;
-  }
-
-  .chapter-verify .retry-loop {
-    width: min(100%, 340px);
-    margin-left: -72px;
-  }
-
-  .compare-fork {
-    width: calc(100% + 78px);
-    margin-left: -78px;
+  .chapter-plan [data-waypoint="plan"],
+  .chapter-review [data-waypoint="review"],
+  .chapter-verify [data-waypoint="verify"],
+  .chapter-finale [data-waypoint="finale"] {
+    left: 22px;
   }
 
   .job-preview,
@@ -719,62 +999,69 @@ body:has(.factory) .skip:focus {
     grid-template-columns: 1fr;
   }
 
-  .chapter h1,
-  .chapter h2 {
-    max-width: none;
+  .sample-hero,
+  .job-preview {
+    margin-top: 12px;
+    padding-top: 10px;
   }
 
   .gate-stage {
-    position: static;
-    min-height: 0;
-    margin: 12px 0;
+    min-height: 120px;
   }
 
-  .gate-track,
-  .gate-post {
-    display: none;
+  .gate-track {
+    display: block;
+    width: 100%;
+    height: 88px;
+    margin-left: 0;
   }
 
   .chapter-gate .gate-barrier {
     position: absolute;
-    left: 2px;
-    right: auto;
-    width: 58px;
-    top: 42%;
+    left: 8%;
+    right: 8%;
+    width: auto;
+    top: 8px;
     height: 96px;
   }
 
+  .gate-post {
+    display: block;
+    top: 8px;
+    height: 72px;
+  }
+
   .gate-bar {
-    left: 10px;
-    right: auto;
-    width: 32px;
-    top: 10px;
-    height: 76px;
+    left: 16%;
+    right: 16%;
+    width: auto;
+    top: 34px;
+    height: 18px;
     background:
-      repeating-linear-gradient(180deg, #f0d59a 0 12px, #8a2a18 12px 24px),
-      linear-gradient(90deg, #8a2a18, #e25a38 45%, #8a2a18);
+      repeating-linear-gradient(90deg, #f0d59a 0 12px, #8a2a18 12px 24px),
+      linear-gradient(180deg, #8a2a18, #e25a38 45%, #8a2a18);
     box-shadow:
-      8px 0 0 #5a180e,
-      10px 10px 0 rgba(0, 0, 0, 0.28);
+      0 6px 0 #5a180e,
+      8px 8px 0 rgba(0, 0, 0, 0.28);
   }
 
   .chapter-gate[data-open="true"] .gate-bar {
-    transform: translateY(-148px);
+    transform: translateY(-28px);
+  }
+
+  .factory-marble {
+    width: 26px;
+    height: 26px;
   }
 }
 
 @media (width <= 420px) {
   .chapter-inner {
     width: min(1180px, 94%);
-    padding-left: 112px;
+    padding-left: 52px;
   }
 
-  .chapter-plan .chapter-inner {
-    padding-left: 138px;
-  }
-
-  .factory-marble {
-    width: 28px;
-    height: 28px;
+  .plan-stops {
+    padding: 0;
   }
 }

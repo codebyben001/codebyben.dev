@@ -49,6 +49,10 @@ describe("factory landing", () => {
     expect(home).toContain("gate-stage");
     expect(home).toContain("plan-stops");
     expect(home).toContain("figure-8");
+    expect(home).toContain('data-waypoint="launch"');
+    expect(home).toContain('id="inspect-heading"');
+    expect(home).toContain('id="finale-progress"');
+    expect(home).toContain("missing-tool fixture");
     expect(home).toContain("/factory.css");
     expect(home).toContain('href="/path"');
     expect(home).toContain('href="/docs"');
@@ -60,6 +64,9 @@ describe("factory landing", () => {
     expect(script).toContain("prefers-reduced-motion: reduce");
     expect(home).toContain("Run it again");
     expect(script).toContain("resetSample");
+    expect(script).toContain("cancelRuns");
+    expect(script).toContain("runId");
+    expect(script).toContain("inspect-heading");
     expect(script).not.toContain("panel.hidden");
   });
 
@@ -69,5 +76,13 @@ describe("factory landing", () => {
     expect(css).toContain("#f7edd8");
     expect(css).not.toContain(".factory-rail");
     expect(css).not.toContain("clip: rect(0 0 0 0)");
+  });
+
+  it("gives CTAs and the skip link explicit light and dark colors", () => {
+    expect(css).toContain("prefers-color-scheme: dark");
+    expect(css).toContain("body:has(.factory) .skip:focus-visible");
+    expect(css).toContain(".chapter-launch #copy-request");
+    expect(css).toContain(".chapter-launch .install:focus-visible");
+    expect(css).toContain(".chapter-finale .replay-sample:hover");
   });
 });

@@ -290,10 +290,16 @@ test.describe("catalog layout", () => {
       await expect(page.locator("#job-plan")).toBeVisible();
       await expect(page.locator("#job-review")).toBeVisible();
       await expect(page.locator("#job-plan")).toContainText("FIXME(foundry)");
+      await expect(page.locator("#job-plan-heading")).toBeFocused();
       for (const name of ["Verify", "Compare", "Inspect", "Resume", "Review"]) {
         await page.getByRole("button", { name, exact: true }).click();
-        await expect(page.locator(`#job-${name.toLowerCase()}`)).toBeVisible();
+        const panel = page.locator(`#job-${name.toLowerCase()}`);
+        await expect(panel).toBeVisible();
+        await expect(panel).toBeInViewport();
       }
+      await page.getByRole("button", { name: "Inspect", exact: true }).click();
+      await expect(page.locator("#inspect-heading")).toBeFocused();
+      await expect(page.locator("#job-inspect")).toBeInViewport();
       await expect(page.getByText("A person decides production.").first()).toBeVisible();
       await documentFits(page);
       await commandsStayIntact(page);
@@ -506,14 +512,42 @@ test.describe("catalog layout", () => {
 });
 
 const factoryChapters = [
-  { id: "chapter-launch", heading: "Review the change in front of you." },
-  { id: "chapter-plan", heading: "One entry, then a scoped plan." },
-  { id: "chapter-review", heading: "Gather the evidence, then review it." },
-  { id: "chapter-verify", heading: "Fail, retry, then pass." },
-  { id: "chapter-compare", heading: "Compare the results. Inspect the trace." },
-  { id: "chapter-gate", heading: "A person holds or releases." },
-  { id: "chapter-finale", heading: "The whole track, then the next step." },
+  { id: "chapter-launch", heading: "Review the change in front of you.", stage: "launch" },
+  { id: "chapter-plan", heading: "One entry, then a scoped plan.", stage: "plan" },
+  { id: "chapter-review", heading: "Gather the evidence, then review it.", stage: "review" },
+  { id: "chapter-verify", heading: "Fail, retry, then pass.", stage: "verify" },
+  { id: "chapter-compare", heading: "Compare the results. Inspect the trace.", stage: "compare" },
+  { id: "chapter-gate", heading: "A person holds or releases.", stage: "gate" },
+  { id: "chapter-finale", heading: "The whole track, then the next step.", stage: "finale" },
 ] as const;
+
+const factoryWidths = [
+  { name: "w320", width: 320, height: 720 },
+  { name: "w390", width: 390, height: 844 },
+  { name: "w768", width: 768, height: 1024 },
+  { name: "w1024", width: 1024, height: 900 },
+  { name: "w1280", width: 1280, height: 800 },
+  { name: "w1440", width: 1440, height: 900 },
+] as const;
+
+async function marbleDocumentY(page: Page) {
+  return page.locator("#factory-marble").evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return rect.top + window.scrollY;
+  });
+}
+
+async function boxesOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) {
+  return !(
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  );
+}
 
 test.describe("factory landing", () => {
   for (const viewport of [
@@ -525,6 +559,7 @@ test.describe("factory landing", () => {
       await page.goto("/");
       await expect(page.locator("#factory-marble")).toBeVisible();
       await expect(page.getByText("Scripted sample. No live model was scored.")).toBeVisible();
+      let previousY = -1;
       for (const chapter of factoryChapters) {
         const section = page.locator(`#${chapter.id}`);
         if (chapter.id === "chapter-launch") {
@@ -533,6 +568,8 @@ test.describe("factory landing", () => {
           await section.scrollIntoViewIfNeeded();
         }
         await expect(section.getByRole("heading", { name: chapter.heading })).toBeVisible();
+        await expect.poll(async () => marbleDocumentY(page)).toBeGreaterThan(previousY);
+        previousY = await marbleDocumentY(page);
         if (chapter.id === "chapter-verify") {
           await expect(section.locator(".retry-loop")).toBeVisible();
         }
@@ -550,14 +587,50 @@ test.describe("factory landing", () => {
         "data-active",
         "true",
       );
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /plan|review/);
       await page.getByRole("button", { name: "Run the check loop" }).click();
       await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+      await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "verify-pass");
       await page.getByRole("button", { name: "Lift the hold" }).click();
       await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
       await expect(page.locator("#gate-status")).toContainText("A person still decides production");
+      await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+      await expect(page.locator("#finale-progress")).toContainText(
+        "person still decides production",
+      );
       await page.getByRole("button", { name: "Run it again" }).click();
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "idle");
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+      await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
       await documentFits(page);
+    });
+  }
+
+  for (const viewport of factoryWidths) {
+    test(`geometry stays clear at ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await documentFits(page);
+      await page.locator("#chapter-plan").scrollIntoViewIfNeeded();
+      const planHeading = await page.locator("#plan-heading").boundingBox();
+      const planStops = await page.locator(".plan-stops").boundingBox();
+      expect(planHeading).toBeTruthy();
+      expect(planStops).toBeTruthy();
+      expect(await boxesOverlap(planHeading!, planStops!)).toBe(false);
+      await page.locator("#chapter-verify").scrollIntoViewIfNeeded();
+      const evidence = await page.locator("#job-verify").boundingBox();
+      expect(evidence?.width ?? 0).toBeGreaterThanOrEqual(180);
+      await page.locator("#chapter-gate").scrollIntoViewIfNeeded();
+      const disclaimer = await page.locator(".gate-copy").boundingBox();
+      const barrier = await page.locator(".gate-bar").boundingBox();
+      expect(disclaimer).toBeTruthy();
+      expect(barrier).toBeTruthy();
+      expect(await boxesOverlap(disclaimer!, barrier!)).toBe(false);
+      await page.getByRole("button", { name: "Lift the hold" }).click();
+      const lifted = await page.locator(".gate-bar").boundingBox();
+      const liftedDisclaimer = await page.locator(".gate-copy").boundingBox();
+      expect(await boxesOverlap(liftedDisclaimer!, lifted!)).toBe(false);
     });
   }
 
@@ -569,7 +642,10 @@ test.describe("factory landing", () => {
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "planned");
     await page.getByRole("button", { name: "Plan", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#plan-heading")).toBeFocused();
+    await expect(page.locator("#job-plan-heading")).toBeFocused();
+    await page.getByRole("button", { name: "Inspect", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#inspect-heading")).toBeFocused();
     await page.getByRole("button", { name: "Run the check loop" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#verify-mark")).toHaveText("✓");
@@ -579,6 +655,22 @@ test.describe("factory landing", () => {
     await page.getByRole("button", { name: "Run it again" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("replay cancels a stale sample and restores the idle marble", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "idle");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator('[data-plan-pill="queued"]')).toHaveAttribute("data-active", "true");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+    await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
   });
 
   test("reduced motion keeps every chapter operable", async ({ page }) => {
@@ -590,10 +682,45 @@ test.describe("factory landing", () => {
     }
     await page.getByRole("button", { name: "Run the scripted sample" }).click();
     await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /plan|review/);
     await page.getByRole("button", { name: "Run the check loop" }).click();
     await expect(page.locator("#verify-pass-label")).toContainText("Pass 2 hits pass");
+    await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
     await page.getByRole("button", { name: "Lift the hold" }).click();
     await expect(page.locator("#gate-status")).toContainText("A person still decides production");
     await documentFits(page);
   });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`CTA and skip-link contrast holds in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/");
+      const contrast = async (selector: string) =>
+        page.locator(selector).evaluate((node) => {
+          const style = getComputedStyle(node);
+          const parse = (value: string) => {
+            const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];
+          };
+          const lum = ([r, g, b]: number[]) => {
+            const chan = (c: number) => {
+              const s = c / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+          };
+          const fg = lum(parse(style.color));
+          const bg = lum(parse(style.backgroundColor));
+          const lighter = Math.max(fg, bg);
+          const darker = Math.min(fg, bg);
+          return (lighter + 0.05) / (darker + 0.05);
+        });
+      expect(await contrast("#chapter-launch a.install")).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast("#copy-request")).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast("#chapter-finale a.install")).toBeGreaterThanOrEqual(4.5);
+      await page.locator(".skip").focus();
+      expect(await contrast(".skip")).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });
