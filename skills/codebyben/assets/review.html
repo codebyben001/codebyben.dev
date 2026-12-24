@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-uljJ+mwXENEgOjezpVlyGZna23iW2Cwc2lVUcu3gVdg='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-0HAQwlv7EKUz48d8kd6zPLp82y6z47nkqJy+UGBN/9c='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -427,6 +427,26 @@
           return nonempty(header) && HEADER_RE.test(header);
         }
 
+        function hunkCountsMatch(hunk) {
+          var match = String(hunk.header).match(HEADER_RE);
+          if (!match) return false;
+          var oldExpected = match[2] === undefined ? 1 : Number(match[2]);
+          var newExpected = match[4] === undefined ? 1 : Number(match[4]);
+          var oldCount = 0;
+          var newCount = 0;
+          hunk.lines.forEach(function (line) {
+            if (line === NO_NEWLINE) return;
+            var prefix = String(line).charAt(0);
+            if (prefix === "-") oldCount += 1;
+            else if (prefix === "+") newCount += 1;
+            else {
+              oldCount += 1;
+              newCount += 1;
+            }
+          });
+          return oldCount === oldExpected && newCount === newExpected;
+        }
+
         function validLine(line) {
           if (line === NO_NEWLINE) return true;
           return nonempty(line) && /^[ +\-]/.test(line);
@@ -512,6 +532,7 @@
               hunk.lines.forEach(function (line) {
                 if (!validLine(line)) fail("Unknown schema.");
               });
+              if (!hunkCountsMatch(hunk)) fail("Malformed ranges.");
               if (hunkIndex.has(hunk.id)) fail("Duplicate ids.");
               hunkIds.push(hunk.id);
               hunkIndex.set(hunk.id, { file: file, hunk: hunk });

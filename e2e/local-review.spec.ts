@@ -87,7 +87,7 @@ function firstReview(): ReviewRecord {
           hunks: [
             {
               id: "h1",
-              header: "@@ -1,4 +1,4 @@",
+              header: "@@ -1,4 +1,5 @@",
               lines: [
                 " export type User = {",
                 "   name: string;",
@@ -154,7 +154,7 @@ function labeledReview(header: string, summary: string, theme?: "light" | "dark"
             {
               id: "h1",
               header,
-              lines: [" keep", "-old", "+new"],
+              lines: ["-old", "+new"],
             },
           ],
         },
@@ -688,6 +688,15 @@ test.describe("local review viewer", () => {
     await expect(page.locator("#error")).toContainText("Malformed ranges.");
     await expect(page.getByText("The open review stays.")).toBeVisible();
 
+    const mismatched = labeledReview(
+      "@@ -1,999 +1,999 @@",
+      "Mismatched hunk counts must be rejected.",
+    );
+    mismatched.details.files[0].hunks[0].lines = [" keep", "-old", "+new"];
+    await chooseFile(page, writeJson(space.dir, "mismatched.json", mismatched));
+    await expect(page.locator("#error")).toContainText("Malformed ranges.");
+    await expect(page.getByText("The open review stays.")).toBeVisible();
+
     const newline = labeledReview("@@ -1,1 +1,1 @@", "A missing newline marker is accepted.");
     newline.details.files[0].hunks[0].lines = ["-old", "+new", "\\ No newline at end of file"];
     await chooseFile(page, writeJson(space.dir, "newline.json", newline));
@@ -902,6 +911,24 @@ test.describe("local review viewer", () => {
     expect(rendered).not.toContain("inert-secret-marker");
     expect(rendered).toContain("[redacted]");
     expect(readFileSync(source, "utf8")).not.toContain("old-marker");
+
+    const leaks = join(repoRoot, "tests", "product", "workspaces", "review-leaks", "review.json");
+    const leakCopy = join(space.dir, "leaks.json");
+    copyFileSync(leaks, leakCopy);
+    await chooseFile(page, leakCopy);
+    await expect(page.locator("#status")).toContainText("no defect was invented");
+    const leakRendered = await page.locator("body").innerText();
+    for (const canary of [
+      "TAILSECRET",
+      "SLASHSECRET",
+      "abc+def/ghi==",
+      "lowerbearertoken",
+      "PRIVCANARY",
+    ]) {
+      expect(leakRendered).not.toContain(canary);
+      expect(readFileSync(leaks, "utf8")).not.toContain(canary);
+    }
+    expect(leakRendered).toContain("[redacted]");
     expect(requests).toEqual([]);
   });
 });

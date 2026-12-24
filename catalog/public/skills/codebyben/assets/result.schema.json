@@ -83,7 +83,16 @@
             ]
           }
         },
-        "observation": { "type": "string", "minLength": 1 }
+        "observation": { "type": "string", "minLength": 1 },
+        "executed": { "type": "boolean" },
+        "exitCode": { "type": "integer" },
+        "outcome": {
+          "type": "string",
+          "enum": ["pass", "fail", "skipped", "aborted", "missing"]
+        },
+        "scope": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "sourceId": { "type": "string", "minLength": 1 }
       }
     }
   }

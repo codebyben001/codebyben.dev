@@ -1400,8 +1400,8 @@ describe("codebyben verify", () => {
       }
     }
     reported.outcome = "READY_FOR_REVIEW";
-    assert.equal(expectedVerifyOutcome(reported, { reportedVerified: true }), "READY_FOR_REVIEW");
-    assert.deepEqual(semanticErrors(reported, { reportedVerified: true }), []);
+    assert.equal(expectedVerifyOutcome(reported, { reportedVerified: true }), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(reported, { reportedVerified: true }), []);
     assert.equal(expectedVerifyOutcome(reported), "INCOMPLETE");
     assert.notDeepEqual(semanticErrors(reported), []);
   });
@@ -1422,6 +1422,71 @@ describe("codebyben verify", () => {
     assert.equal(expectedVerifyOutcome(reported), "BLOCK");
     assert.notDeepEqual(semanticErrors(reported), []);
     assert.notDeepEqual(verifyErrors(reported), []);
+  });
+
+  test("missing skipped and aborted correctness evidence cannot yield readiness", () => {
+    const ready = runVerify(baseFixture()).record;
+    const cases = [
+      "Tests not run.",
+      "README documents a test command; no tests executed",
+      "npm test exited with code 0; tests did not execute",
+      "npm test aborted before execution",
+    ];
+    for (const observation of cases) {
+      const forged = structuredClone(ready);
+      const id = forged.details.checks.find((entry) => entry.id === "correctness").evidenceIds[0];
+      forged.evidence.find((entry) => entry.id === id).observation = observation;
+      assert.equal(expectedVerifyOutcome(forged), "INCOMPLETE", observation);
+      assert.notDeepEqual(semanticErrors(forged), [], observation);
+    }
+  });
+
+  test("structured and unstructured negative results block without zero-failure false positives", () => {
+    const ready = runVerify(baseFixture()).record;
+    const correctnessId = ready.details.checks.find((entry) => entry.id === "correctness")
+      .evidenceIds[0];
+    const cases = [
+      "Exit status: 1",
+      "# fail 1",
+      "npm ERR! code 1",
+      "not failure during preparation; later 1 test failed.",
+    ];
+    for (const observation of cases) {
+      const forged = structuredClone(ready);
+      forged.evidence.find((entry) => entry.id === correctnessId).observation = observation;
+      assert.equal(expectedVerifyOutcome(forged), "BLOCK", observation);
+      assert.notDeepEqual(semanticErrors(forged), [], observation);
+    }
+    const structured = structuredClone(ready);
+    Object.assign(
+      structured.evidence.find((entry) => entry.id === correctnessId),
+      {
+        executed: true,
+        exitCode: 1,
+        outcome: "fail",
+        scope: "src/app.ts",
+        command: "node --test test.mjs",
+        sourceId: correctnessId,
+        observation: "The command completed.",
+      },
+    );
+    assert.equal(expectedVerifyOutcome(structured), "BLOCK");
+    assert.notDeepEqual(semanticErrors(structured), []);
+    const zero = structuredClone(ready);
+    zero.evidence.find((entry) => entry.id === correctnessId).observation =
+      "Tests passed. Failed: 0";
+    assert.equal(expectedVerifyOutcome(zero), "READY_FOR_REVIEW");
+    assert.deepEqual(semanticErrors(zero), []);
+  });
+
+  test("reportedVerified cannot promote reported-only proof to readiness", () => {
+    const ready = runVerify(baseFixture()).record;
+    const proof = structuredClone(ready);
+    const proofId = proof.details.checks.find((entry) => entry.id === "proof").evidenceIds[0];
+    proof.evidence.find((entry) => entry.id === proofId).kind = "reported";
+    proof.outcome = "READY_FOR_REVIEW";
+    assert.equal(expectedVerifyOutcome(proof, { reportedVerified: true }), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(proof, { reportedVerified: true }), []);
   });
 
   test("malformed verify details are rejected", () => {

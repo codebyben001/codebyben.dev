@@ -4,7 +4,7 @@
   "source": "supplied",
   "scope": "change.diff",
   "revision": "rev1",
-  "outcome": "REPORTED",
+  "outcome": "INCOMPLETE",
   "summary": "src/user.ts makes optional field email required at +  email: string;.",
   "evidence": [
     {
@@ -22,17 +22,17 @@
     {
       "id": "e3",
       "kind": "inferred",
-      "locator": "src/create-user.ts",
+      "locator": "src/user.ts",
       "observation": "Previously accepted input { email omitted } would now fail."
     },
     {
       "id": "e4",
       "kind": "proposed",
-      "locator": "src/create-user.ts",
+      "locator": "src/user.ts",
       "observation": "Propose a missing-field test and a valid-field test for email."
     }
   ],
-  "gaps": [],
+  "gaps": ["Unknown caller: src/user.ts"],
   "next": "A person reviews the findings.",
   "details": {
     "base": "unknown",
@@ -67,19 +67,12 @@
         "hunk": "h2",
         "severity": "high",
         "claim": "src/user.ts makes optional field email required at +  email: string;.",
-        "impact": "Previously accepted input without email is now rejected. Affected caller: src/create-user.ts.",
+        "impact": "Previously accepted input without email is now rejected. The caller is unknown.",
         "test": "Add a missing-field test that omits email and a valid-field test that supplies email.",
         "control": "A valid input that includes email remains accepted.",
         "evidenceIds": ["e2", "e3", "e4"]
       }
     ],
-    "flow": [
-      {
-        "from": "src/user.ts",
-        "to": "src/create-user.ts",
-        "hunk": "h2",
-        "kind": "observed"
-      }
-    ]
+    "flow": []
   }
 }

@@ -148,33 +148,80 @@ function validateReview(record) {
 }
 
 const SECRET_KEY =
-  "(?:api[_-]?key|password|secret|(?:refresh|access)[_-]?token|refreshToken|accessToken|token)";
+  "(?:api[_-]?key|private[_-]?key|privateKey|password|secret|(?:refresh|access)[_-]?token|refreshToken|accessToken|token)";
+
+function readQuotedValue(text, start) {
+  let index = start;
+  let escapedWrap = false;
+  if (text[index] === "\\" && (text[index + 1] === '"' || text[index + 1] === "'")) {
+    escapedWrap = true;
+    index += 1;
+  }
+  const quote = text[index];
+  if (quote !== '"' && quote !== "'") return null;
+  const open = escapedWrap ? `\\${quote}` : quote;
+  index += 1;
+  while (index < text.length) {
+    if (escapedWrap) {
+      if (text[index] !== "\\") {
+        index += 1;
+        continue;
+      }
+      let slashes = 0;
+      while (text[index] === "\\") {
+        slashes += 1;
+        index += 1;
+      }
+      if (text[index] === quote && slashes === 1) {
+        return { end: index + 1, open, close: `\\${quote}` };
+      }
+      if (text[index] === quote) index += 1;
+      continue;
+    }
+    if (text[index] === "\\") {
+      index += text[index + 1] ? 2 : 1;
+      continue;
+    }
+    if (text[index] === quote) {
+      return { end: index + 1, open, close: quote };
+    }
+    index += 1;
+  }
+  return null;
+}
 
 function redactText(text) {
+  const source = String(text);
+  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "gi");
   let changed = false;
-  let next = String(text).replace(
-    new RegExp(
-      String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)((?:\\)?["'])(.*?)(\4)`,
-      "gi",
-    ),
-    (_full, quote, key, sep, valueQuote) => {
+  let next = "";
+  let last = 0;
+  let match;
+  while ((match = keyRe.exec(source))) {
+    const valueStart = match.index + match[0].length;
+    const quoted = readQuotedValue(source, valueStart);
+    if (quoted) {
+      next += source.slice(last, match.index);
+      next += `${match[1]}${match[2]}${match[1]}${match[3]}${quoted.open}[redacted]${quoted.close}`;
+      last = quoted.end;
       changed = true;
-      return `${quote}${key}${quote}${sep}${valueQuote}[redacted]${valueQuote}`;
-    },
-  );
-  next = next.replace(
-    new RegExp(
-      String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)(?!(?:\\)?["'])([^\s"',}\\]+)`,
-      "gi",
-    ),
-    (_full, quote, key, sep) => {
+      keyRe.lastIndex = quoted.end;
+      continue;
+    }
+    const unquoted = source.slice(valueStart).match(/^[^\s"',}]+/);
+    if (unquoted) {
+      next += source.slice(last, match.index);
+      next += `${match[1]}${match[2]}${match[1]}${match[3]}[redacted]`;
+      last = valueStart + unquoted[0].length;
       changed = true;
-      return `${quote}${key}${quote}${sep}[redacted]`;
-    },
-  );
-  next = next.replace(/\bBearer\s+[A-Za-z0-9._-]+/g, () => {
+      keyRe.lastIndex = last;
+    }
+  }
+  next += source.slice(last);
+  next = next.replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, (full) => {
     changed = true;
-    return "Bearer [redacted]";
+    const label = full.slice(0, full.search(/\s/));
+    return `${label} [redacted]`;
   });
   return { text: next, redacted: changed };
 }
@@ -1094,6 +1141,46 @@ describe("codebyben review", () => {
         ),
       ),
       false,
+    );
+  });
+
+  test("escaped quotes, bearer tokens and private keys stay redacted", () => {
+    const tail = "TAILSECRET";
+    const slash = "SLASHSECRET";
+    const bearer = "abc+def/ghi==";
+    const lower = "lowerbearertoken";
+    const pem = "PRIVCANARY";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,7 +1,7 @@",
+          " export const config = {",
+          `-  "token": "old${tail}\\"still-${tail}",`,
+          `+  "token": "new${tail}\\"still-${tail}",`,
+          String.raw`-  {\"token\":\"old\\\"${tail}\"}`,
+          String.raw`+  {\"token\":\"new\\\"${tail}\"}`,
+          `-  token: old-${slash}\\${slash},`,
+          `+  token: new-${slash}\\${slash},`,
+          `-  Authorization: bearer ${lower}`,
+          `+  Authorization: Bearer ${bearer}`,
+          `-  "private_key": "old-${pem}",`,
+          `+  "private_key": "${pem}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [tail, slash, bearer, lower, pem, `still-${tail}`]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
+      true,
     );
   });
 

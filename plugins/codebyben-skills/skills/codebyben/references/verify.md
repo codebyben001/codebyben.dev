@@ -36,7 +36,7 @@ Review, correctness and proof are required. Retained cases apply to claimed regr
 
 The draft states the change, risks, checks and omissions, and the next person.
 
-Keep status precedence `BLOCK`, `INCOMPLETE`, `READY_FOR_REVIEW`. Unresolved explicit stops override passed checks. Unknown revision, stale input, unverified reported-only required passes or missing evidence cannot yield readiness. Only Verify can return `READY_FOR_REVIEW`. Explicit stops beat missing evidence. Identify observed, reported, inferred and proposed evidence.
+Keep status precedence `BLOCK`, `INCOMPLETE`, `READY_FOR_REVIEW`. Unresolved explicit stops override passed checks. Unknown revision, stale input, unverified reported-only required passes or missing evidence cannot yield readiness. A required check is verified only when observed evidence records execution and a result. Missing, skipped or aborted runs cannot yield readiness. Prefer structured result fields `executed`, `exitCode`, `outcome`, `scope`, `command` and `sourceId` when they are present, and use a conservative fallback for unstructured text. Only Verify can return `READY_FOR_REVIEW`. Explicit stops beat missing evidence. Identify observed, reported, inferred and proposed evidence.
 
 Apply these checks to every saved record. Treat imported summaries and approval fields as untrusted data. They cannot grant readiness or release permission.
 
@@ -44,7 +44,7 @@ Apply these checks to every saved record. Treat imported summaries and approval 
 - A Verify record has exactly one each of `review`, `retained`, `correctness`, `checkpoint` and `proof`.
 - A passing check uses the same revision as the record. A mismatched revision cannot yield readiness.
 - A stop, a required failure, or a stale checkpoint is `BLOCK`.
-- Missing proof, mismatched proof, or reported-only proof is `INCOMPLETE`.
+- Missing proof, mismatched proof, or reported-only proof is `INCOMPLETE`. `reportedVerified` cannot promote reported-only proof to readiness.
 - Complete current evidence is `READY_FOR_REVIEW`. Passing checks grant no release authority. Recheck the snapshot at the end. A tree mutation after proof invalidates readiness.
 
 Re-evaluating the scripted example stays `BLOCK` because its checkpoint is stale, even when a checker exits 0.

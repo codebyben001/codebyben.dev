@@ -27,52 +27,118 @@ function citedEvidence(record, check) {
   return (check?.evidenceIds ?? []).map((id) => byId.get(id)).filter(Boolean);
 }
 
-function reportedOnly(record, check) {
-  const cited = citedEvidence(record, check);
-  return cited.length > 0 && cited.every((entry) => entry.kind === "reported");
-}
-
 function supportingObserved(record, check) {
   return citedEvidence(record, check).filter(
     (entry) => entry.kind === "observed" && evidenceSupportsCheck(check, entry),
   );
 }
 
-function unverifiedOnly(record, check, options = {}) {
+function unverifiedOnly(record, check) {
   const cited = citedEvidence(record, check);
   if (cited.length === 0) return true;
   if (supportingObserved(record, check).length > 0) return false;
-  if (reportedOnly(record, check) && options.reportedVerified === true) return false;
   return true;
+}
+
+function observationText(entry) {
+  return `${entry?.locator ?? ""} ${entry?.observation ?? ""} ${entry?.command ?? ""}`;
+}
+
+function structuredResult(entry) {
+  if (!entry || typeof entry !== "object") return null;
+  const has =
+    entry.executed !== undefined ||
+    entry.exitCode !== undefined ||
+    entry.outcome !== undefined ||
+    entry.command !== undefined ||
+    entry.sourceId !== undefined ||
+    entry.scope !== undefined;
+  if (!has) return null;
+  return {
+    executed: entry.executed === true,
+    exitCode: entry.exitCode,
+    outcome: entry.outcome,
+    scope: entry.scope,
+    command: entry.command,
+    sourceId: entry.sourceId,
+  };
+}
+
+function incompleteExecutionText(text) {
+  return /\b(?:not run|never ran|no tests? executed|did not (?:run|execute)|was not (?:run|executed)|were not (?:run|executed)|tests? did not execute|skipped|aborted(?:\s+before\s+execution)?)\b/i.test(
+    String(text ?? ""),
+  );
+}
+
+function hasExecutionAndResult(text) {
+  const value = String(text ?? "");
+  if (incompleteExecutionText(value)) return false;
+  const executed =
+    /\b(?:passed|failed|ran|executed|exited|exit status|exit code|not ok|npm ERR!|#\s*(?:pass|fail|tests))\b/i.test(
+      value,
+    );
+  const result =
+    /\b(?:passed|failed|failure|not ok|#\s*(?:pass|fail|tests)\s*\d*|exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?\s*[:=]?\s*\d+|npm ERR!|Failed:\s*\d+)\b/i.test(
+      value,
+    );
+  return executed && result;
 }
 
 function evidenceSupportsCheck(check, entry) {
   const locator = String(entry?.locator ?? "");
-  const observation = String(entry?.observation ?? "");
-  const text = `${locator} ${observation}`;
+  const text = observationText(entry);
+  const structured = structuredResult(entry);
+  if (structured) {
+    if (structured.executed !== true) return false;
+    if (incompleteExecutionText(text)) return false;
+    if (check?.id === "correctness") {
+      return (
+        structured.outcome === "pass" ||
+        structured.outcome === "fail" ||
+        structured.exitCode !== undefined ||
+        hasExecutionAndResult(text)
+      );
+    }
+    return structured.outcome !== "skipped" && structured.outcome !== "aborted";
+  }
+  if (incompleteExecutionText(text)) return false;
   if (check?.id === "correctness") {
-    if (/(^|\/)readme(\.|$)/i.test(locator) && !/\b(test|command|check|exit|tap)\b/i.test(text)) {
+    if (/(^|\/)readme(\.|$)/i.test(locator) && !hasExecutionAndResult(text)) {
       return false;
     }
-    return /\b(test|tests|command|check|exit|tap|correctness|not ok)\b/i.test(text);
+    return hasExecutionAndResult(text);
   }
   return true;
 }
 
 function structuredFailure(entry) {
+  if (entry?.executed === false) return false;
   if (entry?.exitCode !== undefined && Number(entry.exitCode) !== 0) return true;
   if (entry?.status === "fail" || entry?.outcome === "fail") return true;
   if (entry?.failed === true) return true;
+  if (Number(entry?.failedCount) > 0) return true;
   return false;
+}
+
+function stripZeroFailures(text) {
+  return String(text ?? "")
+    .replace(/\b0\s+tests?\s+failed\b/gi, "")
+    .replace(/\b0\s+failed\b/gi, "")
+    .replace(/\bfailed\s*[:=]\s*0\b/gi, "")
+    .replace(/\bfailures?\s*[:=]\s*0\b/gi, "")
+    .replace(/#\s*fail\s+0\b/gi, "");
 }
 
 export function observedFailureText(text) {
   const value = String(text ?? "");
-  if (/\bexit status\s+[1-9]\d*\b/i.test(value)) return true;
-  if (/\bexit(?:ed)?(?:\s+with)?(?:\s+code)?\s+[1-9]\d*\b/i.test(value)) return true;
+  if (/\bexit status\s*[:=]?\s*[1-9]\d*\b/i.test(value)) return true;
+  if (/\bexit(?:ed)?(?:\s+with)?(?:\s+code)?\s*[:=]?\s*[1-9]\d*\b/i.test(value)) return true;
   if (/(?:^|\n)not ok\b/i.test(value) || /\bnot ok\s+\d+/i.test(value)) return true;
-  const stripped = value.replace(/\b0\s+tests?\s+failed\b/gi, "").replace(/\b0\s+failed\b/gi, "");
-  if (/\bnot failure\b/i.test(stripped)) return false;
+  if (/(?:^|\n)#\s*fail\s+[1-9]\d*/i.test(value)) return true;
+  if (/\bnpm ERR!\s+code\s+[1-9]\d*\b/i.test(value)) return true;
+  const stripped = stripZeroFailures(value);
+  if (/\b[1-9]\d*\s+tests?\s+failed\b/i.test(stripped)) return true;
+  if (/\btests?\s+failed\b/i.test(stripped)) return true;
   return (
     /\b(?:failed|failure)\b/i.test(stripped) &&
     /\b(?:test|tests|command|check|correctness)\b/i.test(stripped)
@@ -82,10 +148,12 @@ export function observedFailureText(text) {
 function observedFailureCited(record, check) {
   return citedEvidence(record, check).some((entry) => {
     if (entry.kind !== "observed") return false;
-    if (!evidenceSupportsCheck(check, entry) && check?.id === "correctness") {
-      return structuredFailure(entry) || observedFailureText(entry.observation);
+    if (structuredFailure(entry)) return true;
+    const structured = structuredResult(entry);
+    if (structured && structured.executed === true && structured.outcome === "pass") {
+      return observedFailureText(entry.observation) || observedFailureText(entry.command);
     }
-    return structuredFailure(entry) || observedFailureText(entry.observation);
+    return observedFailureText(entry.observation) || observedFailureText(entry.command);
   });
 }
 
@@ -129,7 +197,7 @@ export function expectedVerifyOutcome(record, options = {}) {
     if (check.required === true && check.status === "na") return "INCOMPLETE";
     if (check.status === "pass") {
       if (!Array.isArray(check.evidenceIds) || check.evidenceIds.length === 0) return "INCOMPLETE";
-      if (unverifiedOnly(record, check, options)) return "INCOMPLETE";
+      if (unverifiedOnly(record, check)) return "INCOMPLETE";
     }
   }
 
@@ -178,7 +246,7 @@ export function semanticErrors(record, options = {}) {
     }
     if (
       check.status === "pass" &&
-      unverifiedOnly(record, check, options) &&
+      unverifiedOnly(record, check) &&
       record.outcome === "READY_FOR_REVIEW"
     ) {
       errors.push(`unverified evidence ${check.id}`);

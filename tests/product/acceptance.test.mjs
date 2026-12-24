@@ -585,6 +585,17 @@ describe("installed product acceptance", () => {
       hunk2.evidence.some((entry) => entry.locator === "src/user.ts:22"),
       true,
     );
+    assert.equal(
+      hunk2.evidence.some((entry) => String(entry.locator).includes("create-user")),
+      false,
+    );
+    assert.equal(JSON.stringify(hunk2).includes("src/create-user.ts"), false);
+    assert.equal(
+      hunk2.gaps.some((gap) => gap.includes("Unknown caller: src/user.ts")),
+      true,
+    );
+    assert.deepEqual(hunk2.details.flow, []);
+    assert.equal(hunk2.outcome, "INCOMPLETE");
 
     const formatDiff = readFileSync(join(workspace("review-format"), "change.diff"), "utf8");
     const formatted = output("review-format", "review.json");
