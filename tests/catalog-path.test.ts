@@ -1,5 +1,21 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+
+function listFiles(root: string): string[] {
+  const files: string[] = [];
+  const walk = (current: string) => {
+    for (const name of readdirSync(current).sort()) {
+      const path = join(current, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files.push(relative(root, path).split("\\").join("/"));
+    }
+  };
+  walk(root);
+  return files;
+}
 
 const tools = [
   "ctxpack",
@@ -378,6 +394,25 @@ describe("catalog release path", () => {
       expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain(
         "A person decides production.",
       );
+    }
+  });
+
+  it("keeps the tracked catalog zip identical to skills/codebyben", () => {
+    const skillRoot = "skills/codebyben";
+    const skillFiles = listFiles(skillRoot);
+    const dir = mkdtempSync(join(tmpdir(), "codebyben-catalog-zip-"));
+    try {
+      execFileSync("unzip", ["-q", "catalog/public/codebyben.zip", "-d", dir]);
+      const extractedRoot = join(dir, "codebyben");
+      const extractedFiles = listFiles(extractedRoot).filter((name) => name !== "LICENSE");
+      expect(extractedFiles).toEqual(skillFiles);
+      for (const name of skillFiles) {
+        expect(
+          readFileSync(join(extractedRoot, name)).equals(readFileSync(join(skillRoot, name))),
+        ).toBe(true);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
