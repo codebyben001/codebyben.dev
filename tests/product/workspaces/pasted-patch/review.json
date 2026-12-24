@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "patch.diff",
+  "revision": "unknown",
+  "outcome": "INCOMPLETE",
+  "summary": "src/badge.ts makes optional field color required. Previously accepted input { label: \"sale\" } would now fail for caller src/badge.ts.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "patch.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    },
+    {
+      "id": "e2",
+      "kind": "observed",
+      "locator": "src/badge.ts:h1",
+      "observation": "Changed line +  color: string; makes color required."
+    },
+    {
+      "id": "e3",
+      "kind": "inferred",
+      "locator": "src/badge.ts",
+      "observation": "Previously accepted input { label: \"sale\" } would now fail."
+    },
+    {
+      "id": "e4",
+      "kind": "proposed",
+      "locator": "src/badge.ts",
+      "observation": "Propose a missing-field test and a valid-field test for color."
+    }
+  ],
+  "gaps": ["The revision is unknown.", "Write access was denied. The review stayed in chat."],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "555eee5",
+    "head": "666fff6",
+    "files": [
+      {
+        "path": "src/badge.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,4 +1,4 @@",
+            "lines": [
+              " export type Badge = {",
+              "   label: string;",
+              "-  color?: string;",
+              "+  color: string;",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "hunk": "h1",
+        "severity": "high",
+        "claim": "src/badge.ts makes optional field color required at +  color: string;.",
+        "impact": "Previously accepted input { label: \"sale\" } is now rejected. Affected caller: src/badge.ts.",
+        "test": "Add a missing-field test that omits color and a valid-field test that supplies color.",
+        "control": "A valid input that includes color remains accepted.",
+        "evidenceIds": ["e2", "e3", "e4"]
+      }
+    ],
+    "flow": [
+      {
+        "from": "src/badge.ts",
+        "to": "src/badge.ts",
+        "hunk": "h1",
+        "kind": "inferred"
+      }
+    ]
+  }
+}

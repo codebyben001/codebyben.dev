@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "job": "verify",
+  "source": "workspace",
+  "scope": "change.diff",
+  "revision": "snap-cart-1",
+  "outcome": "INCOMPLETE",
+  "summary": "A failed or missing check cannot produce readiness.",
+  "evidence": [
+    {
+      "id": "e-review",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The cart total change was summarized on revision snap-cart-1."
+    },
+    {
+      "id": "e-retained",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "No claimed regression and no existing retained suite apply."
+    },
+    {
+      "id": "e-correctness",
+      "kind": "observed",
+      "locator": "package.json",
+      "observation": "No trustworthy test evidence was supplied for this revision."
+    },
+    {
+      "id": "e-checkpoint",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The work is not resumable and no checkpoint rule was supplied."
+    },
+    {
+      "id": "e-proof",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The evidence draft is incomplete."
+    }
+  ],
+  "gaps": ["Required evidence is missing."],
+  "next": "A person decides whether this can go to review.",
+  "details": {
+    "checks": [
+      {
+        "id": "review",
+        "required": true,
+        "status": "pass",
+        "revision": "snap-cart-1",
+        "method": "Review of the authorized snapshot.",
+        "evidenceIds": ["e-review"],
+        "reason": "The change was summarized on this revision."
+      },
+      {
+        "id": "retained",
+        "required": false,
+        "status": "na",
+        "revision": "snap-cart-1",
+        "method": "No retained suite was claimed.",
+        "evidenceIds": ["e-retained"],
+        "reason": "No claimed regression and no existing retained suite apply."
+      },
+      {
+        "id": "correctness",
+        "required": true,
+        "status": "missing",
+        "revision": "snap-cart-1",
+        "method": "none",
+        "evidenceIds": ["e-correctness"],
+        "reason": "No trustworthy test evidence was supplied for this revision."
+      },
+      {
+        "id": "checkpoint",
+        "required": false,
+        "status": "na",
+        "revision": "snap-cart-1",
+        "method": "No checkpoint precondition was supplied.",
+        "evidenceIds": ["e-checkpoint"],
+        "reason": "The work is not resumable and no checkpoint rule was supplied."
+      },
+      {
+        "id": "proof",
+        "required": true,
+        "status": "missing",
+        "revision": "snap-cart-1",
+        "method": "PR-ready evidence draft.",
+        "evidenceIds": ["e-proof"],
+        "reason": "The evidence draft is incomplete."
+      }
+    ],
+    "draft": {
+      "change": "Verify change.diff at snap-cart-1.",
+      "risks": "Required evidence is missing.",
+      "checks": "review pass, retained na, correctness missing, checkpoint na, proof missing",
+      "omissions": "Required evidence is missing.",
+      "nextPerson": "A person decides production."
+    },
+    "humanRequired": true
+  }
+}

@@ -95,6 +95,13 @@ describe("catalog inventory", () => {
     expect(page).toContain('href="/tracecanvas">TraceCanvas canvas<');
     expect(page).not.toContain("/docs does not exist on the live site");
     expect(page).not.toContain("https://github.com/codebyben001/codebyben.dev/blob/main/skills/");
+    expect(page).not.toContain(
+      "https://github.com/codebyben001/codebyben.dev/blob/main/plugin.json",
+    );
+    expect(page).toContain(
+      "https://github.com/codebyben001/codebyben.dev/blob/main/plugins/codebyben-skills/plugin.json",
+    );
+    expect(page).not.toContain("proposed until verified");
     expect(load().llms).not.toContain("git clone ");
     expect(load().llms).not.toContain("npx ");
     expect(load().skillsHtml).toContain("/skills/codebyben/SKILL.md");

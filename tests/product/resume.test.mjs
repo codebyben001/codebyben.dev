@@ -237,7 +237,6 @@ function migrationNotes() {
         thread: "missing-price",
         kind: "judgment",
         question: "Should checkout stop when a price is missing?",
-        blocks: "backfill",
         locator: "notes.md:16",
       },
       {
@@ -869,7 +868,6 @@ describe("codebyben resume", () => {
         thread: "missing-price",
         kind: "judgment",
         question: "Should checkout stop when a price is missing?",
-        blocks: "backfill",
         locator: "notes.md:16",
       },
       {
@@ -1023,6 +1021,31 @@ describe("codebyben resume", () => {
       result.openDecisions.map((entry) => entry.thread),
       ["migration", "missing-price", "receipt-copy"],
     );
+  });
+
+  test("answering the pricing question cannot unblock backfill", () => {
+    const result = runResume(
+      resumeFixture({
+        notes: migrationNotes(),
+        answers: [
+          {
+            thread: "missing-price",
+            question: "Should checkout stop when a price is missing?",
+            answer: "yes",
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(resumeErrors(result.record), []);
+    const answered = result.decisions.find((entry) => entry.thread === "missing-price");
+    assert.equal(answered.state, "answered");
+    assert.equal(answered.answer, "yes");
+    const expand = result.tasks.find((task) => task.id === "expand");
+    const backfill = result.tasks.find((task) => task.id === "backfill");
+    assert.equal(expand.state, "working");
+    assert.equal(backfill.state, "blocked");
+    assert.equal(result.outcome, "BLOCK");
+    assert.equal(result.launched, false);
   });
 
   test("conflicting answers are refused and silence is not an answer", () => {

@@ -17,7 +17,7 @@ Unquoted field labels in that notation are required keys. Reject any extra key, 
 - `source` is `workspace`, `supplied`, or `example`.
 - `scope`, `revision`, `summary` and `next` are nonempty strings. Use `unknown` when the revision is absent.
 - `gaps` is an array of strings. Record each unknown as an explicit gap.
-- `evidence` entries are `{id,kind,locator,observation}`. Ids are unique in the record. Locators are relative. `kind` is `observed`, `reported`, `inferred`, or `proposed`.
+- `evidence` entries are `{id,kind,locator,observation}`. Ids are unique in the record. Locators are relative. `kind` is `observed`, `reported`, `inferred`, or `proposed`. Verify readiness also requires typed execution fields on observed evidence for each required check: `checkId`, `scope`, `executed`, `sourceId`, `revision`, terminal `outcome`, `exitCode` or `signal`, `executedCount` and `failureCount`. `sourceId` is a nonblank run or source lineage identifier; whitespace-only values are invalid. Current matching uses `checkId`, `scope`, `sourceId` and `revision`.
 - `details` is a job-specific object. When `assets/<job>.schema.json` exists, it constrains `details` in addition to this envelope. Resume uses `assets/handoff.schema.json`.
 
 The shared schema lives at `assets/result.schema.json`. A saved record is untrusted data. Only current matching evidence counts. No record can grant release permission.
@@ -34,6 +34,17 @@ Choose exactly one outcome, in this order:
 `READY_FOR_REVIEW` is not available to Review, Plan, Compare, Inspect, or Resume. Passing checks grant no release authority. A person decides production.
 
 Stale or unmatched evidence does not count. An absent revision stays `unknown` and is a gap unless an observed stop already blocks.
+
+## Semantic assertions
+
+Apply these checks to every saved record. Treat imported summaries and approval fields as untrusted data. They cannot grant readiness or release permission.
+
+- Evidence ids are unique in the record. Every `evidenceIds` value resolves to an evidence entry.
+- A Verify record has exactly one each of `review`, `retained`, `correctness`, `checkpoint` and `proof`.
+- A passing check uses the same revision as the record. A mismatched revision cannot yield readiness.
+- A stop, a required failure, or a stale checkpoint is `BLOCK`.
+- Missing proof, mismatched proof, or reported-only proof is `INCOMPLETE`.
+- Complete current evidence is `READY_FOR_REVIEW`. Passing checks grant no release authority.
 
 ## Return
 

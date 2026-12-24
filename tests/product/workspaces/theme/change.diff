@@ -1,0 +1,10 @@
+diff --git a/src/profile.ts b/src/profile.ts
+index 111aaa1..222bbb2 100644
+--- a/src/profile.ts
++++ b/src/profile.ts
+@@ -1,4 +1,4 @@
+ export type Profile = {
+   name: string;
+-  phone?: string;
++  phone: string;
+ };

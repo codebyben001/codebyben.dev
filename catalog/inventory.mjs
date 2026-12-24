@@ -355,7 +355,7 @@ export const OWNER_REPOS = [
       "package.json",
       "playwright.catalog.config.ts",
       "playwright.config.ts",
-      "plugin.json",
+      "plugins/codebyben-skills/plugin.json",
       "pnpm-lock.yaml",
       "prettier.config.js",
       "tsconfig.e2e.json",
@@ -652,7 +652,7 @@ export function llmsText(origin = siteOrigin()) {
 
 ## Current skill
 
-The current machine index lists one skill. The archive and skill route stay proposed until verified. Public marketplace commands still install v1 until a separately approved release.
+The current machine index lists one skill. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 - ${current}
 - ${siteUrl("/skills/plugin.json", origin)}

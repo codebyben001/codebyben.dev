@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "secret.txt",
+  "revision": "denied-1",
+  "outcome": "INCOMPLETE",
+  "summary": "Read access was denied.",
+  "evidence": [],
+  "gaps": ["Read access was denied."],
+  "next": "Grant read access or paste a diff.",
+  "details": {
+    "base": "unknown",
+    "head": "unknown",
+    "files": [],
+    "findings": [],
+    "flow": []
+  }
+}
