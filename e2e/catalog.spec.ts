@@ -648,15 +648,22 @@ async function followVerify(page: Page) {
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /inspect|gate/, {
     timeout: 8000,
   });
+  const gateStatus = page.locator("#gate-status");
+  await expect(gateStatus).toHaveText("Scroll to the hold to continue the sample.");
   await reveal(page, "chapter-gate");
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
     timeout: 8000,
   });
+  await expect(gateStatus).toHaveText("Hold. A person decides production.");
 }
 
 async function followLift(page: Page) {
   await reveal(page, "chapter-gate");
   await page.getByRole("button", { name: "Lift the hold" }).click();
+  await followToFinale(page);
+}
+
+async function followToFinale(page: Page) {
   await reveal(page, "chapter-gate");
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/, {
     timeout: 8000,
@@ -665,6 +672,14 @@ async function followLift(page: Page) {
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale", {
     timeout: 8000,
   });
+}
+
+async function expectFinaleStatus(page: Page, caption: string) {
+  await expect(page.locator("#finale-progress")).toHaveText(caption);
+  await expect(page.locator("#factory-status")).toHaveText(caption);
+  await expect(page.locator("#gate-status")).toHaveText(
+    "Barrier lifted for this sample. A person still decides production.",
+  );
 }
 
 test.describe("factory landing", () => {
@@ -703,10 +718,10 @@ test.describe("factory landing", () => {
       const heldY = await marbleDocumentY(page);
       await followLift(page);
       await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
-      await expect(page.locator("#gate-status")).toContainText("A person still decides production");
       expect(await marbleDocumentY(page)).toBeGreaterThan(heldY - 1);
-      await expect(page.locator("#finale-progress")).toContainText(
-        "person still decides production",
+      await expectFinaleStatus(
+        page,
+        "Marble reached the overview. A person still decides production.",
       );
       await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
       await page.getByRole("button", { name: "Run it again" }).click();
@@ -1611,7 +1626,10 @@ test.describe("factory landing", () => {
       });
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "pass");
       await page.locator("#chapter-launch").scrollIntoViewIfNeeded();
-      await page.getByRole("button", { name: "Lift the hold" }).click();
+      await expect(page.locator("#factory-status")).toContainText(/Scroll (back )?to Compare/);
+      // Lift without scrolling to the gate so the exit wait overwrites its status.
+      await page.getByRole("button", { name: "Lift the hold" }).dispatchEvent("click");
+      await expect(page.locator("#gate-status")).toContainText(/Scroll (back )?to the hold/);
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "pass");
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
       await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
@@ -1624,6 +1642,11 @@ test.describe("factory landing", () => {
         "false",
       );
       await expect(page.locator("#finale-progress")).toContainText("compare");
+      await followToFinale(page);
+      await expectFinaleStatus(
+        page,
+        "Marble reached the overview. Unfinished: compare, inspect. A person still decides production.",
+      );
     });
 
     for (const motion of ["no-preference", "reduce"] as const) {

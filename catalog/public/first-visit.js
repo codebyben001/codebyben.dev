@@ -843,9 +843,19 @@ function finaleCaption() {
 }
 function setProgress(name) {
   if (!factory) return;
-  factory.dataset.progress = name;
+  if (name) factory.dataset.progress = name;
   paintOverview();
-  setStatus(finaleProgress, finaleCaption());
+  const caption = finaleCaption();
+  setStatus(finaleProgress, caption);
+  const lifted = factory.dataset.gate === "lifted";
+  if (lifted || sample.beat === "gate") setStatus(status, caption);
+  if (lifted) {
+    const message = "Barrier lifted for this sample. A person still decides production.";
+    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
+  } else if (sample.beat === "gate") {
+    const message = "Hold. A person decides production.";
+    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
+  }
 }
 function waitMs(ms) {
   return new Promise((resolve) => {
@@ -975,14 +985,7 @@ async function advanceTo(stage, progressName) {
   if (sample.beat === "inspect") {
     setStatus(status, "Inspect recorded. Continue to the hold.");
   }
-  if (sample.beat === "gate") {
-    setStatus(status, "Marble stopped at the human hold. A person still decides production.");
-  }
-  if (progressName) setProgress(progressName);
-  else {
-    paintOverview();
-    setStatus(finaleProgress, finaleCaption());
-  }
+  setProgress(progressName);
   return true;
 }
 function jumpToPanel(panelId, headingId) {
@@ -1171,7 +1174,6 @@ async function liftGate() {
   sample.intent = "lift";
   factory.dataset.gate = "lifted";
   gate.setAttribute("data-open", "true");
-  setStatus(gateStatus, "Barrier lifted for this sample. A person still decides production.");
   setProgress("lifted");
   await pump();
   if (id !== runId) return;
