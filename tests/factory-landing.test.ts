@@ -42,6 +42,13 @@ describe("factory landing", () => {
     }
     expect(home).toContain("Scripted sample. No live model was scored.");
     expect(home).toContain("Pass 1 hits a fail mark");
+    expect(home).toContain("twin-rail");
+    expect(home).toContain("launch-cradle");
+    expect(home).toContain("track-schematic");
+    expect(home).toContain("compare-fork");
+    expect(home).toContain("gate-stage");
+    expect(home).toContain("plan-stops");
+    expect(home).toContain("figure-8");
     expect(home).toContain("/factory.css");
     expect(home).toContain('href="/path"');
     expect(home).toContain('href="/docs"');
@@ -54,5 +61,13 @@ describe("factory landing", () => {
     expect(home).toContain("Run it again");
     expect(script).toContain("resetSample");
     expect(script).not.toContain("panel.hidden");
+  });
+
+  it("keeps chapter kickers on high-contrast cream or ink", () => {
+    expect(css).toContain(".chapter-review .kicker");
+    expect(css).toContain("#fff6e8");
+    expect(css).toContain("#f7edd8");
+    expect(css).not.toContain(".factory-rail");
+    expect(css).not.toContain("clip: rect(0 0 0 0)");
   });
 });

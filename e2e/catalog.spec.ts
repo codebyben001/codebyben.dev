@@ -533,6 +533,12 @@ test.describe("factory landing", () => {
           await section.scrollIntoViewIfNeeded();
         }
         await expect(section.getByRole("heading", { name: chapter.heading })).toBeVisible();
+        if (chapter.id === "chapter-verify") {
+          await expect(section.locator(".retry-loop")).toBeVisible();
+        }
+        if (chapter.id === "chapter-compare") {
+          await expect(section.locator(".compare-fork")).toBeVisible();
+        }
         await documentFits(page);
         await page.screenshot({
           path: `test-results/factory-${chapter.id}-${viewport.name}.png`,

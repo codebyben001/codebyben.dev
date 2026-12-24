@@ -25,6 +25,9 @@ function setPlanPills(active) {
   for (const pill of document.querySelectorAll("[data-plan-pill]")) {
     pill.setAttribute("data-active", pill.dataset.planPill === active ? "true" : "false");
   }
+  for (const stop of document.querySelectorAll("[data-plan-stop]")) {
+    stop.setAttribute("data-active", stop.dataset.planStop === active ? "true" : "false");
+  }
 }
 function jumpTo(id) {
   const node = document.getElementById(id);
@@ -44,11 +47,11 @@ function resetSample() {
   setStatus(status, "Idle. The marble waits at the launch gate.");
   setStatus(verifyStatus, "Verify idle.");
   setStatus(verifyLabel, "Waiting for the scripted check.");
-  setStatus(verifyMark, "·");
+  setStatus(verifyMark, "");
   setStatus(gateStatus, "Hold. A person decides production.");
   if (retryBall) {
-    retryBall.setAttribute("cx", "40");
-    retryBall.setAttribute("cy", "80");
+    retryBall.setAttribute("cx", "44");
+    retryBall.setAttribute("cy", "118");
   }
 }
 function runSample() {
@@ -65,11 +68,14 @@ function runSample() {
 function placeBall(pass) {
   if (!retryBall) return;
   if (pass === 1) {
-    retryBall.setAttribute("cx", "190");
-    retryBall.setAttribute("cy", "80");
+    retryBall.setAttribute("cx", "110");
+    retryBall.setAttribute("cy", "184");
   } else if (pass === 2) {
-    retryBall.setAttribute("cx", "240");
-    retryBall.setAttribute("cy", "80");
+    retryBall.setAttribute("cx", "296");
+    retryBall.setAttribute("cy", "118");
+  } else {
+    retryBall.setAttribute("cx", "44");
+    retryBall.setAttribute("cy", "118");
   }
 }
 function runVerify() {
