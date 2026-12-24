@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   classifyToolExit,
+  isCliEntrypoint,
+  isolatedToolEnv,
   parseToolJson,
   resolveBinary,
   resolveAgainstSnapshot,
   resolvePublicProse,
+  resolveTestBinary,
   summarizeReport,
 } from "./ai-slop-lint-lib.mjs";
 
@@ -16,15 +17,15 @@ const PROFILES = new Set(["general", "agent", "readme", "blog", "email", "chat",
 function usage() {
   return `usage: node scripts/prose-check.mjs <brief|check> [options]
 
-Optional local prose check for canonical public Markdown only.
+Optional local prose check for canonical public Markdown source files only.
 Findings and --against flags are advisory. This command does not rewrite files,
 load packs, run init, or send prose over the network.
 
   brief [--profile readme]
   check <public.md> [--profile readme] [--against <public.md|snapshot.md>] [--json]
 
-Always passes --no-config. Missing binary: skip notice and exit 0.
-Tool failure (exit 2, crash, or malformed JSON): exit 2.
+Always passes --no-config and --limit 0. Missing binary: skip notice and exit 0.
+Tool failure (exit 2, crash, unexpected brief status, or malformed JSON): exit 2.
 Build: node scripts/build-ai-slop-lint.mjs
 `;
 }
@@ -91,13 +92,15 @@ function fail(reason, json) {
   return 2;
 }
 
-export function runProseCheck(argv, { binary = resolveBinary() } = {}) {
+export function runProseCheck(argv, { binary, testBinary } = {}) {
   const options = parseArgs(argv);
   if (options.help) {
     process.stdout.write(usage());
     return 0;
   }
-  if (!binary) {
+  const resolved =
+    binary !== undefined ? binary : testBinary ? resolveTestBinary(testBinary) : resolveBinary();
+  if (!resolved) {
     return skip(
       "ai-slop-lint binary is missing; build with node scripts/build-ai-slop-lint.mjs",
       options.json,
@@ -105,11 +108,14 @@ export function runProseCheck(argv, { binary = resolveBinary() } = {}) {
   }
   const args = ["--no-config"];
   let displayPath = "brief";
+  let expectedPath = null;
+  let mode = "check";
   if (options.command === "brief") {
     args.unshift("brief", "--profile", options.profile);
   } else {
     const file = resolvePublicProse(options.file);
     displayPath = file.relative;
+    expectedPath = file.absolute;
     args.unshift(
       "check",
       file.absolute,
@@ -117,21 +123,24 @@ export function runProseCheck(argv, { binary = resolveBinary() } = {}) {
       options.profile,
       "--fail-on",
       "advise",
+      "--limit",
+      "0",
       "--json",
     );
     if (options.against) {
       const against = resolveAgainstSnapshot(options.against);
       args.push("--against", against.absolute);
+      mode = "revision";
     }
   }
-  const ran = spawnSync(binary, args, {
+  const ran = spawnSync(resolved, args, {
     encoding: "utf8",
-    env: { ...process.env, CARGO_NET_OFFLINE: "true" },
+    env: isolatedToolEnv(),
     maxBuffer: 4 * 1024 * 1024,
   });
   if (ran.error) return fail("could not run ai-slop-lint", options.json);
   if (options.command === "brief") {
-    if (classifyToolExit(ran.status, ran.signal) === "failure") {
+    if (ran.signal || ran.status !== 0) {
       return fail("ai-slop-lint brief failed", options.json);
     }
     process.stdout.write(ran.stdout);
@@ -142,29 +151,28 @@ export function runProseCheck(argv, { binary = resolveBinary() } = {}) {
   }
   let report;
   try {
-    report = parseToolJson(ran.stdout);
+    report = parseToolJson(ran.stdout, { mode, expectedPath });
+    const summary = summarizeReport(report, displayPath);
+    if (options.json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          advisory: true,
+          file: displayPath,
+          findingCount: summary.findingCount,
+          droppedCount: summary.droppedCount,
+          lines: summary.lines,
+        })}\n`,
+      );
+    } else {
+      process.stdout.write(`${summary.lines.join("\n")}\n`);
+    }
   } catch (error) {
     return fail(error instanceof Error ? error.message : "malformed JSON", options.json);
-  }
-  const summary = summarizeReport(report, displayPath);
-  if (options.json) {
-    process.stdout.write(
-      `${JSON.stringify({
-        advisory: true,
-        file: displayPath,
-        findingCount: summary.findingCount,
-        droppedCount: summary.droppedCount,
-        lines: summary.lines,
-      })}\n`,
-    );
-  } else {
-    process.stdout.write(`${summary.lines.join("\n")}\n`);
   }
   return 0;
 }
 
-const invoked = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invoked) {
+if (isCliEntrypoint(import.meta.url)) {
   try {
     process.exitCode = runProseCheck(process.argv.slice(2));
   } catch (error) {

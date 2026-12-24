@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-import { chmodSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import {
   binaryPath,
   cacheRoot,
   cargoArgs,
   cargoCommand,
+  ensureSafeDir,
+  isolatedBuildEnv,
+  isCliEntrypoint,
   resolveRust,
   vendorRoot,
   verifyVendor,
+  writeExclusiveAtomic,
 } from "./ai-slop-lint-lib.mjs";
 
 export function buildAiSlopLint() {
@@ -22,8 +25,11 @@ export function buildAiSlopLint() {
     );
   }
   const targetDir = join(cacheRoot, "target");
-  mkdirSync(dirname(binaryPath), { recursive: true });
-  mkdirSync(targetDir, { recursive: true });
+  const cargoHome = join(cacheRoot, "cargo-home");
+  ensureSafeDir(cacheRoot);
+  ensureSafeDir(join(cacheRoot, "bin"));
+  ensureSafeDir(targetDir);
+  ensureSafeDir(cargoHome);
   const built = spawnSync(
     cargoCommand(rust),
     cargoArgs(rust, [
@@ -39,12 +45,11 @@ export function buildAiSlopLint() {
     {
       cwd: vendorRoot,
       encoding: "utf8",
-      env: {
-        ...process.env,
+      env: isolatedBuildEnv({
         ...rust.env,
+        CARGO_HOME: cargoHome,
         CARGO_TARGET_DIR: targetDir,
-        CARGO_NET_OFFLINE: "true",
-      },
+      }),
     },
   );
   if (built.status !== 0) {
@@ -56,13 +61,20 @@ export function buildAiSlopLint() {
     process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
   );
   if (!existsSync(produced)) throw new Error("release binary was not produced");
-  copyFileSync(produced, binaryPath);
+  const producedStat = lstatSync(produced);
+  if (producedStat.isSymbolicLink() || !producedStat.isFile()) {
+    throw new Error("release binary is not a regular file");
+  }
+  writeExclusiveAtomic(binaryPath, readFileSync(produced), 0o755);
+  const installed = lstatSync(binaryPath);
+  if (installed.isSymbolicLink() || !installed.isFile() || installed.nlink > 1) {
+    throw new Error("installed binary is not a regular exclusive file");
+  }
   chmodSync(binaryPath, 0o755);
   return { binaryPath, files: verified.files, commit: verified.pin.commit };
 }
 
-const invoked = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invoked) {
+if (isCliEntrypoint(import.meta.url)) {
   try {
     const result = buildAiSlopLint();
     process.stdout.write(`${result.binaryPath}\n`);
