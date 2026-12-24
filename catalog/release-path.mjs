@@ -217,7 +217,11 @@ async function main() {
   const hold = run(repo("hold"), "node", ["hold.mjs", "demo"]);
   need(hold.output, "catches 0 · misses 4 · false alarms 0", "Hold");
   need(hold.output, "catches 4 · misses 0 · false alarms 0", "Hold");
-  need(hold.output, "Do not treat the solo approval as a release.", "Hold");
+  need(
+    hold.output,
+    "The scripted panel catch is an advisory human gate in this sample. It is not release authority. A person decides production.",
+    "Hold",
+  );
   record("Hold", "Grade the patches with tests", "solo misses 4; panel catches 4");
 
   const bench = run(repo("evalbench"), "pnpm", ["--silent", "fixture"]);
