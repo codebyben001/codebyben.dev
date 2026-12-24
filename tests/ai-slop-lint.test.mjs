@@ -7,6 +7,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -20,21 +21,24 @@ import { buildAiSlopLint } from "../scripts/build-ai-slop-lint.mjs";
 import { runProseCheck } from "../scripts/prose-check.mjs";
 import {
   MAX_PROSE_BYTES,
+  MAX_TOOL_OUTPUT_BYTES,
   assertNoSymlinkComponents,
   assertNoUntrustedCargoConfig,
   binaryPath,
-  cacheRoot,
+  computeGitTree,
   createIsolatedBuildDirs,
+  lineColAt,
   parseToolJson,
   pathsFor,
   removeIsolatedBuildDirs,
   resolveAgainstSnapshot,
   resolveBinary,
   resolvePublicProse,
-  snapshotRoot,
   summarizeReport,
   verifyVendor,
+  writeExclusiveAtomic,
 } from "../scripts/ai-slop-lint-lib.mjs";
+import { cpSync } from "node:fs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = join(repoRoot, "tests", "fixtures", "prose-check");
@@ -142,8 +146,68 @@ function makeTempRoot(prefix) {
 }
 
 function ensureBuilt() {
-  if (!resolveBinary()) return buildAiSlopLint();
-  return { binaryPath, commit: "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9" };
+  try {
+    if (resolveBinary()) {
+      return { binaryPath, commit: "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9" };
+    }
+  } catch {
+    // Rebuild when the cached binary is missing or unauthenticated.
+  }
+  return buildAiSlopLint();
+}
+
+function makeDisposableRepo(prefix) {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  cpSync(
+    join(repoRoot, "scripts", "ai-slop-lint.pin.json"),
+    join(root, "scripts", "ai-slop-lint.pin.json"),
+  );
+  cpSync(
+    join(repoRoot, "scripts", "ai-slop-lint.sha256"),
+    join(root, "scripts", "ai-slop-lint.sha256"),
+  );
+  cpSync(join(repoRoot, "vendor", "ai-slop-lint"), join(root, "vendor", "ai-slop-lint"), {
+    recursive: true,
+  });
+  writeFileSync(join(root, "README.md"), "Safe draft.\n");
+  return root;
+}
+
+function callerSnapshot() {
+  const entries = [];
+  function walk(current) {
+    if (!existsSync(current)) return;
+    const stat = lstatSync(current);
+    entries.push({
+      path: current,
+      mode: stat.mode,
+      nlink: stat.nlink,
+      size: stat.size,
+      mtimeMs: stat.mtimeMs,
+      symlink: stat.isSymbolicLink(),
+    });
+    if (stat.isDirectory() && !stat.isSymbolicLink()) {
+      for (const name of readdirSyncSafe(current)) walk(join(current, name));
+    }
+  }
+  walk(join(repoRoot, ".cache"));
+  walk(join(repoRoot, ".cargo"));
+  walk(join(repoRoot, "vendor", "ai-slop-lint", "README.md"));
+  return entries;
+}
+
+function readdirSyncSafe(current) {
+  return existsSync(current) ? readdirSync(current) : [];
+}
+
+function denseText(bytes, pattern = "Now delve into. ") {
+  const buf = Buffer.alloc(bytes, 0x61);
+  const pat = Buffer.from(pattern, "utf8");
+  for (let offset = 0; offset + pat.length <= bytes; offset += pat.length) {
+    pat.copy(buf, offset);
+  }
+  return buf.toString("utf8");
 }
 
 describe("ai-slop-lint pin and advisory wrapper", () => {
@@ -185,8 +249,15 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
   });
 
   test("builds the pinned source and distinguishes good and bad prose", () => {
-    const built = buildAiSlopLint();
-    assert.equal(built.commit, "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9");
+    const disposable = makeDisposableRepo("ai-slop-lint-build-");
+    try {
+      const built = buildAiSlopLint(disposable);
+      assert.equal(built.commit, "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9");
+      assert.equal(built.relativeBinary, ".cache/ai-slop-lint/bin/ai-slop-lint");
+    } finally {
+      rmSync(disposable, { recursive: true, force: true });
+    }
+    ensureBuilt();
     const good = runBinary([
       "check",
       join(fixtures, "good.md"),
@@ -212,12 +283,14 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
       expectedPath: join(fixtures, "good.md"),
       expectedProfile: "readme",
       exitStatus: good.status,
+      source: readFileSync(join(fixtures, "good.md")),
     });
     const badReport = parseToolJson(bad.stdout, {
       mode: "check",
       expectedPath: join(fixtures, "bad.md"),
       expectedProfile: "readme",
       exitStatus: bad.status,
+      source: readFileSync(join(fixtures, "bad.md")),
     });
     assert.equal(goodReport.files[0].findings.length, 0);
     assert.ok(badReport.files[0].findings.length > 0);
@@ -266,12 +339,14 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
       expectedPath: join(fixtures, "revised-preserved.md"),
       expectedProfile: "readme",
       exitStatus: preserved.status,
+      source: readFileSync(join(fixtures, "revised-preserved.md")),
     });
     const droppedReport = parseToolJson(dropped.stdout, {
       mode: "revision",
       expectedPath: join(fixtures, "revised-dropped.md"),
       expectedProfile: "readme",
       exitStatus: dropped.status,
+      source: readFileSync(join(fixtures, "revised-dropped.md")),
     });
     assert.equal(preservedReport.dropped_anchors.length, 0);
     const kinds = new Set(droppedReport.dropped_anchors.map((item) => item.kind));
@@ -323,18 +398,21 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
       expectedPath: join(fixtures, "negation-swap-new.md"),
       expectedProfile: "readme",
       exitStatus: swapped.status,
+      source: readFileSync(join(fixtures, "negation-swap-new.md")),
     });
     const duplicateReport = parseToolJson(duplicate.stdout, {
       mode: "revision",
       expectedPath: join(fixtures, "duplicate-number-new.md"),
       expectedProfile: "readme",
       exitStatus: duplicate.status,
+      source: readFileSync(join(fixtures, "duplicate-number-new.md")),
     });
     const contrastReport = parseToolJson(contrast.stdout, {
       mode: "revision",
       expectedPath: join(fixtures, "contrast-unchanged.md"),
       expectedProfile: "readme",
       exitStatus: contrast.status,
+      source: readFileSync(join(fixtures, "contrast-unchanged.md")),
     });
     assert.equal(
       swappedReport.dropped_anchors.some((item) => item.kind === "negation"),
@@ -489,27 +567,28 @@ describe("HOLD regressions", () => {
   });
 
   test("build refuses a symlinked cache binary and keeps an exclusive file", () => {
-    buildAiSlopLint();
-    const backup = readFileSync(binaryPath);
-    const sentinel = join(repoRoot, "README.md");
-    const before = readFileSync(sentinel);
-    rmSync(binaryPath, { force: true });
-    symlinkSync(sentinel, binaryPath);
+    const root = makeDisposableRepo("ai-slop-lint-symlink-bin-");
+    const paths = pathsFor(root);
     try {
+      buildAiSlopLint(root);
+      const sentinel = join(root, "README.md");
+      const before = readFileSync(sentinel);
+      rmSync(paths.binaryPath, { force: true });
+      symlinkSync(sentinel, paths.binaryPath);
       assert.throws(
-        () => buildAiSlopLint(),
+        () => buildAiSlopLint(root),
         /symlink refused|unsafe overwrite|not a regular|not a file/,
       );
       assert.equal(readFileSync(sentinel, "utf8"), before.toString("utf8"));
-      assert.equal(lstatSync(binaryPath).isSymbolicLink(), true);
+      assert.equal(lstatSync(paths.binaryPath).isSymbolicLink(), true);
+      rmSync(paths.binaryPath, { force: true });
+      const rebuilt = buildAiSlopLint(root);
+      const stat = lstatSync(rebuilt.binaryPath);
+      assert.equal(stat.isSymbolicLink(), false);
+      assert.equal(stat.nlink, 1);
     } finally {
-      rmSync(binaryPath, { force: true });
-      writeFileSync(binaryPath, backup);
+      rmSync(root, { recursive: true, force: true });
     }
-    const rebuilt = buildAiSlopLint();
-    const stat = lstatSync(rebuilt.binaryPath);
-    assert.equal(stat.isSymbolicLink(), false);
-    assert.equal(stat.nlink, 1);
   });
 
   test("strict JSON rejects injection, unknown rules, and production env bypass", () => {
@@ -592,72 +671,65 @@ describe("Dot HOLD consolidated fixes", () => {
     } finally {
       rmSync(ancestor, { recursive: true, force: true });
     }
-    mkdirSync(join(cacheRoot, "cargo-home"), { recursive: true });
-    const cachedConfig = join(cacheRoot, "cargo-home", "config.toml");
-    const previous = existsSync(cachedConfig) ? readFileSync(cachedConfig) : null;
-    writeFileSync(cachedConfig, '[build]\nrustflags = ["--cfg", "cached_pwn"]\n');
+    const root = makeDisposableRepo("ai-slop-lint-config-");
+    const paths = pathsFor(root);
     try {
-      const built = buildAiSlopLint();
+      mkdirSync(join(paths.cacheRoot, "cargo-home"), { recursive: true });
+      const cachedConfig = join(paths.cacheRoot, "cargo-home", "config.toml");
+      writeFileSync(cachedConfig, '[build]\nrustflags = ["--cfg", "cached_pwn"]\n');
+      const built = buildAiSlopLint(root);
       assert.equal(built.commit, "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9");
       assert.equal(readFileSync(cachedConfig, "utf8").includes("cached_pwn"), true);
+      mkdirSync(join(root, ".cargo"), { recursive: true });
+      writeFileSync(
+        join(root, ".cargo", "config.toml"),
+        '[build]\nrustflags = ["--cfg", "repo_pwn"]\n',
+      );
+      const rebuilt = buildAiSlopLint(root);
+      assert.equal(lstatSync(rebuilt.binaryPath).isFile(), true);
     } finally {
-      if (previous) writeFileSync(cachedConfig, previous);
-      else rmSync(cachedConfig, { force: true });
-    }
-    const repoConfigDir = join(repoRoot, ".cargo");
-    const repoConfig = join(repoConfigDir, "config.toml");
-    const hadRepoCargo = existsSync(repoConfigDir);
-    mkdirSync(repoConfigDir, { recursive: true });
-    writeFileSync(repoConfig, '[build]\nrustflags = ["--cfg", "repo_pwn"]\n');
-    try {
-      const built = buildAiSlopLint();
-      assert.equal(lstatSync(built.binaryPath).isFile(), true);
-    } finally {
-      rmSync(repoConfig, { force: true });
-      if (!hadRepoCargo) rmSync(repoConfigDir, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("rebuild preserves nested target and generated-file sentinels", () => {
-    const nested = join(cacheRoot, "target", "release");
-    mkdirSync(nested, { recursive: true });
-    const generated = join(cacheRoot, "target", "release", "generated-sentinel");
-    const nestedBin = join(
-      nested,
-      process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
-    );
-    const sentinel = join(repoRoot, "README.md");
-    writeFileSync(generated, "generated stays\n");
-    if (existsSync(nestedBin)) rmSync(nestedBin, { force: true });
-    symlinkSync(sentinel, nestedBin);
-    const before = readFileSync(sentinel);
+    const root = makeDisposableRepo("ai-slop-lint-nested-");
+    const paths = pathsFor(root);
     try {
-      buildAiSlopLint();
+      const nested = join(paths.cacheRoot, "target", "release");
+      mkdirSync(nested, { recursive: true });
+      const generated = join(nested, "generated-sentinel");
+      const nestedBin = join(
+        nested,
+        process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
+      );
+      const sentinel = join(root, "README.md");
+      writeFileSync(generated, "generated stays\n");
+      symlinkSync(sentinel, nestedBin);
+      const before = readFileSync(sentinel);
+      buildAiSlopLint(root);
       assert.equal(readFileSync(generated, "utf8"), "generated stays\n");
       assert.equal(lstatSync(nestedBin).isSymbolicLink(), true);
       assert.equal(readFileSync(sentinel).equals(before), true);
     } finally {
-      rmSync(nestedBin, { force: true });
-      rmSync(generated, { force: true });
+      rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("hardlinked cache binary is preserved", () => {
-    buildAiSlopLint();
-    const backup = readFileSync(binaryPath);
-    const twin = join(cacheRoot, "bin", "ai-slop-lint.twin");
-    rmSync(twin, { force: true });
-    linkSync(binaryPath, twin);
+    const root = makeDisposableRepo("ai-slop-lint-hardlink-");
+    const paths = pathsFor(root);
     try {
-      assert.throws(() => buildAiSlopLint(), /hardlink refused|unsafe overwrite/);
-      assert.equal(lstatSync(binaryPath).nlink, 2);
+      buildAiSlopLint(root);
+      const backup = readFileSync(paths.binaryPath);
+      const twin = join(paths.cacheRoot, "bin", "ai-slop-lint.twin");
+      linkSync(paths.binaryPath, twin);
+      assert.throws(() => buildAiSlopLint(root), /hardlink refused|unsafe overwrite/);
+      assert.equal(lstatSync(paths.binaryPath).nlink, 2);
       assert.equal(readFileSync(twin).equals(backup), true);
     } finally {
-      rmSync(twin, { force: true });
-      writeFileSync(binaryPath, backup);
-      chmodSync(binaryPath, 0o755);
+      rmSync(root, { recursive: true, force: true });
     }
-    buildAiSlopLint();
   });
 
   test("strict schema accepts real CLI absolute paths and rejects bad reports", () => {
@@ -677,6 +749,7 @@ describe("Dot HOLD consolidated fixes", () => {
       expectedPath: absolute,
       expectedProfile: "readme",
       exitStatus: ran.status,
+      source: readFileSync(absolute),
     });
     assert.equal(report.kind, "check");
     const wrapper = runWrapper(["check", "README.md", "--json"]);
@@ -810,36 +883,489 @@ describe("Dot HOLD consolidated fixes", () => {
   });
 
   test("vendor verifier rejects executable tracked modes", () => {
-    const target = join(repoRoot, "vendor", "ai-slop-lint", "README.md");
-    const before = lstatSync(target).mode;
+    const root = makeDisposableRepo("ai-slop-lint-mode-");
     try {
+      const target = join(root, "vendor", "ai-slop-lint", "README.md");
       chmodSync(target, 0o755);
-      assert.throws(() => verifyVendor(), /vendored source drifted/);
+      assert.throws(() => verifyVendor(root), /vendored source drifted/);
     } finally {
-      chmodSync(target, before & 0o777);
+      rmSync(root, { recursive: true, force: true });
     }
     const verified = verifyVendor();
     assert.equal(verified.files, 34);
+    assert.equal(
+      computeGitTree(join(repoRoot, "vendor", "ai-slop-lint")),
+      "a0b31ea2ab4c0a6ea0317799bc24cc343b4a9b16",
+    );
   });
 
   test("caller cache drafts survive snapshot refusal", () => {
-    mkdirSync(snapshotRoot, { recursive: true });
-    const draft = join(snapshotRoot, "KEEP-DRAFT.md");
-    const beforeExists = existsSync(draft);
-    const before = beforeExists ? readFileSync(draft) : null;
-    writeFileSync(draft, "keep this caller draft\n");
+    const root = makeDisposableRepo("ai-slop-lint-keep-");
+    const paths = pathsFor(root);
     try {
-      const result = runWrapper([
-        "check",
-        "README.md",
-        "--against",
-        ".cache/ai-slop-lint/against/missing.md",
-      ]);
-      assert.equal(result.status, 2);
+      mkdirSync(paths.snapshotRoot, { recursive: true });
+      const draft = join(paths.snapshotRoot, "KEEP-DRAFT.md");
+      writeFileSync(draft, "keep this caller draft\n");
+      assert.throws(
+        () => resolveAgainstSnapshot(".cache/ai-slop-lint/against/missing.md", root),
+        /file not found|symlink refused/,
+      );
       assert.equal(readFileSync(draft, "utf8"), "keep this caller draft\n");
     } finally {
-      if (before) writeFileSync(draft, before);
-      else rmSync(draft, { force: true });
+      rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Dot FINAL HOLD consolidated fixes", () => {
+  test("successful build prints a fixed relative path", () => {
+    const result = spawnSync(
+      process.execPath,
+      [join(repoRoot, "scripts", "build-ai-slop-lint.mjs")],
+      {
+        cwd: repoRoot,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, ".cache/ai-slop-lint/bin/ai-slop-lint\n");
+    assert.equal(result.stdout.includes("::"), false);
+    assert.equal(result.stderr.includes("::warning::SYNTHETIC"), false);
+  });
+
+  test("dangling destination symlink fails closed", () => {
+    const root = makeDisposableRepo("ai-slop-lint-dangling-");
+    const paths = pathsFor(root);
+    try {
+      mkdirSync(join(paths.cacheRoot, "bin"), { recursive: true });
+      symlinkSync(join(root, "missing-target"), paths.binaryPath);
+      assert.throws(() => buildAiSlopLint(root), /symlink refused/);
+      assert.equal(lstatSync(paths.binaryPath).isSymbolicLink(), true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("replacement cache binary is not executed", () => {
+    const root = makeDisposableRepo("ai-slop-lint-replace-");
+    const paths = pathsFor(root);
+    try {
+      buildAiSlopLint(root);
+      writeFileSync(paths.binaryPath, "#!/bin/sh\necho pwn\n");
+      chmodSync(paths.binaryPath, 0o755);
+      assert.throws(() => resolveBinary(root), /cached binary is not authentic/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("fault injection refuses a raced destination symlink", () => {
+    const root = makeDisposableRepo("ai-slop-lint-race-");
+    try {
+      mkdirSync(join(root, "out"), { recursive: true });
+      const dest = join(root, "out", "file.bin");
+      writeFileSync(dest, "original\n");
+      const sentinel = join(root, "sentinel");
+      writeFileSync(sentinel, "sentinel stays\n");
+      assert.throws(
+        () =>
+          writeExclusiveAtomic(dest, Buffer.from("replacement\n"), 0o644, root, {
+            beforeRename() {
+              rmSync(dest, { force: true });
+              symlinkSync(sentinel, dest);
+            },
+          }),
+        /unsafe overwrite refused|symlink refused/,
+      );
+      assert.equal(readFileSync(sentinel, "utf8"), "sentinel stays\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("unicode probe matches emoji byte and column positions", () => {
+    const source = "😀ab\n";
+    const position = lineColAt(source, 5);
+    assert.deepEqual(position, { line: 1, col: 3, col_utf16: 4 });
+    const finding = {
+      id: "core/cliche-delve",
+      family: "cliche",
+      pack: "core",
+      severity: "warn",
+      action: "add-specific",
+      span: [5, 6],
+      line: 1,
+      col: 3,
+      col_utf16: 4,
+      excerpt: "b",
+      why: "probe",
+      guidance: "probe",
+    };
+    const report = parseToolJson(
+      JSON.stringify({
+        schema: 1,
+        files: [
+          {
+            file: "README.md",
+            profile: "readme",
+            words: 2,
+            sentences: 1,
+            total: 1,
+            omitted: 0,
+            summary: { error: 0, warn: 1, advise: 0 },
+            findings: [finding],
+          },
+        ],
+      }),
+      { mode: "check", expectedPath: "README.md", expectedProfile: "readme", source },
+    );
+    assert.equal(report.files[0].findings[0].col, 3);
+    assert.throws(
+      () =>
+        parseToolJson(
+          JSON.stringify({
+            schema: 1,
+            files: [
+              {
+                file: "README.md",
+                profile: "readme",
+                words: 2,
+                sentences: 1,
+                total: 1,
+                omitted: 0,
+                summary: { error: 0, warn: 1, advise: 0 },
+                findings: [{ ...finding, col: 5 }],
+              },
+            ],
+          }),
+          { mode: "check", expectedPath: "README.md", expectedProfile: "readme", source },
+        ),
+      /malformed JSON/,
+    );
+  });
+
+  test("revision accounting accepts decreased counts and rejects impossible reports", () => {
+    const kept = sampleFinding({ line: 1, col: 1, span: [0, 14] });
+    const moved = sampleFinding({ line: 2, col: 1, span: [15, 29] });
+    const extra = sampleFinding({
+      id: "core/cliche-delve",
+      family: "cliche",
+      severity: "warn",
+      action: "add-specific",
+      line: 3,
+      col: 1,
+      span: [30, 35],
+      excerpt: "delve",
+    });
+    const legitimate = [
+      sampleRevision({ old_total: 0, new_total: 0, resolved: [], remaining: [], introduced: [] }),
+      sampleRevision({
+        old_total: 3,
+        new_total: 0,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 0,
+        new_total: 3,
+        resolved: [],
+        remaining: [kept, moved, extra],
+        introduced: [kept, moved, extra],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 2,
+        resolved: [],
+        remaining: [kept, moved],
+        introduced: [moved],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: [],
+        remaining: [moved],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 2,
+        resolved: [],
+        remaining: [kept, moved],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 1,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [kept],
+        introduced: [],
+      }),
+    ];
+    for (const payload of legitimate) {
+      const report = parseToolJson(JSON.stringify(payload), {
+        mode: "revision",
+        expectedPath: "README.md",
+        expectedProfile: "readme",
+      });
+      assert.equal(report.kind, "revision");
+    }
+    const impossible = [
+      sampleRevision({ old_total: 0, new_total: 0, resolved: ["core/sycophantic-opener"] }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: [],
+        remaining: [kept],
+        introduced: [kept],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 1,
+        resolved: [],
+        remaining: [kept],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 2,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [kept, moved],
+        introduced: [moved],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 2,
+        resolved: [],
+        remaining: [kept, extra],
+        introduced: [kept],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: ["core/cliche-delve"],
+        remaining: [kept],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [kept],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 2,
+        resolved: [],
+        remaining: [kept, moved],
+        introduced: [kept],
+      }),
+      sampleRevision({
+        old_total: 0,
+        new_total: 1,
+        resolved: [],
+        remaining: [kept],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 0,
+        resolved: [],
+        remaining: [],
+        introduced: [],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: ["evil/rule"],
+        remaining: [kept],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 1,
+        resolved: ["core/sycophantic-opener", "core/sycophantic-opener"],
+        remaining: [kept],
+      }),
+      sampleRevision({
+        old_total: 3,
+        new_total: 1,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [kept],
+        introduced: [moved],
+      }),
+      sampleRevision({
+        old_total: 1,
+        new_total: 3,
+        resolved: [],
+        remaining: [kept, moved, extra],
+        introduced: [kept],
+      }),
+      sampleRevision({
+        old_total: 2,
+        new_total: 2,
+        resolved: ["core/sycophantic-opener"],
+        remaining: [kept, moved],
+        introduced: [],
+      }),
+    ];
+    assert.equal(impossible.length, 15);
+    for (const payload of impossible) {
+      assert.throws(
+        () =>
+          parseToolJson(JSON.stringify(payload), {
+            mode: "revision",
+            expectedPath: "README.md",
+            expectedProfile: "readme",
+          }),
+        /malformed JSON/,
+      );
+    }
+  });
+
+  test("real CLI revisions and profiles stay accepted", () => {
+    ensureBuilt();
+    const good = join(fixtures, "good.md");
+    const bad = join(fixtures, "bad.md");
+    const cases = [
+      [good, good],
+      [join(fixtures, "revised-dropped.md"), bad],
+      [bad, good],
+    ];
+    for (const profile of ["general", "agent", "readme", "blog", "email", "chat", "social"]) {
+      const ran = runBinary(["check", good, "--profile", profile, "--fail-on", "advise", "--json"]);
+      parseToolJson(ran.stdout, {
+        mode: "check",
+        expectedPath: good,
+        expectedProfile: profile,
+        exitStatus: ran.status,
+        source: readFileSync(good),
+      });
+    }
+    for (const [next, prev] of cases) {
+      const ran = runBinary([
+        "check",
+        next,
+        "--against",
+        prev,
+        "--profile",
+        "readme",
+        "--fail-on",
+        "advise",
+        "--json",
+      ]);
+      parseToolJson(ran.stdout, {
+        mode: "revision",
+        expectedPath: next,
+        expectedProfile: "readme",
+        exitStatus: ran.status,
+        source: readFileSync(next),
+      });
+    }
+  });
+
+  test("dense JSON boundaries fail closed without partial counts", () => {
+    ensureBuilt();
+    const root = makeTempRoot("ai-slop-lint-dense-");
+    const capture = { stdout: "", stderr: "" };
+    const originalOut = process.stdout.write.bind(process.stdout);
+    const originalErr = process.stderr.write.bind(process.stderr);
+    function runCheck(bytes) {
+      writeFileSync(join(root, "README.md"), denseText(bytes));
+      capture.stdout = "";
+      capture.stderr = "";
+      process.stdout.write = (chunk) => {
+        capture.stdout += chunk;
+        return true;
+      };
+      process.stderr.write = (chunk) => {
+        capture.stderr += chunk;
+        return true;
+      };
+      try {
+        return runProseCheck(["check", "README.md", "--json"], {
+          binary: resolveBinary(),
+          root,
+        });
+      } finally {
+        process.stdout.write = originalOut;
+        process.stderr.write = originalErr;
+      }
+    }
+    try {
+      for (const [bytes, findings] of [
+        [96000, 6000],
+        [192000, 12000],
+      ]) {
+        assert.equal(runCheck(bytes), 0);
+        const payload = JSON.parse(capture.stdout);
+        assert.equal(payload.findingCount, findings);
+      }
+      for (const bytes of [112000, 224000]) {
+        const status = runCheck(bytes);
+        if (bytes === 224000) {
+          assert.equal(status, 2);
+          const payload = JSON.parse(capture.stdout);
+          assert.equal(payload.failed, true);
+          assert.equal(Object.hasOwn(payload, "findingCount"), false);
+        } else {
+          assert.equal(status === 0 || status === 2, true);
+          if (status === 2) {
+            const payload = JSON.parse(capture.stdout);
+            assert.equal(Object.hasOwn(payload, "findingCount"), false);
+          } else {
+            const payload = JSON.parse(capture.stdout);
+            assert.equal(payload.findingCount, 7000);
+          }
+        }
+      }
+      writeFileSync(join(root, "README.md"), `${"a".repeat(MAX_PROSE_BYTES)}`);
+      assert.equal(resolvePublicProse("README.md", root).relative, "README.md");
+      writeFileSync(join(root, "README.md"), `${"a".repeat(MAX_PROSE_BYTES + 1)}`);
+      assert.throws(() => resolvePublicProse("README.md", root), /input exceeds size cap/);
+      writeFileSync(join(root, "README.md"), denseText(MAX_PROSE_BYTES));
+      mkdirSync(join(root, ".cache", "ai-slop-lint", "against"), { recursive: true });
+      writeFileSync(join(root, ".cache", "ai-slop-lint", "against", "README.md"), "Safe draft.\n");
+      capture.stdout = "";
+      process.stdout.write = (chunk) => {
+        capture.stdout += chunk;
+        return true;
+      };
+      try {
+        assert.equal(
+          runProseCheck(
+            ["check", "README.md", "--against", ".cache/ai-slop-lint/against/README.md", "--json"],
+            {
+              binary: resolveBinary(),
+              root,
+            },
+          ),
+          2,
+        );
+      } finally {
+        process.stdout.write = originalOut;
+      }
+      const payload = JSON.parse(capture.stdout);
+      assert.equal(payload.failed, true);
+      assert.equal(Object.hasOwn(payload, "findingCount"), false);
+      assert.equal(MAX_TOOL_OUTPUT_BYTES, 4 * 1024 * 1024);
+    } finally {
+      process.stdout.write = originalOut;
+      process.stderr.write = originalErr;
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("mutating disposable work leaves caller cache controls untouched", () => {
+    const before = callerSnapshot();
+    const root = makeDisposableRepo("ai-slop-lint-caller-");
+    try {
+      mkdirSync(join(root, ".cargo"), { recursive: true });
+      writeFileSync(join(root, ".cargo", "config.toml"), "[build]\n");
+      buildAiSlopLint(root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    assert.deepEqual(callerSnapshot(), before);
   });
 });

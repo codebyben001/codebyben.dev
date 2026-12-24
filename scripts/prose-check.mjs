@@ -13,6 +13,7 @@ import {
   resolveBinary,
   resolvePublicProse,
   resolveTestBinary,
+  sanitizeBriefOutput,
   summarizeReport,
 } from "./ai-slop-lint-lib.mjs";
 
@@ -29,6 +30,7 @@ load packs, run init, or send prose over the network.
 Always passes --no-config and --limit 0. Missing binary: skip notice and exit 0.
 Tool failure (exit 2, crash, unexpected brief status, or malformed JSON): exit 2.
 Inputs larger than 256 KiB fail closed with no partial counts.
+JSON tool output larger than 4 MiB fails closed with no partial counts.
 Build: node scripts/build-ai-slop-lint.mjs
 `;
 }
@@ -126,6 +128,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
   const args = ["--no-config"];
   let displayPath = "brief";
   let expectedPath = null;
+  let source = null;
   let mode = "check";
   try {
     if (options.command === "brief") {
@@ -134,6 +137,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
       const file = resolvePublicProse(options.file, root);
       displayPath = file.relative;
       expectedPath = file.absolute;
+      source = file.bytes;
       args.unshift(
         "check",
         file.absolute,
@@ -167,7 +171,11 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
     if (ran.signal || ran.status !== 0) {
       return fail("ai-slop-lint brief failed", options.json);
     }
-    process.stdout.write(ran.stdout);
+    try {
+      process.stdout.write(sanitizeBriefOutput(ran.stdout));
+    } catch (error) {
+      return fail(error, options.json);
+    }
     return 0;
   }
   if (classifyToolExit(ran.status, ran.signal) === "failure") {
@@ -180,6 +188,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
       expectedPath,
       expectedProfile: options.profile,
       exitStatus: ran.status,
+      source,
     });
     const summary = summarizeReport(report, displayPath);
     if (options.json) {

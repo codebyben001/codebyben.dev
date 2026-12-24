@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   closeSync,
   constants,
   existsSync,
+  fchmodSync,
   fstatSync,
   lstatSync,
   mkdirSync,
@@ -18,7 +20,7 @@ import {
   writeSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,6 +34,11 @@ export const binaryPath = join(
   "bin",
   process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
 );
+export const binaryDigestPath = `${binaryPath}.sha256`;
+export const RELATIVE_BINARY =
+  process.platform === "win32"
+    ? ".cache/ai-slop-lint/bin/ai-slop-lint.exe"
+    : ".cache/ai-slop-lint/bin/ai-slop-lint";
 
 export const PINNED_COMMIT = "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9";
 export const PINNED_TREE = "a0b31ea2ab4c0a6ea0317799bc24cc343b4a9b16";
@@ -201,6 +208,10 @@ const PUBLIC_ERRORS = new Set([
   "ai-slop-lint build failed",
   "untrusted cargo config refused",
   "vendored source drifted",
+  "untrusted temporary directory",
+  "untrusted toolchain",
+  "cached binary is not authentic",
+  "incomplete write",
   "Rust 1.85.0 or newer is required to build the pinned ai-slop-lint source",
   "tool failure",
 ]);
@@ -208,6 +219,11 @@ const PUBLIC_ERRORS = new Set([
 export function pathsFor(root = repoRoot) {
   const resolvedRoot = resolve(root);
   const resolvedCache = join(resolvedRoot, ".cache", "ai-slop-lint");
+  const resolvedBinary = join(
+    resolvedCache,
+    "bin",
+    process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
+  );
   return {
     repoRoot: resolvedRoot,
     pinPath: join(resolvedRoot, "scripts", "ai-slop-lint.pin.json"),
@@ -215,11 +231,8 @@ export function pathsFor(root = repoRoot) {
     vendorRoot: join(resolvedRoot, "vendor", "ai-slop-lint"),
     cacheRoot: resolvedCache,
     snapshotRoot: join(resolvedCache, "against"),
-    binaryPath: join(
-      resolvedCache,
-      "bin",
-      process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
-    ),
+    binaryPath: resolvedBinary,
+    binaryDigestPath: `${resolvedBinary}.sha256`,
   };
 }
 
@@ -243,6 +256,15 @@ function contained(root, candidate) {
   return resolved === resolvedRoot || resolved.startsWith(`${resolvedRoot}${sep}`);
 }
 
+function lstatMaybe(path) {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if (error && typeof error === "object" && error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 export function assertNoSymlinkComponents(root, target, { allowMissing = false } = {}) {
   const resolvedRoot = resolve(root);
   const resolvedTarget = resolve(target);
@@ -260,12 +282,10 @@ export function assertNoSymlinkComponents(root, target, { allowMissing = false }
   for (const part of rel.split(sep)) {
     if (!part || part === ".") continue;
     current = join(current, part);
-    let stat;
-    try {
-      stat = lstatSync(current);
-    } catch (error) {
-      if (allowMissing && error && typeof error === "object" && error.code === "ENOENT") return;
-      throw error;
+    const stat = lstatMaybe(current);
+    if (!stat) {
+      if (allowMissing) return;
+      throw new Error("file not found");
     }
     if (stat.isSymbolicLink()) throw new Error("symlink refused");
   }
@@ -296,6 +316,46 @@ function walkFiles(root) {
 
 function posixMode(stat) {
   return stat.mode & 0o777;
+}
+
+function gitBlobHash(data) {
+  return createHash("sha1").update(`blob ${data.length}\0`).update(data).digest();
+}
+
+function gitTreeSortKey(entry) {
+  return entry.tree ? `${entry.name}/` : entry.name;
+}
+
+export function computeGitTree(root) {
+  function hashDir(current) {
+    const entries = [];
+    for (const name of readdirSync(current)) {
+      const path = join(current, name);
+      const stat = lstatSync(path);
+      if (stat.isSymbolicLink()) throw new Error("vendored source drifted");
+      if (stat.isDirectory()) {
+        entries.push({ name, tree: true, mode: "40000", hash: hashDir(path) });
+      } else if (stat.isFile()) {
+        const mode =
+          process.platform !== "win32" && (stat.mode & 0o111) !== 0 ? "100755" : "100644";
+        entries.push({ name, tree: false, mode, hash: gitBlobHash(readFileSync(path)) });
+      } else {
+        throw new Error("vendored source drifted");
+      }
+    }
+    entries.sort((left, right) => {
+      const a = gitTreeSortKey(left);
+      const b = gitTreeSortKey(right);
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+    const body = Buffer.concat(
+      entries.map((entry) =>
+        Buffer.concat([Buffer.from(`${entry.mode} ${entry.name}\0`), entry.hash]),
+      ),
+    );
+    return createHash("sha1").update(`tree ${body.length}\0`).update(body).digest();
+  }
+  return hashDir(root).toString("hex");
 }
 
 function verifyTrackedVendorModes(root, vendor, present) {
@@ -355,6 +415,9 @@ export function verifyVendor(root = repoRoot) {
     if (digest !== expected.get(rel)) throw new Error("vendored source drifted");
   }
   verifyTrackedVendorModes(paths.repoRoot, paths.vendorRoot, present);
+  if (computeGitTree(paths.vendorRoot) !== PINNED_TREE) {
+    throw new Error("vendored source drifted");
+  }
   for (const required of ["LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml", "Cargo.lock"]) {
     if (!present.includes(required)) throw new Error("vendored source drifted");
   }
@@ -386,7 +449,7 @@ export function isolatedBuildEnv(extra = {}) {
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? "",
     LANG: process.env.LANG ?? "C",
-    TMPDIR: process.env.TMPDIR ?? "/tmp",
+    TMPDIR: trustedTmpRoot(),
     CARGO_NET_OFFLINE: "true",
     CARGO_TERM_COLOR: "never",
   };
@@ -394,29 +457,102 @@ export function isolatedBuildEnv(extra = {}) {
   return { ...env, ...extra };
 }
 
+function findOnPath(command) {
+  const pathValue = process.env.PATH ?? "";
+  for (const dir of pathValue.split(":")) {
+    if (!dir) continue;
+    const candidate = isAbsolute(dir) ? join(dir, command) : resolve(dir, command);
+    const stat = lstatMaybe(candidate);
+    if (!stat) continue;
+    try {
+      const real = realpathSync(candidate);
+      const realStat = lstatSync(real);
+      if (realStat.isFile() && !realStat.isSymbolicLink()) return real;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function trustedBinary(path) {
+  if (!path) return null;
+  const real = realpathSync(path);
+  const stat = lstatSync(real);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("untrusted toolchain");
+  return real;
+}
+
+function rustupWhich(toolchain, command) {
+  const rustup = findOnPath("rustup");
+  if (!rustup) return null;
+  const found = runCapture(rustup, ["which", "--toolchain", toolchain, command], {
+    env: isolatedBuildEnv(),
+  });
+  if (found.status !== 0) return null;
+  const path = found.stdout.trim();
+  if (!path) return null;
+  return trustedBinary(path);
+}
+
+function verifyToolchainPair(rustc, cargo) {
+  const env = isolatedBuildEnv();
+  const rustcVersion = runCapture(rustc, ["--version"], { env });
+  const cargoVersion = runCapture(cargo, ["--version"], { env });
+  if (rustcVersion.status !== 0 || cargoVersion.status !== 0) {
+    throw new Error("untrusted toolchain");
+  }
+  const parsed = parseRustcVersion(rustcVersion.stdout);
+  if (!versionAtLeast(parsed, { major: 1, minor: 85, patch: 0 })) {
+    throw new Error("untrusted toolchain");
+  }
+  const rustcSysroot = runCapture(rustc, ["--print", "sysroot"], { env });
+  if (rustcSysroot.status !== 0) throw new Error("untrusted toolchain");
+  const sysroot = realpathSync(rustcSysroot.stdout.trim());
+  const cargoReal = realpathSync(cargo);
+  if (!contained(sysroot, cargoReal) && dirname(cargoReal) !== dirname(realpathSync(rustc))) {
+    const rustupHome = process.env.RUSTUP_HOME
+      ? realpathSync(process.env.RUSTUP_HOME)
+      : join(process.env.HOME ?? "", ".rustup");
+    if (!contained(rustupHome, cargoReal) || !contained(rustupHome, realpathSync(rustc))) {
+      throw new Error("untrusted toolchain");
+    }
+  }
+  return parsed;
+}
+
 export function resolveRust() {
   const pin = readPin();
   const min = { major: 1, minor: 85, patch: 0 };
-  const env = isolatedBuildEnv();
-  const direct = runCapture("rustc", ["--version"], { env });
-  if (direct.status === 0 && versionAtLeast(parseRustcVersion(direct.stdout), min)) {
-    return { rustc: "rustc", cargo: "cargo", env: {} };
+  const pathRustc = findOnPath("rustc");
+  const pathCargo = findOnPath("cargo");
+  if (pathRustc && pathCargo) {
+    const version = runCapture(pathRustc, ["--version"], { env: isolatedBuildEnv() });
+    if (version.status === 0 && versionAtLeast(parseRustcVersion(version.stdout), min)) {
+      verifyToolchainPair(pathRustc, pathCargo);
+      return { rustc: pathRustc, cargo: pathCargo, env: {} };
+    }
   }
-  const pinned = runCapture("rustup", ["run", pin.rustVersion, "rustc", "--version"], { env });
-  if (pinned.status === 0 && versionAtLeast(parseRustcVersion(pinned.stdout), min)) {
+  const pinnedRustc = rustupWhich(pin.rustVersion, "rustc");
+  const pinnedCargo = rustupWhich(pin.rustVersion, "cargo");
+  if (pinnedRustc && pinnedCargo) {
+    verifyToolchainPair(pinnedRustc, pinnedCargo);
     return {
-      rustc: "rustup",
-      cargo: "rustup",
+      rustc: pinnedRustc,
+      cargo: pinnedCargo,
       env: { RUSTUP_TOOLCHAIN: pin.rustVersion },
-      rustupArgs: ["run", pin.rustVersion],
     };
   }
   return null;
 }
 
+function sha256File(path) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
 function assertRegularFile(path) {
-  if (!existsSync(path)) return null;
-  const stat = lstatSync(path);
+  const stat = lstatMaybe(path);
+  if (!stat) return null;
   if (stat.isSymbolicLink()) throw new Error("symlink refused");
   if (!stat.isFile()) throw new Error("not a file");
   if (stat.nlink > 1) throw new Error("hardlink refused");
@@ -426,7 +562,17 @@ function assertRegularFile(path) {
 export function resolveBinary(root = repoRoot) {
   const paths = pathsFor(root);
   assertNoSymlinkComponents(paths.repoRoot, paths.binaryPath, { allowMissing: true });
-  return assertRegularFile(paths.binaryPath);
+  const binary = assertRegularFile(paths.binaryPath);
+  if (!binary) return null;
+  const digestStat = lstatMaybe(paths.binaryDigestPath);
+  if (!digestStat || digestStat.isSymbolicLink() || !digestStat.isFile() || digestStat.nlink > 1) {
+    throw new Error("cached binary is not authentic");
+  }
+  const expected = readFileSync(paths.binaryDigestPath, "utf8").trim();
+  if (!/^[0-9a-f]{64}$/.test(expected) || sha256File(binary) !== expected) {
+    throw new Error("cached binary is not authentic");
+  }
+  return binary;
 }
 
 export function resolveTestBinary(testBin) {
@@ -435,7 +581,6 @@ export function resolveTestBinary(testBin) {
 }
 
 export function cargoArgs(rust, extra) {
-  if (rust.rustupArgs) return [...rust.rustupArgs, "cargo", ...extra];
   return extra;
 }
 
@@ -445,30 +590,67 @@ export function cargoCommand(rust) {
 
 export function ensureSafeDir(path, root = repoRoot) {
   assertNoSymlinkComponents(root, path, { allowMissing: true });
-  mkdirSync(path, { recursive: true });
+  mkdirSync(path, { recursive: true, mode: 0o700 });
   assertNoSymlinkComponents(root, path);
   const stat = lstatSync(path);
   if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("not a directory");
+  if (process.platform !== "win32") chmodSync(path, 0o700);
 }
 
 function cargoConfigCandidates(dir) {
   return [join(dir, ".cargo", "config.toml"), join(dir, ".cargo", "config")];
 }
 
+function physicalPath(path) {
+  const resolved = resolve(path);
+  const stat = lstatMaybe(resolved);
+  if (!stat) return resolved;
+  if (stat.isSymbolicLink()) return realpathSync(resolved);
+  return realpathSync(resolved);
+}
+
+export function trustedTmpRoot() {
+  const raw = process.env.TMPDIR || tmpdir() || "/tmp";
+  let real;
+  try {
+    real = realpathSync(raw);
+  } catch {
+    throw new Error("untrusted temporary directory");
+  }
+  const stat = lstatSync(real);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("untrusted temporary directory");
+  }
+  let current = real;
+  while (true) {
+    const currentStat = lstatSync(current);
+    if (currentStat.isSymbolicLink()) throw new Error("untrusted temporary directory");
+    for (const candidate of cargoConfigCandidates(current)) {
+      if (lstatMaybe(candidate)) throw new Error("untrusted cargo config refused");
+    }
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return real;
+}
+
 export function assertNoUntrustedCargoConfig(cwd, cargoHome) {
-  const starts = [resolve(cwd), resolve(cargoHome)];
+  const starts = [physicalPath(cwd), physicalPath(cargoHome)];
   for (const start of starts) {
     for (const candidate of [
       join(start, "config.toml"),
       join(start, "config"),
       ...cargoConfigCandidates(start),
     ]) {
-      if (existsSync(candidate)) throw new Error("untrusted cargo config refused");
+      if (lstatMaybe(candidate)) throw new Error("untrusted cargo config refused");
     }
     let current = start;
     while (true) {
+      const stat = lstatMaybe(current);
+      if (stat?.isSymbolicLink()) throw new Error("symlink refused");
       for (const candidate of cargoConfigCandidates(current)) {
-        if (existsSync(candidate)) throw new Error("untrusted cargo config refused");
+        if (lstatMaybe(candidate)) throw new Error("untrusted cargo config refused");
       }
       const parent = dirname(current);
       if (parent === current) break;
@@ -478,13 +660,30 @@ export function assertNoUntrustedCargoConfig(cwd, cargoHome) {
 }
 
 export function createIsolatedBuildDirs() {
-  const root = mkdtempSync(join(tmpdir(), "ai-slop-lint-build-"));
-  const cargoHome = join(root, "cargo-home");
-  const targetDir = join(root, "target");
-  mkdirSync(cargoHome, { recursive: true });
-  mkdirSync(targetDir, { recursive: true });
-  assertNoUntrustedCargoConfig(root, cargoHome);
-  return { root, cargoHome, targetDir };
+  const tmp = trustedTmpRoot();
+  let root;
+  try {
+    root = mkdtempSync(join(tmp, "ai-slop-lint-build-"));
+    if (process.platform !== "win32") chmodSync(root, 0o700);
+    const physical = realpathSync(root);
+    const cargoHome = join(physical, "cargo-home");
+    const targetDir = join(physical, "target");
+    const sourceDir = join(physical, "src");
+    mkdirSync(cargoHome, { recursive: true, mode: 0o700 });
+    mkdirSync(targetDir, { recursive: true, mode: 0o700 });
+    mkdirSync(sourceDir, { recursive: true, mode: 0o700 });
+    assertNoUntrustedCargoConfig(physical, cargoHome);
+    return { root: physical, cargoHome, targetDir, sourceDir };
+  } catch (error) {
+    if (root) {
+      try {
+        rmSync(root, { recursive: true, force: true });
+      } catch {
+        // Creation cleanup is best-effort after a refused temp root.
+      }
+    }
+    throw error;
+  }
 }
 
 export function removeIsolatedBuildDirs(isolated) {
@@ -492,14 +691,55 @@ export function removeIsolatedBuildDirs(isolated) {
   rmSync(isolated.root, { recursive: true, force: true });
 }
 
-export function writeExclusiveAtomic(destination, data, mode = 0o755, root = repoRoot) {
+export function copyVendorTree(source, destination) {
+  mkdirSync(destination, { recursive: true, mode: 0o700 });
+  for (const name of readdirSync(source).sort()) {
+    const from = join(source, name);
+    const to = join(destination, name);
+    const stat = lstatSync(from);
+    if (stat.isSymbolicLink()) throw new Error("vendored source drifted");
+    if (stat.isDirectory()) copyVendorTree(from, to);
+    else if (stat.isFile()) {
+      const data = readFileSync(from);
+      writeExclusiveAtomic(
+        to,
+        data,
+        process.platform === "win32" ? 0o644 : posixMode(stat),
+        destination,
+        {
+          allowReplace: false,
+        },
+      );
+    } else throw new Error("vendored source drifted");
+  }
+}
+
+function writeAll(fd, data) {
+  const buffer = Buffer.isBuffer(data) ? data : Buffer.from(data);
+  let offset = 0;
+  while (offset < buffer.length) {
+    const written = writeSync(fd, buffer, offset, buffer.length - offset);
+    if (written <= 0) throw new Error("incomplete write");
+    offset += written;
+  }
+  if (fstatSync(fd).size !== buffer.length) throw new Error("incomplete write");
+}
+
+export function writeExclusiveAtomic(
+  destination,
+  data,
+  mode = 0o755,
+  root = repoRoot,
+  { allowReplace = true, beforeRename } = {},
+) {
   assertNoSymlinkComponents(root, dirname(destination), { allowMissing: true });
   ensureSafeDir(dirname(destination), root);
-  if (existsSync(destination)) {
-    const existing = lstatSync(destination);
+  const existing = lstatMaybe(destination);
+  if (existing) {
     if (existing.isSymbolicLink()) throw new Error("symlink refused");
     if (!existing.isFile()) throw new Error("not a file");
     if (existing.nlink > 1) throw new Error("hardlink refused");
+    if (!allowReplace) throw new Error("unsafe overwrite refused");
   }
   const temp = join(dirname(destination), `.ai-slop-lint-${randomUUID()}.tmp`);
   const fd = openSync(
@@ -510,13 +750,15 @@ export function writeExclusiveAtomic(destination, data, mode = 0o755, root = rep
   try {
     try {
       if (fstatSync(fd).nlink !== 1) throw new Error("hardlink refused");
-      writeSync(fd, data);
+      writeAll(fd, data);
+      if (process.platform !== "win32") fchmodSync(fd, mode);
     } finally {
       closeSync(fd);
     }
-    if (existsSync(destination)) {
-      const existing = lstatSync(destination);
-      if (existing.isSymbolicLink() || existing.nlink > 1) {
+    if (typeof beforeRename === "function") beforeRename(destination, temp);
+    const after = lstatMaybe(destination);
+    if (after) {
+      if (after.isSymbolicLink() || after.nlink > 1) {
         throw new Error("unsafe overwrite refused");
       }
     }
@@ -531,14 +773,14 @@ export function writeExclusiveAtomic(destination, data, mode = 0o755, root = rep
   }
 }
 
-function readAllowedFile(absolute, inputPath) {
-  if (!existsSync(absolute)) throw new Error("file not found");
-  const stat = lstatSync(absolute);
+function readAllowedFile(absolute) {
+  const stat = lstatMaybe(absolute);
+  if (!stat) throw new Error("file not found");
   if (stat.isSymbolicLink()) throw new Error("symlink refused");
   if (!stat.isFile()) throw new Error("not a file");
   if (stat.nlink > 1) throw new Error("hardlink refused");
   if (stat.size > MAX_PROSE_BYTES) throw new Error("input exceeds size cap");
-  return inputPath;
+  return readFileSync(absolute);
 }
 
 export function resolvePublicProse(inputPath, root = repoRoot) {
@@ -549,13 +791,13 @@ export function resolvePublicProse(inputPath, root = repoRoot) {
   const absolute = resolve(paths.repoRoot, inputPath);
   if (!contained(paths.repoRoot, absolute)) throw new Error("path escapes the repository");
   assertNoSymlinkComponents(paths.repoRoot, absolute);
-  readAllowedFile(absolute, inputPath);
+  const bytes = readAllowedFile(absolute);
   const rel = canonicalRelative(paths.repoRoot, absolute);
   if (!PUBLIC_PROSE_SET.has(rel)) {
     throw new Error("not a canonical public prose file");
   }
   if (!rel.endsWith(".md")) throw new Error("refused non-markdown input");
-  return { absolute: realpathSync(absolute), relative: rel };
+  return { absolute: realpathSync(absolute), relative: rel, bytes, text: bytes.toString("utf8") };
 }
 
 export function resolveAgainstSnapshot(inputPath, root = repoRoot) {
@@ -576,7 +818,7 @@ export function resolveAgainstSnapshot(inputPath, root = repoRoot) {
   }
   assertNoSymlinkComponents(paths.repoRoot, paths.snapshotRoot, { allowMissing: false });
   assertNoSymlinkComponents(paths.snapshotRoot, absolute);
-  readAllowedFile(absolute, inputPath);
+  const bytes = readAllowedFile(absolute);
   const snapshotRel = canonicalRelative(paths.snapshotRoot, absolute);
   if (snapshotRel.includes("/") || !snapshotRel.endsWith(".md")) {
     throw new Error("refused against snapshot");
@@ -588,6 +830,8 @@ export function resolveAgainstSnapshot(inputPath, root = repoRoot) {
   return {
     absolute: realpathSync(absolute),
     relative: `${rootRel}/${snapshotRel}`,
+    bytes,
+    text: bytes.toString("utf8"),
   };
 }
 
@@ -638,7 +882,32 @@ function normalizePath(value) {
   return requireString(value).split(sep).join("/");
 }
 
-function parseFinding(value) {
+function isUtf8Boundary(buffer, offset) {
+  if (offset === 0 || offset === buffer.length) return true;
+  if (offset < 0 || offset > buffer.length) return false;
+  return (buffer[offset] & 0xc0) !== 0x80;
+}
+
+export function lineColAt(source, byteOffset) {
+  const buffer = Buffer.isBuffer(source) ? source : Buffer.from(source, "utf8");
+  const clamped = Math.min(Math.max(byteOffset, 0), buffer.length);
+  let line = 1;
+  let lineStart = 0;
+  for (let i = 0; i < clamped; i += 1) {
+    if (buffer[i] === 0x0a) {
+      line += 1;
+      lineStart = i + 1;
+    }
+  }
+  const slice = buffer.subarray(lineStart, clamped).toString("utf8");
+  return {
+    line,
+    col: [...slice].length + 1,
+    col_utf16: slice.length + 1,
+  };
+}
+
+function parseFinding(value, sourceBytes) {
   if (!isObject(value)) throw new Error("malformed JSON");
   exactKeys(value, FINDING_KEYS, ["detail"]);
   const id = requireSafeToken(value.id);
@@ -654,22 +923,52 @@ function parseFinding(value) {
   const start = requireSafeInteger(value.span[0], { min: 0 });
   const end = requireSafeInteger(value.span[1], { min: 0 });
   if (end < start) throw new Error("malformed JSON");
-  requirePlainText(value.excerpt);
+  const excerpt = requirePlainText(value.excerpt);
   requirePlainText(value.why);
   requirePlainText(value.guidance);
   if (Object.hasOwn(value, "detail")) requirePlainText(value.detail);
+  const line = requirePositiveSafeInteger(value.line);
+  const col = requirePositiveSafeInteger(value.col);
+  const colUtf16 = requirePositiveSafeInteger(value.col_utf16);
+  if (sourceBytes) {
+    if (end > sourceBytes.length) throw new Error("malformed JSON");
+    if (!isUtf8Boundary(sourceBytes, start) || !isUtf8Boundary(sourceBytes, end)) {
+      throw new Error("malformed JSON");
+    }
+    if (sourceBytes.subarray(start, end).toString("utf8") !== excerpt) {
+      throw new Error("malformed JSON");
+    }
+    const position = lineColAt(sourceBytes, start);
+    if (position.line !== line || position.col !== col || position.col_utf16 !== colUtf16) {
+      throw new Error("malformed JSON");
+    }
+  }
   return {
     id,
-    line: requirePositiveSafeInteger(value.line),
-    col: requirePositiveSafeInteger(value.col),
-    col_utf16: requirePositiveSafeInteger(value.col_utf16),
+    family,
+    pack: "core",
     severity,
+    action,
+    line,
+    col,
+    col_utf16: colUtf16,
     span: [start, end],
+    excerpt,
   };
 }
 
-function findingKey(finding) {
-  return `${finding.id}:${finding.line}:${finding.col}:${finding.span[0]}:${finding.span[1]}`;
+function diagnosticIdentity(finding) {
+  return [
+    finding.id,
+    finding.severity,
+    finding.action,
+    finding.line,
+    finding.col,
+    finding.col_utf16,
+    finding.span[0],
+    finding.span[1],
+    finding.excerpt,
+  ].join("\0");
 }
 
 function parseDroppedAnchor(value) {
@@ -682,7 +981,41 @@ function parseDroppedAnchor(value) {
   return { kind, value: text };
 }
 
-export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitStatus } = {}) {
+function countById(findings) {
+  const counts = new Map();
+  for (const finding of findings) counts.set(finding.id, (counts.get(finding.id) ?? 0) + 1);
+  return counts;
+}
+
+function assertIntroducedSurplus(remaining, introduced) {
+  const remainingById = new Map();
+  for (const finding of remaining) {
+    const list = remainingById.get(finding.id) ?? [];
+    list.push(finding);
+    remainingById.set(finding.id, list);
+  }
+  const introducedById = new Map();
+  for (const finding of introduced) {
+    const list = introducedById.get(finding.id) ?? [];
+    list.push(finding);
+    introducedById.set(finding.id, list);
+  }
+  for (const [id, extras] of introducedById) {
+    const present = remainingById.get(id) ?? [];
+    if (extras.length > present.length) throw new Error("malformed JSON");
+    const surplus = present.slice(present.length - extras.length);
+    for (let i = 0; i < extras.length; i += 1) {
+      if (diagnosticIdentity(surplus[i]) !== diagnosticIdentity(extras[i])) {
+        throw new Error("malformed JSON");
+      }
+    }
+  }
+}
+
+export function parseToolJson(
+  text,
+  { mode, expectedPath, expectedProfile, exitStatus, source } = {},
+) {
   if (typeof text !== "string") throw new Error("malformed JSON");
   if (Buffer.byteLength(text, "utf8") > MAX_TOOL_OUTPUT_BYTES) {
     throw new Error("tool output exceeds size cap");
@@ -691,6 +1024,12 @@ export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitS
   if (!expectedPath || !expectedProfile || !PROFILES.has(expectedProfile)) {
     throw new Error("malformed JSON");
   }
+  const sourceBytes =
+    source === undefined
+      ? null
+      : Buffer.isBuffer(source)
+        ? source
+        : Buffer.from(String(source), "utf8");
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -723,7 +1062,7 @@ export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitS
       requireSafeInteger(file.words, { min: 0 });
       requireSafeInteger(file.sentences, { min: 0 });
       if (!Array.isArray(file.findings)) throw new Error("malformed JSON");
-      const findings = file.findings.map((finding) => parseFinding(finding));
+      const findings = file.findings.map((finding) => parseFinding(finding, sourceBytes));
       const total = requireSafeInteger(file.total, { min: 0 });
       const omitted = requireSafeInteger(file.omitted, { min: 0 });
       if (omitted !== 0) throw new Error("malformed JSON");
@@ -759,21 +1098,33 @@ export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitS
       return token;
     });
     if (new Set(resolved).size !== resolved.length) throw new Error("malformed JSON");
-    const introduced = parsed.introduced.map((finding) => parseFinding(finding));
-    const remaining = parsed.remaining.map((finding) => parseFinding(finding));
-    const remainingKeys = new Set(remaining.map(findingKey));
-    if (remainingKeys.size !== remaining.length) throw new Error("malformed JSON");
-    for (const finding of introduced) {
-      if (!remainingKeys.has(findingKey(finding))) throw new Error("malformed JSON");
-    }
-    const remainingIds = new Set(remaining.map((finding) => finding.id));
+    const introduced = parsed.introduced.map((finding) => parseFinding(finding, sourceBytes));
+    const remaining = parsed.remaining.map((finding) => parseFinding(finding, sourceBytes));
+    assertIntroducedSurplus(remaining, introduced);
+    const remainingCounts = countById(remaining);
+    const introducedCounts = countById(introduced);
     for (const id of resolved) {
-      if (remainingIds.has(id)) throw new Error("malformed JSON");
+      const oldCount = (remainingCounts.get(id) ?? 0) - (introducedCounts.get(id) ?? 0);
+      if (oldCount < 0) throw new Error("malformed JSON");
+    }
+    for (const id of remainingCounts.keys()) {
+      const remainingCount = remainingCounts.get(id) ?? 0;
+      const introducedCount = introducedCounts.get(id) ?? 0;
+      if (introducedCount > remainingCount) throw new Error("malformed JSON");
+      if (resolved.includes(id) && remainingCount - introducedCount < 0) {
+        throw new Error("malformed JSON");
+      }
     }
     const oldTotal = requireSafeInteger(parsed.old_total, { min: 0 });
     const newTotal = requireSafeInteger(parsed.new_total, { min: 0 });
     if (newTotal !== remaining.length) throw new Error("malformed JSON");
     if (introduced.length > remaining.length) throw new Error("malformed JSON");
+    const persisted = newTotal - introduced.length;
+    if (resolved.length === 0) {
+      if (oldTotal !== persisted) throw new Error("malformed JSON");
+    } else if (oldTotal < persisted + resolved.length) {
+      throw new Error("malformed JSON");
+    }
     report = {
       kind: "revision",
       file: parsed.file,
@@ -792,7 +1143,9 @@ export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitS
 
 export function reportHasAdviseFindings(report) {
   if (report.kind === "check") return report.files[0].findings.length > 0;
-  return report.remaining.length > 0 || report.dropped_anchors.length > 0;
+  return (
+    report.remaining.length > 0 || report.dropped_anchors.length > 0 || report.introduced.length > 0
+  );
 }
 
 export function assertExitMatchesReport(status, report) {
@@ -861,8 +1214,19 @@ export function isolatedToolEnv() {
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? "",
     LANG: process.env.LANG ?? "C",
-    TMPDIR: process.env.TMPDIR ?? "/tmp",
+    TMPDIR: trustedTmpRoot(),
   };
+}
+
+export function sanitizeBriefOutput(text) {
+  if (typeof text !== "string") throw new Error("ai-slop-lint brief failed");
+  if (text.includes("::") || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) {
+    throw new Error("ai-slop-lint brief failed");
+  }
+  if (Buffer.byteLength(text, "utf8") > MAX_TOOL_OUTPUT_BYTES) {
+    throw new Error("tool output exceeds size cap");
+  }
+  return text;
 }
 
 export function publicErrorReason(error) {
