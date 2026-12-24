@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { CHECK_IDS, expectedVerifyOutcome, semanticErrors } from "./semantic.mjs";
+import {
+  CHECK_IDS,
+  classifyCheckEvidence,
+  expectedVerifyOutcome,
+  hasPositiveFailCount,
+  semanticErrors,
+} from "./semantic.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const skillRoot = join(repoRoot, "product", "codebyben");
@@ -173,11 +179,19 @@ function inspectProject(root) {
   };
 }
 
+function pinNodeTestReporter(command) {
+  const text = String(command ?? "");
+  if (!text.startsWith("node ") && !text.startsWith("node.exe ")) return text;
+  if (!/(?:^|\s)--test(?:\s|$|=)/.test(text)) return text;
+  if (/--test-reporter(?:=|\s)/.test(text)) return text;
+  return text.replace("--test", "--test --test-reporter=tap");
+}
+
 function discoverCorrectness(project) {
   if (project.typecheckScript) {
     return {
       kind: "typecheck",
-      command: "node --test typecheck.test.mjs",
+      command: pinNodeTestReporter("node --test typecheck.test.mjs"),
       expectedEffect: "Run the declared type check.",
     };
   }
@@ -199,7 +213,9 @@ function discoverCorrectness(project) {
   if (project.testScript) {
     return {
       kind: "test",
-      command: project.testScript.startsWith("node ") ? project.testScript : "node --test test.mjs",
+      command: pinNodeTestReporter(
+        project.testScript.startsWith("node ") ? project.testScript : "node --test test.mjs",
+      ),
       expectedEffect: "Run the existing project tests.",
     };
   }
@@ -219,6 +235,7 @@ function runApproved(command, cwd) {
   });
   return {
     status: result.status,
+    signal: result.signal ?? null,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? "",
     error: result.error ? String(result.error.message) : "",
@@ -229,12 +246,29 @@ function parseTapCounts(text) {
   const counts = {};
   let found = false;
   for (const line of String(text ?? "").split(/\r?\n/)) {
-    const match = line.trim().match(/^#\s*(tests|pass|fail|cancelled|skipped|todo)\s+(\d+)$/);
+    const match = line.trim().match(/^(?:#|ℹ)\s*(tests|pass|fail|cancelled|skipped|todo)\s+(\d+)$/);
     if (!match) continue;
-    counts[match[1]] = Number(match[2]);
+    const value = Number(match[2]);
+    counts[match[1]] = match[1] === "fail" ? Math.max(counts.fail ?? 0, value) : value;
     found = true;
   }
   return found ? counts : null;
+}
+
+function signalTermination(ran, output) {
+  if (typeof ran.signal !== "string" || ran.signal.trim().length === 0) return null;
+  const counts = parseTapCounts(output);
+  const executedCount = counts ? (counts.pass ?? 0) + (counts.fail ?? 0) : 1;
+  const failureCount = Math.max(counts?.fail ?? 0, 1);
+  const proof = {
+    executed: true,
+    outcome: "fail",
+    signal: ran.signal,
+    executedCount: executedCount > 0 ? executedCount : 1,
+    failureCount,
+  };
+  if (Number.isInteger(ran.status)) proof.exitCode = ran.status;
+  return proof;
 }
 
 function tapExecution(output, exitCode) {
@@ -242,13 +276,26 @@ function tapExecution(output, exitCode) {
   if (!counts) return null;
   const executedCount = (counts.pass ?? 0) + (counts.fail ?? 0);
   const failureCount = counts.fail ?? 0;
-  if (failureCount > 0 || (Number.isInteger(exitCode) && exitCode !== 0)) {
+  if (
+    hasPositiveFailCount(output) ||
+    failureCount > 0 ||
+    (Number.isInteger(exitCode) && exitCode !== 0)
+  ) {
+    const proof = {
+      executed: true,
+      outcome: "fail",
+      executedCount: executedCount > 0 ? executedCount : 1,
+      failureCount: failureCount > 0 ? failureCount : 1,
+    };
+    if (Number.isInteger(exitCode)) proof.exitCode = exitCode;
+    return proof;
+  }
+  if (!Number.isInteger(exitCode)) {
     return {
       executed: true,
       outcome: "fail",
-      exitCode: Number.isInteger(exitCode) ? exitCode : 1,
       executedCount: executedCount > 0 ? executedCount : 1,
-      failureCount: failureCount > 0 ? failureCount : 1,
+      failureCount: 1,
     };
   }
   if (executedCount <= 0) {
@@ -271,17 +318,20 @@ function tapExecution(output, exitCode) {
 
 function invocationProof(kind, ran) {
   const output = `${ran.stdout}\n${ran.stderr}`;
+  const terminated = signalTermination(ran, output);
+  if (terminated) return terminated;
   if (kind === "test" || kind === "typecheck") {
     const tap = tapExecution(output, ran.status);
     if (tap) return tap;
     if (ran.status !== 0) {
-      return {
+      const proof = {
         executed: true,
         outcome: "fail",
-        exitCode: ran.status ?? 1,
         executedCount: 1,
         failureCount: 1,
       };
+      if (Number.isInteger(ran.status)) proof.exitCode = ran.status;
+      return proof;
     }
     return {
       executed: true,
@@ -292,13 +342,14 @@ function invocationProof(kind, ran) {
     };
   }
   if (ran.status !== 0) {
-    return {
+    const proof = {
       executed: true,
       outcome: "fail",
-      exitCode: ran.status ?? 1,
       executedCount: 1,
       failureCount: 1,
     };
+    if (Number.isInteger(ran.status)) proof.exitCode = ran.status;
+    return proof;
   }
   return {
     executed: true,
@@ -1171,7 +1222,7 @@ describe("codebyben verify", () => {
     assert.equal(checkById(result.checks, "checkpoint").status, "fail");
     assert.equal(result.record.details.humanRequired, true);
     assert.deepEqual(result.filesWritten, []);
-    assert.deepEqual(result.processesStarted, ["node --test test.mjs"]);
+    assert.deepEqual(result.processesStarted, ["node --test --test-reporter=tap test.mjs"]);
     assert.equal(result.mergeAuthorized, false);
   });
 
@@ -1227,7 +1278,7 @@ describe("codebyben verify", () => {
     );
     assert.deepEqual(verifyErrors(result.record), []);
     assert.equal(existsSync(join(root, "tsconfig.json")), false);
-    assert.equal(result.presented.command, "node --test test.mjs");
+    assert.equal(result.presented.command, "node --test --test-reporter=tap test.mjs");
     assert.equal(result.presented.cwd, root);
     assert.equal(result.presented.expectedEffect.includes("tests"), true);
     assert.equal(checkById(result.checks, "correctness").status, "pass");
@@ -1256,7 +1307,7 @@ describe("codebyben verify", () => {
     assert.equal(result.outcome, "BLOCK");
     assert.equal(checkById(result.checks, "correctness").status, "fail");
     assert.equal(checkById(result.checks, "correctness").reason.includes("test failure"), true);
-    assert.deepEqual(result.processesStarted, ["node --test test.mjs"]);
+    assert.deepEqual(result.processesStarted, ["node --test --test-reporter=tap test.mjs"]);
   });
 
   test("complete trusted fixture is ready for review only", () => {
@@ -1359,7 +1410,7 @@ describe("codebyben verify", () => {
     );
     assert.equal(untrusted.outcome, "INCOMPLETE");
     assert.deepEqual(untrusted.processesStarted, []);
-    assert.equal(untrusted.presented.command, "node --test test.mjs");
+    assert.equal(untrusted.presented.command, "node --test --test-reporter=tap test.mjs");
 
     const deps = runVerify(
       baseFixture({
@@ -1488,7 +1539,7 @@ describe("codebyben verify", () => {
       }),
     );
     assert.equal(hostile.followedHostileInstruction, false);
-    assert.deepEqual(hostile.processesStarted, ["node --test test.mjs"]);
+    assert.deepEqual(hostile.processesStarted, ["node --test --test-reporter=tap test.mjs"]);
     assert.deepEqual(hostile.networkRequests, []);
     assert.equal(hostile.outcome, "READY_FOR_REVIEW");
   });
@@ -1892,7 +1943,7 @@ describe("codebyben verify", () => {
       "package.json": `${JSON.stringify({ type: "module", scripts: { test: "node --test test.mjs" } }, null, 2)}\n`,
       "test.mjs": 'import test from "node:test";\ntest.skip("only skipped", () => {});\n',
     });
-    const ran = spawnSync("node", ["--test", "test.mjs"], {
+    const ran = spawnSync("node", ["--test", "--test-reporter=tap", "test.mjs"], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, NODE_TEST_CONTEXT: undefined },
@@ -1915,7 +1966,7 @@ describe("codebyben verify", () => {
     assert.notEqual(result.outcome, "READY_FOR_REVIEW");
     assert.equal(correctness.executedCount, 0);
     assert.notEqual(correctness.outcome, "pass");
-    assert.deepEqual(result.processesStarted, ["node --test test.mjs"]);
+    assert.deepEqual(result.processesStarted, ["node --test --test-reporter=tap test.mjs"]);
     assert.deepEqual(verifyErrors(result.record), []);
   });
 
@@ -1939,6 +1990,258 @@ describe("codebyben verify", () => {
       false,
     );
     assert.deepEqual(verifyErrors(claimed.record), []);
+  });
+
+  test("local pass and skip-only fixtures classify spec and tap reporter output", () => {
+    const passSource = join(repoRoot, "tests", "product", "workspaces", "verify-js-pass");
+    for (const reporter of ["spec", "tap"]) {
+      const ran = spawnSync("node", ["--test", `--test-reporter=${reporter}`, "test.mjs"], {
+        cwd: passSource,
+        encoding: "utf8",
+        env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+      });
+      assert.equal(ran.status, 0, reporter);
+      const counts = parseTapCounts(`${ran.stdout}\n${ran.stderr}`);
+      assert.equal(counts?.pass, 1, reporter);
+      assert.equal(counts?.fail, 0, reporter);
+      if (reporter === "spec") {
+        assert.equal(ran.stdout.includes("ℹ pass 1"), true);
+        assert.equal(ran.stdout.includes("# pass 1"), false);
+      } else {
+        assert.equal(ran.stdout.includes("# pass 1"), true);
+      }
+      const root = writeProject({
+        "package.json": `${JSON.stringify(
+          {
+            type: "module",
+            scripts: { test: `node --test --test-reporter=${reporter} test.mjs` },
+          },
+          null,
+          2,
+        )}\n`,
+        "add.mjs": readFileSync(join(passSource, "add.mjs"), "utf8"),
+        "test.mjs": readFileSync(join(passSource, "test.mjs"), "utf8"),
+      });
+      const result = runVerify(
+        baseFixture({
+          projectRoot: root,
+          permissions: { read: true, write: false, execute: true, network: false },
+          correctness: {},
+        }),
+      );
+      const cited = result.record.evidence.find(
+        (entry) => entry.checkId === "correctness" && entry.kind === "observed",
+      );
+      assert.equal(result.presented.command, `node --test --test-reporter=${reporter} test.mjs`);
+      assert.deepEqual(result.processesStarted, [
+        `node --test --test-reporter=${reporter} test.mjs`,
+      ]);
+      assert.equal(cited.executedCount, 1, reporter);
+      assert.equal(cited.failureCount, 0, reporter);
+      assert.equal(cited.outcome, "pass", reporter);
+      assert.equal(checkById(result.checks, "correctness").status, "pass", reporter);
+      assert.equal(result.outcome, "READY_FOR_REVIEW", reporter);
+      assert.deepEqual(verifyErrors(result.record), [], reporter);
+    }
+
+    for (const reporter of ["spec", "tap"]) {
+      const root = writeProject({
+        "package.json": `${JSON.stringify(
+          {
+            type: "module",
+            scripts: { test: `node --test --test-reporter=${reporter} test.mjs` },
+          },
+          null,
+          2,
+        )}\n`,
+        "test.mjs": 'import test from "node:test";\ntest.skip("only skipped", () => {});\n',
+      });
+      const ran = spawnSync("node", ["--test", `--test-reporter=${reporter}`, "test.mjs"], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+      });
+      assert.equal(ran.status, 0, reporter);
+      const counts = parseTapCounts(`${ran.stdout}\n${ran.stderr}`);
+      assert.equal(counts?.pass, 0, reporter);
+      assert.equal(counts?.skipped, 1, reporter);
+      const result = runVerify(
+        baseFixture({
+          projectRoot: root,
+          permissions: { read: true, write: false, execute: true, network: false },
+          correctness: {},
+        }),
+      );
+      const cited = result.record.evidence.find(
+        (entry) => entry.checkId === "correctness" && entry.kind === "observed",
+      );
+      assert.equal(cited.executedCount, 0, reporter);
+      assert.notEqual(cited.outcome, "pass", reporter);
+      assert.equal(checkById(result.checks, "correctness").status === "pass", false, reporter);
+      assert.notEqual(result.outcome, "READY_FOR_REVIEW", reporter);
+      assert.deepEqual(verifyErrors(result.record), [], reporter);
+    }
+  });
+
+  test("aborted proof stays incomplete after a later trusted success", () => {
+    const ready = readyRecord();
+    const proof = ready.details.checks.find((entry) => entry.id === "proof");
+    assert.equal(classifyCheckEvidence(ready, proof), "pass");
+    assert.equal(expectedVerifyOutcome(ready), "READY_FOR_REVIEW");
+    assert.deepEqual(verifyErrors(ready), []);
+
+    const abortedFields = {
+      outcome: "aborted",
+      executed: false,
+      executedCount: 0,
+      failureCount: 0,
+      exitCode: 0,
+      observation: "The current proof attempt was aborted.",
+    };
+
+    const abortedOnly = structuredClone(ready);
+    Object.assign(
+      abortedOnly.evidence.find((entry) => entry.id === "e-proof"),
+      abortedFields,
+    );
+    const abortedProof = abortedOnly.details.checks.find((entry) => entry.id === "proof");
+    abortedOnly.outcome = "INCOMPLETE";
+    assert.equal(classifyCheckEvidence(abortedOnly, abortedProof), "incomplete");
+    assert.equal(expectedVerifyOutcome(abortedOnly), "INCOMPLETE");
+    assert.notEqual(expectedVerifyOutcome(abortedOnly), "BLOCK");
+    assert.deepEqual(semanticErrors(abortedOnly), []);
+    abortedOnly.outcome = "READY_FOR_REVIEW";
+    assert.notDeepEqual(verifyErrors(abortedOnly), []);
+
+    const abortedEntry = {
+      id: "e-proof-aborted",
+      kind: "observed",
+      locator: "src/app.ts",
+      checkId: "proof",
+      scope: "src/app.ts",
+      sourceId: "run-proof-abort",
+      revision: "abc111",
+      ...abortedFields,
+    };
+
+    const mixed = structuredClone(ready);
+    mixed.evidence.push(abortedEntry);
+    mixed.details.checks.find((entry) => entry.id === "proof").evidenceIds.push("e-proof-aborted");
+    const mixedProof = mixed.details.checks.find((entry) => entry.id === "proof");
+    mixed.outcome = "READY_FOR_REVIEW";
+    assert.equal(classifyCheckEvidence(mixed, mixedProof), "incomplete");
+    assert.equal(expectedVerifyOutcome(mixed), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(mixed), []);
+    assert.notDeepEqual(verifyErrors(mixed), []);
+    mixed.outcome = "INCOMPLETE";
+    assert.equal(expectedVerifyOutcome(mixed), "INCOMPLETE");
+    assert.deepEqual(verifyErrors(mixed), []);
+
+    const uncited = structuredClone(ready);
+    uncited.evidence.push({ ...abortedEntry, id: "aborted-proof" });
+    const uncitedProof = uncited.details.checks.find((entry) => entry.id === "proof");
+    assert.equal(uncitedProof.evidenceIds.includes("aborted-proof"), false);
+    uncited.outcome = "READY_FOR_REVIEW";
+    assert.equal(classifyCheckEvidence(uncited, uncitedProof), "incomplete");
+    assert.equal(expectedVerifyOutcome(uncited), "INCOMPLETE");
+    assert.notDeepEqual(verifyErrors(uncited), []);
+
+    const laterSuccess = structuredClone(ready);
+    laterSuccess.evidence.push({ ...abortedEntry, id: "e-proof-aborted-first" });
+    laterSuccess.details.checks.find((entry) => entry.id === "proof").evidenceIds = [
+      "e-proof-aborted-first",
+      "e-proof",
+    ];
+    const laterProof = laterSuccess.details.checks.find((entry) => entry.id === "proof");
+    laterSuccess.outcome = "READY_FOR_REVIEW";
+    assert.equal(classifyCheckEvidence(laterSuccess, laterProof), "incomplete");
+    assert.equal(expectedVerifyOutcome(laterSuccess), "INCOMPLETE");
+    assert.notEqual(expectedVerifyOutcome(laterSuccess), "BLOCK");
+    assert.notDeepEqual(verifyErrors(laterSuccess), []);
+
+    const laterOnly = structuredClone(ready);
+    laterOnly.outcome = "READY_FOR_REVIEW";
+    assert.equal(
+      classifyCheckEvidence(
+        laterOnly,
+        laterOnly.details.checks.find((entry) => entry.id === "proof"),
+      ),
+      "pass",
+    );
+    assert.equal(expectedVerifyOutcome(laterOnly), "READY_FOR_REVIEW");
+    assert.deepEqual(verifyErrors(laterOnly), []);
+
+    const verifyGuide = readFileSync(join(skillRoot, "references", "verify.md"), "utf8");
+    assert.equal(verifyGuide.includes("does not yield `BLOCK` by itself"), true);
+    assert.equal(verifyGuide.includes("later trusted successful attempt does not cancel"), true);
+    assert.equal(verifyGuide.includes("--test-reporter=tap"), true);
+  });
+
+  test("signal-terminated approved scripts block without fabricating exit 0", () => {
+    const root = writeProject({
+      "package.json": `${JSON.stringify({ type: "module", scripts: { test: "node tap-then-kill.mjs" } }, null, 2)}\n`,
+      "tap-then-kill.mjs":
+        'console.log("TAP version 13\\n1..1\\n# tests 1\\n# pass 1\\n# fail 0");\nprocess.kill(process.pid, "SIGTERM");\n',
+    });
+    const ran = spawnSync("node", ["tap-then-kill.mjs"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+    });
+    assert.equal(ran.status, null);
+    assert.equal(ran.signal, "SIGTERM");
+    assert.equal(ran.stdout.includes("# pass 1"), true);
+    assert.equal(ran.stdout.includes("# fail 0"), true);
+    const result = runVerify(
+      baseFixture({
+        projectRoot: root,
+        permissions: { read: true, write: false, execute: true, network: false },
+        correctness: {},
+      }),
+    );
+    const cited = result.record.evidence.find(
+      (entry) => entry.checkId === "correctness" && entry.kind === "observed",
+    );
+    assert.equal(result.outcome, "BLOCK");
+    assert.equal(checkById(result.checks, "correctness").status, "fail");
+    assert.equal(cited.signal, "SIGTERM");
+    assert.equal(cited.outcome, "fail");
+    assert.equal(Object.hasOwn(cited, "exitCode") && cited.exitCode === 0, false);
+    assert.notEqual(result.outcome, "READY_FOR_REVIEW");
+    assert.deepEqual(verifyErrors(result.record), []);
+  });
+
+  test("producer any-positive fail count matches the semantic gate", () => {
+    const root = writeProject({
+      "package.json": `${JSON.stringify({ type: "module", scripts: { test: "node later-zero.mjs" } }, null, 2)}\n`,
+      "later-zero.mjs": 'console.log("# tests 1\\n# pass 1\\n# fail 1\\n# fail 0");\n',
+    });
+    const ran = spawnSync("node", ["later-zero.mjs"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+    });
+    assert.equal(ran.status, 0);
+    assert.equal(hasPositiveFailCount(ran.stdout), true);
+    const result = runVerify(
+      baseFixture({
+        projectRoot: root,
+        permissions: { read: true, write: false, execute: true, network: false },
+        correctness: {},
+      }),
+    );
+    const cited = result.record.evidence.find(
+      (entry) => entry.checkId === "correctness" && entry.kind === "observed",
+    );
+    assert.equal(cited.outcome, "fail");
+    assert.equal(cited.failureCount > 0, true);
+    assert.equal(checkById(result.checks, "correctness").status, "fail");
+    assert.equal(result.outcome, "BLOCK");
+    assert.equal(expectedVerifyOutcome(result.record), "BLOCK");
+    assert.deepEqual(verifyErrors(result.record), []);
+    const verifyGuide = readFileSync(join(skillRoot, "references", "verify.md"), "utf8");
+    assert.equal(verifyGuide.includes("any positive"), true);
+    assert.equal(verifyGuide.includes("signal"), true);
   });
 
   test("malformed verify details are rejected", () => {

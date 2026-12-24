@@ -351,7 +351,7 @@ function commandOnPath(name, pathValue) {
 }
 
 function runWorkspaceTests(dir) {
-  return spawnSync(process.execPath, ["--test", "test.mjs"], {
+  return spawnSync(process.execPath, ["--test", "--test-reporter=tap", "test.mjs"], {
     cwd: dir,
     encoding: "utf8",
     env: { ...process.env, NODE_TEST_CONTEXT: undefined },

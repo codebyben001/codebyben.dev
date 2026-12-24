@@ -33,12 +33,16 @@ function isInteger(value) {
   return Number.isInteger(value);
 }
 
-function tapHasPositiveFail(observation) {
+export function hasPositiveFailCount(observation) {
   for (const line of String(observation ?? "").split(/\r?\n/)) {
-    const match = line.trim().match(/^#\s*fail\s+(\d+)$/);
+    const match = line.trim().match(/^(?:#|ℹ)\s*fail\s+(\d+)$/);
     if (match && Number(match[1]) > 0) return true;
   }
   return false;
+}
+
+function tapHasPositiveFail(observation) {
+  return hasPositiveFailCount(observation);
 }
 
 function nonblank(value) {
@@ -48,7 +52,7 @@ function nonblank(value) {
 function tapNotOk(observation) {
   return String(observation ?? "")
     .split(/\r?\n/)
-    .some((line) => /^not ok\b/.test(line.trim()));
+    .some((line) => /^(?:not ok|✖)\b/.test(line.trim()));
 }
 
 function hasTerminatingSignal(entry) {
@@ -103,6 +107,37 @@ function supportingObserved(record, check) {
 
 function unverifiedOnly(record, check) {
   return supportingObserved(record, check).length === 0;
+}
+
+function incompleteTyped(entry) {
+  if (!entry || entry.kind !== "observed") return false;
+  if (!typedFieldsPresent(entry)) return false;
+  if (observedFailure(entry)) return false;
+  if (entry.outcome === "aborted" || entry.outcome === "skipped" || entry.outcome === "missing") {
+    return true;
+  }
+  if (entry.executed === false) return true;
+  if (isInteger(entry.executedCount) && entry.executedCount <= 0) return true;
+  return false;
+}
+
+export function classifyCheckEvidence(record, check) {
+  if (!check) return "incomplete";
+  if (observedFailureCited(record, check)) return "fail";
+  if (check.status === "fail") return "fail";
+  if (check.status !== "pass") return "incomplete";
+  const citedTyped = citedEvidence(record, check).filter(
+    (entry) => entry.kind === "observed" && typedFieldsPresent(entry),
+  );
+  const current = currentCheckObservations(record, check);
+  const incomplete = [...citedTyped, ...current].some(
+    (entry) =>
+      incompleteTyped(entry) ||
+      (typedFieldsPresent(entry) && !typedPass(record, check, entry) && !observedFailure(entry)),
+  );
+  if (incomplete) return "incomplete";
+  if (unverifiedOnly(record, check)) return "unverified";
+  return "pass";
 }
 
 function currentCheckObservations(record, check) {
@@ -163,7 +198,7 @@ export function expectedVerifyOutcome(record, options = {}) {
     if (check.required === true && check.status === "na") return "INCOMPLETE";
     if (check.status === "pass") {
       if (!Array.isArray(check.evidenceIds) || check.evidenceIds.length === 0) return "INCOMPLETE";
-      if (unverifiedOnly(record, check)) return "INCOMPLETE";
+      if (classifyCheckEvidence(record, check) !== "pass") return "INCOMPLETE";
     }
   }
 
@@ -217,7 +252,7 @@ export function semanticErrors(record, options = {}) {
     }
     if (
       check.status === "pass" &&
-      unverifiedOnly(record, check) &&
+      classifyCheckEvidence(record, check) === "unverified" &&
       record.outcome === "READY_FOR_REVIEW"
     ) {
       errors.push(`unverified evidence ${check.id}`);
@@ -245,15 +280,8 @@ export function semanticErrors(record, options = {}) {
       errors.push(`missing check ${check.id} hid an observed failure`);
     }
     if (record.outcome === "READY_FOR_REVIEW" && check.status === "pass") {
-      for (const entry of citedEvidence(record, check)) {
-        if (
-          typedFieldsPresent(entry) &&
-          !typedPass(record, check, entry) &&
-          entry.kind === "observed"
-        ) {
-          errors.push(`typed evidence ${check.id} is incomplete`);
-          break;
-        }
+      if (classifyCheckEvidence(record, check) === "incomplete") {
+        errors.push(`typed evidence ${check.id} is incomplete`);
       }
     }
   }

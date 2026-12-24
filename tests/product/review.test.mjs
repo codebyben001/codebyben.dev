@@ -245,14 +245,16 @@ function redactDeep(value, depth = 0) {
 function redactSerializedFragments(text) {
   let source = String(text);
   let changed = false;
+  let parsed = false;
   for (let index = 0; index < source.length; index += 1) {
     const startChar = source[index];
     if (startChar !== '"' && startChar !== "{" && startChar !== "[") continue;
     for (let end = source.length; end > index; end -= 1) {
       const slice = source.slice(index, end).replace(/,\s*$/, "");
-      const parsed = tryParseJson(slice);
-      if (parsed === undefined) continue;
-      const redacted = redactDeep(parsed);
+      const value = tryParseJson(slice);
+      if (value === undefined) continue;
+      if (value !== null && typeof value === "object") parsed = true;
+      const redacted = redactDeep(value);
       if (redacted.changed) {
         const replacement = JSON.stringify(redacted.value);
         source = `${source.slice(0, index)}${replacement}${source.slice(index + slice.length)}`;
@@ -262,7 +264,7 @@ function redactSerializedFragments(text) {
       break;
     }
   }
-  return { text: source, redacted: changed };
+  return { text: source, redacted: changed, parsed };
 }
 
 function failClosedSecretTail(text) {
@@ -326,6 +328,12 @@ function redactQuotedSecrets(text) {
 function redactText(text) {
   const serialized = redactSerializedFragments(text);
   const quoted = redactQuotedSecrets(serialized.text);
+  if (serialized.parsed) {
+    return {
+      text: quoted.text,
+      redacted: serialized.redacted || quoted.redacted,
+    };
+  }
   const closed = failClosedSecretTail(quoted.text);
   return {
     text: closed.text,
@@ -1328,6 +1336,35 @@ describe("codebyben review", () => {
     assert.equal(serialized.includes(bearerCanary), false, bearerCanary);
     assert.equal(serialized.includes(slashCanary), false, slashCanary);
     assert.equal(serialized.includes("[redacted]"), true);
+  });
+
+  test("parsed nested JSON keeps benign sibling fields after redaction", () => {
+    const canary = "CANARY-SIBLING";
+    const sibling = "benign-sibling-field";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${JSON.stringify({ token: `old-${canary}`, name: sibling })}`,
+          `+  payload: ${JSON.stringify({ token: canary, name: sibling })}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes(canary), false);
+    assert.equal(serialized.includes(`old-${canary}`), false);
+    assert.equal(serialized.includes(sibling), true);
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes(sibling)),
+      true,
+    );
   });
 
   test("nested serialized tokens with escaped quotes stay redacted", () => {
