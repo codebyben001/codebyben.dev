@@ -1,17 +1,15 @@
 #!/usr/bin/env node
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import {
   PINNED_TREE,
-  RELATIVE_BINARY,
   assertNoUntrustedCargoConfig,
   cargoArgs,
   cargoCommand,
   computeGitTree,
   copyVendorTree,
   createIsolatedBuildDirs,
-  ensureSafeDir,
   isolatedBuildEnv,
   isCliEntrypoint,
   pathsFor,
@@ -21,9 +19,10 @@ import {
   verifyVendor,
   writeExclusiveAtomic,
 } from "./ai-slop-lint-lib.mjs";
-import { createHash } from "node:crypto";
 
-export function buildAiSlopLint(root) {
+let activeSession = null;
+
+function compileSession(root) {
   const paths = pathsFor(root);
   const verified = verifyVendor(paths.repoRoot);
   const rust = resolveRust();
@@ -56,10 +55,11 @@ export function buildAiSlopLint(root) {
           ...rust.env,
           CARGO_HOME: isolated.cargoHome,
           CARGO_TARGET_DIR: isolated.targetDir,
+          RUSTC: rust.rustc,
         }),
       },
     );
-    if (built.status !== 0) {
+    if (built.error || built.status !== 0) {
       throw new Error("ai-slop-lint build failed");
     }
     const produced = join(
@@ -72,31 +72,77 @@ export function buildAiSlopLint(root) {
     if (producedStat.isSymbolicLink() || !producedStat.isFile()) {
       throw new Error("release binary is not a regular file");
     }
-    const bytes = readFileSync(produced);
-    ensureSafeDir(paths.cacheRoot, paths.repoRoot);
-    ensureSafeDir(join(paths.cacheRoot, "bin"), paths.repoRoot);
-    writeExclusiveAtomic(paths.binaryPath, bytes, 0o755, paths.repoRoot);
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    writeExclusiveAtomic(paths.binaryDigestPath, `${digest}\n`, 0o600, paths.repoRoot);
-    const installed = lstatSync(paths.binaryPath);
+    const binDir = join(isolated.root, "bin");
+    const inputDir = join(isolated.root, "inputs");
+    mkdirSync(binDir, { recursive: true, mode: 0o700 });
+    mkdirSync(inputDir, { recursive: true, mode: 0o700 });
+    const binaryPath = join(
+      binDir,
+      process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
+    );
+    writeExclusiveAtomic(binaryPath, readFileSync(produced), 0o755, isolated.root);
+    const installed = lstatSync(binaryPath);
     if (installed.isSymbolicLink() || !installed.isFile() || installed.nlink > 1) {
       throw new Error("installed binary is not a regular exclusive file");
     }
     return {
-      binaryPath: paths.binaryPath,
-      relativeBinary: RELATIVE_BINARY,
+      ...isolated,
+      binaryPath,
+      inputDir,
       files: verified.files,
       commit: verified.pin.commit,
+      rootPath: paths.repoRoot,
     };
-  } finally {
+  } catch (error) {
     removeIsolatedBuildDirs(isolated);
+    throw error;
   }
+}
+
+export function buildAiSlopLint(root) {
+  const session = compileSession(root);
+  removeIsolatedBuildDirs(session);
+  return {
+    files: session.files,
+    commit: session.commit,
+    privateBuild: true,
+  };
+}
+
+export function acquireSessionBinary(root) {
+  const paths = pathsFor(root);
+  if (activeSession && activeSession.rootPath === paths.repoRoot) {
+    return activeSession;
+  }
+  if (activeSession) releaseSessionBinary();
+  activeSession = compileSession(root);
+  return activeSession;
+}
+
+export function releaseSessionBinary() {
+  if (!activeSession) return;
+  removeIsolatedBuildDirs(activeSession);
+  activeSession = null;
+}
+
+function cleanupSession() {
+  releaseSessionBinary();
+}
+
+process.on("exit", cleanupSession);
+
+export function writeSessionInput(session, name, bytes) {
+  const destination = join(session.inputDir, name);
+  writeExclusiveAtomic(destination, bytes, 0o600, session.root, { allowReplace: true });
+  return destination;
 }
 
 if (isCliEntrypoint(import.meta.url)) {
   try {
     const result = buildAiSlopLint();
-    process.stdout.write(`${result.relativeBinary}\n`);
+    process.stdout.write(
+      `private session build succeeded (${result.files} pinned files, commit ${result.commit})\n`,
+    );
   } catch (error) {
     process.stderr.write(`ai-slop-lint build failed: ${publicErrorReason(error)}\n`);
     process.exitCode = 1;

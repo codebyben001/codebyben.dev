@@ -483,10 +483,11 @@ function trustedBinary(path) {
   return real;
 }
 
-function rustupWhich(toolchain, command) {
+function rustupWhich(command, toolchain) {
   const rustup = findOnPath("rustup");
   if (!rustup) return null;
-  const found = runCapture(rustup, ["which", "--toolchain", toolchain, command], {
+  const args = toolchain ? ["which", "--toolchain", toolchain, command] : ["which", command];
+  const found = runCapture(rustup, args, {
     env: isolatedBuildEnv(),
   });
   if (found.status !== 0) return null;
@@ -521,27 +522,37 @@ function verifyToolchainPair(rustc, cargo) {
   return parsed;
 }
 
+function acceptToolchain(rustc, cargo, extraEnv = {}) {
+  const min = { major: 1, minor: 85, patch: 0 };
+  const version = runCapture(rustc, ["--version"], { env: isolatedBuildEnv() });
+  if (version.status !== 0 || !versionAtLeast(parseRustcVersion(version.stdout), min)) {
+    return null;
+  }
+  verifyToolchainPair(rustc, cargo);
+  return { rustc, cargo, env: { ...extraEnv, RUSTC: rustc } };
+}
+
 export function resolveRust() {
   const pin = readPin();
-  const min = { major: 1, minor: 85, patch: 0 };
+  const activeRustc = rustupWhich("rustc");
+  const activeCargo = rustupWhich("cargo");
+  if (activeRustc && activeCargo) {
+    const accepted = acceptToolchain(activeRustc, activeCargo);
+    if (accepted) return accepted;
+  }
+  const pinnedRustc = rustupWhich("rustc", pin.rustVersion);
+  const pinnedCargo = rustupWhich("cargo", pin.rustVersion);
+  if (pinnedRustc && pinnedCargo) {
+    const accepted = acceptToolchain(pinnedRustc, pinnedCargo, {
+      RUSTUP_TOOLCHAIN: pin.rustVersion,
+    });
+    if (accepted) return accepted;
+  }
   const pathRustc = findOnPath("rustc");
   const pathCargo = findOnPath("cargo");
   if (pathRustc && pathCargo) {
-    const version = runCapture(pathRustc, ["--version"], { env: isolatedBuildEnv() });
-    if (version.status === 0 && versionAtLeast(parseRustcVersion(version.stdout), min)) {
-      verifyToolchainPair(pathRustc, pathCargo);
-      return { rustc: pathRustc, cargo: pathCargo, env: {} };
-    }
-  }
-  const pinnedRustc = rustupWhich(pin.rustVersion, "rustc");
-  const pinnedCargo = rustupWhich(pin.rustVersion, "cargo");
-  if (pinnedRustc && pinnedCargo) {
-    verifyToolchainPair(pinnedRustc, pinnedCargo);
-    return {
-      rustc: pinnedRustc,
-      cargo: pinnedCargo,
-      env: { RUSTUP_TOOLCHAIN: pin.rustVersion },
-    };
+    const accepted = acceptToolchain(pathRustc, pathCargo);
+    if (accepted) return accepted;
   }
   return null;
 }
@@ -888,6 +899,37 @@ function isUtf8Boundary(buffer, offset) {
   return (buffer[offset] & 0xc0) !== 0x80;
 }
 
+function floorCharBoundary(buffer, offset) {
+  let index = Math.min(Math.max(offset, 0), buffer.length);
+  while (index > 0 && !isUtf8Boundary(buffer, index)) index -= 1;
+  return index;
+}
+
+export function makeExcerpt(source, start, end) {
+  const buffer = Buffer.isBuffer(source) ? source : Buffer.from(String(source), "utf8");
+  const clampedStart = floorCharBoundary(buffer, start);
+  const clampedEnd = Math.max(floorCharBoundary(buffer, end), clampedStart);
+  const raw = buffer.subarray(clampedStart, clampedEnd).toString("utf8");
+  let out = "";
+  let prevWs = false;
+  for (const char of raw) {
+    if (/\p{White_Space}/u.test(char)) {
+      if (!prevWs) {
+        out += " ";
+        prevWs = true;
+      }
+    } else {
+      out += char;
+      prevWs = false;
+    }
+    if (Buffer.byteLength(out, "utf8") >= 68) {
+      out += "…";
+      break;
+    }
+  }
+  return out;
+}
+
 export function lineColAt(source, byteOffset) {
   const buffer = Buffer.isBuffer(source) ? source : Buffer.from(source, "utf8");
   const clamped = Math.min(Math.max(byteOffset, 0), buffer.length);
@@ -935,7 +977,7 @@ function parseFinding(value, sourceBytes) {
     if (!isUtf8Boundary(sourceBytes, start) || !isUtf8Boundary(sourceBytes, end)) {
       throw new Error("malformed JSON");
     }
-    if (sourceBytes.subarray(start, end).toString("utf8") !== excerpt) {
+    if (makeExcerpt(sourceBytes, start, end) !== excerpt) {
       throw new Error("malformed JSON");
     }
     const position = lineColAt(sourceBytes, start);
@@ -954,12 +996,16 @@ function parseFinding(value, sourceBytes) {
     col_utf16: colUtf16,
     span: [start, end],
     excerpt,
+    why: value.why,
+    guidance: value.guidance,
+    detail: Object.hasOwn(value, "detail") ? value.detail : undefined,
   };
 }
 
 function diagnosticIdentity(finding) {
   return [
     finding.id,
+    finding.family,
     finding.severity,
     finding.action,
     finding.line,
@@ -968,6 +1014,9 @@ function diagnosticIdentity(finding) {
     finding.span[0],
     finding.span[1],
     finding.excerpt,
+    finding.why,
+    finding.guidance,
+    finding.detail ?? "",
   ].join("\0");
 }
 
@@ -1100,6 +1149,10 @@ export function parseToolJson(
     if (new Set(resolved).size !== resolved.length) throw new Error("malformed JSON");
     const introduced = parsed.introduced.map((finding) => parseFinding(finding, sourceBytes));
     const remaining = parsed.remaining.map((finding) => parseFinding(finding, sourceBytes));
+    const introducedIds = new Set(introduced.map((finding) => finding.id));
+    for (const id of resolved) {
+      if (introducedIds.has(id)) throw new Error("malformed JSON");
+    }
     assertIntroducedSurplus(remaining, introduced);
     const remainingCounts = countById(remaining);
     const introducedCounts = countById(introduced);

@@ -10,12 +10,16 @@ import {
   parseToolJson,
   publicErrorReason,
   resolveAgainstSnapshot,
-  resolveBinary,
   resolvePublicProse,
   resolveTestBinary,
   sanitizeBriefOutput,
   summarizeReport,
 } from "./ai-slop-lint-lib.mjs";
+import {
+  acquireSessionBinary,
+  releaseSessionBinary,
+  writeSessionInput,
+} from "./build-ai-slop-lint.mjs";
 
 function usage() {
   return `usage: node scripts/prose-check.mjs <brief|check> [options]
@@ -27,11 +31,11 @@ load packs, run init, or send prose over the network.
   brief [--profile readme]
   check <public.md> [--profile readme] [--against <public.md|snapshot.md>] [--json]
 
-Always passes --no-config and --limit 0. Missing binary: skip notice and exit 0.
+Always passes --no-config and --limit 0. Each run rebuilds a private binary in a
+fresh temporary directory and does not execute persistent .cache binaries.
 Tool failure (exit 2, crash, unexpected brief status, or malformed JSON): exit 2.
 Inputs larger than 256 KiB fail closed with no partial counts.
 JSON tool output larger than 4 MiB fails closed with no partial counts.
-Build: node scripts/build-ai-slop-lint.mjs
 `;
 }
 
@@ -109,21 +113,21 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
     return 0;
   }
   let resolved;
+  let session = null;
   try {
-    resolved =
-      binary !== undefined
-        ? binary
-        : testBinary
-          ? resolveTestBinary(testBinary)
-          : resolveBinary(root);
+    if (binary !== undefined) {
+      resolved = binary;
+    } else if (testBinary) {
+      resolved = resolveTestBinary(testBinary);
+    } else {
+      session = acquireSessionBinary(root);
+      resolved = session.binaryPath;
+    }
   } catch (error) {
     return fail(error, options.json);
   }
   if (!resolved) {
-    return skip(
-      "ai-slop-lint binary is missing; build with node scripts/build-ai-slop-lint.mjs",
-      options.json,
-    );
+    return skip("ai-slop-lint private build is unavailable", options.json);
   }
   const args = ["--no-config"];
   let displayPath = "brief";
@@ -136,11 +140,14 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
     } else {
       const file = resolvePublicProse(options.file, root);
       displayPath = file.relative;
-      expectedPath = file.absolute;
       source = file.bytes;
+      const checkedPath = session
+        ? writeSessionInput(session, "check.md", file.bytes)
+        : file.absolute;
+      expectedPath = checkedPath;
       args.unshift(
         "check",
-        file.absolute,
+        checkedPath,
         "--profile",
         options.profile,
         "--fail-on",
@@ -151,7 +158,10 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
       );
       if (options.against) {
         const against = resolveAgainstSnapshot(options.against, root);
-        args.push("--against", against.absolute);
+        const againstPath = session
+          ? writeSessionInput(session, "against.md", against.bytes)
+          : against.absolute;
+        args.push("--against", againstPath);
         mode = "revision";
       }
     }
@@ -216,5 +226,7 @@ if (isCliEntrypoint(import.meta.url)) {
   } catch (error) {
     process.stderr.write(formatPublicFailure(publicErrorReason(error), false));
     process.exitCode = 2;
+  } finally {
+    releaseSessionBinary();
   }
 }

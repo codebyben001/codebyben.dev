@@ -17,14 +17,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { buildAiSlopLint } from "../scripts/build-ai-slop-lint.mjs";
+import { acquireSessionBinary, buildAiSlopLint } from "../scripts/build-ai-slop-lint.mjs";
 import { runProseCheck } from "../scripts/prose-check.mjs";
 import {
   MAX_PROSE_BYTES,
   MAX_TOOL_OUTPUT_BYTES,
   assertNoSymlinkComponents,
   assertNoUntrustedCargoConfig,
-  binaryPath,
   computeGitTree,
   createIsolatedBuildDirs,
   lineColAt,
@@ -32,7 +31,7 @@ import {
   pathsFor,
   removeIsolatedBuildDirs,
   resolveAgainstSnapshot,
-  resolveBinary,
+  makeExcerpt,
   resolvePublicProse,
   summarizeReport,
   verifyVendor,
@@ -53,9 +52,9 @@ function runWrapper(args, env = {}, script = wrapper) {
 }
 
 function runBinary(args) {
-  const binary = resolveBinary();
-  assert.ok(binary, "pinned binary is missing");
-  return spawnSync(binary, [...args, "--no-config", "--limit", "0"], {
+  const session = acquireSessionBinary();
+  assert.ok(session?.binaryPath, "pinned binary is missing");
+  return spawnSync(session.binaryPath, [...args, "--no-config", "--limit", "0"], {
     cwd: repoRoot,
     encoding: "utf8",
   });
@@ -146,14 +145,7 @@ function makeTempRoot(prefix) {
 }
 
 function ensureBuilt() {
-  try {
-    if (resolveBinary()) {
-      return { binaryPath, commit: "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9" };
-    }
-  } catch {
-    // Rebuild when the cached binary is missing or unauthenticated.
-  }
-  return buildAiSlopLint();
+  return acquireSessionBinary();
 }
 
 function makeDisposableRepo(prefix) {
@@ -245,7 +237,7 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
     const payload = JSON.parse(capture.stdout);
     assert.equal(payload.skipped, true);
     assert.equal(payload.advisory, true);
-    assert.match(payload.reason, /missing/);
+    assert.match(payload.reason, /unavailable|missing/);
   });
 
   test("builds the pinned source and distinguishes good and bad prose", () => {
@@ -253,7 +245,7 @@ describe("ai-slop-lint pin and advisory wrapper", () => {
     try {
       const built = buildAiSlopLint(disposable);
       assert.equal(built.commit, "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9");
-      assert.equal(built.relativeBinary, ".cache/ai-slop-lint/bin/ai-slop-lint");
+      assert.equal(built.privateBuild, true);
     } finally {
       rmSync(disposable, { recursive: true, force: true });
     }
@@ -568,24 +560,17 @@ describe("HOLD regressions", () => {
 
   test("build refuses a symlinked cache binary and keeps an exclusive file", () => {
     const root = makeDisposableRepo("ai-slop-lint-symlink-bin-");
-    const paths = pathsFor(root);
     try {
-      buildAiSlopLint(root);
+      const dest = join(root, "out.bin");
       const sentinel = join(root, "README.md");
       const before = readFileSync(sentinel);
-      rmSync(paths.binaryPath, { force: true });
-      symlinkSync(sentinel, paths.binaryPath);
+      symlinkSync(sentinel, dest);
       assert.throws(
-        () => buildAiSlopLint(root),
+        () => writeExclusiveAtomic(dest, Buffer.from("replacement\n"), 0o755, root),
         /symlink refused|unsafe overwrite|not a regular|not a file/,
       );
       assert.equal(readFileSync(sentinel, "utf8"), before.toString("utf8"));
-      assert.equal(lstatSync(paths.binaryPath).isSymbolicLink(), true);
-      rmSync(paths.binaryPath, { force: true });
-      const rebuilt = buildAiSlopLint(root);
-      const stat = lstatSync(rebuilt.binaryPath);
-      assert.equal(stat.isSymbolicLink(), false);
-      assert.equal(stat.nlink, 1);
+      assert.equal(lstatSync(dest).isSymbolicLink(), true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -686,7 +671,7 @@ describe("Dot HOLD consolidated fixes", () => {
         '[build]\nrustflags = ["--cfg", "repo_pwn"]\n',
       );
       const rebuilt = buildAiSlopLint(root);
-      assert.equal(lstatSync(rebuilt.binaryPath).isFile(), true);
+      assert.equal(rebuilt.privateBuild, true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -718,15 +703,17 @@ describe("Dot HOLD consolidated fixes", () => {
 
   test("hardlinked cache binary is preserved", () => {
     const root = makeDisposableRepo("ai-slop-lint-hardlink-");
-    const paths = pathsFor(root);
     try {
-      buildAiSlopLint(root);
-      const backup = readFileSync(paths.binaryPath);
-      const twin = join(paths.cacheRoot, "bin", "ai-slop-lint.twin");
-      linkSync(paths.binaryPath, twin);
-      assert.throws(() => buildAiSlopLint(root), /hardlink refused|unsafe overwrite/);
-      assert.equal(lstatSync(paths.binaryPath).nlink, 2);
-      assert.equal(readFileSync(twin).equals(backup), true);
+      const dest = join(root, "out.bin");
+      writeFileSync(dest, "original\n");
+      const twin = join(root, "out.twin");
+      linkSync(dest, twin);
+      assert.throws(
+        () => writeExclusiveAtomic(dest, Buffer.from("replacement\n"), 0o644, root),
+        /hardlink refused|unsafe overwrite/,
+      );
+      assert.equal(lstatSync(dest).nlink, 2);
+      assert.equal(readFileSync(twin, "utf8"), "original\n");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -863,7 +850,7 @@ describe("Dot HOLD consolidated fixes", () => {
       try {
         assert.equal(
           runProseCheck(["check", "README.md", "--json"], {
-            binary: resolveBinary(),
+            binary: acquireSessionBinary().binaryPath,
             root,
           }),
           2,
@@ -928,32 +915,22 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       },
     );
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, ".cache/ai-slop-lint/bin/ai-slop-lint\n");
+    assert.match(result.stdout, /^private session build succeeded /);
+    assert.equal(result.stdout.includes("/"), false);
     assert.equal(result.stdout.includes("::"), false);
     assert.equal(result.stderr.includes("::warning::SYNTHETIC"), false);
   });
 
-  test("dangling destination symlink fails closed", () => {
-    const root = makeDisposableRepo("ai-slop-lint-dangling-");
+  test("persistent cache binary is not executed", () => {
+    const root = makeDisposableRepo("ai-slop-lint-cache-");
     const paths = pathsFor(root);
     try {
       mkdirSync(join(paths.cacheRoot, "bin"), { recursive: true });
-      symlinkSync(join(root, "missing-target"), paths.binaryPath);
-      assert.throws(() => buildAiSlopLint(root), /symlink refused/);
-      assert.equal(lstatSync(paths.binaryPath).isSymbolicLink(), true);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test("replacement cache binary is not executed", () => {
-    const root = makeDisposableRepo("ai-slop-lint-replace-");
-    const paths = pathsFor(root);
-    try {
-      buildAiSlopLint(root);
       writeFileSync(paths.binaryPath, "#!/bin/sh\necho pwn\n");
       chmodSync(paths.binaryPath, 0o755);
-      assert.throws(() => resolveBinary(root), /cached binary is not authentic/);
+      const result = runProseCheck(["check", "README.md", "--json"], { root });
+      assert.equal(result, 0);
+      assert.equal(readFileSync(paths.binaryPath, "utf8").includes("pwn"), true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -1284,7 +1261,7 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       };
       try {
         return runProseCheck(["check", "README.md", "--json"], {
-          binary: resolveBinary(),
+          binary: acquireSessionBinary().binaryPath,
           root,
         });
       } finally {
@@ -1336,7 +1313,7 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
           runProseCheck(
             ["check", "README.md", "--against", ".cache/ai-slop-lint/against/README.md", "--json"],
             {
-              binary: resolveBinary(),
+              binary: acquireSessionBinary().binaryPath,
               root,
             },
           ),
@@ -1353,6 +1330,73 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       process.stdout.write = originalOut;
       process.stderr.write = originalErr;
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("excerpt normalization accepts real whitespace and truncation", () => {
+    ensureBuilt();
+    const cases = [
+      "Great  question, friend.\n",
+      "Great\tquestion, friend.\n",
+      "Great\nquestion, friend.\n",
+      [
+        "- **Speed:** Runs fast on every commit with café résumé notes.",
+        "- **Size:** Fits in a small binary after the first café pass.",
+        "- **Clarity:** Prints clean spans for every public café file.",
+        "- **Safety:** Zero external crates in the café toolchain.",
+        "- **Docs:** Keeps the café résumé wording stable.",
+        "",
+      ].join("\n"),
+    ];
+    for (const text of cases) {
+      const dir = mkdtempSync(join(tmpdir(), "ai-slop-lint-excerpt-"));
+      const file = join(dir, "sample.md");
+      try {
+        writeFileSync(file, text);
+        const ran = runBinary([
+          "check",
+          file,
+          "--profile",
+          "readme",
+          "--fail-on",
+          "advise",
+          "--json",
+        ]);
+        const report = parseToolJson(ran.stdout, {
+          mode: "check",
+          expectedPath: file,
+          expectedProfile: "readme",
+          exitStatus: ran.status,
+          source: readFileSync(file),
+        });
+        assert.ok(report.files[0].findings.length > 0);
+        for (const finding of report.files[0].findings) {
+          assert.equal(
+            finding.excerpt,
+            makeExcerpt(readFileSync(file), finding.span[0], finding.span[1]),
+          );
+        }
+        const revised = runBinary([
+          "check",
+          file,
+          "--against",
+          file,
+          "--profile",
+          "readme",
+          "--fail-on",
+          "advise",
+          "--json",
+        ]);
+        parseToolJson(revised.stdout, {
+          mode: "revision",
+          expectedPath: file,
+          expectedProfile: "readme",
+          exitStatus: revised.status,
+          source: readFileSync(file),
+        });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     }
   });
 
