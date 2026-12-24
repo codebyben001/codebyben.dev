@@ -1,0 +1,1033 @@
+# ai-slop-lint built-in clean-room core rulepack (MIT OR Apache-2.0)
+# Every rule is authored independently with positive ("bad") and negative ("good") examples
+# and gated against the clean-room human technical prose corpus in eval/human-corpus.md.
+
+schema = 1
+namespace = "core"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+
+[profiles.general]
+dash_per_1k = 6
+dash_min_words = 120
+bold_bullet_run = 4
+triad_min_count = 3
+triad_per_1k = 8
+flat_rhythm_min_sentences = 10
+flat_rhythm_cv = 24
+
+[profiles.agent]
+dash_per_1k = 4
+dash_min_words = 100
+bold_bullet_run = 4
+triad_min_count = 3
+triad_per_1k = 7
+flat_rhythm_min_sentences = 10
+flat_rhythm_cv = 24
+
+[profiles.readme]
+dash_per_1k = 5
+dash_min_words = 120
+bold_bullet_run = 5
+triad_min_count = 3
+triad_per_1k = 8
+flat_rhythm_min_sentences = 12
+flat_rhythm_cv = 22
+
+[profiles.blog]
+dash_per_1k = 8
+dash_min_words = 150
+bold_bullet_run = 4
+triad_min_count = 4
+triad_per_1k = 9
+flat_rhythm_min_sentences = 12
+flat_rhythm_cv = 22
+
+[profiles.email]
+dash_per_1k = 6
+dash_min_words = 100
+bold_bullet_run = 4
+triad_min_count = 3
+triad_per_1k = 8
+flat_rhythm_min_sentences = 10
+flat_rhythm_cv = 22
+
+[profiles.chat]
+dash_per_1k = 8
+dash_min_words = 120
+bold_bullet_run = 4
+triad_min_count = 3
+triad_per_1k = 10
+flat_rhythm_min_sentences = 12
+flat_rhythm_cv = 20
+
+[profiles.social]
+dash_per_1k = 6
+dash_min_words = 80
+bold_bullet_run = 3
+triad_min_count = 3
+triad_per_1k = 8
+flat_rhythm_min_sentences = 10
+flat_rhythm_cv = 22
+
+# ---------------------------------------------------------------------------
+# Tier 1a: Assistant residue (error by default — machine leakage)
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/ai-disclaimer"
+family = "residue"
+kind = "pattern"
+severity = "error"
+action = "cut"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "as an ai (language|assistant) model",
+  "as a large language model",
+]
+why = "Leaked model self-reference breaks the document voice."
+guidance = "Remove the disclaimer and state the limitation or answer directly."
+bad = [
+  "As an AI language model, I cannot verify live pricing.",
+  "As a large language model, my training ends earlier.",
+]
+good = [
+  "Live pricing is not verified here.",
+  "We evaluate the language model on held-out text.",
+]
+
+[[rule]]
+id = "core/sycophantic-opener"
+family = "residue"
+kind = "pattern"
+severity = "error"
+action = "cut"
+position = "doc-start"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(great|excellent|wonderful|fantastic|insightful) question",
+  "that's a (great|excellent|wonderful|fantastic|solid) (question|point)",
+  "that's a really good (question|point)",
+]
+why = "Empty praise at the top delays the actual answer."
+guidance = "Delete the compliment and start with the answer."
+bad = [
+  "Great question! Here is how the cache invalidates.",
+  "That's a fantastic point about backpressure.",
+]
+good = [
+  "The cache invalidates on every schema bump.",
+  "Readers often ask a great question halfway through the guide.",
+]
+
+[[rule]]
+id = "core/assistant-preamble"
+family = "residue"
+kind = "pattern"
+severity = "error"
+action = "cut"
+position = "doc-start"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(certainly|absolutely)",
+  "sure here's",
+  "i'd be (happy|glad|delighted) to (help|explain|assist|walk)",
+  "here's a (comprehensive|detailed|quick) (breakdown|overview|summary) of",
+]
+why = "Chatbot preamble adds filler before the substance."
+guidance = "Start directly with the explanation or requested output."
+bad = [
+  "Certainly! Here's the migration plan you asked for.",
+  "I'd be happy to help you configure the worker pool.",
+  "Here's a comprehensive breakdown of the build flags.",
+]
+good = [
+  "The migration runs in three steps.",
+  "Configure the worker pool in config.toml.",
+]
+
+[[rule]]
+id = "core/assistant-signoff"
+family = "residue"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "social"]
+patterns = [
+  "i hope this (helps|clarifies)",
+  "hope this (helps|clarifies)",
+  "let me know if you (need|want|have) ..4 (more|further|any|other) (help|questions|assistance|details)",
+  "feel free to ask if you (have|need) ..3 (questions|more)",
+  "feel free to reach out if you (have|need) ..3 (questions|more)",
+]
+why = "Boilerplate assistant sign-off does not belong in finished prose."
+guidance = "End on the final point or a concrete next step."
+bad = [
+  "I hope this helps! Let me know if you have any further questions.",
+  "Feel free to ask if you need any more details.",
+]
+good = [
+  "File an issue if the parser rejects a valid header.",
+  "Run cargo test to confirm the change.",
+]
+
+# ---------------------------------------------------------------------------
+# Tier 2a: Formulaic pivots & rhetorical crutches
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/contrast-not-just"
+family = "contrast"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(it's|that's) not (just|only|merely) ..10 (it's|that's)",
+  "(it|this|that) isn't (just|only|merely) ..10 (it's|that's)",
+  "(it|this|that) is not (just|only|merely) ..10 (it|this|that) is",
+  "not (just|only|merely) ..8 (it's|that's) (a|an|the|about|also|how|what)",
+]
+why = "Formulaic negation-pivot denies a strawman before stating the claim."
+guidance = "State what the thing actually is without the 'not just X, it's Y' frame."
+bad = [
+  "It's not just a cache, it's an entire coordination layer.",
+  "This isn't merely a rename, it's a new storage contract.",
+  "It is not just faster; it is deterministic.",
+]
+good = [
+  "The cache also coordinates lease renewals across workers.",
+  "This is not a cache; it stores durable logs on disk.",
+]
+
+[[rule]]
+id = "core/contrast-not-about"
+family = "contrast"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(it's|that's) not about ..8 (it's|that's) about",
+  "(this|it|that) isn't about ..8 (it's|that's) about",
+  "isn't about ..8 but about",
+]
+why = "Stock 'not about X, it's about Y' framing pads the point."
+guidance = "Lead directly with what actually matters."
+bad = [
+  "It's not about writing more tests, it's about testing the right boundary.",
+  "This isn't about speed, it's about predictability.",
+]
+good = [
+  "Test the serialization boundary before adding more unit tests.",
+  "Predictable tail latency matters more here than peak throughput.",
+]
+
+[[rule]]
+id = "core/contrast-stop-start"
+family = "contrast"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "sent-start"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "stop ..5 start",
+]
+why = "Slogan-style 'Stop X, start Y' imperatives read like canned marketing copy."
+guidance = "Describe the concrete replacement workflow directly."
+bad = [
+  "Stop guessing at bottlenecks, start measuring real frames.",
+  "Stop fighting your config files and start shipping features.",
+]
+good = [
+  "Profile real frames before rewriting the hot loop.",
+  "The daemon will stop cleanly and start fresh on reload.",
+]
+
+[[rule]]
+id = "core/contrast-dont-need"
+family = "contrast"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "you don't need (more|another) ..6 you need",
+]
+why = "Rhetorical 'you don't need X, you need Y' contrast feels scripted."
+guidance = "Name the specific requirement and explain why."
+bad = [
+  "You don't need more dashboards, you need clear alerts.",
+  "You don't need another framework, you need a smaller contract.",
+]
+good = [
+  "Replace the noisy dashboards with three actionable alerts.",
+  "You don't need root privileges to run the local server.",
+]
+
+[[rule]]
+id = "core/dramatic-cue"
+family = "rhetoric"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "clause-end"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "let that sink in",
+  "read that again",
+  "full stop",
+  "buckle up",
+  "think about that",
+]
+why = "Stock dramatic punctuation tells the reader how to feel instead of proving the point."
+guidance = "Cut the cue and let the preceding fact carry the weight."
+bad = [
+  "Zero heap allocations on startup. Let that sink in.",
+  "It failed silently for six months. Read that again.",
+  "Security comes first, full stop.",
+]
+good = [
+  "Let that sink into the gravel before pouring the next coat.",
+  "Read that again after checking the checksum table.",
+  "The brake brings the carriage to a full stop at pin 4.",
+]
+
+[[rule]]
+id = "core/tease-pivot"
+family = "rhetoric"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "sent-start"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "here's the (thing|catch|kicker)",
+  "the (best|crazy|wild) part",
+  "the bottom line (is)?",
+  "the key takeaway",
+  "plot twist",
+]
+why = "Teaser transitions pad prose with manufactured suspense."
+guidance = "Drop the transition and state the constraint or result directly."
+bad = [
+  "Here's the catch: the lockfile still pins the old checksum.",
+  "Here's the thing about zero-copy parsers.",
+  "The key takeaway is simple: measure first.",
+]
+good = [
+  "The lockfile still pins the old checksum.",
+  "Zero-copy parsers trade allocation cost for lifetime constraints.",
+]
+
+[[rule]]
+id = "core/rhetorical-self-qa"
+family = "rhetoric"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "sent-start"
+profiles = ["general", "agent", "readme", "blog", "social"]
+patterns = [
+  "the (result|catch|upshot|verdict|takeaway|answer) ?",
+  "why does (this|that|it) matter ?",
+  "what does (this|that) mean ?",
+  "sound familiar ?",
+  "the best part ?",
+]
+why = "Self-posed teaser questions mimic scripted explainer copy."
+guidance = "State the consequence or reason directly as a declarative sentence."
+bad = [
+  "The result? Cold start dropped under two milliseconds.",
+  "Why does this matter? Because every edit triggers a full scan.",
+  "Sound familiar? Most linters spend more time booting than scanning.",
+]
+good = [
+  "Cold start dropped under two milliseconds.",
+  "Does the parser accept CRLF line endings?",
+]
+
+# ---------------------------------------------------------------------------
+# Tier 1b: Throat-clearing & meta-narration
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/era-opener"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "in today's ..0..3 (world|landscape|era|age|ecosystem|environment)",
+  "in (the|this) modern ..0..3 (world|landscape|era|age|ecosystem|environment)",
+  "in an (increasingly|ever-changing|ever-evolving) ..0..2 (world|landscape|era|ecosystem)",
+]
+why = "Generic 'in today's world' framing stalls before saying anything concrete."
+guidance = "Delete the throat-clearing and open with the specific problem."
+bad = [
+  "In today's fast-paced software landscape, build times matter.",
+  "In an increasingly complex digital world, teams need reliable tools.",
+]
+good = [
+  "Slow CI builds delay every pull request.",
+  "The terrain renderer updates the landscape mesh on zoom.",
+]
+
+[[rule]]
+id = "core/meta-roadmap"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "para-start"
+profiles = ["general", "agent", "readme", "blog", "social"]
+patterns = [
+  "in this (article|post|guide|tutorial|blog|piece) (we'll|we|i'll|i) (explore|dive|walk|examine|discuss|cover)",
+  "in this (article|post|guide|tutorial) (we|i) will (explore|dive|walk|examine|discuss|cover)",
+]
+why = "Announcing what the post will cover repeats the title and headings."
+guidance = "Cut the meta-narration and begin with the actual claim or setup."
+bad = [
+  "In this guide, we'll explore how to configure static linking.",
+  "In this post, we will examine why spawn latency dominates.",
+]
+good = [
+  "Static linking cuts cold startup to under two milliseconds.",
+  "This guide assumes Rust 1.85 or newer.",
+]
+
+[[rule]]
+id = "core/empty-preface"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "para-start"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "before we (dive|jump|get) (in|into|started)",
+  "let's (dive|jump) (right|straight)? (in|into)",
+  "let's (break|unpack) this (down)?",
+  "without further ado",
+]
+why = "Warm-up filler delays the actual content."
+guidance = "Delete the lead-in and start with the first concrete point."
+bad = [
+  "Before we dive in, install the CLI binary.",
+  "Let's dive right into the benchmark numbers.",
+  "Without further ado, here is the release.",
+]
+good = [
+  "Install the CLI binary before running the benchmark.",
+  "The scuba team will dive into the reef at noon.",
+]
+
+[[rule]]
+id = "core/comes-into-play"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(that's|this|here's) ..0..2 where ..6 comes into play",
+  "comes into play when",
+]
+why = "'That's where X comes into play' is padded transitional phrasing."
+guidance = "Name what the component actually does."
+bad = [
+  "That's where the baked hash table comes into play.",
+  "This is where revision diffing comes into play.",
+]
+good = [
+  "The baked hash table eliminates startup parsing.",
+  "Revision diffing catches dropped numbers before you reply.",
+]
+
+[[rule]]
+id = "core/conclusion-filler"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "sent-start"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "in conclusion",
+  "to summarize",
+  "to sum up",
+  "at the end of the day",
+  "all in all",
+]
+why = "Formulaic wrap-up signposts announce the ending instead of making a sharp close."
+guidance = "Drop the signpost and state the concluding point plainly."
+bad = [
+  "In conclusion, static tables beat runtime regex compilation.",
+  "At the end of the day, false positives kill adoption.",
+]
+good = [
+  "Static tables beat runtime regex compilation on every draft under 50 KB.",
+  "False positives kill adoption faster than missing rules.",
+]
+
+# ---------------------------------------------------------------------------
+# Tier 1c: High-precision clichés & participial filler tails
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/participial-tail"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "add-specific"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(underscoring|highlighting|demonstrating|showcasing|emphasizing|reflecting) (the|its|their) ..0..2 (importance|significance|power|potential|impact|value|role)",
+]
+why = "Trailing '-ing' summary clauses inflate importance instead of giving evidence."
+guidance = "Cut the participial tail or replace it with a concrete result."
+bad = [
+  "Cold start hit 1.1 ms, underscoring the importance of static tables.",
+  "Tests caught four regressions, highlighting the power of golden fixtures.",
+]
+good = [
+  "Cold start hit 1.1 ms because the table lives in read-only memory.",
+  "Tests caught four regressions before the tag went out.",
+]
+
+[[rule]]
+id = "core/testament-and-paving"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "add-specific"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(stands|serves) as a testament to",
+  "is a testament to",
+  "(paving|paves|paved) the way (for|toward|towards)",
+]
+why = "Grandiose stock metaphor substitutes praise for concrete cause and effect."
+guidance = "State what actually caused or enabled the outcome."
+bad = [
+  "The small binary stands as a testament to zero dependencies.",
+  "The token stream paves the way for incremental editor checks.",
+]
+good = [
+  "Dropping external crates kept the binary under 500 KB.",
+  "The token stream lets an LSP server reuse the same spans.",
+]
+
+[[rule]]
+id = "core/cliche-delve"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(delve|delves|delved|delving) (into|deeper)",
+]
+why = "'Delve into' is a heavily overused stock transition."
+guidance = "Use a concrete verb for what you actually do (inspect, compare, trace, read)."
+bad = [
+  "Let's delve into the parser internals.",
+  "The next section delves deeper into memory layout.",
+]
+good = [
+  "The next section traces the parser state machine.",
+  "Inspect the byte layout in crates/core/src/pack.rs.",
+]
+
+[[rule]]
+id = "core/cliche-tapestry"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "(rich|intricate|complex|woven) tapestry",
+  "tapestry of",
+]
+why = "Stock 'tapestry' metaphor adds ornament without clarifying structure."
+guidance = "Name the actual components or relationships."
+bad = [
+  "Modern build systems form an intricate tapestry of caches.",
+  "The ecosystem is a rich tapestry of plugins.",
+]
+good = [
+  "Build systems layer content hashes over artifact caches.",
+  "The medieval tapestry hangs in the north gallery.",
+]
+
+[[rule]]
+id = "core/cliche-unlock-potential"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "add-specific"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(unlock|unlocks|unlocking|unleash|unleashes|unleashing|harness|harnesses|harnessing) ..0..2 (full|true|hidden) potential",
+  "(unlock|unlocks|unlocking|unleash|unleashes|unleashing|harness|harnesses|harnessing) the power of",
+]
+why = "Vague promotional slogan promises value without stating what changes."
+guidance = "State the specific capability or measured gain."
+bad = [
+  "Compiled packs unlock the full potential of your writing workflow.",
+  "This flag unleashes the power of static tables.",
+]
+good = [
+  "Compiled packs cut cold startup below two milliseconds.",
+  "Release the mutex to unlock the buffer.",
+]
+
+[[rule]]
+id = "core/cliche-game-changer"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "add-specific"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "game-changer",
+  "game changer",
+  "(paradigm|fundamental) shift",
+]
+why = "Empty superlative claims significance without demonstrating it."
+guidance = "Describe what changed and by how much."
+bad = [
+  "Revision diffing is a true game-changer for agent loops.",
+  "Moving to static tables represents a paradigm shift.",
+]
+good = [
+  "Revision diffing catches dropped numbers in the same edit loop.",
+  "Shift the cursor right by four bytes.",
+]
+
+[[rule]]
+id = "core/cliche-seamless"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "add-specific"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(seamless|seamlessly) (integration|integrates|integrate|experience|workflow|transition)",
+]
+why = "'Seamless' asserts low friction instead of explaining how the pieces connect."
+guidance = "Describe the actual integration step or zero-config behavior."
+bad = [
+  "It provides seamless integration with GitHub Actions.",
+  "The CLI seamlessly integrates into your existing workflow.",
+]
+good = [
+  "Emit SARIF directly to GitHub code scanning with one flag.",
+  "The two textures tile without a visible seam.",
+]
+
+[[rule]]
+id = "core/cliche-holistic"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+exclude_near = ["test", "tests", "testing", "encryption", "e2e", "latency"]
+patterns = [
+  "(holistic|comprehensive) (approach|solution|ecosystem|framework)",
+  "robust and scalable (solution|architecture|framework)",
+]
+why = "Buzzword bundle obscures what the system actually covers."
+guidance = "List the concrete parts included."
+bad = [
+  "We built a holistic approach to prose verification.",
+  "This delivers a robust and scalable solution for teams.",
+]
+good = [
+  "The CLI checks lexical rules, structural habits, and dropped facts.",
+  "End-to-end encryption protects traffic between peers.",
+]
+
+[[rule]]
+id = "core/cliche-navigate"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(navigate|navigating|navigates) (the|this|these) ..0..2 (complexities|landscape|intricacies|waters|challenges)",
+]
+why = "'Navigate the complexities' is vague filler."
+guidance = "Name the specific tradeoff or failure mode being handled."
+bad = [
+  "Teams must navigate the complexities of cross-platform packaging.",
+  "This tool helps you navigate the ever-changing landscape.",
+]
+good = [
+  "Cross-platform packaging has to handle macOS signing and musl builds.",
+  "Use arrow keys to navigate the file tree.",
+]
+
+[[rule]]
+id = "core/cliche-ever-evolving"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(ever-evolving|ever-changing|fast-paced) (landscape|world|ecosystem|environment|field)",
+  "rapidly evolving (landscape|world|ecosystem|environment|field)",
+]
+why = "Generic backdrop cliché adds words without context."
+guidance = "Cut the phrase or name the specific change that matters."
+bad = [
+  "Keeping docs fresh in a rapidly evolving ecosystem is hard.",
+  "Agents ship code in an ever-changing landscape.",
+]
+good = [
+  "Docs drift whenever CLI flags change.",
+  "The package ecosystem ships minor releases weekly.",
+]
+
+[[rule]]
+id = "core/cliche-plethora"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "a (plethora|myriad|wealth) of",
+  "a wide array of",
+]
+why = "Inflated quantifier hides an uncounted list."
+guidance = "Give the count, name two examples, or just say 'many'."
+bad = [
+  "The CLI supports a plethora of output formats.",
+  "There is a myriad of configuration options available.",
+]
+good = [
+  "The CLI outputs text, JSON, GitHub annotations, and SARIF.",
+  "The benchmark covers twelve repositories.",
+]
+
+[[rule]]
+id = "core/cliche-foster-elevate"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "(foster|fosters|fostering) ..0..2 (innovation|collaboration|culture|community|growth)",
+  "(elevate|elevates|elevating) (your|our|the) ..0..2 (experience|workflow|game|strategy|productivity)",
+]
+why = "Corporate buzzword verb avoids naming a tangible effect."
+guidance = "Say what actually becomes easier, faster, or clearer."
+bad = [
+  "Shared rulepacks foster collaboration across documentation teams.",
+  "Use this tool to elevate your writing workflow.",
+]
+good = [
+  "Shared rulepacks let teams review new style rules in pull requests.",
+  "Run the linter before committing README edits.",
+]
+
+[[rule]]
+id = "core/cliche-double-edged"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "a double-edged sword",
+]
+why = "Tired idiom announces a tradeoff instead of naming both sides."
+guidance = "State the benefit and the cost directly."
+bad = [
+  "Aggressive auto-fixing is a double-edged sword.",
+]
+good = [
+  "Aggressive auto-fixing clears warnings quickly but often drops nuance.",
+]
+
+[[rule]]
+id = "core/hype-adverb-cluster"
+family = "hype"
+kind = "pattern"
+severity = "advise"
+action = "cut"
+position = "any"
+min_hits = 3
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "{ADV_HYPE}",
+]
+why = "Stacked hype adverbs ('truly', 'fundamentally', 'seamlessly', 'deeply') soften concrete claims."
+guidance = "Cut redundant adverbs and back the claim with a number or example."
+bad = [
+  "This truly transforms builds, fundamentally simplifies tests, and seamlessly deploys artifacts.",
+]
+good = [
+  "This truly simplifies the build step.",
+  "The binary builds in two seconds and passes all tests.",
+]
+
+# ---------------------------------------------------------------------------
+# Tier 2b: Document-level structural habits (advisory budgets — never fail CI by default)
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/dash-budget"
+family = "dash"
+kind = "structural"
+severity = "advise"
+action = "merge"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+why = "Heavy em-dash and dash-separator density creates breathy, repetitive cadence."
+guidance = "Replace excess parenthetical dashes with periods, commas, or tighter clauses."
+bad = []
+good = []
+
+[[rule]]
+id = "core/bold-bullet-wall"
+family = "structure"
+kind = "structural"
+severity = "advise"
+action = "merge"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+why = "Long runs of '**Label:** explanation' bullets read like templated assistant output."
+guidance = "Collapse repetitive bold-lead lists into plain prose or a compact table."
+bad = []
+good = []
+
+[[rule]]
+id = "core/triad-cadence"
+family = "cadence"
+kind = "structural"
+severity = "advise"
+action = "vary"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+why = "Repeated 'X, Y, and Z' rule-of-three lists flatten rhythm across a document."
+guidance = "Break up repeated triads—use a pair, a single sharp noun, or a concrete example."
+bad = []
+good = []
+
+[[rule]]
+id = "core/flat-rhythm"
+family = "cadence"
+kind = "structural"
+severity = "advise"
+action = "vary"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+why = "Uniform medium-length sentences across an entire draft create robotic cadence."
+guidance = "Mix short direct sentences with longer explanatory ones."
+bad = []
+good = []
+
+# ---------------------------------------------------------------------------
+# Tier 2c: Modern subtle LLM habits (pivots, meta-labels, email/launch filler)
+# ---------------------------------------------------------------------------
+
+[[rule]]
+id = "core/contrast-not-because"
+family = "contrast"
+kind = "pattern"
+severity = "warn"
+action = "state-directly"
+position = "any"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+patterns = [
+  "not because ..12 but because",
+  "isn't because ..12 (but|it's) because",
+  "not just because ..12 but because",
+]
+why = "Formulaic 'not because X, but because Y' framing pads the real cause."
+guidance = "State the real cause directly without the rejected-reason foil."
+bad = [
+  "Latency matters not because anyone notices 5 ms in isolation, but because it compounds across every PR.",
+  "It isn't because the table is big, but because startup parses YAML.",
+]
+good = [
+  "Latency matters because small stalls compound across thousands of PRs.",
+]
+
+[[rule]]
+id = "core/launch-hype-opener"
+family = "hype"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "doc-start"
+profiles = ["general", "agent", "blog", "email", "social"]
+patterns = [
+  "(excited|thrilled|delighted|pumped|stoked|honored|proud) to (share|announce|unveil|introduce|launch)",
+  "(i'm|we're) (so|incredibly|beyond|super)? (excited|thrilled|delighted|proud|honored) to (share|announce|unveil|introduce|launch)",
+]
+why = "Stock social-launch opener delays saying what you actually built or shipped."
+guidance = "Cut the announcement throat-clearing and open with what it does."
+bad = [
+  "Excited to share something we've been building this week!",
+  "We're thrilled to announce v2 of the parser.",
+]
+good = [
+  "We shipped v2 of the parser today with static rule tables.",
+]
+
+[[rule]]
+id = "core/meta-label-opener"
+family = "rhetoric"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "sent-start"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+patterns = [
+  "worth noting",
+  "the short version",
+  "the long and short of it",
+  "important nuance",
+  "key nuance",
+]
+why = "Meta-label prefixes ('Worth noting:', 'The short version:') announce a point instead of making it."
+guidance = "Delete the label and state the fact or summary directly."
+bad = [
+  "Worth noting: the cache expires after sixty seconds.",
+  "The short version: we hit the Friday milestone.",
+]
+good = [
+  "The cache expires after sixty seconds.",
+  "This is the short version of the migration script.",
+]
+
+[[rule]]
+id = "core/email-throat-clearing"
+family = "preface"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "any"
+profiles = ["general", "agent", "email"]
+patterns = [
+  "wanted to take a moment to",
+  "i hope this (email|message|note) finds you",
+  "hope this (email|message|note) finds you",
+  "just wanted to (reach|touch|check|circle) (out|base|in|back)",
+  "just circling back",
+]
+why = "Empty email warm-up adds polite static before the actual ask or update."
+guidance = "Open with the update, decision, or concrete question."
+bad = [
+  "I wanted to take a moment to follow up on our Q1 docs migration.",
+  "I hope this email finds you well.",
+  "Just wanted to circle back on the release schedule.",
+]
+good = [
+  "Following up on the Q1 docs migration before Friday.",
+  "Can you review the release schedule by 14:00 UTC?",
+]
+
+[[rule]]
+id = "core/corporate-filler"
+family = "cliche"
+kind = "pattern"
+severity = "warn"
+action = "specify"
+position = "any"
+profiles = ["general", "agent", "email", "blog", "social"]
+patterns = [
+  "keep ..0..2 top of mind",
+  "as we move forward",
+  "well-positioned to",
+  "let's align on",
+  "with a bit of intentionality",
+  "moving the needle",
+]
+why = "Corporate buzzword filler replaces concrete plans with vague motion."
+guidance = "Name the specific owner, deadline, or action."
+bad = [
+  "We should keep these nuances top of mind as we move forward.",
+  "We'll be well-positioned to hit our Friday milestone.",
+  "Let's align on this tomorrow morning.",
+]
+good = [
+  "Review the three edge cases before tomorrow's 09:00 standup.",
+  "The mount is positioned two millimeters left of center.",
+]
+
+[[rule]]
+id = "core/enumerated-lecture"
+family = "cadence"
+kind = "structural"
+severity = "advise"
+action = "vary"
+profiles = ["general", "agent", "readme", "blog", "email", "social"]
+why = "Stacking 'First, ... Second, ... Third, ...' sentence openers reads like a canned lecture."
+guidance = "Use a short bulleted list or vary the transitions instead of counting out loud."
+bad = []
+good = []
+
+[[rule]]
+id = "core/agreement-opener"
+family = "residue"
+kind = "pattern"
+severity = "warn"
+action = "cut"
+position = "doc-start"
+profiles = ["general", "agent", "email", "chat", "social"]
+patterns = [
+  "you're (absolutely|totally|completely|entirely)? right",
+  "you're spot on",
+  "you are (absolutely|totally|completely) right",
+  "fair (point|correction)",
+]
+why = "Reflexive agreement openers ('You're right', 'Fair correction') pad responses with assistant etiquette."
+guidance = "Skip the validation reflex and state the updated position or change directly."
+bad = [
+  "You're right — I'm changing my mind on the cap.",
+  "You're absolutely right about the cache key.",
+  "Fair correction, that changes our estimate.",
+]
+good = [
+  "Raising the cap to 64 connections fixed the stall.",
+  "Check that you are right at the start of the buffer.",
+]
+
+[[rule]]
+id = "core/contrast-bare-pivot"
+family = "contrast"
+kind = "structural"
+severity = "warn"
+action = "state-directly"
+profiles = ["general", "agent", "readme", "blog", "email", "chat", "social"]
+why = "Bare 'X isn't Y. It's Z' negation-pivots manufacture punchy contrast instead of stating the claim directly."
+guidance = "State what the thing actually is without first denying a foil."
+bad = []
+good = []

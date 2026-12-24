@@ -13,3 +13,6 @@ catalog/public
 product/codebyben/assets/review.html
 skills/codebyben/assets/review.html
 plugins/codebyben-skills/skills/codebyben/assets/review.html
+vendor
+.cache
+scripts/ai-slop-lint.sha256
