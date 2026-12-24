@@ -26,6 +26,13 @@ body:has(.factory) .brand {
   color: #f3ead8;
 }
 
+body:has(.factory) nav a:focus-visible,
+body:has(.factory) footer a:focus-visible,
+body:has(.factory) .brand:focus-visible {
+  outline: 3px solid #f7edd8;
+  outline-offset: 3px;
+}
+
 body:has(.factory) .skip:focus,
 body:has(.factory) .skip:focus-visible {
   background: #f7edd8;
@@ -447,9 +454,12 @@ body:has(.factory) .skip:focus-visible {
 .job-switch button[aria-pressed="true"],
 .chapter-launch .job-switch button[aria-pressed="true"],
 .chapter-compare .job-switch button[aria-pressed="true"] {
-  background: #b4331c;
-  color: #fff6e8;
-  border-color: #7a1f12;
+  background: #f0d59a;
+  color: #1a1612;
+  border-color: #1a1612;
+  outline: 2px solid #1a1612;
+  outline-offset: 2px;
+  box-shadow: inset 0 -3px 0 #1a1612;
 }
 
 .sample-hero,
@@ -734,6 +744,10 @@ body:has(.factory) .skip:focus-visible {
     0 3px 0 rgba(0, 0, 0, 0.25);
 }
 
+.overview-track li[data-state="unfinished"] {
+  text-decoration: line-through;
+}
+
 .overview-dot {
   width: 16px;
   height: 16px;
@@ -932,6 +946,9 @@ body:has(.factory) .skip:focus-visible {
     background: #f0d59a;
     color: #1a1612;
     border-color: #fff6e8;
+    outline: 2px solid #1a1612;
+    outline-offset: 2px;
+    box-shadow: inset 0 -3px 0 #1a1612;
   }
 
   .chapter-plan button,
@@ -1043,12 +1060,68 @@ body:has(.factory) .skip:focus-visible {
   }
 
   .chapter {
-    padding: 20px 0 44px;
+    padding: 12px 0 22px;
+  }
+
+  .chapter-launch,
+  .chapter-finale {
+    padding-bottom: 28px;
+  }
+
+  .chapter-finale {
+    padding-bottom: 36px;
+  }
+
+  .launch-actions,
+  .finale-actions,
+  .job-switch {
+    margin-top: 10px;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  .sample-hero,
+  .job-preview {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .chapter p,
+  .chapter li {
+    margin-top: 0;
+  }
+
+  .finale-board {
+    gap: 12px;
+    margin: 10px 0 12px;
+  }
+
+  .chapter h1,
+  .chapter h2 {
+    margin-bottom: 8px;
+  }
+
+  .chapter .request {
+    padding: 8px 10px;
+  }
+
+  .chapter pre.artifact {
+    font-size: 12px;
+    line-height: 1.35;
+    padding: 8px 10px;
+  }
+
+  .overview-track {
+    gap: 4px;
+  }
+
+  .finale-links {
+    margin-top: 8px;
   }
 
   .track-stage {
     width: min(1180px, 94%);
-    height: 160px;
+    height: 120px;
   }
 
   .chapter-verify .track-stage,
@@ -1087,8 +1160,8 @@ body:has(.factory) .skip:focus-visible {
 
   .sample-hero,
   .job-preview {
-    margin-top: 12px;
-    padding-top: 10px;
+    margin-top: 8px;
+    padding-top: 8px;
   }
 
   .gate-stage {

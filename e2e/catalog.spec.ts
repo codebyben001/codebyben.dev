@@ -524,7 +524,9 @@ const factoryChapters = [
 const factoryWidths = [
   { name: "w320", width: 320, height: 720 },
   { name: "w390", width: 390, height: 844 },
+  { name: "w640", width: 640, height: 900 },
   { name: "w768", width: 768, height: 1024 },
+  { name: "w960", width: 960, height: 900 },
   { name: "w1024", width: 1024, height: 900 },
   { name: "w1101", width: 1101, height: 900 },
   { name: "w1120", width: 1120, height: 900 },
@@ -598,14 +600,53 @@ async function assertMarbleClear(page: Page) {
   expect(sample!.disk.x + sample!.disk.width).toBeLessThanOrEqual(sample!.viewport.width + 0.5);
 }
 
-async function sampleMotion(page: Page, ms: number) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    const marble = page.locator("#factory-marble");
-    await marble.scrollIntoViewIfNeeded();
-    await assertMarbleClear(page);
-    await page.waitForTimeout(80);
-  }
+async function reveal(page: Page, id: string) {
+  await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+}
+
+async function marbleInViewport(page: Page) {
+  return page.locator("#factory-marble").evaluate((node) => {
+    const disk = node.getBoundingClientRect();
+    return (
+      disk.bottom > 0 &&
+      disk.top < window.innerHeight &&
+      disk.right > 0 &&
+      disk.left < window.innerWidth
+    );
+  });
+}
+
+async function followLaunch(page: Page) {
+  await page.getByRole("button", { name: "Run the scripted sample" }).click();
+  await reveal(page, "chapter-plan");
+  await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+  await reveal(page, "chapter-review");
+  await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review", {
+    timeout: 8000,
+  });
+}
+
+async function followVerify(page: Page) {
+  await reveal(page, "chapter-verify");
+  await page.getByRole("button", { name: "Run the check loop" }).click();
+  await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", { timeout: 12000 });
+  await reveal(page, "chapter-compare");
+  await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /compare|inspect/, {
+    timeout: 8000,
+  });
+  await reveal(page, "chapter-gate");
+  await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+    timeout: 8000,
+  });
+}
+
+async function followLift(page: Page) {
+  await reveal(page, "chapter-gate");
+  await page.getByRole("button", { name: "Lift the hold" }).click();
+  await reveal(page, "chapter-finale");
+  await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale", {
+    timeout: 8000,
+  });
 }
 
 test.describe("factory landing", () => {
@@ -632,38 +673,35 @@ test.describe("factory landing", () => {
         await documentFits(page);
       }
       const launchY = await marbleDocumentY(page);
-      await page.getByRole("button", { name: "Run the scripted sample" }).click();
-      await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+      await followLaunch(page);
       await expect(page.locator('[data-plan-pill="planned"]')).toHaveAttribute(
         "data-active",
         "true",
       );
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review");
       expect(await marbleDocumentY(page)).toBeGreaterThan(launchY);
-      await page.getByRole("button", { name: "Run the check loop" }).click();
-      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+      await followVerify(page);
       await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
       await expect(page.locator("#job-resume")).toContainText("BLOCK");
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
-        timeout: 8000,
-      });
       const heldY = await marbleDocumentY(page);
-      await page.getByRole("button", { name: "Lift the hold" }).click();
+      await followLift(page);
       await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
       await expect(page.locator("#gate-status")).toContainText("A person still decides production");
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/, {
-        timeout: 4000,
-      });
       expect(await marbleDocumentY(page)).toBeGreaterThan(heldY - 1);
-      await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
       await expect(page.locator("#finale-progress")).toContainText(
         "person still decides production",
       );
       await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
       await page.getByRole("button", { name: "Run it again" }).click();
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+      await expect(page.locator("#factory-marble")).toHaveAttribute(
+        "data-stage",
+        /launch|plan|review/,
+      );
       await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
-      await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
+      await expect(page.locator("#factory-status")).toContainText(
+        /running|Plan recorded|Scroll to/,
+      );
       await documentFits(page);
     });
   }
@@ -696,15 +734,10 @@ test.describe("factory landing", () => {
       expect(await boxesOverlap(disclaimer!, barrier!)).toBe(false);
       await page.locator("#factory-marble").scrollIntoViewIfNeeded();
       await assertMarbleClear(page);
-      await page.getByRole("button", { name: "Run the check loop" }).click();
-      await sampleMotion(page, 1600);
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
-        timeout: 8000,
-      });
-      await page.locator("#factory-marble").scrollIntoViewIfNeeded();
+      await followVerify(page);
       await assertMarbleClear(page);
-      await page.getByRole("button", { name: "Lift the hold" }).click();
-      await sampleMotion(page, 900);
+      await followLift(page);
+      await reveal(page, "chapter-gate");
       const lifted = await page.locator(".gate-bar").boundingBox();
       const liftedDisclaimer = await page.locator(".gate-copy").boundingBox();
       expect(await boxesOverlap(liftedDisclaimer!, lifted!)).toBe(false);
@@ -835,19 +868,31 @@ test.describe("factory landing", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Run the scripted sample" }).focus();
     await page.keyboard.press("Enter");
+    await reveal(page, "chapter-plan");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "planned");
+    await reveal(page, "chapter-review");
     await page.getByRole("button", { name: "Plan", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#job-plan-heading")).toBeFocused();
     await page.getByRole("button", { name: "Inspect", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#inspect-heading")).toBeFocused();
+    await reveal(page, "chapter-verify");
     await page.getByRole("button", { name: "Run the check loop" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#verify-mark")).toHaveText("✓");
+    await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", { timeout: 12000 });
+    await reveal(page, "chapter-compare");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /compare|inspect/, {
+      timeout: 8000,
+    });
+    await reveal(page, "chapter-gate");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+      timeout: 8000,
+    });
     await page.getByRole("button", { name: "Lift the hold" }).focus();
     await page.keyboard.press("Space");
     await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
+    await reveal(page, "chapter-finale");
     await page.getByRole("button", { name: "Run it again" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
@@ -870,6 +915,7 @@ test.describe("factory landing", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Run the scripted sample" }).click();
     await page.getByRole("button", { name: "Run it again" }).click();
+    await reveal(page, "chapter-plan");
     await page.waitForTimeout(700);
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
     await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
@@ -879,35 +925,42 @@ test.describe("factory landing", () => {
   test("lift during retry ignores stale verify callbacks", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
+    await reveal(page, "chapter-verify");
     await page.getByRole("button", { name: "Run the check loop" }).click();
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "fail");
-    await page.waitForTimeout(420);
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "retry");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "retry", {
+      timeout: 4000,
+    });
     await page.getByRole("button", { name: "Lift the hold" }).click();
-    await page.waitForTimeout(1400);
+    await reveal(page, "chapter-gate");
+    await reveal(page, "chapter-finale");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
     await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/);
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/, {
+      timeout: 8000,
+    });
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "canceled");
+    await expect(page.locator("#verify-pass-label")).not.toHaveText("Retrying the scripted check.");
     await expect(page.locator('[data-overview="launch"]')).toHaveAttribute("data-reached", "true");
-    await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
+    await expect(page.locator('[data-overview="verify"]')).toHaveAttribute("data-reached", "false");
+    await expect(page.locator('[data-overview="compare"]')).toHaveAttribute(
+      "data-reached",
+      "false",
+    );
+    await expect(page.locator('[data-overview="plan"]')).toHaveAttribute(
+      "data-state",
+      "unfinished",
+    );
   });
 
   test("end-to-end progression keeps honest fixture statuses", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Run the scripted sample" }).click();
-    await expect(page.locator("#factory-status")).toContainText("Plan recorded");
-    await page.getByRole("button", { name: "Run the check loop" }).click();
-    await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+    await followLaunch(page);
+    await followVerify(page);
     await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
     await expect(page.locator("#job-resume")).toContainText("BLOCK");
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
-      timeout: 8000,
-    });
-    await page.getByRole("button", { name: "Lift the hold" }).click();
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale", {
-      timeout: 4000,
-    });
+    await followLift(page);
     await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
     await expect(page.locator("#job-resume")).toContainText("BLOCK");
   });
@@ -915,10 +968,7 @@ test.describe("factory landing", () => {
   test("held scroll cannot carry the marble past the closed gate", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Run the check loop" }).click();
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
-      timeout: 8000,
-    });
+    await followVerify(page);
     const held = await marbleDocumentY(page);
     await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -931,17 +981,21 @@ test.describe("factory landing", () => {
   test("repeated Replay from fail and retry reruns from launch", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
+    await reveal(page, "chapter-verify");
     await page.getByRole("button", { name: "Run the check loop" }).click();
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "fail");
     await page.getByRole("button", { name: "Run it again" }).click();
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /launch|plan/);
+    await reveal(page, "chapter-verify");
     await page.getByRole("button", { name: "Run the check loop" }).click();
-    await page.waitForTimeout(420);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", /fail|retry/);
     await page.getByRole("button", { name: "Run it again" }).click();
     await page.waitForTimeout(900);
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("#verify-pass-label")).toHaveText("Waiting for the scripted check.");
     await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
-    await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
+    await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded|Scroll to/);
   });
 
   test("reduced motion keeps every chapter operable", async ({ page }) => {
@@ -951,13 +1005,11 @@ test.describe("factory landing", () => {
     for (const chapter of factoryChapters) {
       await expect(page.locator(`#${chapter.id}`)).toBeVisible();
     }
-    await page.getByRole("button", { name: "Run the scripted sample" }).click();
-    await expect(page.locator("#factory-status")).toContainText("Plan recorded");
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /plan|review/);
-    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await followLaunch(page);
+    await followVerify(page);
     await expect(page.locator("#verify-pass-label")).toContainText("Pass 2 hits pass");
     await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
-    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await followLift(page);
     await expect(page.locator("#gate-status")).toContainText("A person still decides production");
     await documentFits(page);
   });
@@ -1045,10 +1097,79 @@ test.describe("factory landing", () => {
         .evaluate((node) => getComputedStyle(node).backgroundColor);
       await tabTo('[data-job="plan"]');
       await page.keyboard.press("Enter");
-      const selected = await page
+      const selected = await page.locator('[data-job="plan"]').evaluate((node) => {
+        const style = getComputedStyle(node);
+        return {
+          background: style.backgroundColor,
+          outline: style.outlineStyle,
+          shadow: style.boxShadow,
+        };
+      });
+      expect(selected.background).not.toBe(idle);
+      expect(selected.outline === "solid" || selected.shadow !== "none").toBe(true);
+      const selectedContrast = await page
         .locator('[data-job="plan"]')
-        .evaluate((node) => getComputedStyle(node).backgroundColor);
-      expect(selected).not.toBe(idle);
+        .evaluate((node, idleColor) => {
+          const parse = (value: string) => {
+            const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];
+          };
+          const lum = (rgb: number[]) => {
+            const chan = (c: number) => {
+              const s = c / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * chan(rgb[0]) + 0.7152 * chan(rgb[1]) + 0.0722 * chan(rgb[2]);
+          };
+          const a = lum(parse(getComputedStyle(node).backgroundColor));
+          const b = lum(parse(idleColor));
+          const lighter = Math.max(a, b);
+          const darker = Math.min(a, b);
+          return (lighter + 0.05) / (darker + 0.05);
+        }, idle);
+      expect(selectedContrast).toBeGreaterThanOrEqual(3);
+      await tabTo('nav a[href="/skills"]');
+      expect(await focusRing('nav a[href="/skills"]')).toBeGreaterThanOrEqual(3);
+      const seen = new Set<string>();
+      for (let i = 0; i < 80; i += 1) {
+        await page.keyboard.press("Tab");
+        const info = await page.evaluate(() => {
+          const node = document.activeElement;
+          if (!(node instanceof HTMLElement)) return null;
+          if (node === document.body) return null;
+          const style = getComputedStyle(node);
+          const parse = (value: string) => {
+            const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+          };
+          const lum = (rgb: number[]) => {
+            const chan = (c: number) => {
+              const s = c / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * chan(rgb[0]) + 0.7152 * chan(rgb[1]) + 0.0722 * chan(rgb[2]);
+          };
+          const ratio = (a: number[], b: number[]) => {
+            const lighter = Math.max(lum(a), lum(b));
+            const darker = Math.min(lum(a), lum(b));
+            return (lighter + 0.05) / (darker + 0.05);
+          };
+          const surface = parse(
+            getComputedStyle(node.closest(".chapter") ?? document.body).backgroundColor,
+          ) ?? [22, 19, 17];
+          const ring = parse(style.outlineColor);
+          const key = `${node.tagName}:${node.id || node.getAttribute("href") || node.textContent?.trim()}`;
+          return {
+            key,
+            ring: ring && style.outlineStyle !== "none" ? ratio(ring, surface) : 0,
+          };
+        });
+        if (!info) break;
+        if (seen.has(info.key) && seen.size > 8) break;
+        seen.add(info.key);
+        expect(info.ring, info.key).toBeGreaterThanOrEqual(3);
+      }
+      expect(seen.size).toBeGreaterThan(8);
       await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
       await page.locator("#chapter-finale a.install").focus();
       await page.keyboard.press("Shift+Tab");
@@ -1056,4 +1177,103 @@ test.describe("factory landing", () => {
       expect(await focusRing("#chapter-finale a.install")).toBeGreaterThanOrEqual(3);
     });
   }
+
+  test("idle lift leaves unrun stages unfinished", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await reveal(page, "chapter-gate");
+    await reveal(page, "chapter-finale");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale", {
+      timeout: 8000,
+    });
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator('[data-overview="launch"]')).toHaveAttribute("data-reached", "true");
+    await expect(page.locator('[data-overview="plan"]')).toHaveAttribute("data-reached", "false");
+    await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+      "data-state",
+      "unfinished",
+    );
+    await expect(page.locator("#finale-progress")).toContainText("Unfinished:");
+  });
+
+  test("completed run then Run it again resets gate verify and progress", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await followLaunch(page);
+    await followVerify(page);
+    await followLift(page);
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator("#verify-pass-label")).toHaveText("Waiting for the scripted check.");
+    await expect(page.locator("#verify-mark")).toHaveText("");
+    await expect(page.locator("#factory-marble")).toHaveAttribute(
+      "data-stage",
+      /launch|plan|review/,
+    );
+    await expect(page.locator('[data-overview="verify"]')).toHaveAttribute("data-reached", "false");
+    const progress = await page.locator("[data-factory]").getAttribute("data-progress");
+    expect(progress === "launch" || progress === "plan" || progress === "review").toBe(true);
+  });
+
+  test("marble travel stays monotonic and visible while chapters are followed", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    const samples: number[] = [];
+    const started = Date.now();
+    while (Date.now() - started < 1600) {
+      const stage = await page.locator("#factory-marble").getAttribute("data-stage");
+      if (stage === "launch") await reveal(page, "chapter-plan");
+      if (stage === "plan") await reveal(page, "chapter-review");
+      await page.locator("#factory-marble").scrollIntoViewIfNeeded();
+      samples.push(Number(await page.locator("#factory-marble").getAttribute("data-path-length")));
+      expect(await marbleInViewport(page)).toBe(true);
+      await page.waitForTimeout(40);
+    }
+    for (let i = 1; i < samples.length; i += 1) {
+      expect(samples[i] + 2).toBeGreaterThanOrEqual(samples[i - 1]);
+    }
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review", {
+      timeout: 8000,
+    });
+  });
+
+  test("rapid interruptions keep one coherent sample state", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator("#verify-pass-label")).toHaveText("Waiting for the scripted check.");
+    await expect(page.locator("#factory-marble")).toHaveAttribute(
+      "data-stage",
+      /launch|plan|review/,
+    );
+  });
+
+  test("mobile launch and finale stay tighter than the previous tall chapters", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const launch = await page
+      .locator("#chapter-launch")
+      .evaluate((node) => node.getBoundingClientRect().height);
+    const finale = await page
+      .locator("#chapter-finale")
+      .evaluate((node) => node.getBoundingClientRect().height);
+    expect(launch).toBeLessThan(1320);
+    expect(finale).toBeLessThan(1280);
+    const schematic = await page.locator("#track-schematic").boundingBox();
+    expect(schematic?.height ?? 0).toBeGreaterThanOrEqual(320);
+    expect(schematic?.height ?? 0).toBeLessThanOrEqual(400);
+  });
 });

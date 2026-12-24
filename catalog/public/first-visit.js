@@ -44,6 +44,9 @@ let pathLength = 0;
 let currentLength = 0;
 const timers = new Set();
 const beats = {};
+const arrived = new Set(["launch"]);
+let motionDone = null;
+let waitStop = null;
 function setStatus(node, text) {
   if (node) node.textContent = text;
 }
@@ -64,11 +67,25 @@ function later(fn, ms) {
   }, reduceMotion.matches ? 0 : ms);
   timers.add(timer);
 }
+function finishMotion(ok) {
+  if (!motionDone) return;
+  const done = motionDone;
+  motionDone = null;
+  done(ok);
+}
+function stopWait() {
+  if (!waitStop) return;
+  const stop = waitStop;
+  waitStop = null;
+  stop();
+}
 function cancelRuns() {
   runId += 1;
   motionId += 1;
   for (const timer of timers) window.clearTimeout(timer);
   timers.clear();
+  stopWait();
+  finishMotion(false);
 }
 function factoryBox() {
   return factory.getBoundingClientRect();
@@ -624,40 +641,114 @@ function paintMarble(length, stage) {
   marble.dataset.pathLength = String(Math.round(length));
 }
 function travelTo(stage) {
-  if (!beats[stage] && beats[stage] !== 0) return;
-  const target = Math.min(beats[stage], gateLimit());
-  const id = motionId;
-  const arrived = target + 1 >= beats[stage] ? stage : "gate";
-  if (reduceMotion.matches || Math.abs(target - currentLength) < 1) {
-    paintMarble(target, arrived);
-    return;
+  return new Promise((resolve) => {
+    if (!beats[stage] && beats[stage] !== 0) {
+      resolve(false);
+      return;
+    }
+    motionId += 1;
+    finishMotion(false);
+    const id = motionId;
+    motionDone = resolve;
+    const target = Math.min(beats[stage], gateLimit());
+    const landed = target + 1 >= beats[stage] ? stage : "gate";
+    if (reduceMotion.matches || Math.abs(target - currentLength) < 1) {
+      paintMarble(target, landed);
+      finishMotion(true);
+      return;
+    }
+    const start = currentLength;
+    const delta = target - start;
+    const duration = Math.max(280, Math.min(900, Math.abs(delta) * 0.45));
+    const started = performance.now();
+    function frame(now) {
+      if (id !== motionId) return;
+      const t = Math.min(1, (now - started) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      paintMarble(start + delta * eased, t === 1 ? landed : marble.dataset.stage);
+      if (t < 1) requestAnimationFrame(frame);
+      else finishMotion(true);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function chapterFor(stage) {
+  if (stage === "plan") return "chapter-plan";
+  if (stage === "review") return "chapter-review";
+  if (stage.indexOf("verify") === 0) return "chapter-verify";
+  if (stage === "compare" || stage === "inspect") return "chapter-compare";
+  if (stage === "gate" || stage === "exit") return "chapter-gate";
+  if (stage === "finale") return "chapter-finale";
+  return "chapter-launch";
+}
+function chapterInView(id) {
+  const chapter = document.getElementById(id);
+  if (!chapter) return true;
+  const rect = chapter.getBoundingClientRect();
+  return rect.top < window.innerHeight - 24 && rect.bottom > 24;
+}
+function whenChapterInView(id) {
+  return new Promise((resolve) => {
+    const token = runId;
+    let settled = false;
+    function settle(ok) {
+      if (settled) return;
+      settled = true;
+      stopWait();
+      resolve(ok && token === runId);
+    }
+    function check() {
+      if (token !== runId) {
+        settle(false);
+        return;
+      }
+      if (chapterInView(id)) settle(true);
+    }
+    if (chapterInView(id)) {
+      resolve(token === runId);
+      return;
+    }
+    const onScroll = () => check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const timer = window.setInterval(check, 100);
+    waitStop = () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearInterval(timer);
+      if (!settled) {
+        settled = true;
+        resolve(false);
+      }
+    };
+  });
+}
+function paintOverview() {
+  const interrupted =
+    factory?.dataset.gate === "lifted" || factory?.dataset.verify === "canceled";
+  for (const item of document.querySelectorAll("[data-overview]")) {
+    const key = item.dataset.overview;
+    const reached = arrived.has(key);
+    item.setAttribute("data-reached", reached ? "true" : "false");
+    item.setAttribute("data-state", reached ? "reached" : interrupted ? "unfinished" : "pending");
   }
-  const start = currentLength;
-  const delta = target - start;
-  const duration = Math.max(280, Math.min(900, Math.abs(delta) * 0.45));
-  const started = performance.now();
-  function frame(now) {
-    if (id !== motionId) return;
-    const t = Math.min(1, (now - started) / duration);
-    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    paintMarble(start + delta * eased, t === 1 ? arrived : marble.dataset.stage);
-    if (t < 1) requestAnimationFrame(frame);
+}
+function noteArrival(stage) {
+  if (stage === "launch" || stage === "plan" || stage === "review" || stage === "compare" || stage === "gate") {
+    arrived.add(stage);
   }
-  requestAnimationFrame(frame);
+  if (stage === "inspect") arrived.add("compare");
+  if (stage === "verify-pass") arrived.add("verify");
+  if ((stage === "exit" || stage === "finale") && factory?.dataset.gate === "lifted") {
+    arrived.add("gate");
+  }
+}
+function unfinishedStages() {
+  return progressOrder.filter((name) => !arrived.has(name));
 }
 function setProgress(name) {
   if (!factory) return;
   factory.dataset.progress = name;
-  const key = name === "inspect" || name === "lifted" || name === "finale" || name === "exit" ? "gate" : name;
-  const reached = progressOrder.indexOf(key === "verify-pass" ? "verify" : key);
-  const complete = name === "lifted" || name === "finale" || name === "exit";
-  for (const item of document.querySelectorAll("[data-overview]")) {
-    const index = progressOrder.indexOf(item.dataset.overview);
-    item.setAttribute(
-      "data-reached",
-      complete || (index !== -1 && index <= Math.max(reached, 0)) ? "true" : "false",
-    );
-  }
+  paintOverview();
+  const missing = unfinishedStages();
   const labels = {
     launch: "Marble at launch. Human disposition still missing.",
     plan: "Marble reached Plan. Human disposition still missing.",
@@ -667,9 +758,33 @@ function setProgress(name) {
     inspect: "Marble reached Inspect. Human disposition still missing.",
     gate: "Marble stopped at the human hold. A person still decides production.",
     lifted: "Sample hold lifted. A person still decides production.",
-    finale: "Marble reached the overview. A person still decides production.",
+    finale: missing.length
+      ? "Marble reached the overview. Unfinished: " + missing.join(", ") + ". A person still decides production."
+      : "Marble reached the overview. A person still decides production.",
   };
   setStatus(finaleProgress, labels[name] ?? labels.launch);
+}
+function waitMs(ms) {
+  return new Promise((resolve) => {
+    const id = runId;
+    const timer = window.setTimeout(() => {
+      timers.delete(timer);
+      resolve(id === runId);
+    }, reduceMotion.matches ? 0 : ms);
+    timers.add(timer);
+  });
+}
+async function advanceTo(stage, progressName) {
+  const id = runId;
+  const chapterId = chapterFor(stage);
+  const visible = await whenChapterInView(chapterId);
+  if (!visible || id !== runId) return false;
+  const moved = await travelTo(stage);
+  if (!moved || id !== runId) return false;
+  noteArrival(stage);
+  if (progressName) setProgress(progressName);
+  else paintOverview();
+  return true;
 }
 function jumpToPanel(panelId, headingId) {
   const panel = document.getElementById(panelId);
@@ -685,6 +800,8 @@ function resetSample() {
   factory.dataset.verify = "idle";
   factory.dataset.gate = "held";
   gate?.setAttribute("data-open", "false");
+  arrived.clear();
+  arrived.add("launch");
   setPlanPills("queued");
   setStatus(status, "Idle. The marble waits at the launch gate.");
   setStatus(verifyStatus, "Verify idle.");
@@ -696,75 +813,78 @@ function resetSample() {
     button.setAttribute("aria-pressed", "false");
   }
   setProgress("launch");
-  travelTo("launch");
+  if (beats.launch || beats.launch === 0) paintMarble(beats.launch, "launch");
 }
-function runSample() {
+async function runSample() {
   if (!factory) return;
+  if (factory.dataset.gate === "lifted") resetSample();
   cancelRuns();
+  const id = runId;
   factory.dataset.run = "running";
   factory.dataset.verify = "idle";
   setPlanPills("scoping");
   setStatus(status, "Scripted sample running. No live model was scored.");
-  setProgress("plan");
-  travelTo("plan");
-  later(() => {
-    setPlanPills("planned");
-    factory.dataset.run = "planned";
-    setStatus(status, "Plan recorded. Continue down the track.");
-    setProgress("review");
-    travelTo("review");
-  }, 450);
+  if (!(await advanceTo("plan", "plan"))) return;
+  if (id !== runId) return;
+  setPlanPills("planned");
+  factory.dataset.run = "planned";
+  setStatus(status, "Plan recorded. Continue down the track.");
+  if (!(await waitMs(450))) return;
+  if (id !== runId) return;
+  await advanceTo("review", "review");
 }
-function runVerify() {
+async function runVerify() {
   if (!factory) return;
   cancelRuns();
+  const id = runId;
   factory.dataset.verify = "fail";
   setStatus(verifyLabel, "Pass 1 hits fail.");
   setStatus(verifyMark, "×");
   setStatus(verifyStatus, "Illustrative pass 1 failed. The track loops back.");
-  travelTo("verify-fail");
-  later(() => {
-    factory.dataset.verify = "retry";
-    setStatus(verifyLabel, "Retrying the scripted check.");
-    setStatus(verifyMark, "↻");
-    travelTo("verify-retry");
-    later(() => {
-      factory.dataset.verify = "pass";
-      setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
-      setStatus(verifyMark, "✓");
-      setStatus(
-        verifyStatus,
-        "Pass 2 passed. The missing-tool fixture stays INCOMPLETE until a person decides.",
-      );
-      setProgress("verify");
-      travelTo("verify-pass");
-      later(() => {
-        setProgress("compare");
-        travelTo("compare");
-        later(() => {
-          setProgress("inspect");
-          travelTo("inspect");
-          later(() => {
-            setProgress("gate");
-            travelTo("gate");
-          }, 360);
-        }, 360);
-      }, 360);
-    }, 420);
-  }, 420);
+  if (!(await advanceTo("verify-fail"))) return;
+  if (!(await waitMs(420)) || id !== runId) return;
+  factory.dataset.verify = "retry";
+  setStatus(verifyLabel, "Retrying the scripted check.");
+  setStatus(verifyMark, "↻");
+  if (!(await advanceTo("verify-retry"))) return;
+  if (!(await waitMs(420)) || id !== runId) return;
+  factory.dataset.verify = "pass";
+  setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
+  setStatus(verifyMark, "✓");
+  setStatus(
+    verifyStatus,
+    "Pass 2 passed. The missing-tool fixture stays INCOMPLETE until a person decides.",
+  );
+  if (!(await advanceTo("verify-pass", "verify"))) return;
+  if (!(await waitMs(360)) || id !== runId) return;
+  if (!(await advanceTo("compare", "compare"))) return;
+  if (!(await waitMs(360)) || id !== runId) return;
+  if (!(await advanceTo("inspect", "inspect"))) return;
+  if (!(await waitMs(360)) || id !== runId) return;
+  await advanceTo("gate", "gate");
 }
-function liftGate() {
+async function liftGate() {
   if (!factory || !gate) return;
+  const verifyWasOpen =
+    factory.dataset.verify === "fail" || factory.dataset.verify === "retry";
   cancelRuns();
+  const id = runId;
+  if (verifyWasOpen) {
+    factory.dataset.verify = "canceled";
+    setStatus(verifyLabel, "Check canceled.");
+    setStatus(verifyMark, "");
+    setStatus(
+      verifyStatus,
+      "Verify canceled. The missing-tool fixture stays INCOMPLETE.",
+    );
+  }
   factory.dataset.gate = "lifted";
   gate.setAttribute("data-open", "true");
   setStatus(gateStatus, "Barrier lifted for this sample. A person still decides production.");
   setProgress("lifted");
-  travelTo("exit");
-  later(() => {
-    setProgress("finale");
-    travelTo("finale");
-  }, 420);
+  if (!(await advanceTo("exit"))) return;
+  if (!(await waitMs(420)) || id !== runId) return;
+  if (!(await advanceTo("finale", "finale"))) return;
 }
 function replaySample() {
   resetSample();

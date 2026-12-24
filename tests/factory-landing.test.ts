@@ -88,6 +88,11 @@ describe("factory landing", () => {
     expect(css).toContain("body:has(.factory) .skip:focus-visible");
     expect(css).toContain(".chapter-launch #copy-request");
     expect(css).toContain(".chapter-launch .install:focus-visible");
+    expect(css).toContain("body:has(.factory) nav a:focus-visible");
+    expect(css).toContain("outline: 2px solid #1a1612");
+    expect(script).toContain("whenChapterInView");
+    expect(script).toContain("finishMotion");
+    expect(script).toContain("unfinished");
     expect(css).toContain(".track-schematic");
     expect(css).toContain("height: 480px");
     expect(css).toContain(".schematic-gate");
