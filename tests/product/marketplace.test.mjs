@@ -1,19 +1,21 @@
 import { spawnSync } from "node:child_process";
-import {
+import fs, {
   cpSync,
   existsSync,
+  linkSync,
   lstatSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { syncBuiltinESMExports } from "node:module";
 import { dirname, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -25,7 +27,7 @@ import {
   V1_SKILLS,
 } from "../../catalog/stack.mjs";
 import { SKILL_FILES } from "../../scripts/export-skill.mjs";
-import { buildPlugin, mirrorPlugin, validateDistribution } from "../../scripts/build-plugin.mjs";
+import { buildCheckout, scratch } from "./build-fixture.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const pluginId = `${PLUGIN_NAME}@${MARKETPLACE_NAME}`;
@@ -55,6 +57,66 @@ function walkFiles(root) {
   return files;
 }
 
+function generatedTree(root) {
+  const tree = new Map();
+  function visit(name) {
+    const path = join(root, name);
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) tree.set(name, { link: readlinkSync(path) });
+    else if (stat.isDirectory()) {
+      tree.set(name, "directory");
+      for (const child of readdirSync(path)) visit(join(name, child));
+    } else {
+      tree.set(name, { bytes: readFileSync(path), links: stat.nlink });
+    }
+  }
+  for (const name of ["skills", "plugins", ".claude-plugin", ".agents", "plugin.json"]) {
+    if (lstatSync(join(root, name), { throwIfNoEntry: false })) visit(name);
+  }
+  return tree;
+}
+
+async function conflictCheckout(t) {
+  const checkout = await buildCheckout(t);
+  checkout.buildPlugin();
+  // Make even an otherwise byte-identical early rebuild observable.
+  writeFileSync(join(checkout.root, "skills", PRODUCT_SKILL, "assets/defaults.json"), "{}\n");
+  return checkout;
+}
+
+// Load the helper from a disposable checkout so only its inputs are mutated.
+async function fixtureSource(t) {
+  const file = "tests/product/build-fixture.mjs";
+  const { root, buildPlugin } = await buildCheckout(t, [file]);
+  const fixture = await import(pathToFileURL(join(root, file)));
+  return { root, buildPlugin, fixture };
+}
+
+function assertPreserved({ root, buildPlugin }, pattern) {
+  const before = generatedTree(root);
+  assert.throws(() => buildPlugin(), pattern);
+  assert.deepEqual(generatedTree(root), before);
+}
+
+// A deterministic swap after preflight, without timers or concurrent builds.
+function onFirstWrite(t, directory, swap) {
+  const open = fs.openSync;
+  let swapped = false;
+  const hook = t.mock.method(fs, "openSync", (path, flags, mode) => {
+    if (!swapped && flags & fs.constants.O_WRONLY && dirname(path) === directory) {
+      swapped = true;
+      swap();
+    }
+    return open(path, flags, mode);
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    hook.mock.restore();
+    syncBuiltinESMExports();
+    assert.equal(swapped, true);
+  });
+}
+
 function isolatedEnv(home) {
   const claude = join(home, "claude");
   const codex = join(home, "codex");
@@ -76,8 +138,8 @@ function isolatedEnv(home) {
   };
 }
 
-function gitCopy(source) {
-  const dest = mkdtempSync(join(tmpdir(), "codebyben-git-"));
+function gitCopy(t, source) {
+  const dest = scratch(t, "git");
   cpSync(source, dest, {
     recursive: true,
     filter: (src) => !src.includes(`${sep}node_modules`) && !src.includes(`${sep}.git`),
@@ -119,7 +181,7 @@ function findSkillFiles(root) {
 }
 
 function commandExists(name) {
-  const result = run("bash", ["-lc", `command -v ${name}`]);
+  const result = run("bash", ["-c", `command -v ${name}`]);
   return result.status === 0;
 }
 
@@ -154,7 +216,7 @@ function skillRootFromPlugin(pluginRoot) {
   return skill;
 }
 
-function assertInstalledPlugin(pluginRoot, listedVersion) {
+function assertInstalledPlugin(t, pluginRoot, listedVersion) {
   assert.equal(existsSync(pluginRoot), true, pluginRoot);
   assert.equal(lstatSync(pluginRoot).isDirectory(), true, pluginRoot);
   const version = pluginManifestVersion(pluginRoot);
@@ -180,7 +242,7 @@ function assertInstalledPlugin(pluginRoot, listedVersion) {
     ),
     0,
   );
-  const workspace = mkdtempSync(join(tmpdir(), "codebyben-installed-read-"));
+  const workspace = scratch(t, "installed-read");
   const copied = join(workspace, PRODUCT_SKILL);
   cpSync(skillRoot, copied, { recursive: true });
   assert.equal(workspace.startsWith(pluginRoot), false);
@@ -191,11 +253,10 @@ function assertInstalledPlugin(pluginRoot, listedVersion) {
     ),
     0,
   );
-  rmSync(workspace, { recursive: true, force: true });
   return { root: pluginRoot, version, skillRoot };
 }
 
-function resolveClaudeInstall(listStdout) {
+function resolveClaudeInstall(t, listStdout) {
   const parsed = parseJsonOutput(listStdout);
   const rows = Array.isArray(parsed) ? parsed : (parsed.plugins ?? parsed.installed ?? []);
   const matches = rows.filter((row) => {
@@ -207,10 +268,10 @@ function resolveClaudeInstall(listStdout) {
   const root = entry.installPath || entry.readFromFolder;
   assert.equal(typeof root, "string", JSON.stringify(entry));
   assert.equal(root.length > 0, true);
-  return assertInstalledPlugin(root, entry.folderVersion || entry.version);
+  return assertInstalledPlugin(t, root, entry.folderVersion || entry.version);
 }
 
-function resolveCodexInstall(listStdout, addStdout, env) {
+function resolveCodexInstall(t, listStdout, addStdout, env) {
   const parsed = parseJsonOutput(listStdout);
   const rows = Array.isArray(parsed) ? parsed : (parsed.installed ?? []);
   const matches = rows.filter((row) => {
@@ -232,55 +293,55 @@ function resolveCodexInstall(listStdout, addStdout, env) {
     const version = entry.version || PLUGIN_VERSION;
     root = join(env.CODEX_HOME, "plugins", "cache", MARKETPLACE_NAME, PLUGIN_NAME, version);
   }
-  return assertInstalledPlugin(root, entry.version);
+  return assertInstalledPlugin(t, root, entry.version);
 }
 
 describe("marketplace plugin", () => {
-  test("build is reproducible and trees match the product source", () => {
+  for (const [name, type] of [
+    ["LICENSE", "file"],
+    [`product/${PRODUCT_SKILL}/assets`, "dir"],
+  ]) {
+    test(`fixture source rejects a symlink at ${name}`, async (t) => {
+      const { root, buildPlugin, fixture } = await fixtureSource(t);
+      const path = join(root, name);
+      const outside = join(dirname(root), "outside");
+      renameSync(path, outside);
+      symlinkSync(outside, path, type);
+      assert.throws(() => buildPlugin(), /symlink/);
+      await assert.rejects(fixture.buildCheckout(t), { message: `symlink ${name}` });
+    });
+  }
+
+  test("fixture source requires a regular file at the leaf", async (t) => {
+    const { root, fixture } = await fixtureSource(t);
+    const license = join(root, "LICENSE");
+    rmSync(license);
+    mkdirSync(license);
+    await assert.rejects(fixture.buildCheckout(t), /not a file LICENSE/);
+  });
+
+  test("fixture source rejects paths outside the checkout", async (t) => {
+    const { root, fixture } = await fixtureSource(t);
+    const outside = join(dirname(root), "outside.txt");
+    writeFileSync(outside, "outside\n", { flag: "wx" });
+    for (const name of ["../outside.txt", outside, "..\\outside.txt"]) {
+      await assert.rejects(fixture.buildCheckout(t, [name]), /unsafe fixture path/);
+    }
+  });
+
+  test("build is reproducible and trees match the product source", async (t) => {
+    const { root, buildPlugin, validateDistribution } = await buildCheckout(t);
     const first = buildPlugin();
-    const pluginFiles = walkFiles(join(repoRoot, PLUGIN_ROOT));
-    const publicFiles = walkFiles(join(repoRoot, "skills", PRODUCT_SKILL));
-    const snapshot = pluginFiles.map((name) => [
-      name,
-      readFileSync(join(repoRoot, PLUGIN_ROOT, name)),
-    ]);
-    const publicSnapshot = publicFiles.map((name) => [
-      name,
-      readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, name)),
-    ]);
-    const marketplaceSnapshot = [
-      [
-        ".claude-plugin/marketplace.json",
-        readFileSync(join(repoRoot, ".claude-plugin", "marketplace.json")),
-      ],
-      [
-        ".agents/plugins/marketplace.json",
-        readFileSync(join(repoRoot, ".agents", "plugins", "marketplace.json")),
-      ],
-    ];
+    const snapshot = generatedTree(root);
     buildPlugin();
-    assert.deepEqual(walkFiles(join(repoRoot, PLUGIN_ROOT)), pluginFiles);
-    assert.deepEqual(walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)), publicFiles);
-    for (const [name, data] of snapshot) {
-      assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, PLUGIN_ROOT, name))), 0, name);
-    }
-    for (const [name, data] of publicSnapshot) {
-      assert.equal(
-        Buffer.compare(data, readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, name))),
-        0,
-        name,
-      );
-    }
-    for (const [name, data] of marketplaceSnapshot) {
-      assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, name))), 0, name);
-    }
+    assert.deepEqual(generatedTree(root), snapshot);
     assert.equal(first.version, PLUGIN_VERSION);
     validateDistribution();
     for (const name of SKILL_FILES) {
       assert.equal(
         Buffer.compare(
           readFileSync(join(repoRoot, "product", PRODUCT_SKILL, name)),
-          readFileSync(join(repoRoot, "skills", PRODUCT_SKILL, name)),
+          readFileSync(join(root, "skills", PRODUCT_SKILL, name)),
         ),
         0,
         name,
@@ -288,19 +349,21 @@ describe("marketplace plugin", () => {
     }
   });
 
-  test("manifests match host contracts and omit root plugin sources", () => {
+  test("manifests match host contracts and omit root plugin sources", async (t) => {
+    const { root, buildPlugin } = await buildCheckout(t);
+    buildPlugin();
     const claudeMarket = JSON.parse(
-      readFileSync(join(repoRoot, ".claude-plugin", "marketplace.json"), "utf8"),
+      readFileSync(join(root, ".claude-plugin", "marketplace.json"), "utf8"),
     );
     const codexMarket = JSON.parse(
-      readFileSync(join(repoRoot, ".agents", "plugins", "marketplace.json"), "utf8"),
+      readFileSync(join(root, ".agents", "plugins", "marketplace.json"), "utf8"),
     );
-    const portable = JSON.parse(readFileSync(join(repoRoot, PLUGIN_ROOT, "plugin.json"), "utf8"));
+    const portable = JSON.parse(readFileSync(join(root, PLUGIN_ROOT, "plugin.json"), "utf8"));
     const claude = JSON.parse(
-      readFileSync(join(repoRoot, PLUGIN_ROOT, ".claude-plugin", "plugin.json"), "utf8"),
+      readFileSync(join(root, PLUGIN_ROOT, ".claude-plugin", "plugin.json"), "utf8"),
     );
     const codex = JSON.parse(
-      readFileSync(join(repoRoot, PLUGIN_ROOT, ".codex-plugin", "plugin.json"), "utf8"),
+      readFileSync(join(root, PLUGIN_ROOT, ".codex-plugin", "plugin.json"), "utf8"),
     );
     assert.equal(claudeMarket.name, MARKETPLACE_NAME);
     assert.equal(claudeMarket.plugins[0].source, `./${PLUGIN_ROOT}`);
@@ -317,13 +380,13 @@ describe("marketplace plugin", () => {
     assert.equal(Object.hasOwn(portable, "skills"), false);
     assert.equal(Object.hasOwn(claude, "skills"), false);
     assert.equal(codex.skills, "./skills/");
-    assert.equal(existsSync(join(repoRoot, "plugin.json")), false);
-    assert.equal(existsSync(join(repoRoot, ".claude-plugin", "plugin.json")), false);
-    assert.equal(existsSync(join(repoRoot, ".codex-plugin", "plugin.json")), false);
+    assert.equal(existsSync(join(root, "plugin.json")), false);
+    assert.equal(existsSync(join(root, ".claude-plugin", "plugin.json")), false);
+    assert.equal(existsSync(join(root, ".codex-plugin", "plugin.json")), false);
     for (const name of V1_SKILLS) {
-      assert.equal(existsSync(join(repoRoot, "skills", name)), false);
+      assert.equal(existsSync(join(root, "skills", name)), false);
     }
-    const pluginFiles = walkFiles(join(repoRoot, PLUGIN_ROOT));
+    const pluginFiles = walkFiles(join(root, PLUGIN_ROOT));
     for (const banned of ["preview", "examples", "worker", "hooks", "tests", "catalog"]) {
       assert.equal(
         pluginFiles.some((name) => name === banned || name.startsWith(`${banned}/`)),
@@ -334,8 +397,9 @@ describe("marketplace plugin", () => {
     assert.equal(pluginFiles.filter((name) => name.endsWith("SKILL.md")).length, 1);
   });
 
-  test("mirror exports only marketplace descriptors, plugin subtree and license", () => {
-    const parent = mkdtempSync(join(tmpdir(), "codebyben-mirror-"));
+  test("mirror exports only marketplace descriptors, plugin subtree and license", async (t) => {
+    const { mirrorPlugin, validateDistribution } = await buildCheckout(t);
+    const parent = scratch(t, "mirror");
     const dest = join(parent, "mirror");
     mkdirSync(dest);
     mirrorPlugin(dest);
@@ -351,16 +415,29 @@ describe("marketplace plugin", () => {
     validateDistribution(dest);
   });
 
-  test("rejects undeclared files and symlinks in managed targets", () => {
-    const extra = join(repoRoot, "skills", PRODUCT_SKILL, "extra.txt");
-    writeFileSync(extra, "nope\n");
-    assert.throws(() => buildPlugin(), /undeclared file/);
+  test("mirror refuses a symlink introduced while the plugin builds", async (t) => {
+    const { root, mirrorPlugin } = await buildCheckout(t);
+    const dest = scratch(t, "mirror");
+    const outside = scratch(t, "outside");
+    onFirstWrite(t, join(root, "skills", PRODUCT_SKILL), () => {
+      symlinkSync(outside, join(dest, ".claude-plugin"), "dir");
+    });
+    try {
+      assert.throws(() => mirrorPlugin(dest), /must be empty|symlink/);
+    } finally {
+      assert.deepEqual(readdirSync(outside), []);
+    }
+  });
+
+  test("rejects undeclared files and symlinks in managed targets", async (t) => {
+    const checkout = await conflictCheckout(t);
+    const extra = join(checkout.root, "skills", PRODUCT_SKILL, "extra.txt");
+    writeFileSync(extra, "nope\n", { flag: "wx" });
+    assertPreserved(checkout, /undeclared file/);
     rmSync(extra);
-    const link = join(repoRoot, PLUGIN_ROOT, "skills", PRODUCT_SKILL, "SKILL.link");
-    symlinkSync(join(repoRoot, "product", PRODUCT_SKILL, "SKILL.md"), link);
-    assert.throws(() => buildPlugin(), /symlink|undeclared file/);
-    rmSync(link);
-    buildPlugin();
+    const link = join(checkout.root, PLUGIN_ROOT, "skills", PRODUCT_SKILL, "SKILL.link");
+    symlinkSync(join(checkout.root, "product", PRODUCT_SKILL, "SKILL.md"), link);
+    assertPreserved(checkout, /symlink|undeclared file/);
   });
 
   test("historical inventory pins v1 GitHub skill links", () => {
@@ -386,8 +463,8 @@ describe("marketplace plugin", () => {
     assert.equal(skill.includes("codebyben001/codebyben.dev"), false);
   });
 
-  test("relative resource reads work from an unrelated workspace", () => {
-    const workspace = mkdtempSync(join(tmpdir(), "codebyben-workspace-"));
+  test("relative resource reads work from an unrelated workspace", (t) => {
+    const workspace = scratch(t, "workspace");
     const skill = join(repoRoot, "skills", PRODUCT_SKILL);
     const viewer = readFileSync(join(skill, "assets", "review.html"));
     const schema = readFileSync(join(skill, "assets", "result.schema.json"));
@@ -399,101 +476,129 @@ describe("marketplace plugin", () => {
     assert.equal(workspace.startsWith(repoRoot), false);
   });
 
-  test("missing asset is rejected by the declared tree", () => {
-    const hidden = join(repoRoot, "product", PRODUCT_SKILL, "assets", "review.html");
-    const backup = readFileSync(hidden);
-    rmSync(hidden);
-    try {
-      assert.throws(() => buildPlugin(), /missing assets\/review.html|missing/);
-    } finally {
-      writeFileSync(hidden, backup);
-      buildPlugin();
-    }
+  test("missing asset is rejected by the declared tree", async (t) => {
+    const checkout = await conflictCheckout(t);
+    rmSync(join(checkout.root, "product", PRODUCT_SKILL, "assets", "review.html"));
+    assertPreserved(checkout, /missing assets\/review.html/);
   });
 
-  test("custom file in a legacy skill folder is preserved", () => {
-    const folder = join(repoRoot, "skills", "start");
-    const note = join(folder, "owner-note.txt");
-    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
-    const beforeSkill = readFileSync(skill);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(note, "keep owner note\n");
-    try {
-      assert.throws(() => buildPlugin(), /skills\/start/);
-      assert.equal(readFileSync(note, "utf8"), "keep owner note\n");
-      assert.equal(Buffer.compare(readFileSync(skill), beforeSkill), 0);
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-      buildPlugin();
-    }
+  test("custom file in a legacy skill folder is preserved", async (t) => {
+    const checkout = await conflictCheckout(t);
+    const folder = join(checkout.root, "skills", "start");
+    mkdirSync(folder);
+    writeFileSync(join(folder, "SKILL.md"), "legacy skill\n", { flag: "wx" });
+    writeFileSync(join(folder, "owner-note.txt"), "keep owner note\n", { flag: "wx" });
+    assertPreserved(checkout, /legacy folder skills\/start/);
   });
 
-  test("conflict abort names the path and leaves every existing byte intact", () => {
-    const manifest = join(repoRoot, "plugin.json");
-    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
-    const pluginManifest = join(repoRoot, PLUGIN_ROOT, "plugin.json");
-    const beforeSkill = readFileSync(skill);
-    const beforePlugin = readFileSync(pluginManifest);
-    writeFileSync(manifest, '{"custom":true}\n');
-    try {
-      assert.throws(() => buildPlugin(), /plugin\.json/);
-      assert.equal(readFileSync(manifest, "utf8"), '{"custom":true}\n');
-      assert.equal(Buffer.compare(readFileSync(skill), beforeSkill), 0);
-      assert.equal(Buffer.compare(readFileSync(pluginManifest), beforePlugin), 0);
-    } finally {
-      rmSync(manifest, { force: true });
-      buildPlugin();
-    }
+  test("conflict abort names the path and leaves every existing byte intact", async (t) => {
+    const checkout = await conflictCheckout(t);
+    writeFileSync(join(checkout.root, "plugin.json"), '{"custom":true}\n', { flag: "wx" });
+    assertPreserved(checkout, /custom manifest plugin\.json/);
   });
 
-  test("build does not follow a symlink at a generated path", () => {
-    const outside = mkdtempSync(join(tmpdir(), "codebyben-symlink-"));
-    const secret = join(outside, "secret.txt");
-    writeFileSync(secret, "outside-bytes\n");
-    const skill = join(repoRoot, "skills", PRODUCT_SKILL, "SKILL.md");
-    const backup = readFileSync(skill);
+  test("build does not follow a symlink at a generated path", async (t) => {
+    const checkout = await conflictCheckout(t);
+    const secret = join(dirname(checkout.root), "outside.txt");
+    writeFileSync(secret, "outside-bytes\n", { flag: "wx" });
+    const skill = join(checkout.root, "skills", PRODUCT_SKILL, "SKILL.md");
     rmSync(skill);
     symlinkSync(secret, skill);
-    try {
-      assert.throws(() => buildPlugin(), /symlink/);
-      assert.equal(readFileSync(secret, "utf8"), "outside-bytes\n");
-      assert.equal(lstatSync(skill).isSymbolicLink(), true);
-    } finally {
-      rmSync(skill, { force: true });
-      writeFileSync(skill, backup);
-      rmSync(outside, { recursive: true, force: true });
-      buildPlugin();
-    }
+    assertPreserved(checkout, /symlink/);
+    assert.equal(readFileSync(secret, "utf8"), "outside-bytes\n");
   });
 
-  test("two clean builds are byte-identical", () => {
-    buildPlugin();
-    const files = [
-      ...walkFiles(join(repoRoot, PLUGIN_ROOT)).map((name) => `${PLUGIN_ROOT}/${name}`),
-      ...walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)).map(
-        (name) => `skills/${PRODUCT_SKILL}/${name}`,
-      ),
-      ".claude-plugin/marketplace.json",
-      ".agents/plugins/marketplace.json",
-    ].sort();
-    const first = files.map((name) => [name, readFileSync(join(repoRoot, name))]);
-    buildPlugin();
-    const secondFiles = [
-      ...walkFiles(join(repoRoot, PLUGIN_ROOT)).map((name) => `${PLUGIN_ROOT}/${name}`),
-      ...walkFiles(join(repoRoot, "skills", PRODUCT_SKILL)).map(
-        (name) => `skills/${PRODUCT_SKILL}/${name}`,
-      ),
-      ".claude-plugin/marketplace.json",
-      ".agents/plugins/marketplace.json",
-    ].sort();
-    assert.deepEqual(secondFiles, files);
-    for (const [name, data] of first) {
-      assert.equal(Buffer.compare(data, readFileSync(join(repoRoot, name))), 0, name);
-    }
+  for (const name of [
+    `skills/${PRODUCT_SKILL}/SKILL.md`,
+    ".agents/plugins/marketplace.json",
+    `${PLUGIN_ROOT}/skills/${PRODUCT_SKILL}/references/verify.md`,
+    `${PLUGIN_ROOT}/LICENSE`,
+  ]) {
+    test(`rejects a hardlink at ${name} before writing any output`, async (t) => {
+      const checkout = await conflictCheckout(t);
+      const outside = join(dirname(checkout.root), "outside.txt");
+      writeFileSync(outside, "outside-bytes\n", { flag: "wx" });
+      const target = join(checkout.root, name);
+      rmSync(target);
+      linkSync(outside, target);
+      try {
+        assertPreserved(
+          checkout,
+          (error) => error.message.includes("hardlink") && error.message.includes(name),
+        );
+      } finally {
+        assert.equal(readFileSync(outside, "utf8"), "outside-bytes\n");
+        assert.equal(lstatSync(outside).nlink, 2);
+      }
+    });
+  }
+
+  for (const [kind, link] of [
+    ["hardlink", linkSync],
+    ["symlink", symlinkSync],
+  ]) {
+    test(`rechecks a ${kind} swapped in during the write`, async (t) => {
+      const { root, buildPlugin } = await conflictCheckout(t);
+      const outside = join(dirname(root), "outside.txt");
+      writeFileSync(outside, "outside-bytes\n", { flag: "wx" });
+      const target = join(root, "skills", PRODUCT_SKILL, "SKILL.md");
+      onFirstWrite(t, dirname(target), () => {
+        rmSync(target);
+        link(outside, target);
+      });
+      assert.throws(() => buildPlugin(), new RegExp(kind));
+      assert.equal(readFileSync(outside, "utf8"), "outside-bytes\n");
+      assert.equal(lstatSync(target).isSymbolicLink(), kind === "symlink");
+      assert.equal(lstatSync(outside).nlink, kind === "hardlink" ? 2 : 1);
+      assert.deepEqual(readdirSync(dirname(target)).sort(), ["SKILL.md", "assets", "references"]);
+    });
+  }
+
+  test("formatter failure leaves all previous outputs intact", async (t) => {
+    const checkout = await conflictCheckout(t);
+    writeFileSync(join(checkout.root, "product", PRODUCT_SKILL, "assets/defaults.json"), "{{\n");
+    assertPreserved(checkout, /Unexpected token|SyntaxError|prettier/i);
   });
 
-  test("installed plugin root and version resolve from host list records", () => {
-    const home = mkdtempSync(join(tmpdir(), "codebyben-resolve-"));
+  test("running the preservation tests leaves an owner's existing checkout intact", async (t) => {
+    const file = "tests/product/marketplace.test.mjs";
+    const { root, buildPlugin } = await buildCheckout(t, [file, "tests/product/build-fixture.mjs"]);
+    buildPlugin();
+    mkdirSync(join(root, "skills/start"));
+    for (const [name, text] of [
+      ["skills/start/SKILL.md", "Legacy skill with local changes"],
+      ["skills/start/owner-note.txt", "Existing note"],
+      ["skills/start/unrelated.txt", "Independent notes"],
+      ["plugin.json", '{"name":"local-plugin"}'],
+    ]) {
+      writeFileSync(join(root, name), text, { flag: "wx" });
+    }
+    const before = generatedTree(root);
+    const result = run(
+      process.execPath,
+      [
+        "--test",
+        "--test-reporter=tap",
+        "--test-name-pattern=custom file in a legacy|conflict abort",
+        file,
+      ],
+      { cwd: root, env: { ...process.env, NODE_TEST_CONTEXT: undefined } },
+    );
+    assert.deepEqual(generatedTree(root), before);
+    requireOk(result, "preservation tests");
+    assert.match(result.stdout, /^# pass 2$/m);
+  });
+
+  test("two clean builds are byte-identical", async (t) => {
+    const first = await buildCheckout(t);
+    const second = await buildCheckout(t);
+    first.buildPlugin();
+    second.buildPlugin();
+    assert.deepEqual(generatedTree(first.root), generatedTree(second.root));
+  });
+
+  test("installed plugin root and version resolve from host list records", (t) => {
+    const home = scratch(t, "resolve");
     const env = isolatedEnv(home);
     const claudeRoot = join(
       env.CLAUDE_CONFIG_DIR,
@@ -514,6 +619,7 @@ describe("marketplace plugin", () => {
     cpSync(join(repoRoot, PLUGIN_ROOT), claudeRoot, { recursive: true });
     cpSync(join(repoRoot, PLUGIN_ROOT), codexRoot, { recursive: true });
     const claude = resolveClaudeInstall(
+      t,
       JSON.stringify([
         {
           id: pluginId,
@@ -525,6 +631,7 @@ describe("marketplace plugin", () => {
       ]),
     );
     const inplace = resolveClaudeInstall(
+      t,
       JSON.stringify([
         {
           id: pluginId,
@@ -537,6 +644,7 @@ describe("marketplace plugin", () => {
       ]),
     );
     const codex = resolveCodexInstall(
+      t,
       JSON.stringify({
         installed: [
           {
@@ -561,6 +669,7 @@ describe("marketplace plugin", () => {
       env,
     );
     const cached = resolveCodexInstall(
+      t,
       JSON.stringify({
         installed: [
           {
@@ -582,11 +691,11 @@ describe("marketplace plugin", () => {
     assert.equal(cached.root, codexRoot);
     assert.equal(claude.version, PLUGIN_VERSION);
     assert.equal(codex.version, PLUGIN_VERSION);
-    rmSync(home, { recursive: true, force: true });
   });
 
-  test("customized installed copy is left in place", () => {
-    const profile = mkdtempSync(join(tmpdir(), "codebyben-profile-"));
+  test("customized installed copy is left in place", async (t) => {
+    const { buildPlugin } = await buildCheckout(t);
+    const profile = scratch(t, "profile");
     const installed = join(profile, ".agents", "skills", PRODUCT_SKILL);
     mkdirSync(installed, { recursive: true });
     writeFileSync(join(installed, "SKILL.md"), "custom v1 copy\n");
@@ -597,18 +706,19 @@ describe("marketplace plugin", () => {
   test(
     "host install uses isolated profiles when claude and codex exist",
     { skip: !commandExists("claude") || !commandExists("codex") },
-    () => {
-      const candidate = gitCopy(repoRoot);
-      const mirrorParent = mkdtempSync(join(tmpdir(), "codebyben-mirror-src-"));
+    async (t) => {
+      const { root, mirrorPlugin } = await buildCheckout(t);
+      const mirrorParent = scratch(t, "mirror-src");
       const mirror = join(mirrorParent, "mirror");
       mkdirSync(mirror);
       mirrorPlugin(mirror);
-      const mirrorGit = gitCopy(mirror);
+      const candidate = gitCopy(t, root);
+      const mirrorGit = gitCopy(t, mirror);
 
       function installHost(label, source) {
-        const home = mkdtempSync(join(tmpdir(), `codebyben-${label}-`));
+        const home = scratch(t, label);
         const env = isolatedEnv(home);
-        const cwd = mkdtempSync(join(tmpdir(), `codebyben-${label}-cwd-`));
+        const cwd = scratch(t, `${label}-cwd`);
         requireOk(
           run("claude", ["plugin", "marketplace", "add", source], { env, cwd }),
           "claude marketplace add",
@@ -636,8 +746,8 @@ describe("marketplace plugin", () => {
           }),
           "codex plugin list",
         );
-        const claude = resolveClaudeInstall(claudeList.stdout);
-        const codex = resolveCodexInstall(codexList.stdout, codexAdd.stdout, env);
+        const claude = resolveClaudeInstall(t, claudeList.stdout);
+        const codex = resolveCodexInstall(t, codexList.stdout, codexAdd.stdout, env);
         assert.equal(claude.version, PLUGIN_VERSION);
         assert.equal(codex.version, PLUGIN_VERSION);
         return { home, env, cwd, claude, codex };
@@ -646,10 +756,6 @@ describe("marketplace plugin", () => {
       const local = installHost("local", candidate);
       const relocated = installHost("mirror", mirrorGit);
       assert.notEqual(local.home, relocated.home);
-      rmSync(local.home, { recursive: true, force: true });
-      rmSync(relocated.home, { recursive: true, force: true });
-      rmSync(candidate, { recursive: true, force: true });
-      rmSync(mirrorGit, { recursive: true, force: true });
     },
   );
 });

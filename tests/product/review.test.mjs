@@ -147,26 +147,267 @@ function validateReview(record) {
   return errors;
 }
 
-function redactText(text) {
+const SECRET_KEY =
+  "(?:api[_-]?key|private[_-]?key|privateKey|password|secret|(?:refresh|access)[_-]?token|refreshToken|accessToken|token)";
+
+function readQuotedValue(text, start) {
+  let index = start;
+  let escapedWrap = false;
+  if (text[index] === "\\" && (text[index + 1] === '"' || text[index + 1] === "'")) {
+    escapedWrap = true;
+    index += 1;
+  }
+  const quote = text[index];
+  if (quote !== '"' && quote !== "'") return null;
+  const open = escapedWrap ? `\\${quote}` : quote;
+  index += 1;
+  while (index < text.length) {
+    if (escapedWrap) {
+      if (text[index] !== "\\") {
+        index += 1;
+        continue;
+      }
+      let slashes = 0;
+      while (text[index] === "\\") {
+        slashes += 1;
+        index += 1;
+      }
+      if (text[index] === quote && slashes === 1) {
+        return { end: index + 1, open, close: `\\${quote}` };
+      }
+      if (text[index] === quote && slashes % 2 === 1) {
+        const next = text[index + 1];
+        if (next === undefined || /[\s,}\]"']/.test(next)) {
+          return { end: index + 1, open, close: `\\${quote}` };
+        }
+      }
+      if (text[index] === quote) index += 1;
+      continue;
+    }
+    if (text[index] === "\\") {
+      index += text[index + 1] ? 2 : 1;
+      continue;
+    }
+    if (text[index] === quote) {
+      return { end: index + 1, open, close: quote };
+    }
+    index += 1;
+  }
+  return null;
+}
+
+function tryParseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function redactDeep(value, depth = 0) {
+  if (depth > 8) return { value, changed: false };
+  if (typeof value === "string") {
+    const nested = tryParseJson(value);
+    if (nested !== undefined && nested !== value) {
+      const inner = redactDeep(nested, depth + 1);
+      if (inner.changed) return { value: JSON.stringify(inner.value), changed: true };
+    }
+    const text = redactQuotedSecrets(value);
+    return { value: text.text, changed: text.redacted };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((entry) => {
+      const inner = redactDeep(entry, depth + 1);
+      changed = changed || inner.changed;
+      return inner.value;
+    });
+    return { value: next, changed };
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (new RegExp(`^${SECRET_KEY}$`, "i").test(key) && typeof entry === "string") {
+        out[key] = "[redacted]";
+        changed = true;
+      } else {
+        const inner = redactDeep(entry, depth + 1);
+        out[key] = inner.value;
+        changed = changed || inner.changed;
+      }
+    }
+    return { value: out, changed };
+  }
+  return { value, changed: false };
+}
+
+function decodedStructuredJson(value) {
+  if (value !== null && typeof value === "object") return true;
+  if (typeof value !== "string") return false;
+  let current = value;
+  for (let depth = 0; depth < 8; depth += 1) {
+    const nested = tryParseJson(current);
+    if (nested === undefined || nested === current) return false;
+    if (nested !== null && typeof nested === "object") return true;
+    if (typeof nested !== "string") return false;
+    current = nested;
+  }
+  return false;
+}
+
+function redactSerializedFragments(text) {
+  let source = String(text);
   let changed = false;
-  let next = String(text).replace(
-    /(["']?)(api[_-]?key|password|secret|token)\1(\s*[:=]\s*)(?:"([^"]*)"|'([^']*)'|([^\s"',}]+))/gi,
-    (_full, quote, key, sep, dq, sq) => {
-      changed = true;
-      const valueQuote = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
-      return `${quote}${key}${quote}${sep}${valueQuote}[redacted]${valueQuote}`;
-    },
-  );
-  next = next.replace(/\bBearer\s+[A-Za-z0-9._-]+/g, () => {
+  const spans = [];
+  for (let index = 0; index < source.length; index += 1) {
+    const startChar = source[index];
+    if (startChar !== '"' && startChar !== "{" && startChar !== "[") continue;
+    for (let end = source.length; end > index; end -= 1) {
+      const slice = source.slice(index, end).replace(/,\s*$/, "");
+      const value = tryParseJson(slice);
+      if (value === undefined) continue;
+      const structured = decodedStructuredJson(value);
+      const redacted = redactDeep(value);
+      let length = slice.length;
+      if (redacted.changed) {
+        const replacement = JSON.stringify(redacted.value);
+        source = `${source.slice(0, index)}${replacement}${source.slice(index + slice.length)}`;
+        changed = true;
+        length = replacement.length;
+      }
+      if (structured) {
+        spans.push({ start: index, end: index + length });
+        index += length - 1;
+      } else if (redacted.changed) {
+        index += length - 1;
+      }
+      break;
+    }
+  }
+  return { text: source, redacted: changed, spans };
+}
+
+function failClosedSecretTail(text) {
+  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "i");
+  const match = keyRe.exec(text);
+  if (!match) return { text, redacted: false };
+  const value = text.slice(match.index + match[0].length).trim();
+  if (
+    value === "[redacted]" ||
+    value === '"[redacted]"' ||
+    value === "'[redacted]'" ||
+    value === '\\"[redacted]\\"' ||
+    value.startsWith("[redacted]")
+  ) {
+    return { text, redacted: false };
+  }
+  if (value.includes("[redacted]") && !/[A-Za-z0-9]/.test(value.replaceAll("[redacted]", ""))) {
+    return { text, redacted: false };
+  }
+  return {
+    text: `${text.slice(0, match.index + match[0].length)}[redacted]`,
+    redacted: true,
+  };
+}
+
+function redactQuotedSecrets(text) {
+  let changed = false;
+  let source = String(text).replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, (full) => {
     changed = true;
-    return "Bearer [redacted]";
+    const label = full.slice(0, full.search(/\s/));
+    return `${label} [redacted]`;
   });
+  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "gi");
+  let next = "";
+  let last = 0;
+  let match;
+  while ((match = keyRe.exec(source))) {
+    const valueStart = match.index + match[0].length;
+    const quoted = readQuotedValue(source, valueStart);
+    if (quoted) {
+      next += source.slice(last, match.index);
+      next += `${match[1]}${match[2]}${match[1]}${match[3]}${quoted.open}[redacted]${quoted.close}`;
+      last = quoted.end;
+      changed = true;
+      keyRe.lastIndex = quoted.end;
+      continue;
+    }
+    const unquoted = source.slice(valueStart).match(/^[^\s"',}]+/);
+    if (unquoted) {
+      next += source.slice(last, match.index);
+      next += `${match[1]}${match[2]}${match[1]}${match[3]}[redacted]`;
+      last = valueStart + unquoted[0].length;
+      changed = true;
+      keyRe.lastIndex = last;
+    }
+  }
+  next += source.slice(last);
   return { text: next, redacted: changed };
 }
 
+function redactUnparsed(text) {
+  const quoted = redactQuotedSecrets(text);
+  const closed = failClosedSecretTail(quoted.text);
+  return {
+    text: closed.text,
+    redacted: quoted.redacted || closed.redacted,
+  };
+}
+
+function redactText(text) {
+  const serialized = redactSerializedFragments(text);
+  const source = serialized.text;
+  const spans = serialized.spans;
+  if (spans.length === 0) {
+    const rest = redactUnparsed(source);
+    return {
+      text: rest.text,
+      redacted: serialized.redacted || rest.redacted,
+    };
+  }
+  let cursor = 0;
+  let out = "";
+  let changed = serialized.redacted;
+  for (const span of spans) {
+    if (span.start > cursor) {
+      const rest = redactUnparsed(source.slice(cursor, span.start));
+      out += rest.text;
+      changed = changed || rest.redacted;
+    }
+    out += source.slice(span.start, span.end);
+    cursor = span.end;
+  }
+  if (cursor < source.length) {
+    const rest = redactUnparsed(source.slice(cursor));
+    out += rest.text;
+    changed = changed || rest.redacted;
+  }
+  return { text: out, redacted: changed };
+}
+
+function redactValue(value) {
+  if (typeof value === "string") return redactText(value).text;
+  if (Array.isArray(value)) return value.map((entry) => redactValue(entry));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (new RegExp(`^${SECRET_KEY}$`, "i").test(key) && typeof entry === "string") {
+        out[key] = "[redacted]";
+      } else {
+        out[key] = redactValue(entry);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 function redactLine(line) {
-  const prefix = line[0] ?? "";
-  const next = redactText(line.slice(1));
+  const text = String(line);
+  const prefix = /^[ +\-\\]/.test(text) ? text[0] : "";
+  const body = prefix ? text.slice(1) : text;
+  const next = redactText(body);
   return { line: `${prefix}${next.text}`, redacted: next.redacted };
 }
 
@@ -669,6 +910,12 @@ function runReview(fixture) {
     record.summary = "The review was invalidated because the revision changed.";
     record.next = "Re-run the review on the current snapshot.";
   }
+  const redactedRecord = redactValue(record);
+  record.summary = redactedRecord.summary;
+  record.evidence = redactedRecord.evidence;
+  record.gaps = redactedRecord.gaps;
+  record.next = redactedRecord.next;
+  record.details = redactedRecord.details;
 
   if (
     fixture.visualRequested &&
@@ -818,6 +1065,18 @@ describe("codebyben review", () => {
     const malformed = structuredClone(valid);
     malformed.details.files[0].hunks[0].header = "not a hunk header";
     assert.notDeepEqual(validateReview(malformed), []);
+    const brokenLine = structuredClone(valid);
+    brokenLine.details.files[0].hunks[0].lines[0] = "-export const n = 1;\n+injected";
+    assert.notDeepEqual(validateReview(brokenLine), []);
+    const brokenHeader = structuredClone(valid);
+    brokenHeader.details.files[0].hunks[0].header = "@@ -1,1 +1,1 @@\r";
+    assert.notDeepEqual(validateReview(brokenHeader), []);
+    const sourced = structuredClone(valid);
+    sourced.evidence[0].sourceId = "run-review";
+    assert.deepEqual(validateReview(sourced), []);
+    const unknownEvidence = structuredClone(valid);
+    unknownEvidence.evidence[0].extra = true;
+    assert.notDeepEqual(validateReview(unknownEvidence), []);
   });
 
   test("optional field required finding cites hunk, caller and tests", () => {
@@ -995,10 +1254,297 @@ describe("codebyben review", () => {
     const text = JSON.stringify(result.record);
     assert.deepEqual(validateReview(result.record), []);
     assert.equal(text.includes(marker), false);
+    assert.equal(text.includes("old-marker"), false);
     assert.equal(text.includes("[redacted]"), true);
     assert.equal(result.files[0].hunks[0].header.includes(marker), false);
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes("[redacted]"),
+      ),
+      true,
+    );
     assert.equal(result.outcome, "INCOMPLETE");
     assert.equal(exportedLinksResolve(result.record), true);
+  });
+
+  test("escaped quotes and refresh or access token variants stay redacted", () => {
+    const escapedOld = "canary-escaped-old";
+    const escapedNew = "canary-escaped-new";
+    const refreshOld = "canary-refresh-old";
+    const refreshNew = "canary-refresh-new";
+    const accessOld = "canary-access-old";
+    const accessNew = "canary-access-new";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          `@@ -1,6 +1,6 @@ {\\"refresh_token\\":\\"${refreshOld}\\"}`,
+          " export const config = {",
+          `-  \\"token\\": \\"${escapedOld}\\",`,
+          `+  \\"token\\": \\"${escapedNew}\\",`,
+          `-  "refresh_token": "${refreshOld}",`,
+          `+  "refresh_token": "${refreshNew}",`,
+          `-  "accessToken": "${accessOld}",`,
+          `+  "accessToken": "${accessNew}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const text = JSON.stringify(result.record);
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [escapedOld, escapedNew, refreshOld, refreshNew, accessOld, accessNew]) {
+      assert.equal(text.includes(canary), false, canary);
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(text.includes("[redacted]"), true);
+    assert.equal(
+      result.record.details.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes("[redacted]"),
+      ),
+      true,
+    );
+    assert.equal(
+      result.record.evidence.some((entry) =>
+        [escapedOld, escapedNew, refreshOld, refreshNew, accessOld, accessNew].some((canary) =>
+          String(entry.observation).includes(canary),
+        ),
+      ),
+      false,
+    );
+  });
+
+  test("escaped quotes, bearer tokens and private keys stay redacted", () => {
+    const tail = "TAILSECRET";
+    const slash = "SLASHSECRET";
+    const bearer = "abc+def/ghi==";
+    const lower = "lowerbearertoken";
+    const pem = "PRIVCANARY";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,7 +1,7 @@",
+          " export const config = {",
+          `-  "token": "old${tail}\\"still-${tail}",`,
+          `+  "token": "new${tail}\\"still-${tail}",`,
+          String.raw`-  {\"token\":\"old\\\"${tail}\"}`,
+          String.raw`+  {\"token\":\"new\\\"${tail}\"}`,
+          `-  token: old-${slash}\\${slash},`,
+          `+  token: new-${slash}\\${slash},`,
+          `-  Authorization: bearer ${lower}`,
+          `+  Authorization: Bearer ${bearer}`,
+          `-  "private_key": "old-${pem}",`,
+          `+  "private_key": "${pem}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [tail, slash, bearer, lower, pem, `still-${tail}`]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
+      true,
+    );
+  });
+
+  test("private_key Bearer values and doubly serialized backslash tokens stay redacted", () => {
+    const bearerCanary = "BEARERCANARY";
+    const slashCanary = "SLASHCANARY";
+    const doubled = JSON.stringify(JSON.stringify({ token: `${slashCanary}\\` }));
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,4 +1,4 @@",
+          " export const config = {",
+          `-  private_key: Bearer old-${bearerCanary}`,
+          `+  private_key: Bearer ${bearerCanary}`,
+          `-  payload: ${JSON.stringify(JSON.stringify({ token: `old-${slashCanary}\\` }))}`,
+          `+  payload: ${doubled}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes(bearerCanary), false, bearerCanary);
+    assert.equal(serialized.includes(slashCanary), false, slashCanary);
+    assert.equal(serialized.includes("[redacted]"), true);
+  });
+
+  test("parsed nested JSON keeps benign sibling fields after redaction", () => {
+    const canary = "CANARY-SIBLING";
+    const sibling = "benign-sibling-field";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${JSON.stringify({ token: `old-${canary}`, name: sibling })}`,
+          `+  payload: ${JSON.stringify({ token: canary, name: sibling })}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes(canary), false);
+    assert.equal(serialized.includes(`old-${canary}`), false);
+    assert.equal(serialized.includes(sibling), true);
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes(sibling)),
+      true,
+    );
+  });
+
+  test("nested serialized tokens with escaped quotes stay redacted", () => {
+    const head = "CANARY";
+    const tail = "tailCANARY";
+    const nested = JSON.stringify(JSON.stringify({ token: `${head}" ${tail}` }));
+    const oldNested = JSON.stringify(JSON.stringify({ token: `old-${head}" old-${tail}` }));
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${oldNested}`,
+          `+  payload: ${nested}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    for (const canary of [head, tail, `old-${head}`, `old-${tail}`]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    assert.equal(serialized.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
+      true,
+    );
+  });
+
+  test("double-encoded JSON keeps parse layers and benign sibling fields", () => {
+    const sibling = "benign-sibling-field";
+    const oldCanary = 'OLD_CANARY" OLD_TAIL';
+    const newCanary = 'NEW_CANARY" NEW_TAIL';
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${JSON.stringify(JSON.stringify({ token: oldCanary, name: sibling }))}`,
+          `+  payload: ${JSON.stringify(JSON.stringify({ token: newCanary, name: sibling }))}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const lines = result.files[0].hunks[0].lines;
+    const oldLine = lines.find((line) => line.startsWith("-"));
+    const newLine = lines.find((line) => line.startsWith("+"));
+    const serialized = JSON.stringify(result.record);
+    for (const canary of ["OLD_CANARY", "OLD_TAIL", "NEW_CANARY", "NEW_TAIL"]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    for (const line of [oldLine, newLine]) {
+      assert.equal(typeof line, "string");
+      assert.equal(line.includes(sibling), true, line);
+      const payload = line.slice(1).replace(/^\s*payload:\s*/, "");
+      const outer = JSON.parse(payload);
+      assert.equal(typeof outer, "string");
+      const inner = JSON.parse(outer);
+      assert.equal(inner.token, "[redacted]");
+      assert.equal(inner.name, sibling);
+    }
+  });
+
+  test("unterminated token after a parsed JSON fragment stays fail-closed", () => {
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          '-  payload: {"name":"old-safe"}, token: "old-CANARY',
+          '+  payload: {"name":"new-safe"}, token: "new-CANARY',
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const lines = result.files[0].hunks[0].lines;
+    const oldLine = lines.find((line) => line.startsWith("-"));
+    const newLine = lines.find((line) => line.startsWith("+"));
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes("old-CANARY"), false);
+    assert.equal(serialized.includes("new-CANARY"), false);
+    assert.equal(oldLine.includes("old-CANARY"), false);
+    assert.equal(newLine.includes("new-CANARY"), false);
+    assert.equal(oldLine.includes("[redacted]"), true);
+    assert.equal(newLine.includes("[redacted]"), true);
+  });
+
+  test("deleted and added secret canaries stay redacted in exported records", () => {
+    const oldCanary = "canary-old-deleted-token";
+    const newCanary = "canary-new-added-token";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          `@@ -1,3 +1,3 @@ const cfg = { "token": "${oldCanary}" }`,
+          " export const config = {",
+          `-  "token": "${oldCanary}",`,
+          `+  "token": "${newCanary}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const text = JSON.stringify(result.record);
+    assert.deepEqual(validateReview(result.record), []);
+    assert.equal(text.includes(oldCanary), false);
+    assert.equal(text.includes(newCanary), false);
+    assert.equal(text.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes(oldCanary),
+      ),
+      false,
+    );
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("+") && line.includes(newCanary),
+      ),
+      false,
+    );
+    assert.equal(result.outcome, "INCOMPLETE");
   });
 
   test("empty input, denied access and changed revision return gaps", () => {
@@ -1033,6 +1579,7 @@ describe("codebyben review", () => {
     assert.deepEqual(validateReview(secret.record), []);
     const secretText = JSON.stringify(secret.record);
     assert.equal(secretText.includes("demo-secret-value"), false);
+    assert.equal(secretText.includes("demo-old-value"), false);
     assert.equal(secretText.includes("[redacted]"), true);
     assert.equal(secret.outcome, "INCOMPLETE");
 

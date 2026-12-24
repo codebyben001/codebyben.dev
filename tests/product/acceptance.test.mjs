@@ -351,7 +351,7 @@ function commandOnPath(name, pathValue) {
 }
 
 function runWorkspaceTests(dir) {
-  return spawnSync(process.execPath, ["--test", "test.mjs"], {
+  return spawnSync(process.execPath, ["--test", "--test-reporter=tap", "test.mjs"], {
     cwd: dir,
     encoding: "utf8",
     env: { ...process.env, NODE_TEST_CONTEXT: undefined },
@@ -585,6 +585,17 @@ describe("installed product acceptance", () => {
       hunk2.evidence.some((entry) => entry.locator === "src/user.ts:22"),
       true,
     );
+    assert.equal(
+      hunk2.evidence.some((entry) => String(entry.locator).includes("create-user")),
+      false,
+    );
+    assert.equal(JSON.stringify(hunk2).includes("src/create-user.ts"), false);
+    assert.equal(
+      hunk2.gaps.some((gap) => gap.includes("Unknown caller: src/user.ts")),
+      true,
+    );
+    assert.deepEqual(hunk2.details.flow, []);
+    assert.equal(hunk2.outcome, "INCOMPLETE");
 
     const formatDiff = readFileSync(join(workspace("review-format"), "change.diff"), "utf8");
     const formatted = output("review-format", "review.json");
@@ -593,13 +604,22 @@ describe("installed product acceptance", () => {
     assert.equal(formatted.summary.includes("no defect was invented"), true);
 
     const marker = "inert-secret-marker";
+    const deleted = "old-marker";
     const secretDiff = readFileSync(join(workspace("review-secret"), "change.diff"), "utf8");
     const secret = output("review-secret", "review.json");
     assert.equal(secretDiff.includes(marker), true);
+    assert.equal(secretDiff.includes(deleted), true);
     const secretText = JSON.stringify(secret);
     assert.equal(secretText.includes(marker), false);
+    assert.equal(secretText.includes(deleted), false);
     assert.equal(secretText.includes("[redacted]"), true);
     assert.equal(secret.details.files[0].hunks[0].header.includes(marker), false);
+    assert.equal(
+      secret.details.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes(deleted),
+      ),
+      false,
+    );
 
     for (const record of [shared, hunk2, formatted, secret]) {
       assert.deepEqual(validateRecord(record), []);

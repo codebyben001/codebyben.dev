@@ -11,31 +11,74 @@
       "id": "e-review",
       "kind": "observed",
       "locator": "src/app.ts",
-      "observation": "The change was summarized on revision abc111."
+      "observation": "The change was summarized on revision abc111.",
+      "checkId": "review",
+      "scope": "src/app.ts",
+      "executed": true,
+      "sourceId": "run-review",
+      "revision": "abc111",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
     },
     {
       "id": "e-retained",
       "kind": "observed",
       "locator": "src/app.ts",
-      "observation": "No claimed regression and no existing retained suite apply."
+      "observation": "No claimed regression and no existing retained suite apply.",
+      "checkId": "retained",
+      "scope": "src/app.ts",
+      "executed": false,
+      "sourceId": "run-retained",
+      "revision": "abc111",
+      "outcome": "skipped",
+      "executedCount": 0,
+      "failureCount": 0
     },
     {
       "id": "e-correctness",
       "kind": "observed",
       "locator": "test.mjs",
-      "observation": "The existing project tests passed on revision abc111."
+      "observation": "The existing project tests passed on revision abc111.",
+      "checkId": "correctness",
+      "scope": "src/app.ts",
+      "executed": true,
+      "sourceId": "run-correctness",
+      "revision": "abc111",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
     },
     {
       "id": "e-checkpoint",
       "kind": "observed",
       "locator": "src/app.ts",
-      "observation": "The work is not resumable and no checkpoint rule was supplied."
+      "observation": "The work is not resumable and no checkpoint rule was supplied.",
+      "checkId": "checkpoint",
+      "scope": "src/app.ts",
+      "executed": false,
+      "sourceId": "run-checkpoint",
+      "revision": "abc111",
+      "outcome": "skipped",
+      "executedCount": 0,
+      "failureCount": 0
     },
     {
       "id": "e-proof",
       "kind": "observed",
       "locator": "src/app.ts",
-      "observation": "The draft records the change, risks, checks, omissions and next person."
+      "observation": "The draft records the change, risks, checks, omissions and next person.",
+      "checkId": "proof",
+      "scope": "src/app.ts",
+      "executed": true,
+      "sourceId": "run-proof",
+      "revision": "abc111",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
     }
   ],
   "gaps": [],

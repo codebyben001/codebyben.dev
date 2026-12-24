@@ -44,13 +44,13 @@
         "header": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^@@ -\\d+(?:,\\d+)? \\+\\d+(?:,\\d+)? @@(?: .*)?$"
+          "pattern": "^@@ -\\d+(?:,\\d+)? \\+\\d+(?:,\\d+)? @@(?: [^\\r\\n]*)?$"
         },
         "lines": {
           "type": "array",
           "items": {
             "anyOf": [
-              { "type": "string", "minLength": 1, "pattern": "^[ +\\\\-]" },
+              { "type": "string", "minLength": 1, "pattern": "^[ +\\\\-][^\\r\\n]*$" },
               { "const": "\\ No newline at end of file" }
             ]
           }

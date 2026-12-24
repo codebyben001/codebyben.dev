@@ -87,7 +87,7 @@ function firstReview(): ReviewRecord {
           hunks: [
             {
               id: "h1",
-              header: "@@ -1,4 +1,4 @@",
+              header: "@@ -1,4 +1,5 @@",
               lines: [
                 " export type User = {",
                 "   name: string;",
@@ -154,7 +154,7 @@ function labeledReview(header: string, summary: string, theme?: "light" | "dark"
             {
               id: "h1",
               header,
-              lines: [" keep", "-old", "+new"],
+              lines: ["-old", "+new"],
             },
           ],
         },
@@ -457,6 +457,40 @@ test.describe("local review viewer", () => {
     await expect(page.locator("#error")).toContainText("Unknown schema.");
     await expect(page.getByText("email became required")).toBeVisible();
 
+    const sourced = firstReview();
+    (sourced.evidence[0] as { sourceId?: string }).sourceId = "run-review";
+    sourced.summary = "Schema-compatible sourceId stays accepted.";
+    await chooseFile(page, writeJson(space.dir, "source-id.json", sourced));
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const blankSource = firstReview();
+    (blankSource.evidence[0] as { sourceId?: string }).sourceId = "   ";
+    blankSource.summary = "Whitespace-only sourceId must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "blank-source-id.json", blankSource));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const extraEvidence = firstReview();
+    (extraEvidence.evidence[0] as { extra?: boolean }).extra = true;
+    extraEvidence.summary = "Unknown evidence keys must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "extra-evidence.json", extraEvidence));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const crlfLine = firstReview();
+    crlfLine.details.files[0].hunks[0].lines[0] = `${crlfLine.details.files[0].hunks[0].lines[0]}\n+injected`;
+    crlfLine.summary = "CRLF hunk lines must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "crlf-line.json", crlfLine));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const crlfHeader = firstReview();
+    crlfHeader.details.files[0].hunks[0].header = `${crlfHeader.details.files[0].hunks[0].header}\r`;
+    crlfHeader.summary = "CRLF hunk headers must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "crlf-header.json", crlfHeader));
+    await expect(page.locator("#error")).toContainText(/Unknown schema|Malformed ranges/);
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
     const hostile = firstReview();
     hostile.details.findings[0].claim =
       '<img src=x onerror="window.__fromData=true"><script>window.__fromData=true</script>';
@@ -688,6 +722,15 @@ test.describe("local review viewer", () => {
     await expect(page.locator("#error")).toContainText("Malformed ranges.");
     await expect(page.getByText("The open review stays.")).toBeVisible();
 
+    const mismatched = labeledReview(
+      "@@ -1,999 +1,999 @@",
+      "Mismatched hunk counts must be rejected.",
+    );
+    mismatched.details.files[0].hunks[0].lines = [" keep", "-old", "+new"];
+    await chooseFile(page, writeJson(space.dir, "mismatched.json", mismatched));
+    await expect(page.locator("#error")).toContainText("Malformed ranges.");
+    await expect(page.getByText("The open review stays.")).toBeVisible();
+
     const newline = labeledReview("@@ -1,1 +1,1 @@", "A missing newline marker is accepted.");
     newline.details.files[0].hunks[0].lines = ["-old", "+new", "\\ No newline at end of file"];
     await chooseFile(page, writeJson(space.dir, "newline.json", newline));
@@ -764,6 +807,162 @@ test.describe("local review viewer", () => {
     await expect(page.getByText("The later review wins.")).toBeVisible();
     await expect(page.getByText("The slow review must not win.")).toHaveCount(0);
 
+    expect(requests).toEqual([]);
+  });
+
+  test("rejects coerced array ids and inherited constructor refs before render", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const space = workspace();
+    const requests = await openViewer(page, space.url);
+    await chooseFile(page, writeJson(space.dir, "open.json", firstReview()));
+    await expect(page.getByText("email became required")).toBeVisible();
+    await page.locator("#note").fill("Keep the open review notes.");
+
+    const arrayHunk = firstReview();
+    (arrayHunk.details.files[0].hunks[0] as { id: unknown }).id = ["h1"];
+    arrayHunk.summary = "Array hunk ids must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "array-hunk.json", arrayHunk));
+    await expect(page.locator("#error")).toContainText(/Unknown schema|Duplicate ids|Broken links/);
+    await expect(page.getByText("email became required")).toBeVisible();
+    await expect(page.getByText("Array hunk ids must fail closed.")).toHaveCount(0);
+    await expect(page.locator("#note")).toHaveValue("Keep the open review notes.");
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
+
+    const arrayFinding = firstReview();
+    (arrayFinding.details.findings[0] as { hunk: unknown }).hunk = ["h1"];
+    arrayFinding.summary = "Array finding hunks must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "array-finding.json", arrayFinding));
+    await expect(page.locator("#error")).toContainText(/Unknown schema|Broken links/);
+    await expect(page.getByText("email became required")).toBeVisible();
+    await expect(page.getByText("Array finding hunks must fail closed.")).toHaveCount(0);
+
+    const inherited = firstReview();
+    inherited.details.flow[0].hunk = "constructor";
+    inherited.summary = "Inherited constructor refs must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "constructor.json", inherited));
+    await expect(page.locator("#error")).toContainText(/Unknown schema|Broken links/);
+    await expect(page.getByText("email became required")).toBeVisible();
+    await expect(page.getByText("Inherited constructor refs must fail closed.")).toHaveCount(0);
+    await expect(page.locator("#note")).toHaveValue("Keep the open review notes.");
+
+    const dangling = firstReview();
+    dangling.details.findings[0].hunk = "h9";
+    await chooseFile(page, writeJson(space.dir, "dangling.json", dangling));
+    await expect(page.locator("#error")).toContainText("Broken links.");
+    await expect(page.getByText("email became required")).toBeVisible();
+
+    expect(requests).toEqual([]);
+  });
+
+  test("failed load clears a stale pending replacement and keeps notes", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const space = workspace();
+    const requests = await openViewer(page, space.url);
+    await chooseFile(
+      page,
+      writeJson(space.dir, "open.json", labeledReview("@@ -1,1 +1,1 @@", "Review A stays open.")),
+    );
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await page.locator("#note").fill("Keep A's notes.");
+
+    await chooseFile(
+      page,
+      writeJson(space.dir, "pending-b.json", labeledReview("@@ -2,1 +2,1 @@", "Pending review B.")),
+    );
+    await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+
+    const failed = labeledReview("@@ -3,1 +3,1 @@", "Failed review C.");
+    failed.details.files[0].path = "C:\\a.ts";
+    await chooseFile(page, writeJson(space.dir, "failed-c.json", failed));
+    await expect(page.locator("#error")).toContainText("Relative paths required.");
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await expect(page.getByText("Pending review B.")).toHaveCount(0);
+    await expect(page.locator("#note")).toHaveValue("Keep A's notes.");
+
+    expect(requests).toEqual([]);
+  });
+
+  test("pending Discard stays closed while a later file is still reading", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const space = workspace();
+    const requests = await openViewer(page, space.url);
+    await chooseFile(
+      page,
+      writeJson(space.dir, "open.json", labeledReview("@@ -1,1 +1,1 @@", "Review A stays open.")),
+    );
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await page.locator("#note").fill("Keep A's notes.");
+
+    await chooseFile(
+      page,
+      writeJson(space.dir, "pending-b.json", labeledReview("@@ -2,1 +2,1 @@", "Pending review B.")),
+    );
+    await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
+
+    const failed = labeledReview("@@ -3,1 +3,1 @@", "Failed review C.");
+    failed.details.files[0].path = "C:\\a.ts";
+    await page.evaluate(async (record) => {
+      const input = document.getElementById("picker") as HTMLInputElement;
+      const slow = new File([JSON.stringify(record)], "slow-c.json", { type: "application/json" });
+      Object.defineProperty(slow, "text", {
+        value: () =>
+          new Promise((resolve) => {
+            setTimeout(() => resolve(JSON.stringify(record)), 700);
+          }),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(slow);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change"));
+    }, failed);
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0, { timeout: 250 });
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await expect(page.locator("#note")).toHaveValue("Keep A's notes.");
+    await expect(page.locator("#error")).toContainText("Relative paths required.");
+    await expect(page.getByText("Review A stays open.")).toBeVisible();
+    await expect(page.getByText("Pending review B.")).toHaveCount(0);
+    await expect(page.locator("#note")).toHaveValue("Keep A's notes.");
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
+
+    expect(requests).toEqual([]);
+  });
+
+  test("exported secret reviews keep deleted canaries redacted when rendered", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const source = join(repoRoot, "tests", "product", "workspaces", "review-secret", "review.json");
+    const space = workspace();
+    const copied = join(space.dir, "review.json");
+    copyFileSync(source, copied);
+    const requests = await openViewer(page, space.url);
+    await chooseFile(page, copied);
+    await expect(page.locator("#status")).toContainText("no defect was invented");
+    const rendered = await page.locator("body").innerText();
+    expect(rendered).not.toContain("old-marker");
+    expect(rendered).not.toContain("inert-secret-marker");
+    expect(rendered).toContain("[redacted]");
+    expect(readFileSync(source, "utf8")).not.toContain("old-marker");
+
+    const leaks = join(repoRoot, "tests", "product", "workspaces", "review-leaks", "review.json");
+    const leakCopy = join(space.dir, "leaks.json");
+    copyFileSync(leaks, leakCopy);
+    await chooseFile(page, leakCopy);
+    await expect(page.locator("#status")).toContainText("no defect was invented");
+    const leakRendered = await page.locator("body").innerText();
+    for (const canary of [
+      "TAILSECRET",
+      "SLASHSECRET",
+      "abc+def/ghi==",
+      "lowerbearertoken",
+      "PRIVCANARY",
+    ]) {
+      expect(leakRendered).not.toContain(canary);
+      expect(readFileSync(leaks, "utf8")).not.toContain(canary);
+    }
+    expect(leakRendered).toContain("[redacted]");
     expect(requests).toEqual([]);
   });
 });
