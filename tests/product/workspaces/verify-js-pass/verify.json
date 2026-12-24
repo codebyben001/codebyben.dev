@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "job": "verify",
+  "source": "workspace",
+  "scope": "add.mjs",
+  "revision": "pass-1",
+  "outcome": "READY_FOR_REVIEW",
+  "summary": "The snapshot is fully evidenced for a person to review.",
+  "evidence": [
+    {
+      "id": "e-review",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The add helper was summarized on revision pass-1.",
+      "checkId": "review",
+      "scope": "add.mjs",
+      "executed": true,
+      "sourceId": "run-review",
+      "revision": "pass-1",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
+    },
+    {
+      "id": "e-retained",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "No claimed regression and no existing retained suite apply.",
+      "checkId": "retained",
+      "scope": "add.mjs",
+      "executed": false,
+      "sourceId": "run-retained",
+      "revision": "pass-1",
+      "outcome": "skipped",
+      "executedCount": 0,
+      "failureCount": 0
+    },
+    {
+      "id": "e-correctness",
+      "kind": "observed",
+      "locator": "test.mjs",
+      "observation": "node --test test.mjs passed on revision pass-1.",
+      "checkId": "correctness",
+      "scope": "add.mjs",
+      "executed": true,
+      "sourceId": "run-correctness",
+      "revision": "pass-1",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
+    },
+    {
+      "id": "e-checkpoint",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The work is not resumable and no checkpoint rule was supplied.",
+      "checkId": "checkpoint",
+      "scope": "add.mjs",
+      "executed": false,
+      "sourceId": "run-checkpoint",
+      "revision": "pass-1",
+      "outcome": "skipped",
+      "executedCount": 0,
+      "failureCount": 0
+    },
+    {
+      "id": "e-proof",
+      "kind": "observed",
+      "locator": "add.mjs",
+      "observation": "The draft records the change, risks, checks, omissions and next person.",
+      "checkId": "proof",
+      "scope": "add.mjs",
+      "executed": true,
+      "sourceId": "run-proof",
+      "revision": "pass-1",
+      "outcome": "pass",
+      "exitCode": 0,
+      "executedCount": 1,
+      "failureCount": 0
+    }
+  ],
+  "gaps": [],
+  "next": "A person decides whether this can go to review.",
+  "details": {
+    "checks": [
+      {
+        "id": "review",
+        "required": true,
+        "status": "pass",
+        "revision": "pass-1",
+        "method": "Review of the authorized snapshot.",
+        "evidenceIds": ["e-review"],
+        "reason": "The change was summarized on this revision."
+      },
+      {
+        "id": "retained",
+        "required": false,
+        "status": "na",
+        "revision": "pass-1",
+        "method": "No retained suite was claimed.",
+        "evidenceIds": ["e-retained"],
+        "reason": "No claimed regression and no existing retained suite apply."
+      },
+      {
+        "id": "correctness",
+        "required": true,
+        "status": "pass",
+        "revision": "pass-1",
+        "method": "node --test test.mjs",
+        "evidenceIds": ["e-correctness"],
+        "reason": "The existing project tests passed on this revision."
+      },
+      {
+        "id": "checkpoint",
+        "required": false,
+        "status": "na",
+        "revision": "pass-1",
+        "method": "No checkpoint precondition was supplied.",
+        "evidenceIds": ["e-checkpoint"],
+        "reason": "The work is not resumable and no checkpoint rule was supplied."
+      },
+      {
+        "id": "proof",
+        "required": true,
+        "status": "pass",
+        "revision": "pass-1",
+        "method": "PR-ready evidence draft.",
+        "evidenceIds": ["e-proof"],
+        "reason": "The draft records the change, risks, checks, omissions and next person."
+      }
+    ],
+    "draft": {
+      "change": "Verify add.mjs at pass-1.",
+      "risks": "No observed stop remains.",
+      "checks": "review pass, retained na, correctness pass, checkpoint na, proof pass",
+      "omissions": "None.",
+      "nextPerson": "A person decides production."
+    },
+    "humanRequired": true
+  }
+}

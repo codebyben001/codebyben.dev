@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "rev1",
+  "outcome": "INCOMPLETE",
+  "summary": "src/user.ts makes optional field email required at +  email: string;.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    },
+    {
+      "id": "e2",
+      "kind": "observed",
+      "locator": "src/user.ts:22",
+      "observation": "Changed line +  email: string; makes email required."
+    },
+    {
+      "id": "e3",
+      "kind": "inferred",
+      "locator": "src/user.ts",
+      "observation": "Previously accepted input { email omitted } would now fail."
+    },
+    {
+      "id": "e4",
+      "kind": "proposed",
+      "locator": "src/user.ts",
+      "observation": "Propose a missing-field test and a valid-field test for email."
+    }
+  ],
+  "gaps": ["Unknown caller: src/user.ts"],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "unknown",
+    "head": "rev1",
+    "files": [
+      {
+        "path": "src/user.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,3 +1,3 @@",
+            "lines": [" export const keep = {", "-  value: 1,", "+  value: 2,", " };"]
+          },
+          {
+            "id": "h2",
+            "header": "@@ -20,4 +20,4 @@",
+            "lines": [
+              " export type User = {",
+              "   name: string;",
+              "-  email?: string;",
+              "+  email: string;",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "hunk": "h2",
+        "severity": "high",
+        "claim": "src/user.ts makes optional field email required at +  email: string;.",
+        "impact": "Previously accepted input without email is now rejected. The caller is unknown.",
+        "test": "Add a missing-field test that omits email and a valid-field test that supplies email.",
+        "control": "A valid input that includes email remains accepted.",
+        "evidenceIds": ["e2", "e3", "e4"]
+      }
+    ],
+    "flow": []
+  }
+}

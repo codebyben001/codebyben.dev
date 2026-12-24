@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "job": "review",
+  "source": "supplied",
+  "scope": "change.diff",
+  "revision": "rev1",
+  "outcome": "INCOMPLETE",
+  "summary": "The change was reviewed and no defect was invented.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "change.diff",
+      "observation": "The authorized snapshot supplied a change for review."
+    }
+  ],
+  "gaps": ["Redacted coverage: src/config.ts"],
+  "next": "A person reviews the findings.",
+  "details": {
+    "base": "unknown",
+    "head": "rev1",
+    "files": [
+      {
+        "path": "src/config.ts",
+        "status": " M",
+        "hunks": [
+          {
+            "id": "h1",
+            "header": "@@ -1,7 +1,7 @@",
+            "lines": [
+              " export const config = {",
+              "-  \"token\": \"[redacted]\",",
+              "+  \"token\": \"[redacted]\",",
+              "-  {\\\"token\\\":\\\"[redacted]\\\"}",
+              "+  {\\\"token\\\":\\\"[redacted]\\\"}",
+              "-  token: [redacted],",
+              "+  token: [redacted],",
+              "-  Authorization: bearer [redacted]",
+              "+  Authorization: Bearer [redacted]",
+              "-  \"private_key\": \"[redacted]\",",
+              "+  \"private_key\": \"[redacted]\",",
+              " };"
+            ]
+          }
+        ]
+      }
+    ],
+    "findings": [],
+    "flow": []
+  }
+}

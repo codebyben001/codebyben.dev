@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "job": "resume",
+  "source": "supplied",
+  "scope": "checkout",
+  "revision": "rev-dup-1",
+  "outcome": "BLOCK",
+  "summary": "Duplicated blocker Receipt label drifted needs a decision. Which duplicated blocker needs a decision?",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "reported",
+      "locator": "notes.json",
+      "observation": "Blocker Receipt label drifted at src/receipt.ts has sightings s1, s2."
+    }
+  ],
+  "gaps": ["A required decision is unresolved."],
+  "next": "Which duplicated blocker needs a decision?",
+  "details": {
+    "tasks": [
+      {
+        "id": "label",
+        "state": "working",
+        "reason": "Receipt copy is in progress",
+        "next": "Wait for the label decision.",
+        "evidenceIds": ["e1"]
+      },
+      {
+        "id": "checkout",
+        "state": "blocked",
+        "reason": "Receipt label is undecided",
+        "next": "Ask which duplicated blocker needs a decision.",
+        "evidenceIds": ["e1"]
+      }
+    ],
+    "decisions": [
+      {
+        "thread": "receipt-label",
+        "kind": "judgment",
+        "question": "Which duplicated blocker needs a decision?",
+        "state": "open",
+        "answer": null,
+        "evidenceIds": ["e1"]
+      }
+    ],
+    "blockers": [
+      {
+        "title": "Receipt label drifted",
+        "where": "src/receipt.ts",
+        "failed": "The receipt printed Tax on one run and omitted it on the next.",
+        "sightings": ["s1", "s2"],
+        "evidenceIds": ["e1"]
+      }
+    ]
+  }
+}

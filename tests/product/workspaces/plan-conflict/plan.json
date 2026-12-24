@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "job": "plan",
+  "source": "supplied",
+  "scope": "SPEC.md",
+  "revision": "plan-1",
+  "outcome": "BLOCK",
+  "summary": "The spec contradicts itself: SPEC.md:5 requires Tax and SPEC.md:6 forbids Tax.",
+  "evidence": [
+    {
+      "id": "e1",
+      "kind": "observed",
+      "locator": "SPEC.md:5",
+      "observation": "The checkout receipt in src/receipt.ts must print Tax on every total."
+    },
+    {
+      "id": "e2",
+      "kind": "observed",
+      "locator": "SPEC.md:6",
+      "observation": "The checkout receipt in src/receipt.ts must not print Tax on any total."
+    }
+  ],
+  "gaps": ["The two Tax requirements cannot both hold."],
+  "next": "Should the receipt print Tax, or should it omit Tax?",
+  "details": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "The checkout receipt in src/receipt.ts must print Tax on every total.",
+        "locator": "SPEC.md:5"
+      },
+      {
+        "id": "R2",
+        "text": "The checkout receipt in src/receipt.ts must not print Tax on any total.",
+        "locator": "SPEC.md:6"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "T1",
+        "requires": ["R1", "R2"],
+        "after": [],
+        "files": ["src/receipt.ts"],
+        "acceptance": ["The two Tax requirements cannot both hold."]
+      }
+    ],
+    "conflicts": [
+      {
+        "ids": ["R1", "R2"],
+        "reason": "SPEC.md:5 requires Tax and SPEC.md:6 forbids Tax.",
+        "question": "Should the receipt print Tax, or should it omit Tax?"
+      }
+    ]
+  }
+}

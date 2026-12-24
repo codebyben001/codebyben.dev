@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-dC0m0JGcNmC42sxQAmLZPI33lHZT9Fc54y9ZBwUd2+4='; style-src 'sha256-K/praimtw8NvZs0hr546+LLZR+yB7fcCB1NIndHBNZs='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-7eyY6pRDOmCKkdzIe/LtMTLyP7Tt0hKkCZd64+TN7to='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -172,10 +172,16 @@
       }
       .files,
       .findings,
-      .flow-list {
+      .flow-list,
+      .hunk-list {
         display: flex;
         flex-direction: column;
         gap: 8px;
+      }
+      .file-block {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
       }
       .hunk {
         overflow-x: auto;
@@ -203,6 +209,20 @@
       .notes textarea {
         width: 100%;
         min-height: 72px;
+      }
+      .replace {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+        padding: 12px;
+        border: 1px solid var(--stroke);
+        border-radius: 8px;
+        background: var(--warn);
+      }
+      .replace p {
+        margin: 0;
       }
       .hidden {
         display: none !important;
@@ -235,6 +255,11 @@
       </div>
       <p id="status" role="status">Choose review.json</p>
       <p id="error" role="alert"></p>
+      <div id="replace" class="replace hidden" role="dialog" aria-labelledby="replace-text">
+        <p id="replace-text">Unsaved notes will be discarded.</p>
+        <button type="button" id="replace-cancel">Cancel</button>
+        <button type="button" id="replace-discard">Discard</button>
+      </div>
       <div id="blank">
         <p>Choose review.json</p>
       </div>
@@ -273,6 +298,8 @@
     <script>
       (function () {
         var MAX_BYTES = 5 * 1024 * 1024;
+        var NO_NEWLINE = "\\ No newline at end of file";
+        var HEADER_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
         var ENVELOPE_KEYS = [
           "version",
           "job",
@@ -303,11 +330,28 @@
         ];
         var FLOW_KEYS = ["from", "to", "hunk", "kind"];
         var EVIDENCE_KEYS = ["id", "kind", "locator", "observation"];
+        var EVIDENCE_OPTIONAL = [
+          "checkId",
+          "executed",
+          "exitCode",
+          "signal",
+          "outcome",
+          "scope",
+          "command",
+          "sourceId",
+          "revision",
+          "executedCount",
+          "failureCount",
+        ];
+        var CHECK_IDS = ["review", "retained", "correctness", "checkpoint", "proof"];
+        var EVIDENCE_OUTCOMES = ["pass", "fail", "skipped", "aborted", "missing"];
         var current = null;
         var notes = [];
         var selectedPath = "";
         var selectedHunk = "";
         var selectedFinding = "";
+        var loadSeq = 0;
+        var pending = null;
 
         var picker = document.getElementById("picker");
         var drop = document.getElementById("drop");
@@ -329,6 +373,9 @@
         var backBtn = document.getElementById("back");
         var tabReview = document.getElementById("tab-review");
         var tabFlow = document.getElementById("tab-flow");
+        var replaceEl = document.getElementById("replace");
+        var replaceCancel = document.getElementById("replace-cancel");
+        var replaceDiscard = document.getElementById("replace-discard");
 
         function text(node, value) {
           node.textContent = value == null ? "" : String(value);
@@ -358,7 +405,7 @@
           var actual = Object.keys(value);
           if (actual.length !== keys.length) return false;
           return keys.every(function (key) {
-            return Object.prototype.hasOwnProperty.call(value, key);
+            return Object.hasOwn(value, key);
           });
         }
 
@@ -368,7 +415,7 @@
           var allowed = required.concat(optional);
           if (
             !required.every(function (key) {
-              return Object.prototype.hasOwnProperty.call(value, key);
+              return Object.hasOwn(value, key);
             })
           ) {
             return false;
@@ -384,15 +431,93 @@
 
         function relativePath(value) {
           if (!nonempty(value)) return false;
-          if (value.charAt(0) === "/") return false;
-          if (/^[A-Za-z]:[\\/]/.test(value)) return false;
+          if (value.charAt(0) === "/" || value.charAt(0) === "\\") return false;
+          if (/^[A-Za-z]:/.test(value)) return false;
           if (value.indexOf("://") !== -1) return false;
-          if (/(^|\/)\.\.(\/|$)/.test(value)) return false;
+          if (/(^|[\\/])\.\.([\\/]|$)/.test(value)) return false;
           return true;
         }
 
+        function hasBreak(value) {
+          return String(value).indexOf("\n") !== -1 || String(value).indexOf("\r") !== -1;
+        }
+
+        function validHeader(header) {
+          return nonempty(header) && !hasBreak(header) && HEADER_RE.test(header);
+        }
+
+        function hunkCountsMatch(hunk) {
+          var match = String(hunk.header).match(HEADER_RE);
+          if (!match) return false;
+          var oldExpected = match[2] === undefined ? 1 : Number(match[2]);
+          var newExpected = match[4] === undefined ? 1 : Number(match[4]);
+          var oldCount = 0;
+          var newCount = 0;
+          hunk.lines.forEach(function (line) {
+            if (line === NO_NEWLINE) return;
+            var prefix = String(line).charAt(0);
+            if (prefix === "-") oldCount += 1;
+            else if (prefix === "+") newCount += 1;
+            else {
+              oldCount += 1;
+              newCount += 1;
+            }
+          });
+          return oldCount === oldExpected && newCount === newExpected;
+        }
+
+        function validLine(line) {
+          if (line === NO_NEWLINE) return true;
+          return nonempty(line) && !hasBreak(line) && /^[ +\-]/.test(line);
+        }
+
+        function integer(value) {
+          return typeof value === "number" && isFinite(value) && Math.floor(value) === value;
+        }
+
+        function validEvidenceExtras(entry) {
+          if (Object.hasOwn(entry, "checkId") && CHECK_IDS.indexOf(entry.checkId) === -1) return false;
+          if (Object.hasOwn(entry, "executed") && typeof entry.executed !== "boolean") return false;
+          if (Object.hasOwn(entry, "exitCode") && !integer(entry.exitCode)) return false;
+          if (Object.hasOwn(entry, "signal") && !nonempty(entry.signal)) return false;
+          if (Object.hasOwn(entry, "outcome") && EVIDENCE_OUTCOMES.indexOf(entry.outcome) === -1) {
+            return false;
+          }
+          if (Object.hasOwn(entry, "scope") && !nonempty(entry.scope)) return false;
+          if (Object.hasOwn(entry, "command") && !nonempty(entry.command)) return false;
+          if (
+            Object.hasOwn(entry, "sourceId") &&
+            (!nonempty(entry.sourceId) || entry.sourceId.trim().length === 0)
+          ) {
+            return false;
+          }
+          if (Object.hasOwn(entry, "revision") && !nonempty(entry.revision)) return false;
+          if (
+            Object.hasOwn(entry, "executedCount") &&
+            (!integer(entry.executedCount) || entry.executedCount < 0)
+          ) {
+            return false;
+          }
+          if (
+            Object.hasOwn(entry, "failureCount") &&
+            (!integer(entry.failureCount) || entry.failureCount < 0)
+          ) {
+            return false;
+          }
+          return true;
+        }
+
+        function stringId(value) {
+          return typeof value === "string" && value.length > 0;
+        }
+
         function unique(ids) {
-          return ids.length === new Set(ids).size;
+          return ids.every(stringId) && ids.length === new Set(ids).size;
+        }
+
+        function locatedHunk(index, id) {
+          if (!index || !stringId(id) || !index.has(id)) return null;
+          return index.get(id);
         }
 
         function fail(reason) {
@@ -419,21 +544,25 @@
           if (!Array.isArray(record.details.findings)) fail("Unknown schema.");
           if (!Array.isArray(record.details.flow)) fail("Unknown schema.");
           if (
-            Object.prototype.hasOwnProperty.call(record.details, "theme") &&
+            Object.hasOwn(record.details, "theme") &&
             THEMES.indexOf(record.details.theme) === -1
           ) {
             fail("Unknown schema.");
           }
 
           var evidenceIds = [];
+          var evidenceIndex = new Map();
           record.evidence.forEach(function (entry) {
-            if (!keysExact(entry, EVIDENCE_KEYS)) fail("Unknown schema.");
-            if (!nonempty(entry.id) || !nonempty(entry.observation)) fail("Unknown schema.");
+            if (!keysWithOptional(entry, EVIDENCE_KEYS, EVIDENCE_OPTIONAL)) fail("Unknown schema.");
+            if (!stringId(entry.id) || !nonempty(entry.observation)) fail("Unknown schema.");
+            if (!validEvidenceExtras(entry)) fail("Unknown schema.");
             if (["observed", "reported", "inferred", "proposed"].indexOf(entry.kind) === -1) {
               fail("Unknown schema.");
             }
             if (!relativePath(entry.locator)) fail("Relative paths required.");
+            if (evidenceIndex.has(entry.id)) fail("Duplicate ids.");
             evidenceIds.push(entry.id);
+            evidenceIndex.set(entry.id, entry);
           });
           if (!unique(evidenceIds)) fail("Duplicate ids.");
           record.gaps.forEach(function (gap) {
@@ -441,20 +570,28 @@
           });
 
           var hunkIds = [];
-          var hunkIndex = {};
+          var hunkIndex = new Map();
           record.details.files.forEach(function (file) {
             if (!keysExact(file, FILE_KEYS)) fail("Unknown schema.");
             if (!relativePath(file.path) || !nonempty(file.status)) fail("Relative paths required.");
             if (!Array.isArray(file.hunks)) fail("Unknown schema.");
             file.hunks.forEach(function (hunk) {
               if (!keysExact(hunk, HUNK_KEYS)) fail("Unknown schema.");
-              if (!/^h[1-9][0-9]*$/.test(hunk.id) || !nonempty(hunk.header)) fail("Unknown schema.");
+              if (!stringId(hunk.id) || !/^h[1-9][0-9]*$/.test(hunk.id) || !validHeader(hunk.header)) {
+                fail(
+                  stringId(hunk.id) && !validHeader(hunk.header)
+                    ? "Malformed ranges."
+                    : "Unknown schema.",
+                );
+              }
               if (!Array.isArray(hunk.lines)) fail("Unknown schema.");
               hunk.lines.forEach(function (line) {
-                if (!nonempty(line) || !/^[ +\-]/.test(line)) fail("Unknown schema.");
+                if (!validLine(line)) fail("Unknown schema.");
               });
+              if (!hunkCountsMatch(hunk)) fail("Malformed ranges.");
+              if (hunkIndex.has(hunk.id)) fail("Duplicate ids.");
               hunkIds.push(hunk.id);
-              hunkIndex[hunk.id] = { file: file, hunk: hunk };
+              hunkIndex.set(hunk.id, { file: file, hunk: hunk });
             });
           });
           if (!unique(hunkIds)) fail("Duplicate ids.");
@@ -462,17 +599,18 @@
           var findingIds = [];
           record.details.findings.forEach(function (finding) {
             if (!keysExact(finding, FINDING_KEYS)) fail("Unknown schema.");
-            if (!/^f[1-9][0-9]*$/.test(finding.id)) fail("Unknown schema.");
-            if (!/^h[1-9][0-9]*$/.test(finding.hunk)) fail("Broken links.");
+            if (!stringId(finding.id) || !/^f[1-9][0-9]*$/.test(finding.id)) fail("Unknown schema.");
+            if (!stringId(finding.hunk) || !/^h[1-9][0-9]*$/.test(finding.hunk)) fail("Broken links.");
             if (["high", "medium", "low"].indexOf(finding.severity) === -1) fail("Unknown schema.");
             ["claim", "impact", "test", "control"].forEach(function (key) {
               if (!nonempty(finding[key])) fail("Unknown schema.");
             });
             if (!Array.isArray(finding.evidenceIds)) fail("Unknown schema.");
-            if (!hunkIndex[finding.hunk]) fail("Broken links.");
+            if (!hunkIndex.has(finding.hunk)) fail("Broken links.");
             finding.evidenceIds.forEach(function (id) {
-              if (evidenceIds.indexOf(id) === -1) fail("Broken links.");
+              if (!stringId(id) || !evidenceIndex.has(id)) fail("Broken links.");
             });
+            if (findingIds.indexOf(finding.id) !== -1) fail("Duplicate ids.");
             findingIds.push(finding.id);
           });
           if (!unique(findingIds)) fail("Duplicate ids.");
@@ -480,7 +618,9 @@
           record.details.flow.forEach(function (step) {
             if (!keysExact(step, FLOW_KEYS)) fail("Unknown schema.");
             if (!relativePath(step.from) || !relativePath(step.to)) fail("Relative paths required.");
-            if (!hunkIndex[step.hunk]) fail("Broken links.");
+            if (!stringId(step.hunk) || !/^h[1-9][0-9]*$/.test(step.hunk) || !hunkIndex.has(step.hunk)) {
+              fail("Broken links.");
+            }
             if (step.kind !== "observed" && step.kind !== "inferred") fail("Unknown schema.");
           });
 
@@ -488,17 +628,18 @@
         }
 
         function parseHeader(header) {
-          var match = header.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+          var match = header.match(HEADER_RE);
+          if (!match) fail("Malformed ranges.");
           return {
-            oldLine: match ? Number(match[1]) : 1,
-            newLine: match ? Number(match[2]) : 1,
+            oldLine: Number(match[1]),
+            newLine: Number(match[3]),
           };
         }
 
         function findingCount(path) {
           if (!current) return 0;
           return current.record.details.findings.filter(function (finding) {
-            var located = current.hunkIndex[finding.hunk];
+            var located = locatedHunk(current.hunkIndex, finding.hunk);
             return located && located.file.path === path;
           }).length;
         }
@@ -513,6 +654,32 @@
 
         function setPane(pane) {
           document.body.setAttribute("data-pane", pane);
+        }
+
+        function noteKey(path, hunk, header) {
+          return path + "\0" + hunk + "\0" + header;
+        }
+
+        function knownNote(note) {
+          if (!current) return false;
+          var located = locatedHunk(current.hunkIndex, note.hunk);
+          return Boolean(
+            located &&
+              located.file.path === note.path &&
+              located.hunk.id === note.hunk &&
+              located.hunk.header === note.header,
+          );
+        }
+
+        function boundNotes() {
+          return notes.filter(knownNote).map(function (note) {
+            return {
+              path: note.path,
+              hunk: note.hunk,
+              header: note.header,
+              text: note.text,
+            };
+          });
         }
 
         function renderSummary(record) {
@@ -534,8 +701,15 @@
         function renderHunk() {
           clear(hunkEl);
           text(hunkHeaderEl, "");
-          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) return;
-          var located = current.hunkIndex[selectedHunk];
+          if (!current || !selectedHunk || !locatedHunk(current.hunkIndex, selectedHunk)) {
+            noteEl.value = "";
+            return;
+          }
+          var located = locatedHunk(current.hunkIndex, selectedHunk);
+          if (located.file.path !== selectedPath) {
+            noteEl.value = "";
+            return;
+          }
           text(hunkHeaderEl, located.file.path + " " + located.hunk.header);
           var nums = parseHeader(located.hunk.header);
           located.hunk.lines.forEach(function (line) {
@@ -543,7 +717,9 @@
             var cls = "line";
             var oldNo = "";
             var newNo = "";
-            if (line.charAt(0) === "+") {
+            if (line === NO_NEWLINE) {
+              kind = "No newline";
+            } else if (line.charAt(0) === "+") {
               kind = "Addition";
               cls += " add";
               newNo = String(nums.newLine);
@@ -567,29 +743,53 @@
             hunkEl.appendChild(row);
           });
           var existing = notes.find(function (note) {
-            return note.path === located.file.path && note.hunk === located.hunk.id;
+            return (
+              noteKey(note.path, note.hunk, note.header) ===
+              noteKey(located.file.path, located.hunk.id, located.hunk.header)
+            );
           });
           noteEl.value = existing ? existing.text : "";
+        }
+
+        function selectHunk(path, hunkId) {
+          selectedPath = path;
+          selectedHunk = hunkId;
+          selectedFinding = "";
+          setPane("hunk");
+          renderAll();
         }
 
         function renderFiles() {
           clear(filesEl);
           current.record.details.files.forEach(function (file) {
+            var block = el("div", { class: "file-block" });
             var button = el("button", {
               type: "button",
               text: file.path + " (" + findingCount(file.path) + ")",
             });
             if (file.path === selectedPath) button.setAttribute("aria-current", "true");
             button.addEventListener("click", function () {
-              selectedPath = file.path;
-              selectedHunk = file.hunks[0] ? file.hunks[0].id : "";
-              selectedFinding = "";
-              setPane("hunk");
-              renderAll();
+              selectHunk(file.path, file.hunks[0] ? file.hunks[0].id : "");
               var currentFile = filesEl.querySelector('[aria-current="true"]');
               if (currentFile) currentFile.focus();
             });
-            filesEl.appendChild(button);
+            block.appendChild(button);
+            var list = el("div", { class: "hunk-list" });
+            file.hunks.forEach(function (hunk) {
+              var hunkBtn = el("button", {
+                type: "button",
+                text: hunk.id + " " + hunk.header,
+              });
+              if (hunk.id === selectedHunk) hunkBtn.setAttribute("aria-current", "true");
+              hunkBtn.addEventListener("click", function () {
+                selectHunk(file.path, hunk.id);
+                var currentHunk = filesEl.querySelector('.hunk-list [aria-current="true"]');
+                if (currentHunk) currentHunk.focus();
+              });
+              list.appendChild(hunkBtn);
+            });
+            block.appendChild(list);
+            filesEl.appendChild(block);
           });
         }
 
@@ -622,9 +822,11 @@
               );
             });
             button.addEventListener("click", function () {
+              var located = locatedHunk(current.hunkIndex, finding.hunk);
+              if (!located) return;
               selectedFinding = finding.id;
               selectedHunk = finding.hunk;
-              selectedPath = current.hunkIndex[finding.hunk].file.path;
+              selectedPath = located.file.path;
               setPane("finding");
               renderAll();
               var currentFinding = findingsEl.querySelector('[aria-current="true"]');
@@ -643,8 +845,10 @@
               text: label + ": " + step.from + " → " + step.to + " (" + step.hunk + ")",
             });
             row.addEventListener("click", function () {
+              var located = locatedHunk(current.hunkIndex, step.hunk);
+              if (!located) return;
               selectedHunk = step.hunk;
-              selectedPath = current.hunkIndex[step.hunk].file.path;
+              selectedPath = located.file.path;
               setPane("hunk");
               showReviewTab();
               renderAll();
@@ -682,29 +886,40 @@
           flowPanel.classList.remove("hidden");
         }
 
-        function sameRevision(record) {
-          return (
-            current &&
-            current.record.scope === record.scope &&
-            current.record.details.base === record.details.base &&
-            current.record.details.head === record.details.head
-          );
-        }
-
         function applyTheme(theme) {
           if (theme) document.documentElement.setAttribute("data-theme", theme);
           else document.documentElement.removeAttribute("data-theme");
         }
 
-        function applyRecord(record) {
-          var hunkIndex = validate(record);
+        function clearSession() {
+          notes = [];
+          selectedPath = "";
+          selectedHunk = "";
+          selectedFinding = "";
+          noteEl.value = "";
+          clear(filesEl);
+          clear(hunkEl);
+          clear(findingsEl);
+          clear(flowEl);
+          clear(summaryEl);
+          text(hunkHeaderEl, "");
+          exportBtn.disabled = true;
+        }
+
+        function hideReplace() {
+          pending = null;
+          replaceEl.classList.add("hidden");
+        }
+
+        function showReplace() {
+          replaceEl.classList.remove("hidden");
+          replaceCancel.focus();
+        }
+
+        function commitRecord(record, hunkIndex) {
+          hideReplace();
           applyTheme(record.details.theme);
-          if (current && notes.length && !sameRevision(record)) {
-            if (!window.confirm("Unsaved notes will be discarded.")) return;
-          } else if (current && notes.length && sameRevision(record) === false) {
-            notes = [];
-          }
-          if (!sameRevision(record)) notes = [];
+          clearSession();
           current = { record: record, hunkIndex: hunkIndex };
           selectedPath = record.details.files[0] ? record.details.files[0].path : "";
           selectedHunk =
@@ -718,12 +933,26 @@
           renderAll();
         }
 
+        function requestApply(record, generation) {
+          var hunkIndex = validate(record);
+          rememberNote();
+          if (current && notes.length) {
+            pending = { record: record, hunkIndex: hunkIndex, generation: generation };
+            showReplace();
+            return;
+          }
+          commitRecord(record, hunkIndex);
+        }
+
         function showError(message) {
+          hideReplace();
           text(errorEl, message);
           if (!current) text(statusEl, "Choose review.json");
         }
 
         function readFile(file) {
+          var seq = ++loadSeq;
+          hideReplace();
           if (!file) return;
           if (file.size > MAX_BYTES) {
             showError("File exceeds 5 MiB.");
@@ -732,6 +961,7 @@
           file
             .text()
             .then(function (raw) {
+              if (seq !== loadSeq) return;
               if (raw.length > MAX_BYTES) {
                 showError("File exceeds 5 MiB.");
                 return;
@@ -744,22 +974,26 @@
                 return;
               }
               try {
-                applyRecord(parsed);
+                requestApply(parsed, seq);
               } catch (err) {
                 showError(err && err.message ? err.message : "Unknown schema.");
               }
             })
             .catch(function () {
+              if (seq !== loadSeq) return;
               showError("File could not be read.");
             });
         }
 
         function rememberNote() {
-          if (!current || !selectedHunk || !current.hunkIndex[selectedHunk]) return;
-          var located = current.hunkIndex[selectedHunk];
+          if (!current || !selectedHunk || !locatedHunk(current.hunkIndex, selectedHunk)) return;
+          var located = locatedHunk(current.hunkIndex, selectedHunk);
           var value = noteEl.value;
           notes = notes.filter(function (note) {
-            return !(note.path === located.file.path && note.hunk === located.hunk.id);
+            return (
+              noteKey(note.path, note.hunk, note.header) !==
+              noteKey(located.file.path, located.hunk.id, located.hunk.header)
+            );
           });
           if (value) {
             notes.push({
@@ -791,6 +1025,13 @@
           }
         });
         noteEl.addEventListener("input", rememberNote);
+        replaceCancel.addEventListener("click", function () {
+          hideReplace();
+        });
+        replaceDiscard.addEventListener("click", function () {
+          if (!pending || pending.generation !== loadSeq) return;
+          commitRecord(pending.record, pending.hunkIndex);
+        });
         exportBtn.addEventListener("click", function () {
           if (!current) return;
           rememberNote();
@@ -799,14 +1040,7 @@
             scope: current.record.scope,
             base: current.record.details.base,
             head: current.record.details.head,
-            notes: notes.map(function (note) {
-              return {
-                path: note.path,
-                hunk: note.hunk,
-                header: note.header,
-                text: note.text,
-              };
-            }),
+            notes: boundNotes(),
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);

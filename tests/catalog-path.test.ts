@@ -1,5 +1,21 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+
+function listFiles(root: string): string[] {
+  const files: string[] = [];
+  const walk = (current: string) => {
+    for (const name of readdirSync(current).sort()) {
+      const path = join(current, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files.push(relative(root, path).split("\\").join("/"));
+    }
+  };
+  walk(root);
+  return files;
+}
 
 const tools = [
   "ctxpack",
@@ -49,6 +65,10 @@ describe("catalog release path", () => {
     expect(home).toContain("FIXME(foundry)");
     expect(home).toContain("force_write");
     expect(home).toContain("tsc is unavailable");
+    expect(home).toContain(
+      "Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.",
+    );
+    expect(home).not.toContain("blocks backfill");
     expect(home).not.toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
     expect(home).not.toContain("runcard@codebyben-runcard");
     expect(home).not.toContain("npx skills@latest add");
@@ -117,8 +137,12 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain('href="/codebyben.zip"');
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
     expect(pluginPage).toContain("2.0.0");
-    expect(pluginPage).toContain("still install the live remote");
-    expect(pluginPage).toContain("pasted-diff fallback");
+    expect(pluginPage).toContain(
+      "New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.",
+    );
+    expect(pluginPage).toContain("Paste a diff only when workspace reads are denied.");
+    expect(pluginPage).not.toContain("still install the live remote");
+    expect(pluginPage).not.toContain("install v1");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/codebyben.dev");
     expect(pluginPage).not.toContain("npx skills@latest add codebyben001/factory");
     expect(pluginPage).not.toContain(
@@ -179,7 +203,10 @@ describe("catalog release path", () => {
     const guide = readFileSync("catalog/public/guide.html", "utf8");
     expect(home).toContain("Copy request");
     expect(home).not.toContain("If staging exists or can be created, Factory deploys staging only");
-    expect(guide).toContain("Choose the local JSON file");
+    expect(guide).toContain(
+      "Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.",
+    );
+    expect(guide).not.toContain("Choose the local JSON file");
     expect(guide).toContain("Permission denial");
     expect(guide).toContain("Host model privacy");
     expect(guide).toContain("Customization");
@@ -249,6 +276,18 @@ describe("catalog release path", () => {
       "https://codebyben.dev/hitch",
     );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain("Add-on · optional");
+    expect(readFileSync("catalog/public/agents/docket.html", "utf8")).toContain(
+      "For new work, use Resume in CodeByBen. This page documents the historical example.",
+    );
+    expect(readFileSync("catalog/public/agents/hitch.html", "utf8")).toContain(
+      "For new work, use Resume in CodeByBen. This page documents the historical example.",
+    );
+    expect(readFileSync("catalog/public/agents/docket.html", "utf8")).not.toContain(
+      "The stack includes this skill.",
+    );
+    expect(readFileSync("catalog/public/agents/hitch.html", "utf8")).not.toContain(
+      "The stack includes this skill.",
+    );
     expect(readFileSync("catalog/public/docket.html", "utf8")).toContain(
       "git clone https://github.com/codebyben001/docket.git",
     );
@@ -355,6 +394,25 @@ describe("catalog release path", () => {
       expect(readFileSync(`catalog/public/skills/${tool}/SKILL.md`, "utf8")).toContain(
         "A person decides production.",
       );
+    }
+  });
+
+  it("keeps the tracked catalog zip identical to skills/codebyben", () => {
+    const skillRoot = "skills/codebyben";
+    const skillFiles = listFiles(skillRoot);
+    const dir = mkdtempSync(join(tmpdir(), "codebyben-catalog-zip-"));
+    try {
+      execFileSync("unzip", ["-q", "catalog/public/codebyben.zip", "-d", dir]);
+      const extractedRoot = join(dir, "codebyben");
+      const extractedFiles = listFiles(extractedRoot).filter((name) => name !== "LICENSE");
+      expect(extractedFiles).toEqual(skillFiles);
+      for (const name of skillFiles) {
+        expect(
+          readFileSync(join(extractedRoot, name)).equals(readFileSync(join(skillRoot, name))),
+        ).toBe(true);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
