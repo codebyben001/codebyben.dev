@@ -49,7 +49,9 @@ describe("factory landing", () => {
     expect(home).toContain("gate-stage");
     expect(home).toContain("plan-stops");
     expect(home).toContain("figure-8");
-    expect(home).toContain('data-waypoint="launch"');
+    expect(home).toContain('id="factory-track"');
+    expect(home).toContain('id="marble-path"');
+    expect(home).toContain('data-track-stage="launch"');
     expect(home).toContain('id="inspect-heading"');
     expect(home).toContain('id="finale-progress"');
     expect(home).toContain("missing-tool fixture");
@@ -66,8 +68,11 @@ describe("factory landing", () => {
     expect(script).toContain("resetSample");
     expect(script).toContain("cancelRuns");
     expect(script).toContain("runId");
+    expect(script).toContain("getPointAtLength");
+    expect(script).toContain("getScreenCTM");
     expect(script).toContain("inspect-heading");
     expect(script).not.toContain("panel.hidden");
+    expect(script).not.toContain("offsetWithin");
   });
 
   it("keeps chapter kickers on high-contrast cream or ink", () => {
@@ -83,6 +88,8 @@ describe("factory landing", () => {
     expect(css).toContain("body:has(.factory) .skip:focus-visible");
     expect(css).toContain(".chapter-launch #copy-request");
     expect(css).toContain(".chapter-launch .install:focus-visible");
+    expect(css).toContain(".track-schematic");
+    expect(css).not.toContain("max-height: 560px");
     expect(css).toContain(".chapter-finale .replay-sample:hover");
   });
 });

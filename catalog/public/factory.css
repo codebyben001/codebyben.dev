@@ -53,45 +53,53 @@ body:has(.factory) .skip:focus-visible {
 
 .chapter {
   position: relative;
-  overflow: hidden;
-  padding: 48px 0 88px;
+  overflow: visible;
+  padding: 28px 0 64px;
 }
 
-.chapter-track {
+.factory-track {
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 1;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
-.chapter-track.track-mobile {
-  display: none;
-}
-
-.chapter-track.track-desktop {
-  inset: 0 auto 0 0;
-  width: 112px;
-  right: auto;
-}
-
-.stage-inline {
-  display: none;
+.track-stage {
   position: relative;
-  height: 56px;
-  margin: 0 0 12px;
+  z-index: 2;
+  width: min(1180px, 92%);
+  height: 180px;
+  margin: 0 auto 8px;
 }
 
-.stage-inline svg {
+.chapter-verify .track-stage,
+.chapter-compare .track-stage,
+.chapter-gate .track-stage {
+  height: 260px;
+}
+
+.track-stage .retry-loop,
+.track-stage .compare-fork {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: 56px;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  background: transparent;
 }
 
-.stage-inline .track-waypoint {
-  left: 46%;
-  top: 19px;
+#marble-path {
+  fill: none;
+  stroke: none;
+}
+
+.factory-track .mark-label {
+  fill: #f7edd8;
 }
 
 .twin-rail {
@@ -146,7 +154,7 @@ body:has(.factory) .skip:focus-visible {
   z-index: 2;
   width: min(1180px, 92%);
   margin: 0 auto;
-  padding: 0 40px 0 120px;
+  padding: 0 40px 0 88px;
 }
 
 .chapter h1,
@@ -346,12 +354,16 @@ body:has(.factory) .skip:focus-visible {
 .chapter-launch .run-sample:focus-visible,
 .chapter-launch .job-switch button:focus-visible,
 .chapter-finale .install:focus-visible,
-.chapter-finale .replay-sample:focus-visible {
+.chapter-finale .replay-sample:focus-visible,
+.chapter-launch a:focus-visible,
+.chapter-finale a:focus-visible,
+.chapter-compare a:focus-visible {
   background: #1a1612;
   color: #fff6e8;
-  border-color: #f0d59a;
+  border-color: #1a1612;
   outline: 3px solid #1a1612;
   outline-offset: 3px;
+  box-shadow: 0 0 0 6px #fff6e8;
 }
 
 .chapter-plan .install,
@@ -432,10 +444,12 @@ body:has(.factory) .skip:focus-visible {
   font: 400 13px / 1.3 IBM Plex Mono, monospace;
 }
 
-.job-switch button[aria-pressed="true"] {
+.job-switch button[aria-pressed="true"],
+.chapter-launch .job-switch button[aria-pressed="true"],
+.chapter-compare .job-switch button[aria-pressed="true"] {
   background: #b4331c;
   color: #fff6e8;
-  border-color: #b4331c;
+  border-color: #7a1f12;
 }
 
 .sample-hero,
@@ -574,7 +588,7 @@ body:has(.factory) .skip:focus-visible {
 
 .compare-pane,
 .inspect-pane {
-  min-width: 240px;
+  min-width: 0;
   padding: 14px 12px 8px;
   border-top: 2px solid currentColor;
   background: rgba(247, 237, 216, 0.28);
@@ -590,8 +604,9 @@ body:has(.factory) .skip:focus-visible {
 
 .gate-stage {
   position: relative;
-  margin: 20px 0 18px;
+  margin: 0;
   min-height: 148px;
+  height: 100%;
   padding-top: 8px;
 }
 
@@ -604,14 +619,18 @@ body:has(.factory) .skip:focus-visible {
 .gate-barrier {
   position: absolute;
   z-index: 4;
-  inset: 8px 0 0;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 112px;
   margin: 0;
+  transform: translateY(-58%);
   pointer-events: none;
 }
 
 .gate-post {
   position: absolute;
-  top: 18px;
+  top: 8px;
   width: 14px;
   height: 96px;
   background: linear-gradient(90deg, #5a180e, #c4482c 45%, #5a180e);
@@ -630,7 +649,7 @@ body:has(.factory) .skip:focus-visible {
   position: absolute;
   left: 16%;
   right: 16%;
-  top: 54px;
+  top: 46px;
   height: 22px;
   background:
     repeating-linear-gradient(90deg, #f0d59a 0 18px, #8a2a18 18px 36px),
@@ -653,14 +672,33 @@ body:has(.factory) .skip:focus-visible {
 
 .finale-board {
   display: grid;
-  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
   gap: 24px;
   align-items: start;
   margin: 18px 0 24px;
 }
 
 .track-schematic {
-  max-width: 280px;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+
+#schematic-rails .twin-rail.shadow {
+  stroke-width: 10;
+}
+
+#schematic-rails .twin-rail.metal {
+  stroke-width: 7;
+}
+
+#schematic-rails .twin-rail.core {
+  stroke-width: 2.6;
+}
+
+#schematic-rails .twin-rail.spec {
+  stroke-width: 1.2;
 }
 
 .track-schematic .schematic-label {
@@ -728,14 +766,13 @@ body:has(.factory) .skip:focus-visible {
     0 10px 0 rgba(0, 0, 0, 0.28),
     inset -6px -8px 10px rgba(40, 28, 16, 0.35),
     inset 4px 5px 8px rgba(255, 255, 255, 0.55);
-  transition: transform 420ms ease;
 }
 
 .launch-cradle {
   position: absolute;
   z-index: 3;
-  left: 38px;
-  top: 18px;
+  left: 18px;
+  top: 28px;
   width: 92px;
   height: 78px;
   pointer-events: none;
@@ -871,12 +908,24 @@ body:has(.factory) .skip:focus-visible {
   .chapter-launch .run-sample:focus-visible,
   .chapter-launch .job-switch button:focus-visible,
   .chapter-finale .install:focus-visible,
-  .chapter-finale .replay-sample:focus-visible {
+  .chapter-finale .replay-sample:focus-visible,
+  .chapter-launch a:focus-visible,
+  .chapter-finale a:focus-visible,
+  .chapter-compare a:focus-visible {
     background: #1a1612;
     color: #fff6e8;
     border-color: #fff6e8;
-    outline: 3px solid #f0d59a;
+    outline: 3px solid #1a1612;
     outline-offset: 3px;
+    box-shadow: 0 0 0 6px #fff6e8;
+  }
+
+  .chapter-launch .job-switch button[aria-pressed="true"],
+  .chapter-compare .job-switch button[aria-pressed="true"],
+  .job-switch button[aria-pressed="true"] {
+    background: #f0d59a;
+    color: #1a1612;
+    border-color: #fff6e8;
   }
 
   .chapter-plan button,
@@ -904,8 +953,9 @@ body:has(.factory) .skip:focus-visible {
     background: #fff6e8;
     color: #1a1612;
     border-color: #fff6e8;
-    outline: 3px solid #f0d59a;
+    outline: 3px solid #fff6e8;
     outline-offset: 3px;
+    box-shadow: 0 0 0 6px #1a1612;
   }
 
   .chapter-compare button {
@@ -924,8 +974,9 @@ body:has(.factory) .skip:focus-visible {
     background: #1a1612;
     color: #fff6e8;
     border-color: #fff6e8;
-    outline: 3px solid #f0d59a;
+    outline: 3px solid #1a1612;
     outline-offset: 3px;
+    box-shadow: 0 0 0 6px #fff6e8;
   }
 }
 
@@ -938,7 +989,7 @@ body:has(.factory) .skip:focus-visible {
   }
 }
 
-@media (width <= 1100px) {
+@media (width <= 1120px) {
   .job-preview,
   .retry-stage,
   .compare-grid,
@@ -955,7 +1006,7 @@ body:has(.factory) .skip:focus-visible {
   }
 
   .chapter-inner {
-    padding-left: 108px;
+    padding-left: 72px;
   }
 
   .plan-stops {
@@ -971,25 +1022,38 @@ body:has(.factory) .skip:focus-visible {
 }
 
 @media (width < 768px) {
+  .launch-cradle {
+    top: 36px;
+    width: 64px;
+    height: 58px;
+  }
+
+  .launch-cradle .cradle-post {
+    height: 32px;
+  }
+
+  .launch-cradle .cradle-lintel {
+    height: 10px;
+  }
+
   .chapter {
-    padding: 28px 0 52px;
+    padding: 20px 0 44px;
   }
 
-  .chapter-track,
-  .chapter-track.track-desktop,
-  .chapter-track.track-mobile,
-  .launch-cradle,
-  .chapter > .track-waypoint {
-    display: none;
+  .track-stage {
+    width: min(1180px, 94%);
+    height: 160px;
   }
 
-  .stage-inline {
-    display: block;
+  .chapter-verify .track-stage,
+  .chapter-compare .track-stage,
+  .chapter-gate .track-stage {
+    height: 220px;
   }
 
   .chapter-inner {
     width: min(1180px, 94%);
-    padding: 0 16px;
+    padding: 0 16px 0 56px;
   }
 
   .chapter h1,
@@ -1020,20 +1084,14 @@ body:has(.factory) .skip:focus-visible {
     min-height: 120px;
   }
 
-  .gate-track {
-    display: block;
-    width: 100%;
-    height: 88px;
-    margin-left: 0;
-  }
-
   .chapter-gate .gate-barrier {
     position: absolute;
-    left: 8%;
+    left: 18%;
     right: 8%;
     width: auto;
-    top: 8px;
+    top: 50%;
     height: 96px;
+    transform: translateY(-58%);
   }
 
   .gate-post {
@@ -1046,7 +1104,7 @@ body:has(.factory) .skip:focus-visible {
     left: 16%;
     right: 16%;
     width: auto;
-    top: 34px;
+    top: 38px;
     height: 18px;
     background:
       repeating-linear-gradient(90deg, #f0d59a 0 12px, #8a2a18 12px 24px),
@@ -1069,7 +1127,7 @@ body:has(.factory) .skip:focus-visible {
 @media (width <= 420px) {
   .chapter-inner {
     width: min(1180px, 94%);
-    padding-left: 16px;
+    padding-left: 52px;
   }
 
   .plan-stops {

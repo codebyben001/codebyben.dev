@@ -526,6 +526,8 @@ const factoryWidths = [
   { name: "w390", width: 390, height: 844 },
   { name: "w768", width: 768, height: 1024 },
   { name: "w1024", width: 1024, height: 900 },
+  { name: "w1101", width: 1101, height: 900 },
+  { name: "w1120", width: 1120, height: 900 },
   { name: "w1280", width: 1280, height: 800 },
   { name: "w1440", width: 1440, height: 900 },
 ] as const;
@@ -549,6 +551,63 @@ async function boxesOverlap(
   );
 }
 
+async function marbleSample(page: Page) {
+  return page.evaluate(() => {
+    const marble = document.getElementById("factory-marble");
+    const factory = document.querySelector("[data-factory]");
+    if (!marble || !factory) return null;
+    const disk = marble.getBoundingClientRect();
+    const root = factory.getBoundingClientRect();
+    const copy = [
+      ...document.querySelectorAll(
+        "h1, h2, h3, .gate-copy, .kicker, .factory-status, .pass-label, .job-preview, .sample-hero, button, a.install",
+      ),
+    ];
+    const hits: string[] = [];
+    for (const node of copy) {
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const overlap = !(
+        disk.right <= box.left ||
+        box.right <= disk.left ||
+        disk.bottom <= box.top ||
+        box.bottom <= disk.top
+      );
+      if (overlap) hits.push(`${node.tagName}.${node.id || node.className}`);
+    }
+    return {
+      disk: { x: disk.x, y: disk.y, width: disk.width, height: disk.height },
+      factory: { left: root.left, right: root.right, top: root.top, bottom: root.bottom },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      hits,
+      clippedFactory:
+        disk.left < root.left - 0.5 ||
+        disk.right > root.right + 0.5 ||
+        disk.top < root.top - 0.5 ||
+        disk.bottom > root.bottom + 0.5,
+    };
+  });
+}
+
+async function assertMarbleClear(page: Page) {
+  const sample = await marbleSample(page);
+  expect(sample).toBeTruthy();
+  expect(sample!.hits, sample!.hits.join(", ")).toEqual([]);
+  expect(sample!.clippedFactory).toBe(false);
+  expect(sample!.disk.x).toBeGreaterThanOrEqual(-0.5);
+  expect(sample!.disk.x + sample!.disk.width).toBeLessThanOrEqual(sample!.viewport.width + 0.5);
+}
+
+async function sampleMotion(page: Page, ms: number) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const marble = page.locator("#factory-marble");
+    await marble.scrollIntoViewIfNeeded();
+    await assertMarbleClear(page);
+    await page.waitForTimeout(80);
+  }
+}
+
 test.describe("factory landing", () => {
   for (const viewport of [
     { name: "mobile", width: 390, height: 844 },
@@ -558,18 +617,12 @@ test.describe("factory landing", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto("/");
       await expect(page.locator("#factory-marble")).toBeVisible();
+      await expect(page.locator("#factory-track")).toBeVisible();
       await expect(page.getByText("Scripted sample. No live model was scored.")).toBeVisible();
-      let previousY = -1;
       for (const chapter of factoryChapters) {
         const section = page.locator(`#${chapter.id}`);
-        if (chapter.id === "chapter-launch") {
-          await page.evaluate(() => window.scrollTo(0, 0));
-        } else {
-          await section.scrollIntoViewIfNeeded();
-        }
+        await section.scrollIntoViewIfNeeded();
         await expect(section.getByRole("heading", { name: chapter.heading })).toBeVisible();
-        await expect.poll(async () => marbleDocumentY(page)).toBeGreaterThan(previousY);
-        previousY = await marbleDocumentY(page);
         if (chapter.id === "chapter-verify") {
           await expect(section.locator(".retry-loop")).toBeVisible();
         }
@@ -577,32 +630,40 @@ test.describe("factory landing", () => {
           await expect(section.locator(".compare-fork")).toBeVisible();
         }
         await documentFits(page);
-        await page.screenshot({
-          path: `test-results/factory-${chapter.id}-${viewport.name}.png`,
-        });
       }
+      const launchY = await marbleDocumentY(page);
       await page.getByRole("button", { name: "Run the scripted sample" }).click();
       await expect(page.locator("#factory-status")).toContainText("Plan recorded");
       await expect(page.locator('[data-plan-pill="planned"]')).toHaveAttribute(
         "data-active",
         "true",
       );
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /plan|review/);
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review");
+      expect(await marbleDocumentY(page)).toBeGreaterThan(launchY);
       await page.getByRole("button", { name: "Run the check loop" }).click();
       await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
       await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "verify-pass");
+      await expect(page.locator("#job-resume")).toContainText("BLOCK");
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+        timeout: 8000,
+      });
+      const heldY = await marbleDocumentY(page);
       await page.getByRole("button", { name: "Lift the hold" }).click();
       await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
       await expect(page.locator("#gate-status")).toContainText("A person still decides production");
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/, {
+        timeout: 4000,
+      });
+      expect(await marbleDocumentY(page)).toBeGreaterThan(heldY - 1);
       await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
       await expect(page.locator("#finale-progress")).toContainText(
         "person still decides production",
       );
+      await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
       await page.getByRole("button", { name: "Run it again" }).click();
-      await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "idle");
-      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
       await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
       await documentFits(page);
     });
   }
@@ -621,106 +682,119 @@ test.describe("factory landing", () => {
       await page.locator("#chapter-verify").scrollIntoViewIfNeeded();
       const evidence = await page.locator("#job-verify").boundingBox();
       expect(evidence?.width ?? 0).toBeGreaterThanOrEqual(180);
+      await page.locator("#chapter-compare").scrollIntoViewIfNeeded();
+      const comparePane = await page.locator(".compare-pane").boundingBox();
+      const inspectPane = await page.locator(".inspect-pane").boundingBox();
+      expect(comparePane).toBeTruthy();
+      expect(inspectPane).toBeTruthy();
+      expect(await boxesOverlap(comparePane!, inspectPane!)).toBe(false);
       await page.locator("#chapter-gate").scrollIntoViewIfNeeded();
       const disclaimer = await page.locator(".gate-copy").boundingBox();
       const barrier = await page.locator(".gate-bar").boundingBox();
       expect(disclaimer).toBeTruthy();
       expect(barrier).toBeTruthy();
       expect(await boxesOverlap(disclaimer!, barrier!)).toBe(false);
+      await page.locator("#factory-marble").scrollIntoViewIfNeeded();
+      await assertMarbleClear(page);
+      await page.getByRole("button", { name: "Run the check loop" }).click();
+      await sampleMotion(page, 1600);
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+        timeout: 8000,
+      });
+      await page.locator("#factory-marble").scrollIntoViewIfNeeded();
+      await assertMarbleClear(page);
       await page.getByRole("button", { name: "Lift the hold" }).click();
+      await sampleMotion(page, 900);
       const lifted = await page.locator(".gate-bar").boundingBox();
       const liftedDisclaimer = await page.locator(".gate-copy").boundingBox();
       expect(await boxesOverlap(liftedDisclaimer!, lifted!)).toBe(false);
     });
   }
 
-  for (const viewport of [
-    { name: "w320", width: 320, height: 720 },
-    { name: "w390", width: 390, height: 844 },
-  ] as const) {
-    test(`mobile rails stay off copy at ${viewport.name}`, async ({ page }) => {
+  for (const viewport of factoryWidths) {
+    test(`shared track stays joined at ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto("/");
-      await expect(page.locator(".chapter-track").first()).toBeHidden();
-      const hits = await page.evaluate(() => {
-        const graphics = [...document.querySelectorAll("svg")].filter((node) => {
-          const style = getComputedStyle(node);
-          return style.display !== "none" && style.visibility !== "hidden";
-        });
-        const copy = [
-          ...document.querySelectorAll(
-            "h1, h2, h3, p, button, a.install, .job-preview, .request, figcaption, .sample-hero, li, .kicker",
-          ),
-        ];
-        const overlaps = [];
-        for (const graphic of graphics) {
-          const a = graphic.getBoundingClientRect();
-          if (a.width === 0 || a.height === 0) continue;
-          for (const node of copy) {
-            const b = node.getBoundingClientRect();
-            if (b.width === 0 || b.height === 0) continue;
-            const hit = !(
-              a.right <= b.left ||
-              b.right <= a.left ||
-              a.bottom <= b.top ||
-              b.bottom <= a.top
-            );
-            if (hit) {
-              overlaps.push(
-                `${graphic.className.baseVal || graphic.className} ∩ ${node.tagName}.${node.className}`,
-              );
-            }
-          }
-        }
-        return overlaps;
+      await expect(page.locator("#factory-track")).toBeVisible();
+      await expect(page.locator("#marble-path")).toHaveAttribute("d", /M /);
+      const joined = await page.evaluate(() => {
+        const path = document.getElementById("marble-path") as SVGPathElement | null;
+        const rails = document.querySelectorAll("#factory-rails .twin-rail");
+        if (!path) return { length: 0, rails: 0, curves: false };
+        return {
+          length: path.getTotalLength(),
+          rails: rails.length,
+          curves:
+            (path.getAttribute("d") ?? "").includes("C ") ||
+            (path.getAttribute("d") ?? "").split("L").length > 8,
+        };
       });
-      expect(hits).toEqual([]);
-      await documentFits(page);
-    });
-  }
-
-  for (const viewport of [
-    { name: "w768", width: 768, height: 1024 },
-    { name: "w1024", width: 1024, height: 900 },
-    { name: "w1280", width: 1280, height: 800 },
-    { name: "w1440", width: 1440, height: 900 },
-  ] as const) {
-    test(`desktop rails stay in the left column at ${viewport.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await page.goto("/");
+      expect(joined.length).toBeGreaterThan(800);
+      expect(joined.rails).toBeGreaterThanOrEqual(8);
+      expect(joined.curves).toBe(true);
+      const reach = await page.evaluate(() => {
+        const path = document.getElementById("marble-path") as SVGPathElement | null;
+        const finale = document.querySelector('[data-track-stage="finale"]');
+        const factory = document.querySelector("[data-factory]");
+        if (!path || !finale || !factory) return { fill: "", endY: 0, finaleY: 0, schematicH: 0 };
+        const end = path.getPointAtLength(path.getTotalLength());
+        const root = factory.getBoundingClientRect();
+        const stage = finale.getBoundingClientRect();
+        const schematic = document.getElementById("track-schematic");
+        return {
+          fill: getComputedStyle(path).fill,
+          endY: end.y,
+          finaleY: stage.top - root.top + stage.height / 2,
+          schematicH: schematic?.getBoundingClientRect().height ?? 0,
+        };
+      });
+      expect(reach.fill === "none" || reach.fill === "rgba(0, 0, 0, 0)").toBe(true);
+      expect(Math.abs(reach.endY - reach.finaleY)).toBeLessThan(8);
+      const overview = await page.evaluate(() => {
+        const schematic = document.getElementById("track-schematic");
+        const path = document.getElementById("marble-path") as SVGPathElement | null;
+        const stage = document.querySelector('[data-track-stage="verify"]');
+        const factory = document.querySelector("[data-factory]");
+        if (!schematic || !path || !stage || !factory) {
+          return { loop: 0, height: 0, width: 0 };
+        }
+        const box = schematic.getBoundingClientRect();
+        const view = (schematic as unknown as SVGSVGElement).viewBox.baseVal;
+        const scale = Math.min(
+          box.width / Math.max(view.width, 1),
+          box.height / Math.max(view.height, 1),
+        );
+        const root = factory.getBoundingClientRect();
+        const stageBox = stage.getBoundingClientRect();
+        const length = path.getTotalLength();
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (let i = 0; i <= 240; i += 1) {
+          const point = path.getPointAtLength((length * i) / 240);
+          const y = point.y;
+          if (y < stageBox.top - root.top || y > stageBox.bottom - root.top) continue;
+          minX = Math.min(minX, point.x);
+          maxX = Math.max(maxX, point.x);
+          minY = Math.min(minY, point.y);
+          maxY = Math.max(maxY, point.y);
+        }
+        return {
+          loop: Math.max(maxX - minX, maxY - minY) * scale,
+          height: box.height,
+          width: box.width,
+        };
+      });
+      expect(overview.loop).toBeGreaterThan(18);
+      expect(overview.height).toBeGreaterThan(600);
+      const cradle = await page.locator(".launch-cradle").boundingBox();
+      expect(cradle).toBeTruthy();
+      expect(cradle!.x).toBeGreaterThanOrEqual(-0.5);
+      expect(cradle!.x + cradle!.width).toBeLessThanOrEqual(viewport.width + 0.5);
       await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
-      const hits = await page.evaluate(() => {
-        const rails = [...document.querySelectorAll(".chapter-track.track-desktop")];
-        const copy = [
-          ...document.querySelectorAll(
-            ".chapter-inner h1, .chapter-inner h2, .chapter-inner h3, .chapter-inner p, .chapter-inner button, .chapter-inner a, .chapter-inner li, .chapter-inner figcaption, .outcome",
-          ),
-        ];
-        const overlaps = [];
-        for (const rail of rails) {
-          const a = rail.getBoundingClientRect();
-          if (a.width === 0 || a.height === 0) continue;
-          for (const node of copy) {
-            const b = node.getBoundingClientRect();
-            if (b.width === 0 || b.height === 0) continue;
-            const hit = !(
-              a.right <= b.left ||
-              b.right <= a.left ||
-              a.bottom <= b.top ||
-              b.bottom <= a.top
-            );
-            if (hit)
-              overlaps.push(`${rail.closest(".chapter")?.id} ∩ ${node.textContent?.slice(0, 40)}`);
-          }
-        }
-        return overlaps;
-      });
-      expect(hits).toEqual([]);
-      await expect(page.locator("#chapter-verify .retry-loop")).toBeVisible();
-      const verifyPaths = await page
-        .locator("#chapter-verify .chapter-track.track-desktop path")
-        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("d") ?? ""));
-      expect(verifyPaths.some((d) => d.includes("196 328") || d.includes("228"))).toBe(false);
+      const schematic = await page.locator("#schematic-rails path").count();
+      expect(schematic).toBeGreaterThanOrEqual(8);
     });
   }
 
@@ -748,19 +822,94 @@ test.describe("factory landing", () => {
     await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("replay cancels a stale sample and restores the idle marble", async ({ page }) => {
+  test("idle Verify shortcut does not announce a finished check", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Verify", exact: true }).click();
+    await expect(page.locator("#job-verify-heading")).toBeFocused();
+    await expect(page.locator("#verify-status")).toHaveText("Verify idle.");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-progress", "launch");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+  });
+
+  test("early launch interruption cancels the pending plan", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
     await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
+    await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
+    await expect(page.locator("#verify-status")).toHaveText("Verify idle.");
+  });
+
+  test("lift during retry ignores stale verify callbacks", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
     await page.getByRole("button", { name: "Run the check loop" }).click();
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "fail");
+    await page.waitForTimeout(420);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "retry");
+    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await page.waitForTimeout(1400);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
+    await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /exit|finale/);
+    await expect(page.locator('[data-overview="launch"]')).toHaveAttribute("data-reached", "true");
+    await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
+  });
+
+  test("end-to-end progression keeps honest fixture statuses", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the scripted sample" }).click();
+    await expect(page.locator("#factory-status")).toContainText("Plan recorded");
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+    await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
+    await expect(page.locator("#job-resume")).toContainText("BLOCK");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+      timeout: 8000,
+    });
+    await page.getByRole("button", { name: "Lift the hold" }).click();
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "finale", {
+      timeout: 4000,
+    });
+    await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
+    await expect(page.locator("#job-resume")).toContainText("BLOCK");
+  });
+
+  test("held scroll cannot carry the marble past the closed gate", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
+      timeout: 8000,
+    });
+    const held = await marbleDocumentY(page);
     await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(200);
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate");
+    expect(Math.abs((await marbleDocumentY(page)) - held)).toBeLessThan(2);
+  });
+
+  test("repeated Replay from fail and retry reruns from launch", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "fail");
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.getByRole("button", { name: "Run the check loop" }).click();
+    await page.waitForTimeout(420);
     await page.getByRole("button", { name: "Run it again" }).click();
     await page.waitForTimeout(900);
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "idle");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator('[data-plan-pill="queued"]')).toHaveAttribute("data-active", "true");
-    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
     await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
+    await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded/);
   });
 
   test("reduced motion keeps every chapter operable", async ({ page }) => {
@@ -811,6 +960,68 @@ test.describe("factory landing", () => {
       expect(await contrast("#chapter-finale a.install")).toBeGreaterThanOrEqual(4.5);
       await page.locator(".skip").focus();
       expect(await contrast(".skip")).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test(`keyboard focus and selected shortcuts stay distinct in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/");
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".skip")).toBeFocused();
+      const tabTo = async (selector: string) => {
+        for (let i = 0; i < 40; i += 1) {
+          if (await page.locator(selector).evaluate((node) => node === document.activeElement)) {
+            return;
+          }
+          await page.keyboard.press("Tab");
+        }
+        throw new Error(`Tab did not reach ${selector}`);
+      };
+      const focusRing = async (selector: string) =>
+        page.locator(selector).evaluate((node) => {
+          const style = getComputedStyle(node);
+          const parse = (value: string) => {
+            const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+          };
+          const lum = (rgb: number[]) => {
+            const chan = (c: number) => {
+              const s = c / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * chan(rgb[0]) + 0.7152 * chan(rgb[1]) + 0.0722 * chan(rgb[2]);
+          };
+          const ratio = (a: number[], b: number[]) => {
+            const lighter = Math.max(lum(a), lum(b));
+            const darker = Math.min(lum(a), lum(b));
+            return (lighter + 0.05) / (darker + 0.05);
+          };
+          const chapter = node.closest(".chapter") ?? document.body;
+          const surface = parse(getComputedStyle(chapter).backgroundColor) ??
+            parse(getComputedStyle(document.body).backgroundColor) ?? [240, 230, 207];
+          const rings = [parse(style.outlineColor), parse(style.boxShadow)].filter(
+            (value): value is number[] => value !== null,
+          );
+          return Math.max(0, ...rings.map((ring) => ratio(ring, surface)));
+        });
+      await tabTo("#chapter-launch a.install");
+      expect(await focusRing("#chapter-launch a.install")).toBeGreaterThanOrEqual(3);
+      await tabTo("#copy-request");
+      expect(await focusRing("#copy-request")).toBeGreaterThanOrEqual(3);
+      const idle = await page
+        .locator('[data-job="review"]')
+        .evaluate((node) => getComputedStyle(node).backgroundColor);
+      await tabTo('[data-job="plan"]');
+      await page.keyboard.press("Enter");
+      const selected = await page
+        .locator('[data-job="plan"]')
+        .evaluate((node) => getComputedStyle(node).backgroundColor);
+      expect(selected).not.toBe(idle);
+      await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
+      await page.locator("#chapter-finale a.install").focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      expect(await focusRing("#chapter-finale a.install")).toBeGreaterThanOrEqual(3);
     });
   }
 });
