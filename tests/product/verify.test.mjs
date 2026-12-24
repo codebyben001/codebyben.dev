@@ -9,6 +9,7 @@ import {
   CHECK_IDS,
   classifyCheckEvidence,
   expectedVerifyOutcome,
+  hasFailureMarker,
   hasPositiveFailCount,
   semanticErrors,
 } from "./semantic.mjs";
@@ -278,6 +279,7 @@ function tapExecution(output, exitCode) {
   const failureCount = counts.fail ?? 0;
   if (
     hasPositiveFailCount(output) ||
+    hasFailureMarker(output) ||
     failureCount > 0 ||
     (Number.isInteger(exitCode) && exitCode !== 0)
   ) {
@@ -1731,6 +1733,14 @@ describe("codebyben verify", () => {
         outcome: "BLOCK",
       },
       {
+        name: "spec cross failure marker",
+        patch: {
+          ...typedPass,
+          observation: "✖ failing assertion (1ms)\nℹ pass 1\nℹ fail 0",
+        },
+        outcome: "BLOCK",
+      },
+      {
         name: "terminating signal",
         patch: { ...typedPass, signal: "SIGTERM" },
         outcome: "BLOCK",
@@ -2242,6 +2252,47 @@ describe("codebyben verify", () => {
     const verifyGuide = readFileSync(join(skillRoot, "references", "verify.md"), "utf8");
     assert.equal(verifyGuide.includes("any positive"), true);
     assert.equal(verifyGuide.includes("signal"), true);
+  });
+
+  test("spec cross failure marker blocks producer and consumer", () => {
+    const observation = "✖ failing assertion (1ms)\nℹ pass 1\nℹ fail 0";
+    const ready = readyRecord();
+    const citedReady = ready.evidence.find((entry) => entry.id === "e-correctness");
+    citedReady.observation = observation;
+    ready.outcome = "READY_FOR_REVIEW";
+    assert.equal(expectedVerifyOutcome(ready), "BLOCK");
+    assert.notDeepEqual(semanticErrors(ready), []);
+    assert.notDeepEqual(verifyErrors(ready), []);
+
+    const root = writeProject({
+      "package.json": `${JSON.stringify({ type: "module", scripts: { test: "node cross-fail.mjs" } }, null, 2)}\n`,
+      "cross-fail.mjs": 'console.log("✖ failing assertion (1ms)\\nℹ pass 1\\nℹ fail 0");\n',
+    });
+    const ran = spawnSync("node", ["cross-fail.mjs"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+    });
+    assert.equal(ran.status, 0);
+    assert.equal(ran.stdout.includes("✖ failing assertion (1ms)"), true);
+    assert.equal(ran.stdout.includes("ℹ pass 1"), true);
+    assert.equal(ran.stdout.includes("ℹ fail 0"), true);
+    const result = runVerify(
+      baseFixture({
+        projectRoot: root,
+        permissions: { read: true, write: false, execute: true, network: false },
+        correctness: {},
+      }),
+    );
+    const cited = result.record.evidence.find(
+      (entry) => entry.checkId === "correctness" && entry.kind === "observed",
+    );
+    assert.equal(cited.outcome, "fail");
+    assert.equal(cited.failureCount > 0, true);
+    assert.equal(checkById(result.checks, "correctness").status, "fail");
+    assert.equal(result.outcome, "BLOCK");
+    assert.equal(expectedVerifyOutcome(result.record), "BLOCK");
+    assert.deepEqual(verifyErrors(result.record), []);
   });
 
   test("malformed verify details are rejected", () => {

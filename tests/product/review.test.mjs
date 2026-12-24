@@ -242,10 +242,24 @@ function redactDeep(value, depth = 0) {
   return { value, changed: false };
 }
 
+function decodedStructuredJson(value) {
+  if (value !== null && typeof value === "object") return true;
+  if (typeof value !== "string") return false;
+  let current = value;
+  for (let depth = 0; depth < 8; depth += 1) {
+    const nested = tryParseJson(current);
+    if (nested === undefined || nested === current) return false;
+    if (nested !== null && typeof nested === "object") return true;
+    if (typeof nested !== "string") return false;
+    current = nested;
+  }
+  return false;
+}
+
 function redactSerializedFragments(text) {
   let source = String(text);
   let changed = false;
-  let parsed = false;
+  const spans = [];
   for (let index = 0; index < source.length; index += 1) {
     const startChar = source[index];
     if (startChar !== '"' && startChar !== "{" && startChar !== "[") continue;
@@ -253,18 +267,25 @@ function redactSerializedFragments(text) {
       const slice = source.slice(index, end).replace(/,\s*$/, "");
       const value = tryParseJson(slice);
       if (value === undefined) continue;
-      if (value !== null && typeof value === "object") parsed = true;
+      const structured = decodedStructuredJson(value);
       const redacted = redactDeep(value);
+      let length = slice.length;
       if (redacted.changed) {
         const replacement = JSON.stringify(redacted.value);
         source = `${source.slice(0, index)}${replacement}${source.slice(index + slice.length)}`;
         changed = true;
-        index += replacement.length - 1;
+        length = replacement.length;
+      }
+      if (structured) {
+        spans.push({ start: index, end: index + length });
+        index += length - 1;
+      } else if (redacted.changed) {
+        index += length - 1;
       }
       break;
     }
   }
-  return { text: source, redacted: changed, parsed };
+  return { text: source, redacted: changed, spans };
 }
 
 function failClosedSecretTail(text) {
@@ -325,20 +346,44 @@ function redactQuotedSecrets(text) {
   return { text: next, redacted: changed };
 }
 
-function redactText(text) {
-  const serialized = redactSerializedFragments(text);
-  const quoted = redactQuotedSecrets(serialized.text);
-  if (serialized.parsed) {
-    return {
-      text: quoted.text,
-      redacted: serialized.redacted || quoted.redacted,
-    };
-  }
+function redactUnparsed(text) {
+  const quoted = redactQuotedSecrets(text);
   const closed = failClosedSecretTail(quoted.text);
   return {
     text: closed.text,
-    redacted: serialized.redacted || quoted.redacted || closed.redacted,
+    redacted: quoted.redacted || closed.redacted,
   };
+}
+
+function redactText(text) {
+  const serialized = redactSerializedFragments(text);
+  const source = serialized.text;
+  const spans = serialized.spans;
+  if (spans.length === 0) {
+    const rest = redactUnparsed(source);
+    return {
+      text: rest.text,
+      redacted: serialized.redacted || rest.redacted,
+    };
+  }
+  let cursor = 0;
+  let out = "";
+  let changed = serialized.redacted;
+  for (const span of spans) {
+    if (span.start > cursor) {
+      const rest = redactUnparsed(source.slice(cursor, span.start));
+      out += rest.text;
+      changed = changed || rest.redacted;
+    }
+    out += source.slice(span.start, span.end);
+    cursor = span.end;
+  }
+  if (cursor < source.length) {
+    const rest = redactUnparsed(source.slice(cursor));
+    out += rest.text;
+    changed = changed || rest.redacted;
+  }
+  return { text: out, redacted: changed };
 }
 
 function redactValue(value) {
@@ -1396,6 +1441,72 @@ describe("codebyben review", () => {
       result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
       true,
     );
+  });
+
+  test("double-encoded JSON keeps parse layers and benign sibling fields", () => {
+    const sibling = "benign-sibling-field";
+    const oldCanary = 'OLD_CANARY" OLD_TAIL';
+    const newCanary = 'NEW_CANARY" NEW_TAIL';
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          `-  payload: ${JSON.stringify(JSON.stringify({ token: oldCanary, name: sibling }))}`,
+          `+  payload: ${JSON.stringify(JSON.stringify({ token: newCanary, name: sibling }))}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const lines = result.files[0].hunks[0].lines;
+    const oldLine = lines.find((line) => line.startsWith("-"));
+    const newLine = lines.find((line) => line.startsWith("+"));
+    const serialized = JSON.stringify(result.record);
+    for (const canary of ["OLD_CANARY", "OLD_TAIL", "NEW_CANARY", "NEW_TAIL"]) {
+      assert.equal(serialized.includes(canary), false, canary);
+    }
+    for (const line of [oldLine, newLine]) {
+      assert.equal(typeof line, "string");
+      assert.equal(line.includes(sibling), true, line);
+      const payload = line.slice(1).replace(/^\s*payload:\s*/, "");
+      const outer = JSON.parse(payload);
+      assert.equal(typeof outer, "string");
+      const inner = JSON.parse(outer);
+      assert.equal(inner.token, "[redacted]");
+      assert.equal(inner.name, sibling);
+    }
+  });
+
+  test("unterminated token after a parsed JSON fragment stays fail-closed", () => {
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,3 +1,3 @@",
+          " export const config = {",
+          '-  payload: {"name":"old-safe"}, token: "old-CANARY',
+          '+  payload: {"name":"new-safe"}, token: "new-CANARY',
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const lines = result.files[0].hunks[0].lines;
+    const oldLine = lines.find((line) => line.startsWith("-"));
+    const newLine = lines.find((line) => line.startsWith("+"));
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes("old-CANARY"), false);
+    assert.equal(serialized.includes("new-CANARY"), false);
+    assert.equal(oldLine.includes("old-CANARY"), false);
+    assert.equal(newLine.includes("new-CANARY"), false);
+    assert.equal(oldLine.includes("[redacted]"), true);
+    assert.equal(newLine.includes("[redacted]"), true);
   });
 
   test("deleted and added secret canaries stay redacted in exported records", () => {

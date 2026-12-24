@@ -49,10 +49,14 @@ function nonblank(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function tapNotOk(observation) {
+export function hasFailureMarker(observation) {
   return String(observation ?? "")
     .split(/\r?\n/)
-    .some((line) => /^(?:not ok|✖)\b/.test(line.trim()));
+    .some((line) => /^(?:not ok\b|✖(?:\s|$))/.test(line.trim()));
+}
+
+function tapNotOk(observation) {
+  return hasFailureMarker(observation);
 }
 
 function hasTerminatingSignal(entry) {
