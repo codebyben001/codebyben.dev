@@ -7,14 +7,17 @@ import {
   fstatSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   unlinkSync,
   writeSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +36,8 @@ export const binaryPath = join(
 export const PINNED_COMMIT = "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9";
 export const PINNED_TREE = "a0b31ea2ab4c0a6ea0317799bc24cc343b4a9b16";
 export const MAX_PROSE_BYTES = 256 * 1024;
+export const MAX_TOOL_OUTPUT_BYTES = 4 * 1024 * 1024;
+export const MAX_PUBLIC_ERROR_CHARS = 160;
 
 export const PUBLIC_PROSE_FILES = [
   "README.md",
@@ -98,10 +103,125 @@ export const BUILTIN_RULE_IDS = new Set([
   "core/contrast-bare-pivot",
 ]);
 
+export const PROFILES = new Set(["general", "agent", "readme", "blog", "email", "chat", "social"]);
+
 const PUBLIC_PROSE_SET = new Set(PUBLIC_PROSE_FILES);
 const ALLOWED_SEVERITIES = new Set(["error", "warn", "advise"]);
+const ALLOWED_FAMILIES = new Set([
+  "residue",
+  "contrast",
+  "preface",
+  "rhetoric",
+  "cliche",
+  "hype",
+  "dash",
+  "structure",
+  "cadence",
+]);
+const ALLOWED_ACTIONS = new Set([
+  "cut",
+  "state-directly",
+  "add-specific",
+  "merge",
+  "specify",
+  "vary",
+]);
 const ALLOWED_ANCHOR_KINDS = new Set(["number", "code", "url", "identifier", "negation"]);
 const SAFE_LOG_TOKEN = /^[A-Za-z0-9._:/-]+$/;
+const CHECK_ROOT_KEYS = ["schema", "files"];
+const CHECK_FILE_KEYS = [
+  "file",
+  "profile",
+  "words",
+  "sentences",
+  "total",
+  "omitted",
+  "summary",
+  "findings",
+];
+const SUMMARY_KEYS = ["error", "warn", "advise"];
+const FINDING_KEYS = [
+  "id",
+  "family",
+  "pack",
+  "severity",
+  "action",
+  "span",
+  "line",
+  "col",
+  "col_utf16",
+  "excerpt",
+  "why",
+  "guidance",
+];
+const REVISION_ROOT_KEYS = [
+  "schema",
+  "file",
+  "profile",
+  "old_total",
+  "new_total",
+  "resolved",
+  "introduced",
+  "dropped_anchors",
+  "remaining",
+];
+const PUBLIC_ERRORS = new Set([
+  "unknown command",
+  "invalid --profile",
+  "missing --against path",
+  "refused config pack or init",
+  "unknown option",
+  "unexpected extra argument",
+  "check requires a file",
+  "brief takes no file",
+  "brief does not take --against",
+  "stdin and empty paths are refused",
+  "path escapes the repository",
+  "path escapes the allowed root",
+  "symlink refused",
+  "hardlink refused",
+  "not a file",
+  "not a directory",
+  "file not found",
+  "not a canonical public prose file",
+  "refused non-markdown input",
+  "against snapshot must be canonical public prose or a cache snapshot",
+  "refused against snapshot",
+  "against snapshot root drifted",
+  "input exceeds size cap",
+  "could not run ai-slop-lint",
+  "ai-slop-lint brief failed",
+  "ai-slop-lint exited abnormally or with a usage error",
+  "malformed JSON",
+  "tool output exceeds size cap",
+  "exit status does not match --fail-on advise",
+  "unsafe overwrite refused",
+  "release binary is not a regular file",
+  "installed binary is not a regular exclusive file",
+  "ai-slop-lint build failed",
+  "untrusted cargo config refused",
+  "vendored source drifted",
+  "Rust 1.85.0 or newer is required to build the pinned ai-slop-lint source",
+  "tool failure",
+]);
+
+export function pathsFor(root = repoRoot) {
+  const resolvedRoot = resolve(root);
+  const resolvedCache = join(resolvedRoot, ".cache", "ai-slop-lint");
+  return {
+    repoRoot: resolvedRoot,
+    pinPath: join(resolvedRoot, "scripts", "ai-slop-lint.pin.json"),
+    checksumPath: join(resolvedRoot, "scripts", "ai-slop-lint.sha256"),
+    vendorRoot: join(resolvedRoot, "vendor", "ai-slop-lint"),
+    cacheRoot: resolvedCache,
+    snapshotRoot: join(resolvedCache, "against"),
+    binaryPath: join(
+      resolvedCache,
+      "bin",
+      process.platform === "win32" ? "ai-slop-lint.exe" : "ai-slop-lint",
+    ),
+  };
+}
 
 export function readPin() {
   return JSON.parse(readFileSync(pinPath, "utf8"));
@@ -130,9 +250,9 @@ export function assertNoSymlinkComponents(root, target, { allowMissing = false }
     throw new Error("path escapes the allowed root");
   }
   const rootStat = lstatSync(resolvedRoot);
-  if (rootStat.isSymbolicLink()) throw new Error(`symlink refused: ${resolvedRoot}`);
+  if (rootStat.isSymbolicLink()) throw new Error("symlink refused");
   if (!rootStat.isDirectory() && resolvedRoot !== resolvedTarget) {
-    throw new Error(`not a directory: ${resolvedRoot}`);
+    throw new Error("not a directory");
   }
   const rel = relative(resolvedRoot, resolvedTarget);
   if (!rel) return;
@@ -147,7 +267,7 @@ export function assertNoSymlinkComponents(root, target, { allowMissing = false }
       if (allowMissing && error && typeof error === "object" && error.code === "ENOENT") return;
       throw error;
     }
-    if (stat.isSymbolicLink()) throw new Error(`symlink refused: ${current}`);
+    if (stat.isSymbolicLink()) throw new Error("symlink refused");
   }
 }
 
@@ -164,43 +284,79 @@ function walkFiles(root) {
     for (const name of readdirSync(current).sort()) {
       const path = join(current, name);
       const stat = lstatSync(path);
-      if (stat.isSymbolicLink()) throw new Error(`symlink ${relative(root, path)}`);
+      if (stat.isSymbolicLink()) throw new Error("vendored source drifted");
       if (stat.isDirectory()) walk(path);
       else if (stat.isFile()) files.push(relative(root, path).split(sep).join("/"));
-      else throw new Error(`unknown member ${relative(root, path)}`);
+      else throw new Error("vendored source drifted");
     }
   }
   walk(root);
   return files.sort();
 }
 
-export function verifyVendor() {
-  const pin = readPin();
-  if (pin.commit !== PINNED_COMMIT) throw new Error("ai-slop-lint commit pin drifted");
-  if (pin.tree !== PINNED_TREE) throw new Error("ai-slop-lint tree pin drifted");
-  assertNoSymlinkComponents(repoRoot, vendorRoot);
-  if (!existsSync(vendorRoot) || !lstatSync(vendorRoot).isDirectory()) {
-    throw new Error("vendored ai-slop-lint source is missing");
+function posixMode(stat) {
+  return stat.mode & 0o777;
+}
+
+function verifyTrackedVendorModes(root, vendor, present) {
+  if (process.platform === "win32") return;
+  for (const rel of present) {
+    const stat = lstatSync(join(vendor, rel));
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) {
+      throw new Error("vendored source drifted");
+    }
+    if (posixMode(stat) !== 0o644) throw new Error("vendored source drifted");
+  }
+  const listed = spawnSync("git", ["-C", root, "ls-files", "-s", "--", "vendor/ai-slop-lint"], {
+    encoding: "utf8",
+    env: isolatedToolEnv(),
+  });
+  if (listed.status !== 0 || listed.error) return;
+  const tracked = new Map();
+  for (const line of listed.stdout.split("\n")) {
+    if (!line.trim()) continue;
+    const match = line.match(/^([0-9]{6}) [0-9a-f]+ [0-3]\tvendor\/ai-slop-lint\/(.+)$/);
+    if (!match) throw new Error("vendored source drifted");
+    tracked.set(match[2], match[1]);
+  }
+  if (tracked.size === 0) return;
+  if ([...tracked.keys()].sort().join("\n") !== present.join("\n")) {
+    throw new Error("vendored source drifted");
+  }
+  for (const rel of present) {
+    if (tracked.get(rel) !== "100644") throw new Error("vendored source drifted");
+  }
+}
+
+export function verifyVendor(root = repoRoot) {
+  const paths = pathsFor(root);
+  const pin = JSON.parse(readFileSync(paths.pinPath, "utf8"));
+  if (pin.commit !== PINNED_COMMIT) throw new Error("vendored source drifted");
+  if (pin.tree !== PINNED_TREE) throw new Error("vendored source drifted");
+  assertNoSymlinkComponents(paths.repoRoot, paths.vendorRoot);
+  if (!existsSync(paths.vendorRoot) || !lstatSync(paths.vendorRoot).isDirectory()) {
+    throw new Error("vendored source drifted");
   }
   const expected = new Map();
-  for (const line of readFileSync(checksumPath, "utf8").split("\n")) {
+  for (const line of readFileSync(paths.checksumPath, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const match = line.match(/^([0-9a-f]{64})  (.+)$/);
-    if (!match) throw new Error(`invalid checksum line: ${line}`);
+    if (!match) throw new Error("vendored source drifted");
     expected.set(match[2], match[1]);
   }
-  const present = walkFiles(vendorRoot);
+  const present = walkFiles(paths.vendorRoot);
   if (present.join("\n") !== [...expected.keys()].sort().join("\n")) {
-    throw new Error("vendored ai-slop-lint file list drifted from the pin");
+    throw new Error("vendored source drifted");
   }
   for (const rel of present) {
     const digest = createHash("sha256")
-      .update(readFileSync(join(vendorRoot, rel)))
+      .update(readFileSync(join(paths.vendorRoot, rel)))
       .digest("hex");
-    if (digest !== expected.get(rel)) throw new Error(`vendored checksum mismatch ${rel}`);
+    if (digest !== expected.get(rel)) throw new Error("vendored source drifted");
   }
+  verifyTrackedVendorModes(paths.repoRoot, paths.vendorRoot, present);
   for (const required of ["LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml", "Cargo.lock"]) {
-    if (!present.includes(required)) throw new Error(`vendored source missing ${required}`);
+    if (!present.includes(required)) throw new Error("vendored source drifted");
   }
   return { pin, files: present.length };
 }
@@ -258,23 +414,24 @@ export function resolveRust() {
   return null;
 }
 
-function assertRegularFile(path, label) {
+function assertRegularFile(path) {
   if (!existsSync(path)) return null;
   const stat = lstatSync(path);
-  if (stat.isSymbolicLink()) throw new Error(`symlink refused: ${label}`);
-  if (!stat.isFile()) throw new Error(`not a file: ${label}`);
-  if (stat.nlink > 1) throw new Error(`hardlink refused: ${label}`);
+  if (stat.isSymbolicLink()) throw new Error("symlink refused");
+  if (!stat.isFile()) throw new Error("not a file");
+  if (stat.nlink > 1) throw new Error("hardlink refused");
   return path;
 }
 
-export function resolveBinary() {
-  assertNoSymlinkComponents(repoRoot, binaryPath, { allowMissing: true });
-  return assertRegularFile(binaryPath, binaryPath);
+export function resolveBinary(root = repoRoot) {
+  const paths = pathsFor(root);
+  assertNoSymlinkComponents(paths.repoRoot, paths.binaryPath, { allowMissing: true });
+  return assertRegularFile(paths.binaryPath);
 }
 
 export function resolveTestBinary(testBin) {
   if (!testBin) return resolveBinary();
-  return assertRegularFile(testBin, testBin);
+  return assertRegularFile(testBin);
 }
 
 export function cargoArgs(rust, extra) {
@@ -286,22 +443,63 @@ export function cargoCommand(rust) {
   return rust.cargo;
 }
 
-export function ensureSafeDir(path) {
-  assertNoSymlinkComponents(repoRoot, path, { allowMissing: true });
+export function ensureSafeDir(path, root = repoRoot) {
+  assertNoSymlinkComponents(root, path, { allowMissing: true });
   mkdirSync(path, { recursive: true });
-  assertNoSymlinkComponents(repoRoot, path);
+  assertNoSymlinkComponents(root, path);
   const stat = lstatSync(path);
-  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error(`unsafe directory ${path}`);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("not a directory");
 }
 
-export function writeExclusiveAtomic(destination, data, mode = 0o755) {
-  assertNoSymlinkComponents(repoRoot, dirname(destination), { allowMissing: true });
-  ensureSafeDir(dirname(destination));
+function cargoConfigCandidates(dir) {
+  return [join(dir, ".cargo", "config.toml"), join(dir, ".cargo", "config")];
+}
+
+export function assertNoUntrustedCargoConfig(cwd, cargoHome) {
+  const starts = [resolve(cwd), resolve(cargoHome)];
+  for (const start of starts) {
+    for (const candidate of [
+      join(start, "config.toml"),
+      join(start, "config"),
+      ...cargoConfigCandidates(start),
+    ]) {
+      if (existsSync(candidate)) throw new Error("untrusted cargo config refused");
+    }
+    let current = start;
+    while (true) {
+      for (const candidate of cargoConfigCandidates(current)) {
+        if (existsSync(candidate)) throw new Error("untrusted cargo config refused");
+      }
+      const parent = dirname(current);
+      if (parent === current) break;
+      current = parent;
+    }
+  }
+}
+
+export function createIsolatedBuildDirs() {
+  const root = mkdtempSync(join(tmpdir(), "ai-slop-lint-build-"));
+  const cargoHome = join(root, "cargo-home");
+  const targetDir = join(root, "target");
+  mkdirSync(cargoHome, { recursive: true });
+  mkdirSync(targetDir, { recursive: true });
+  assertNoUntrustedCargoConfig(root, cargoHome);
+  return { root, cargoHome, targetDir };
+}
+
+export function removeIsolatedBuildDirs(isolated) {
+  if (!isolated?.root) return;
+  rmSync(isolated.root, { recursive: true, force: true });
+}
+
+export function writeExclusiveAtomic(destination, data, mode = 0o755, root = repoRoot) {
+  assertNoSymlinkComponents(root, dirname(destination), { allowMissing: true });
+  ensureSafeDir(dirname(destination), root);
   if (existsSync(destination)) {
     const existing = lstatSync(destination);
-    if (existing.isSymbolicLink()) throw new Error(`symlink refused: ${destination}`);
-    if (!existing.isFile()) throw new Error(`not a file: ${destination}`);
-    if (existing.nlink > 1) throw new Error(`hardlink refused: ${destination}`);
+    if (existing.isSymbolicLink()) throw new Error("symlink refused");
+    if (!existing.isFile()) throw new Error("not a file");
+    if (existing.nlink > 1) throw new Error("hardlink refused");
   }
   const temp = join(dirname(destination), `.ai-slop-lint-${randomUUID()}.tmp`);
   const fd = openSync(
@@ -311,7 +509,7 @@ export function writeExclusiveAtomic(destination, data, mode = 0o755) {
   );
   try {
     try {
-      if (fstatSync(fd).nlink !== 1) throw new Error(`hardlink refused: ${temp}`);
+      if (fstatSync(fd).nlink !== 1) throw new Error("hardlink refused");
       writeSync(fd, data);
     } finally {
       closeSync(fd);
@@ -319,7 +517,7 @@ export function writeExclusiveAtomic(destination, data, mode = 0o755) {
     if (existsSync(destination)) {
       const existing = lstatSync(destination);
       if (existing.isSymbolicLink() || existing.nlink > 1) {
-        throw new Error(`unsafe overwrite refused: ${destination}`);
+        throw new Error("unsafe overwrite refused");
       }
     }
     renameSync(temp, destination);
@@ -334,58 +532,56 @@ export function writeExclusiveAtomic(destination, data, mode = 0o755) {
 }
 
 function readAllowedFile(absolute, inputPath) {
-  if (!existsSync(absolute)) throw new Error(`file not found: ${inputPath}`);
+  if (!existsSync(absolute)) throw new Error("file not found");
   const stat = lstatSync(absolute);
-  if (stat.isSymbolicLink()) throw new Error(`symlink refused: ${inputPath}`);
-  if (!stat.isFile()) throw new Error(`not a file: ${inputPath}`);
-  if (stat.nlink > 1) throw new Error(`hardlink refused: ${inputPath}`);
-  if (stat.size > MAX_PROSE_BYTES) throw new Error(`file exceeds ${MAX_PROSE_BYTES} bytes`);
+  if (stat.isSymbolicLink()) throw new Error("symlink refused");
+  if (!stat.isFile()) throw new Error("not a file");
+  if (stat.nlink > 1) throw new Error("hardlink refused");
+  if (stat.size > MAX_PROSE_BYTES) throw new Error("input exceeds size cap");
+  return inputPath;
 }
 
-export function resolvePublicProse(inputPath) {
+export function resolvePublicProse(inputPath, root = repoRoot) {
+  const paths = pathsFor(root);
   if (!inputPath || inputPath === "-") {
     throw new Error("stdin and empty paths are refused");
   }
-  const absolute = resolve(repoRoot, inputPath);
-  if (!contained(repoRoot, absolute)) throw new Error("path escapes the repository");
-  assertNoSymlinkComponents(repoRoot, absolute);
+  const absolute = resolve(paths.repoRoot, inputPath);
+  if (!contained(paths.repoRoot, absolute)) throw new Error("path escapes the repository");
+  assertNoSymlinkComponents(paths.repoRoot, absolute);
   readAllowedFile(absolute, inputPath);
-  const rel = canonicalRelative(repoRoot, absolute);
+  const rel = canonicalRelative(paths.repoRoot, absolute);
   if (!PUBLIC_PROSE_SET.has(rel)) {
-    throw new Error(`not a canonical public prose file: ${rel}`);
+    throw new Error("not a canonical public prose file");
   }
-  if (!rel.endsWith(".md")) throw new Error(`refused non-markdown input: ${rel}`);
+  if (!rel.endsWith(".md")) throw new Error("refused non-markdown input");
   return { absolute: realpathSync(absolute), relative: rel };
 }
 
-export function resolveAgainstSnapshot(inputPath) {
+export function resolveAgainstSnapshot(inputPath, root = repoRoot) {
+  const paths = pathsFor(root);
   if (!inputPath || inputPath === "-") {
     throw new Error("stdin and empty paths are refused");
   }
   try {
-    return resolvePublicProse(inputPath);
+    return resolvePublicProse(inputPath, root);
   } catch (error) {
-    if (
-      !(error instanceof Error) ||
-      !error.message.startsWith("not a canonical public prose file")
-    ) {
+    if (!(error instanceof Error) || error.message !== "not a canonical public prose file") {
       throw error;
     }
   }
-  const absolute = resolve(repoRoot, inputPath);
-  if (!contained(snapshotRoot, absolute)) {
-    throw new Error(
-      "against snapshot must be canonical public prose or .cache/ai-slop-lint/against/*.md",
-    );
+  const absolute = resolve(paths.repoRoot, inputPath);
+  if (!contained(paths.snapshotRoot, absolute)) {
+    throw new Error("against snapshot must be canonical public prose or a cache snapshot");
   }
-  assertNoSymlinkComponents(repoRoot, snapshotRoot, { allowMissing: false });
-  assertNoSymlinkComponents(snapshotRoot, absolute);
+  assertNoSymlinkComponents(paths.repoRoot, paths.snapshotRoot, { allowMissing: false });
+  assertNoSymlinkComponents(paths.snapshotRoot, absolute);
   readAllowedFile(absolute, inputPath);
-  const snapshotRel = canonicalRelative(snapshotRoot, absolute);
+  const snapshotRel = canonicalRelative(paths.snapshotRoot, absolute);
   if (snapshotRel.includes("/") || !snapshotRel.endsWith(".md")) {
-    throw new Error(`refused against snapshot: ${snapshotRel}`);
+    throw new Error("refused against snapshot");
   }
-  const rootRel = canonicalRelative(repoRoot, snapshotRoot);
+  const rootRel = canonicalRelative(paths.repoRoot, paths.snapshotRoot);
   if (rootRel !== ".cache/ai-slop-lint/against") {
     throw new Error("against snapshot root drifted");
   }
@@ -399,138 +595,223 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function requireString(value, label) {
-  if (typeof value !== "string") throw new Error(`malformed JSON: ${label} must be a string`);
+function exactKeys(value, required, optional = []) {
+  const keys = Object.keys(value);
+  const allowed = new Set([...required, ...optional]);
+  if (required.some((key) => !Object.hasOwn(value, key))) {
+    throw new Error("malformed JSON");
+  }
+  if (keys.some((key) => !allowed.has(key))) throw new Error("malformed JSON");
+}
+
+function requireString(value) {
+  if (typeof value !== "string") throw new Error("malformed JSON");
   return value;
 }
 
-function requireInteger(value, label) {
-  if (!Number.isInteger(value)) throw new Error(`malformed JSON: ${label} must be an integer`);
+function requireSafeInteger(value, { min = 0 } = {}) {
+  if (!Number.isSafeInteger(value) || value < min) throw new Error("malformed JSON");
   return value;
 }
 
-function requireSafeToken(value, label) {
-  const text = requireString(value, label);
+function requirePositiveSafeInteger(value) {
+  return requireSafeInteger(value, { min: 1 });
+}
+
+function requireSafeToken(value) {
+  const text = requireString(value);
   if (!SAFE_LOG_TOKEN.test(text) || text.includes("\n") || text.includes("\r")) {
-    throw new Error(`malformed JSON: ${label} is not a safe log token`);
+    throw new Error("malformed JSON");
   }
   return text;
 }
 
-function parseFinding(value, label) {
-  if (!isObject(value)) throw new Error(`malformed JSON: ${label} must be an object`);
-  const id = requireSafeToken(value.id, `${label}.id`);
-  if (!BUILTIN_RULE_IDS.has(id))
-    throw new Error(`malformed JSON: ${label}.id is not a built-in rule`);
-  const severity = requireSafeToken(value.severity, `${label}.severity`);
-  if (!ALLOWED_SEVERITIES.has(severity)) {
-    throw new Error(`malformed JSON: ${label}.severity is not allowed`);
+function requirePlainText(value) {
+  const text = requireString(value);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) {
+    throw new Error("malformed JSON");
   }
+  return text;
+}
+
+function normalizePath(value) {
+  return requireString(value).split(sep).join("/");
+}
+
+function parseFinding(value) {
+  if (!isObject(value)) throw new Error("malformed JSON");
+  exactKeys(value, FINDING_KEYS, ["detail"]);
+  const id = requireSafeToken(value.id);
+  if (!BUILTIN_RULE_IDS.has(id)) throw new Error("malformed JSON");
+  const family = requireSafeToken(value.family);
+  if (!ALLOWED_FAMILIES.has(family)) throw new Error("malformed JSON");
+  if (requireSafeToken(value.pack) !== "core") throw new Error("malformed JSON");
+  const severity = requireSafeToken(value.severity);
+  if (!ALLOWED_SEVERITIES.has(severity)) throw new Error("malformed JSON");
+  const action = requireSafeToken(value.action);
+  if (!ALLOWED_ACTIONS.has(action)) throw new Error("malformed JSON");
+  if (!Array.isArray(value.span) || value.span.length !== 2) throw new Error("malformed JSON");
+  const start = requireSafeInteger(value.span[0], { min: 0 });
+  const end = requireSafeInteger(value.span[1], { min: 0 });
+  if (end < start) throw new Error("malformed JSON");
+  requirePlainText(value.excerpt);
+  requirePlainText(value.why);
+  requirePlainText(value.guidance);
+  if (Object.hasOwn(value, "detail")) requirePlainText(value.detail);
   return {
     id,
-    line: requireInteger(value.line, `${label}.line`),
-    col: requireInteger(value.col, `${label}.col`),
+    line: requirePositiveSafeInteger(value.line),
+    col: requirePositiveSafeInteger(value.col),
+    col_utf16: requirePositiveSafeInteger(value.col_utf16),
     severity,
+    span: [start, end],
   };
 }
 
-function pathMatches(reported, expectedPath) {
-  if (!expectedPath) return true;
-  const normalized = reported.split(sep).join("/");
-  const expected = expectedPath.split(sep).join("/");
-  return (
-    normalized === expected ||
-    normalized.endsWith(`/${expected}`) ||
-    expected.endsWith(`/${normalized}`)
-  );
+function findingKey(finding) {
+  return `${finding.id}:${finding.line}:${finding.col}:${finding.span[0]}:${finding.span[1]}`;
 }
 
-export function parseToolJson(text, { mode, expectedPath } = {}) {
+function parseDroppedAnchor(value) {
+  if (!isObject(value)) throw new Error("malformed JSON");
+  exactKeys(value, ["kind", "value"]);
+  const kind = requireSafeToken(value.kind);
+  if (!ALLOWED_ANCHOR_KINDS.has(kind)) throw new Error("malformed JSON");
+  const text = requirePlainText(value.value);
+  if (text.includes("\n") || text.includes("\r")) throw new Error("malformed JSON");
+  return { kind, value: text };
+}
+
+export function parseToolJson(text, { mode, expectedPath, expectedProfile, exitStatus } = {}) {
+  if (typeof text !== "string") throw new Error("malformed JSON");
+  if (Buffer.byteLength(text, "utf8") > MAX_TOOL_OUTPUT_BYTES) {
+    throw new Error("tool output exceeds size cap");
+  }
+  if (mode !== "check" && mode !== "revision") throw new Error("malformed JSON");
+  if (!expectedPath || !expectedProfile || !PROFILES.has(expectedProfile)) {
+    throw new Error("malformed JSON");
+  }
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("malformed JSON: output is not valid JSON");
+    throw new Error("malformed JSON");
   }
-  if (!isObject(parsed)) throw new Error("malformed JSON: root must be an object");
-  if (parsed.schema !== 1) throw new Error("malformed JSON: schema must be 1");
-  if (Array.isArray(parsed.files)) {
-    if (mode && mode !== "check") throw new Error("malformed JSON: expected revision report");
-    if (parsed.files.length !== 1) throw new Error("malformed JSON: expected one file report");
-    const files = parsed.files.map((file, index) => {
-      if (!isObject(file)) throw new Error(`malformed JSON: files[${index}] must be an object`);
-      if (!Array.isArray(file.findings)) {
-        throw new Error(`malformed JSON: files[${index}].findings must be an array`);
+  if (!isObject(parsed)) throw new Error("malformed JSON");
+  if (parsed.schema !== 1) throw new Error("malformed JSON");
+  const hasCheck = Object.hasOwn(parsed, "files");
+  const hasRevision =
+    Object.hasOwn(parsed, "dropped_anchors") ||
+    Object.hasOwn(parsed, "introduced") ||
+    Object.hasOwn(parsed, "remaining") ||
+    Object.hasOwn(parsed, "resolved");
+  if (hasCheck && hasRevision) throw new Error("malformed JSON");
+  let report;
+  if (mode === "check") {
+    if (!hasCheck || hasRevision) throw new Error("malformed JSON");
+    exactKeys(parsed, CHECK_ROOT_KEYS);
+    if (!Array.isArray(parsed.files) || parsed.files.length !== 1) {
+      throw new Error("malformed JSON");
+    }
+    const files = parsed.files.map((file) => {
+      if (!isObject(file)) throw new Error("malformed JSON");
+      exactKeys(file, CHECK_FILE_KEYS);
+      if (normalizePath(file.file) !== normalizePath(expectedPath)) {
+        throw new Error("malformed JSON");
       }
-      const reported = requireString(file.file, `files[${index}].file`);
-      if (!pathMatches(reported, expectedPath)) {
-        throw new Error("malformed JSON: report path does not match the checked file");
+      if (requireSafeToken(file.profile) !== expectedProfile) throw new Error("malformed JSON");
+      requireSafeInteger(file.words, { min: 0 });
+      requireSafeInteger(file.sentences, { min: 0 });
+      if (!Array.isArray(file.findings)) throw new Error("malformed JSON");
+      const findings = file.findings.map((finding) => parseFinding(finding));
+      const total = requireSafeInteger(file.total, { min: 0 });
+      const omitted = requireSafeInteger(file.omitted, { min: 0 });
+      if (omitted !== 0) throw new Error("malformed JSON");
+      if (total !== findings.length) throw new Error("malformed JSON");
+      if (!isObject(file.summary)) throw new Error("malformed JSON");
+      exactKeys(file.summary, SUMMARY_KEYS);
+      const counts = { error: 0, warn: 0, advise: 0 };
+      for (const finding of findings) counts[finding.severity] += 1;
+      for (const severity of SUMMARY_KEYS) {
+        if (requireSafeInteger(file.summary[severity], { min: 0 }) !== counts[severity]) {
+          throw new Error("malformed JSON");
+        }
       }
-      const findings = file.findings.map((finding, findingIndex) =>
-        parseFinding(finding, `files[${index}].findings[${findingIndex}]`),
-      );
-      const total = requireInteger(file.total, `files[${index}].total`);
-      const omitted = requireInteger(file.omitted, `files[${index}].omitted`);
-      if (omitted !== 0) throw new Error("malformed JSON: omitted findings are refused");
-      if (total !== findings.length) {
-        throw new Error("malformed JSON: finding count does not match total");
-      }
-      return { file: reported, findings, total, omitted };
+      return { file: file.file, findings, total, omitted, profile: file.profile };
     });
-    return { kind: "check", files };
+    report = { kind: "check", files };
+  } else {
+    if (!hasRevision || hasCheck) throw new Error("malformed JSON");
+    exactKeys(parsed, REVISION_ROOT_KEYS);
+    if (normalizePath(parsed.file) !== normalizePath(expectedPath)) {
+      throw new Error("malformed JSON");
+    }
+    if (requireSafeToken(parsed.profile) !== expectedProfile) throw new Error("malformed JSON");
+    if (!Array.isArray(parsed.resolved) || !Array.isArray(parsed.introduced)) {
+      throw new Error("malformed JSON");
+    }
+    if (!Array.isArray(parsed.remaining) || !Array.isArray(parsed.dropped_anchors)) {
+      throw new Error("malformed JSON");
+    }
+    const resolved = parsed.resolved.map((id) => {
+      const token = requireSafeToken(id);
+      if (!BUILTIN_RULE_IDS.has(token)) throw new Error("malformed JSON");
+      return token;
+    });
+    if (new Set(resolved).size !== resolved.length) throw new Error("malformed JSON");
+    const introduced = parsed.introduced.map((finding) => parseFinding(finding));
+    const remaining = parsed.remaining.map((finding) => parseFinding(finding));
+    const remainingKeys = new Set(remaining.map(findingKey));
+    if (remainingKeys.size !== remaining.length) throw new Error("malformed JSON");
+    for (const finding of introduced) {
+      if (!remainingKeys.has(findingKey(finding))) throw new Error("malformed JSON");
+    }
+    const remainingIds = new Set(remaining.map((finding) => finding.id));
+    for (const id of resolved) {
+      if (remainingIds.has(id)) throw new Error("malformed JSON");
+    }
+    const oldTotal = requireSafeInteger(parsed.old_total, { min: 0 });
+    const newTotal = requireSafeInteger(parsed.new_total, { min: 0 });
+    if (newTotal !== remaining.length) throw new Error("malformed JSON");
+    if (introduced.length > remaining.length) throw new Error("malformed JSON");
+    report = {
+      kind: "revision",
+      file: parsed.file,
+      profile: parsed.profile,
+      old_total: oldTotal,
+      new_total: newTotal,
+      resolved,
+      introduced,
+      remaining,
+      dropped_anchors: parsed.dropped_anchors.map((anchor) => parseDroppedAnchor(anchor)),
+    };
   }
-  if (mode && mode !== "revision") throw new Error("malformed JSON: expected check report");
-  if (!Array.isArray(parsed.dropped_anchors) || !Array.isArray(parsed.introduced)) {
-    throw new Error("malformed JSON: unrecognized report shape");
+  if (exitStatus !== undefined) assertExitMatchesReport(exitStatus, report);
+  return report;
+}
+
+export function reportHasAdviseFindings(report) {
+  if (report.kind === "check") return report.files[0].findings.length > 0;
+  return report.remaining.length > 0 || report.dropped_anchors.length > 0;
+}
+
+export function assertExitMatchesReport(status, report) {
+  if (status !== 0 && status !== 1) throw new Error("exit status does not match --fail-on advise");
+  const failed = reportHasAdviseFindings(report);
+  if ((status === 1) !== failed) {
+    throw new Error("exit status does not match --fail-on advise");
   }
-  if (!Array.isArray(parsed.remaining)) {
-    throw new Error("malformed JSON: remaining must be an array");
-  }
-  const file = requireString(parsed.file, "file");
-  if (!pathMatches(file, expectedPath)) {
-    throw new Error("malformed JSON: report path does not match the checked file");
-  }
-  const introduced = parsed.introduced.map((finding, index) =>
-    parseFinding(finding, `introduced[${index}]`),
-  );
-  const remaining = parsed.remaining.map((finding, index) =>
-    parseFinding(finding, `remaining[${index}]`),
-  );
-  const newTotal = requireInteger(parsed.new_total, "new_total");
-  if (newTotal !== remaining.length) {
-    throw new Error("malformed JSON: remaining count does not match new_total");
-  }
-  if (introduced.length > remaining.length) {
-    throw new Error("malformed JSON: introduced count exceeds remaining");
-  }
-  return {
-    kind: "revision",
-    file,
-    introduced,
-    remaining,
-    dropped_anchors: parsed.dropped_anchors.map((anchor, index) => {
-      if (!isObject(anchor)) throw new Error(`malformed JSON: dropped_anchors[${index}]`);
-      const kind = requireSafeToken(anchor.kind, `dropped_anchors[${index}].kind`);
-      if (!ALLOWED_ANCHOR_KINDS.has(kind)) {
-        throw new Error(`malformed JSON: dropped_anchors[${index}].kind is not allowed`);
-      }
-      return {
-        kind,
-        value: requireString(anchor.value, `dropped_anchors[${index}].value`),
-      };
-    }),
-  };
 }
 
 function assertSafeLogLine(line) {
   if (line.includes("\n") || line.includes("\r") || line.includes("::")) {
-    throw new Error("refused unsafe log line");
+    throw new Error("malformed JSON");
   }
   return line;
 }
 
 export function summarizeReport(report, displayPath) {
-  const safePath = requireSafeToken(displayPath, "displayPath");
+  const safePath = requireSafeToken(displayPath);
   const lines = [];
   if (report.kind === "check") {
     const findings = report.files.flatMap((file) => file.findings);
@@ -582,4 +863,26 @@ export function isolatedToolEnv() {
     LANG: process.env.LANG ?? "C",
     TMPDIR: process.env.TMPDIR ?? "/tmp",
   };
+}
+
+export function publicErrorReason(error) {
+  const raw = error instanceof Error ? error.message : "tool failure";
+  const trimmed = raw
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (PUBLIC_ERRORS.has(trimmed)) return trimmed.slice(0, MAX_PUBLIC_ERROR_CHARS);
+  for (const allowed of PUBLIC_ERRORS) {
+    if (trimmed === allowed || trimmed.startsWith(`${allowed}:`)) {
+      return allowed;
+    }
+  }
+  if (trimmed.startsWith("malformed JSON")) return "malformed JSON";
+  return "tool failure";
+}
+
+export function formatPublicFailure(reason, json) {
+  const safe = publicErrorReason(reason instanceof Error ? reason : new Error(String(reason)));
+  if (json) return `${JSON.stringify({ failed: true, reason: safe, advisory: false })}\n`;
+  return `prose-check failed: ${safe}\n`;
 }
