@@ -583,6 +583,9 @@ body:has(.factory) .skip:focus-visible {
   font: 400 12px / 1.2 IBM Plex Mono, monospace;
   color: #f7edd8;
   letter-spacing: 0.03em;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .plan-fan-root {

@@ -93,8 +93,11 @@ describe("factory landing", () => {
     expect(css).toContain("outline: 2px solid #1a1612");
     expect(script).toContain("whenMechanismInView");
     expect(script).toContain("mechanismInView");
+    expect(script).toContain("beatBounds");
+    expect(script).toContain("marbleRadius");
     expect(script).toContain("finishMotion");
     expect(script).toContain("resetDownstream");
+    expect(css).toContain("overflow-wrap: normal");
     expect(home).toContain("plan-fan");
     expect(home).toContain("does not start parallel agents");
     expect(css).toContain('aria-current="page"]:focus-visible');

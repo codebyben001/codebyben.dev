@@ -619,16 +619,20 @@ async function marbleInViewport(page: Page) {
   });
 }
 
-async function followLaunch(page: Page) {
-  await page.getByRole("button", { name: "Run the scripted sample" }).click();
+async function followLaunchFromIdle(page: Page) {
   await reveal(page, "chapter-plan");
   await expect(page.locator("#factory-status")).toContainText(
-    /Plan recorded|Scroll to Review|Review recorded/,
+    /Plan recorded|Scroll (back )?to Review|Review recorded/,
   );
   await reveal(page, "chapter-review");
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review", {
     timeout: 8000,
   });
+}
+
+async function followLaunch(page: Page) {
+  await page.getByRole("button", { name: "Run the scripted sample" }).click();
+  await followLaunchFromIdle(page);
 }
 
 async function followVerify(page: Page) {
@@ -640,7 +644,7 @@ async function followVerify(page: Page) {
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /compare|inspect/, {
     timeout: 8000,
   });
-  await page.locator("#inspect-anchor").scrollIntoViewIfNeeded();
+  await reveal(page, "chapter-compare");
   await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /inspect|gate/, {
     timeout: 8000,
   });
@@ -714,7 +718,7 @@ test.describe("factory landing", () => {
       );
       await expect(page.locator('[data-job="inspect"]')).toHaveAttribute("aria-pressed", "false");
       await expect(page.locator("#factory-status")).toContainText(
-        /running|Plan recorded|Scroll to/,
+        /running|Plan recorded|Scroll (back )?to/,
       );
       await documentFits(page);
     });
@@ -900,7 +904,10 @@ test.describe("factory landing", () => {
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /compare|inspect/, {
       timeout: 8000,
     });
-    await page.locator("#inspect-anchor").scrollIntoViewIfNeeded();
+    await reveal(page, "chapter-compare");
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", /inspect|gate/, {
+      timeout: 8000,
+    });
     await reveal(page, "chapter-gate");
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "gate", {
       timeout: 8000,
@@ -1021,7 +1028,9 @@ test.describe("factory landing", () => {
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
     await expect(page.locator("#verify-pass-label")).toHaveText("Waiting for the scripted check.");
     await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
-    await expect(page.locator("#factory-status")).toContainText(/running|Plan recorded|Scroll to/);
+    await expect(page.locator("#factory-status")).toContainText(
+      /running|Plan recorded|Scroll (back )?to/,
+    );
   });
 
   test("reduced motion keeps every chapter operable", async ({ page }) => {
@@ -1323,13 +1332,16 @@ test.describe("factory landing", () => {
     await page.locator("#chapter-finale").scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
+    await expect(page.locator("#factory-status")).toContainText(
+      /Scroll back to Plan|Scroll to Plan/,
+    );
     await expect(page.locator("#finale-progress")).toHaveText(
       "Marble at launch. Human disposition still missing.",
     );
     await expect(page.locator('[data-overview="plan"]')).toHaveAttribute("data-reached", "false");
     await reveal(page, "chapter-plan");
     await expect(page.locator("#factory-status")).toContainText(
-      /Plan recorded|Scroll to Review|Review recorded/,
+      /Plan recorded|Scroll (back )?to Review|Review recorded/,
       { timeout: 8000 },
     );
     await page.locator("#chapter-launch").scrollIntoViewIfNeeded();
@@ -1401,7 +1413,11 @@ test.describe("factory landing", () => {
     await page.getByRole("button", { name: "Run the check loop" }).click();
     await reveal(page, "chapter-verify");
     await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", { timeout: 12000 });
-    await reveal(page, "chapter-compare");
+    await page.evaluate(() => {
+      const stage = document.querySelector('[data-track-stage="compare"]');
+      const rect = stage!.getBoundingClientRect();
+      window.scrollBy(0, rect.top + rect.height * 0.28 - window.innerHeight * 0.45);
+    });
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "compare", {
       timeout: 8000,
     });
@@ -1536,4 +1552,179 @@ test.describe("factory landing", () => {
       }
     });
   }
+
+  for (const viewport of [
+    { name: "mobile", width: 390, height: 844 },
+    { name: "desktop", width: 1440, height: 900 },
+  ] as const) {
+    test(`verify edge exposure pauses until the rail is visible at ${viewport.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await followLaunch(page);
+      await page.evaluate(() => {
+        const node = document.querySelector('[data-track-stage="verify"]');
+        const rect = node!.getBoundingClientRect();
+        window.scrollBy(0, rect.top - (window.innerHeight - 76));
+      });
+      await page.waitForTimeout(80);
+      const before = await page.evaluate(() => {
+        const rail = document.querySelector('[data-track-stage="verify"]')!.getBoundingClientRect();
+        return { visible: window.innerHeight - rail.top, top: rail.top };
+      });
+      expect(before.visible).toBeGreaterThan(60);
+      expect(before.visible).toBeLessThan(90);
+      await page.locator("#run-verify").evaluate((node) => (node as HTMLButtonElement).click());
+      await page.waitForTimeout(1800);
+      await expect(page.locator("[data-factory]")).not.toHaveAttribute("data-verify", "pass");
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "review");
+      const paused = await page.evaluate(() => {
+        const disk = document.getElementById("factory-marble")!.getBoundingClientRect();
+        return disk.top >= 0 && disk.bottom <= window.innerHeight;
+      });
+      expect(paused).toBe(true);
+      await reveal(page, "chapter-verify");
+      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", {
+        timeout: 12000,
+      });
+      const arrived = await page.evaluate(() => {
+        const disk = document.getElementById("factory-marble")!.getBoundingClientRect();
+        return (
+          disk.bottom > 0 &&
+          disk.top < window.innerHeight &&
+          disk.right > 0 &&
+          disk.left < window.innerWidth
+        );
+      });
+      expect(arrived).toBe(true);
+    });
+
+    test(`lift after pass 2 keeps verify reached at ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await followLaunch(page);
+      await reveal(page, "chapter-verify");
+      await page.getByRole("button", { name: "Run the check loop" }).click();
+      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", {
+        timeout: 12000,
+      });
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "pass");
+      await page.locator("#chapter-launch").scrollIntoViewIfNeeded();
+      await page.getByRole("button", { name: "Lift the hold" }).click();
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "pass");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
+      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed");
+      await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+        "data-reached",
+        "true",
+      );
+      await expect(page.locator('[data-overview="compare"]')).toHaveAttribute(
+        "data-reached",
+        "false",
+      );
+      await expect(page.locator("#finale-progress")).toContainText("compare");
+    });
+
+    for (const motion of ["no-preference", "reduce"] as const) {
+      test(`run after finale resets caption before overview at ${viewport.name} ${motion}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: motion });
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.goto("/");
+        await followLaunch(page);
+        await followVerify(page);
+        await followLift(page);
+        await expect(page.locator("#finale-progress")).toContainText("reached the overview");
+        await page.locator("#run-sample").evaluate((node) => (node as HTMLButtonElement).click());
+        const direct = await page.evaluate(() => ({
+          caption: document.getElementById("finale-progress")!.textContent ?? "",
+          stage: document.getElementById("factory-marble")!.dataset.stage,
+        }));
+        expect(direct.caption).not.toContain("reached the overview");
+        expect(direct.stage).toBe("launch");
+        await page.waitForTimeout(250);
+        await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
+        await followLaunchFromIdle(page);
+        await followVerify(page);
+        await followLift(page);
+        await page
+          .locator("#replay-sample")
+          .evaluate((node) => (node as HTMLButtonElement).click());
+        const replay = await page.evaluate(() => ({
+          caption: document.getElementById("finale-progress")!.textContent ?? "",
+          stage: document.getElementById("factory-marble")!.dataset.stage,
+        }));
+        expect(replay.caption).not.toContain("reached the overview");
+        expect(["launch", "plan", "review"]).toContain(replay.stage);
+        await page.waitForTimeout(250);
+        await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
+      });
+    }
+
+    test(`recheck restores verify entry and honest status at ${viewport.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await followLaunch(page);
+      await followVerify(page);
+      await followLift(page);
+      await page.locator("#run-verify").evaluate((node) => (node as HTMLButtonElement).click());
+      const during = await page.evaluate(() => {
+        const marble = document.getElementById("factory-marble")!;
+        const factory = document.querySelector("[data-factory]")!;
+        return {
+          stage: marble.dataset.stage,
+          path: Number(marble.dataset.pathLength),
+          verify: factory.getAttribute("data-verify"),
+          gate: factory.getAttribute("data-gate"),
+          progress: factory.getAttribute("data-progress"),
+          status: document.getElementById("factory-status")!.textContent ?? "",
+          verifyStatus: document.getElementById("verify-status")!.textContent ?? "",
+          caption: document.getElementById("finale-progress")!.textContent ?? "",
+        };
+      });
+      expect(during.stage).toBe("review");
+      expect(during.gate).toBe("held");
+      expect(during.progress).toBe("review");
+      expect(during.status).toContain("Review recorded");
+      expect(during.caption).toContain("Marble reached Review");
+      expect(during.caption).not.toContain("reached the overview");
+      expect(during.verify === "queued" || during.verify === "idle").toBe(true);
+      await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+        "data-reached",
+        "false",
+      );
+      await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "false");
+      await reveal(page, "chapter-verify");
+      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", {
+        timeout: 12000,
+      });
+      await expect(page.locator("#job-verify")).toContainText("INCOMPLETE");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "pass");
+    });
+  }
+
+  test("plan review label wraps on whole words at 390", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await reveal(page, "chapter-plan");
+    const wrap = await page.evaluate(() => {
+      const el = document.querySelector('[data-plan-branch="review"]')!;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()];
+      return {
+        text: el.textContent,
+        lines: rects.length,
+        overflowWrap: getComputedStyle(el).overflowWrap,
+        lastWidth: rects.at(-1)?.width ?? 0,
+      };
+    });
+    expect(wrap.text).toBe("Review evidence");
+    expect(wrap.overflowWrap).toBe("normal");
+    expect(wrap.lastWidth).toBeGreaterThan(12);
+  });
 });

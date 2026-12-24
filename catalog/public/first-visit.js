@@ -664,25 +664,62 @@ function paintMarble(length, stage) {
   marble.dataset.pathLength = String(Math.round(length));
 }
 function mechanismNode(stage) {
-  if (stage === "inspect") {
-    return document.getElementById("inspect-anchor") || document.getElementById("job-inspect");
-  }
-  if (stage === "compare") {
-    return (
-      document.querySelector('[data-track-stage="compare"]') || document.getElementById("job-compare")
-    );
+  if (stage === "inspect" || stage === "compare") {
+    return document.querySelector('[data-track-stage="compare"]');
   }
   if (stage.indexOf("verify") === 0) return document.querySelector('[data-track-stage="verify"]');
   if (stage === "gate" || stage === "exit") return document.querySelector('[data-track-stage="gate"]');
   return document.querySelector('[data-track-stage="' + stage + '"]');
 }
+function marbleRadius() {
+  const size = marble ? Math.max(marble.offsetWidth, marble.offsetHeight) : 34;
+  return size / 2;
+}
+function pointOnScreen(length) {
+  if (!marblePath || !trackSvg || !pathLength) return null;
+  const at = clamp(length, 0, pathLength);
+  const local = marblePath.getPointAtLength(at);
+  const ctm = marblePath.getScreenCTM();
+  if (!ctm) return null;
+  const svgPoint = trackSvg.createSVGPoint();
+  svgPoint.x = local.x;
+  svgPoint.y = local.y;
+  return svgPoint.matrixTransform(ctm);
+}
+function beatBounds(stage) {
+  const length = beats[stage];
+  if (length !== 0 && !length) return null;
+  const point = pointOnScreen(length);
+  if (!point) return null;
+  const radius = marbleRadius();
+  return {
+    left: point.x - radius,
+    right: point.x + radius,
+    top: point.y - radius,
+    bottom: point.y + radius,
+    cx: point.x,
+    cy: point.y,
+  };
+}
 function mechanismInView(stage) {
-  const node = mechanismNode(stage);
-  if (!node) return true;
-  const rect = node.getBoundingClientRect();
-  const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-  const need = Math.min(Math.max(rect.height * 0.42, 48), Math.max(72, rect.height * 0.28));
-  return visible >= need && rect.bottom > 36 && rect.top < window.innerHeight - 36;
+  const bounds = beatBounds(stage);
+  if (!bounds) return false;
+  const radius = marbleRadius();
+  const visibleH = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
+  const visibleW = Math.min(bounds.right, window.innerWidth) - Math.max(bounds.left, 0);
+  const centerVisible =
+    bounds.cx >= 0 &&
+    bounds.cx <= window.innerWidth &&
+    bounds.cy >= 0 &&
+    bounds.cy <= window.innerHeight;
+  return centerVisible && visibleH >= radius && visibleW >= radius;
+}
+function waitHint(stage) {
+  const base = waitCopy[stage];
+  if (!base) return "";
+  const bounds = beatBounds(stage);
+  if (bounds && bounds.bottom < 0) return base.replace("Scroll to", "Scroll back to");
+  return base;
 }
 function whenMechanismInView(stage) {
   return new Promise((resolve) => {
@@ -694,23 +731,27 @@ function whenMechanismInView(stage) {
       stopWait();
       resolve(ok && token === runId);
     }
+    function applyHint() {
+      const hint = waitHint(stage);
+      if (!hint) return;
+      if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
+      else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
+      else if (stage === "finale") setStatus(finaleProgress, hint);
+      else setStatus(status, hint);
+    }
     function check() {
       if (token !== runId) {
         settle(false);
         return;
       }
       if (mechanismInView(stage)) settle(true);
+      else applyHint();
     }
     if (mechanismInView(stage)) {
       resolve(token === runId);
       return;
     }
-    if (waitCopy[stage]) {
-      if (stage.indexOf("verify") === 0) setStatus(verifyStatus, waitCopy[stage]);
-      else if (stage === "gate" || stage === "exit") setStatus(gateStatus, waitCopy[stage]);
-      else if (stage === "finale") setStatus(finaleProgress, waitCopy[stage]);
-      else setStatus(status, waitCopy[stage]);
-    }
+    applyHint();
     const onScroll = () => check();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
@@ -877,8 +918,15 @@ function travelTo(stage) {
     let pauseStarted = 0;
     function frame(now) {
       if (id !== motionId) return;
-      if (!mechanismInView(stage) && !mechanismInView(sample.from)) {
+      if (!mechanismInView(stage)) {
         if (!pauseStarted) pauseStarted = now;
+        const hint = waitHint(stage);
+        if (hint) {
+          if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
+          else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
+          else if (stage === "finale") setStatus(finaleProgress, hint);
+          else setStatus(status, hint);
+        }
         requestAnimationFrame(frame);
         return;
       }
@@ -921,6 +969,15 @@ async function advanceTo(stage, progressName) {
     factory.dataset.run = "reviewed";
     setStatus(status, "Review recorded. Run the check loop when Verify is in view.");
   }
+  if (sample.beat === "compare") {
+    setStatus(status, "Compare recorded. Continue to Inspect on the fork.");
+  }
+  if (sample.beat === "inspect") {
+    setStatus(status, "Inspect recorded. Continue to the hold.");
+  }
+  if (sample.beat === "gate") {
+    setStatus(status, "Marble stopped at the human hold. A person still decides production.");
+  }
   if (progressName) setProgress(progressName);
   else {
     paintOverview();
@@ -962,8 +1019,15 @@ function resetSample() {
   for (const button of document.querySelectorAll("[data-job]")) {
     button.setAttribute("aria-pressed", "false");
   }
-  setProgress("launch");
+  if (marble) marble.dataset.stage = "launch";
   if (beats.launch || beats.launch === 0) paintMarble(beats.launch, "launch");
+  setProgress("launch");
+}
+function factoryStatusForBeat(beat) {
+  if (beat === "review") return "Review recorded. Run the check loop when Verify is in view.";
+  if (beat === "plan") return "Plan recorded. Continue down the track.";
+  if (beat === "launch") return "Idle. The marble waits at the launch gate.";
+  return "Idle. The marble waits at the launch gate.";
 }
 function resetDownstream() {
   cancelRuns();
@@ -978,18 +1042,22 @@ function resetDownstream() {
   setStatus(verifyLabel, "Waiting for the scripted check.");
   setStatus(verifyMark, "");
   setStatus(gateStatus, "Hold. A person decides production.");
-  if (sample.beat === "exit" || sample.beat === "finale") sample.beat = "gate";
-  sample.from = sample.beat;
-  sample.to = sample.beat;
+  const holdBeat = arrived.has("review") ? "review" : arrived.has("plan") ? "plan" : "launch";
+  sample.beat = holdBeat;
+  sample.from = holdBeat;
+  sample.to = holdBeat;
   sample.t = 1;
   sample.moving = false;
-  const holdBeat = sample.beat;
+  factory.dataset.stage = holdBeat;
+  factory.dataset.beat = holdBeat;
+  if (marble) marble.dataset.stage = holdBeat;
   if (beats[holdBeat] || beats[holdBeat] === 0) {
     paintMarble(Math.min(beats[holdBeat], gateLimit()), holdBeat);
   } else {
     paintMarble(Math.min(currentLength, gateLimit()), holdBeat);
   }
-  setProgress(arrived.has("review") ? "review" : arrived.has("plan") ? "plan" : "launch");
+  setStatus(status, factoryStatusForBeat(holdBeat));
+  setProgress(holdBeat === "review" ? "review" : holdBeat === "plan" ? "plan" : "launch");
 }
 function nextBeat() {
   if (sample.intent === "run") {
@@ -1082,21 +1150,19 @@ async function runVerify() {
 }
 async function liftGate() {
   if (!factory || !gate) return;
-  const verifyOpen =
-    factory.dataset.verify === "queued" ||
-    factory.dataset.verify === "fail" ||
-    factory.dataset.verify === "retry" ||
-    sample.intent === "check";
-  const unfinishedVerify = !arrived.has("verify");
+  const verifyPassed = factory.dataset.verify === "pass" && arrived.has("verify");
+  const verifyUnfinished =
+    !verifyPassed &&
+    factory.dataset.verify !== "idle" &&
+    factory.dataset.verify !== "skipped" &&
+    (factory.dataset.verify === "queued" ||
+      factory.dataset.verify === "fail" ||
+      factory.dataset.verify === "retry" ||
+      sample.intent === "check" ||
+      !arrived.has("verify"));
   cancelRuns();
   const id = runId;
-  if (
-    verifyOpen ||
-    (unfinishedVerify &&
-      factory.dataset.verify !== "idle" &&
-      factory.dataset.verify !== "pass" &&
-      factory.dataset.verify !== "skipped")
-  ) {
+  if (verifyUnfinished) {
     factory.dataset.verify = "canceled";
     setStatus(verifyLabel, "Check canceled.");
     setStatus(verifyMark, "");
