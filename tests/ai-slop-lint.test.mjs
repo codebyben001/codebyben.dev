@@ -211,6 +211,103 @@ function assertNoRawRevisionProse(text, snippets) {
   assert.equal(/"excerpt"\s*:/.test(text), false);
 }
 
+function writeFakeRustc(dir, version) {
+  mkdirSync(dir, { recursive: true });
+  writeFakeBin(
+    dir,
+    "rustc",
+    `const args = process.argv.slice(2);
+if (args.includes("--version")) {
+  process.stdout.write("rustc ${version} (fake)\\n");
+  process.exit(0);
+}
+if (args.includes("--print") && args.includes("sysroot")) {
+  process.stdout.write(${JSON.stringify(dir)} + "\\n");
+  process.exit(0);
+}
+process.exit(1);`,
+  );
+  writeFakeBin(
+    dir,
+    "cargo",
+    `if (process.argv.includes("--version")) {
+  process.stdout.write("cargo ${version} (fake)\\n");
+  process.exit(0);
+}
+process.exit(1);`,
+  );
+}
+
+function makeFakeRustupHome(options) {
+  const root = mkdtempSync(join(tmpdir(), "ai-slop-lint-fake-rustup-"));
+  const logPath = join(root, "invocations.jsonl");
+  const installed = options.installed;
+  const active = options.active;
+  writeFileSync(logPath, "");
+  for (const channel of installed) {
+    writeFakeRustc(join(root, channel), channel);
+  }
+  writeFakeRustc(root, options.pathVersion ?? "1.83.0");
+  writeFakeBin(
+    root,
+    "rustup",
+    `const { appendFileSync } = require("node:fs");
+const logPath = ${JSON.stringify(logPath)};
+const installed = ${JSON.stringify(installed)};
+const active = ${JSON.stringify(active)};
+const toolchainDirs = ${JSON.stringify(Object.fromEntries(installed.map((channel) => [channel, join(root, channel)])))};
+const args = process.argv.slice(2);
+appendFileSync(logPath, JSON.stringify({ args, autoInstall: process.env.RUSTUP_AUTO_INSTALL ?? null }) + "\\n");
+if (process.env.RUSTUP_AUTO_INSTALL !== "0") process.exit(99);
+if (args.includes("install") || args[0] === "install" || (args[0] === "toolchain" && args[1] === "install")) {
+  process.exit(98);
+}
+const matches = (requested) => installed.some((name) => name === requested || name.startsWith(requested + "-") || requested.startsWith(name + "-"));
+if (args[0] === "toolchain" && args[1] === "list") {
+  process.stdout.write(installed.map((name) => name + "-x86_64-unknown-linux-gnu").join("\\n") + "\\n");
+  process.exit(0);
+}
+if (args[0] === "show" && args[1] === "active-toolchain") {
+  process.stdout.write(active + "-x86_64-unknown-linux-gnu (default)\\n");
+  process.exit(0);
+}
+if (args[0] === "which") {
+  const toolchainFlag = args.indexOf("--toolchain");
+  const requested = toolchainFlag >= 0 ? args[toolchainFlag + 1] : active;
+  const command = args[args.length - 1];
+  if (!matches(requested)) {
+    appendFileSync(logPath, JSON.stringify({ installAttempt: requested, args }) + "\\n");
+    process.exit(1);
+  }
+  const channel = installed.find((name) => name === requested || name.startsWith(requested + "-") || requested.startsWith(name + "-"));
+  process.stdout.write(toolchainDirs[channel] + "/" + command + "\\n");
+  process.exit(0);
+}
+process.exit(1);`,
+  );
+  return { root, logPath };
+}
+
+function readFakeRustupLog(logPath) {
+  return readFileSync(logPath, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+
+function assertNoRustupInstall(logPath) {
+  const entries = readFakeRustupLog(logPath);
+  assert.equal(entries.length > 0, true);
+  for (const entry of entries) {
+    if (entry.installAttempt) {
+      assert.fail("rustup auto-install was attempted");
+    }
+    assert.equal(entry.autoInstall, "0");
+    assert.equal((entry.args ?? []).includes("install"), false);
+  }
+  return entries;
+}
+
 function makeDisposableRepo(prefix) {
   const root = mkdtempSync(join(tmpdir(), prefix));
   mkdirSync(join(root, "scripts"), { recursive: true });
@@ -1483,6 +1580,8 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
       assert.match(rustcVersionText(resolved.rustc), /rustc 1\.(8[5-9]|9\d|\d{3,})\./);
       const env = isolatedBuildEnv();
       assert.equal(Object.hasOwn(env, "RUSTUP_TOOLCHAIN"), false);
+      assert.equal(env.RUSTUP_AUTO_INSTALL, "0");
+      assert.equal(isolatedBuildEnv({ RUSTUP_AUTO_INSTALL: "1" }).RUSTUP_AUTO_INSTALL, "0");
     });
     withEnv({ RUSTUP_TOOLCHAIN: "1.85.0" }, () => {
       assert.equal(isolatedBuildEnv().RUSTUP_TOOLCHAIN, "1.85.0");
@@ -1539,6 +1638,98 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
         rmSync(root, { recursive: true, force: true });
       }
     });
+  });
+
+  test("uninstalled valid toolchain fails closed without rustup auto-install", () => {
+    const fake = makeFakeRustupHome({
+      installed: ["1.83.0"],
+      active: "1.83.0",
+      pathVersion: "1.83.0",
+    });
+    try {
+      withEnv(
+        {
+          PATH: `${fake.root}:${process.env.PATH ?? ""}`,
+          RUSTUP_TOOLCHAIN: "1.86.0",
+        },
+        () => {
+          assert.equal(isolatedBuildEnv().RUSTUP_AUTO_INSTALL, "0");
+          assert.throws(() => resolveRust(repoRoot), /selected toolchain is missing/);
+        },
+      );
+      const entries = assertNoRustupInstall(fake.logPath);
+      assert.equal(
+        entries.some(
+          (entry) =>
+            Array.isArray(entry.args) && entry.args[0] === "which" && entry.args.includes("1.86.0"),
+        ),
+        false,
+      );
+    } finally {
+      rmSync(fake.root, { recursive: true, force: true });
+    }
+  });
+
+  test("unpinned default below 1.85.0 fails closed when 1.85.0 is not installed", () => {
+    const fake = makeFakeRustupHome({
+      installed: ["1.83.0"],
+      active: "1.83.0",
+      pathVersion: "1.83.0",
+    });
+    const root = makeDisposableRepo("ai-slop-lint-old-default-");
+    try {
+      withEnv(
+        {
+          PATH: `${fake.root}:${process.env.PATH ?? ""}`,
+          RUSTUP_TOOLCHAIN: undefined,
+        },
+        () => {
+          assert.equal(resolveRust(root), null);
+          assert.throws(
+            () => buildAiSlopLint(root),
+            /Rust 1\.85\.0 or newer is required to build the pinned ai-slop-lint source/,
+          );
+        },
+      );
+      const entries = assertNoRustupInstall(fake.logPath);
+      assert.equal(
+        entries.some(
+          (entry) =>
+            Array.isArray(entry.args) &&
+            entry.args.includes("--toolchain") &&
+            entry.args.includes("1.85.0"),
+        ),
+        false,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(fake.root, { recursive: true, force: true });
+    }
+  });
+
+  test("unpinned default below 1.85.0 uses an already-installed 1.85.0 toolchain", () => {
+    const fake = makeFakeRustupHome({
+      installed: ["1.83.0", "1.85.0"],
+      active: "1.83.0",
+      pathVersion: "1.83.0",
+    });
+    try {
+      withEnv(
+        {
+          PATH: `${fake.root}:${process.env.PATH ?? ""}`,
+          RUSTUP_TOOLCHAIN: undefined,
+        },
+        () => {
+          const resolved = resolveRust(repoRoot);
+          assert.ok(resolved);
+          assert.match(rustcVersionText(resolved.rustc), /rustc 1\.85\.0\b/);
+          assert.equal(resolved.env.RUSTUP_TOOLCHAIN, "1.85.0");
+        },
+      );
+      assertNoRustupInstall(fake.logPath);
+    } finally {
+      rmSync(fake.root, { recursive: true, force: true });
+    }
   });
 
   test("revision summaries label added and dropped negation without raw prose", () => {

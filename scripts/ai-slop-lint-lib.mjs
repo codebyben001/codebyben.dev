@@ -504,6 +504,7 @@ export function isolatedBuildEnv(extra = {}) {
     TMPDIR: trustedTmpRoot(),
     CARGO_NET_OFFLINE: "true",
     CARGO_TERM_COLOR: "never",
+    RUSTUP_AUTO_INSTALL: "0",
   };
   if (process.env.RUSTUP_HOME) env.RUSTUP_HOME = process.env.RUSTUP_HOME;
   const selected = explicitRustupToolchain();
@@ -522,6 +523,7 @@ export function isolatedBuildEnv(extra = {}) {
     if (value === undefined || value === "") delete merged.RUSTUP_TOOLCHAIN;
     else if (!isSafeToolchainName(value)) throw new Error("selected toolchain name is invalid");
   }
+  merged.RUSTUP_AUTO_INSTALL = "0";
   return merged;
 }
 
@@ -551,9 +553,53 @@ function trustedBinary(path) {
   return real;
 }
 
+function parseInstalledToolchains(text) {
+  const names = [];
+  for (const line of String(text).split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || /^no installed toolchains/i.test(trimmed)) continue;
+    const name = trimmed.split(/\s+/)[0];
+    if (isSafeToolchainName(name)) names.push(name);
+  }
+  return names;
+}
+
+function installedToolchainMatches(requested, installed) {
+  return installed === requested || installed.startsWith(`${requested}-`);
+}
+
+function isolatedRustupListEnv() {
+  const env = isolatedBuildEnv();
+  delete env.RUSTUP_TOOLCHAIN;
+  env.RUSTUP_AUTO_INSTALL = "0";
+  return env;
+}
+
+function listInstalledToolchains(cwd) {
+  const rustup = findOnPath("rustup");
+  if (!rustup) return [];
+  const listed = runCapture(rustup, ["toolchain", "list"], {
+    env: isolatedRustupListEnv(),
+    cwd,
+  });
+  if (listed.status !== 0) return [];
+  return parseInstalledToolchains(listed.stdout);
+}
+
+function rustupHasToolchain(channel, cwd) {
+  if (!isSafeToolchainName(channel)) return false;
+  return listInstalledToolchains(cwd).some((name) => installedToolchainMatches(channel, name));
+}
+
 function rustupWhich(command, toolchain, cwd) {
   const rustup = findOnPath("rustup");
   if (!rustup) return null;
+  if (toolchain) {
+    if (!isSafeToolchainName(toolchain) || !rustupHasToolchain(toolchain, cwd)) return null;
+  } else {
+    const active = rustupActiveToolchain(cwd);
+    if (!active || !rustupHasToolchain(active, cwd)) return null;
+  }
   const args = toolchain ? ["which", "--toolchain", toolchain, command] : ["which", command];
   const found = runCapture(rustup, args, {
     env: isolatedBuildEnv(),
@@ -623,6 +669,7 @@ export function resolveRust(cwd = repoRoot) {
   const pin = readPin();
   const explicit = explicitRustupToolchain();
   if (explicit) {
+    if (!rustupHasToolchain(explicit, cwd)) throw new Error("selected toolchain is missing");
     return requireSelectedToolchain(
       rustupWhich("rustc", explicit, cwd),
       rustupWhich("cargo", explicit, cwd),
@@ -633,30 +680,37 @@ export function resolveRust(cwd = repoRoot) {
   }
   if (hasDirectoryToolchain(cwd)) {
     const selected = rustupActiveToolchain(cwd);
+    if (!selected || !rustupHasToolchain(selected, cwd)) {
+      throw new Error("selected toolchain is missing");
+    }
     return requireSelectedToolchain(
-      rustupWhich("rustc", null, cwd),
-      rustupWhich("cargo", null, cwd),
+      rustupWhich("rustc", selected, cwd),
+      rustupWhich("cargo", selected, cwd),
       {
-        ...(selected ? { RUSTUP_TOOLCHAIN: selected } : {}),
+        RUSTUP_TOOLCHAIN: selected,
       },
     );
   }
-  const activeRustc = rustupWhich("rustc", null, cwd);
-  const activeCargo = rustupWhich("cargo", null, cwd);
-  if (activeRustc && activeCargo) {
-    const activeName = rustupActiveToolchain(cwd);
-    const accepted = acceptToolchain(activeRustc, activeCargo, {
-      ...(activeName ? { RUSTUP_TOOLCHAIN: activeName } : {}),
-    });
-    if (accepted) return accepted;
+  const activeName = rustupActiveToolchain(cwd);
+  if (activeName && rustupHasToolchain(activeName, cwd)) {
+    const activeRustc = rustupWhich("rustc", activeName, cwd);
+    const activeCargo = rustupWhich("cargo", activeName, cwd);
+    if (activeRustc && activeCargo) {
+      const accepted = acceptToolchain(activeRustc, activeCargo, {
+        RUSTUP_TOOLCHAIN: activeName,
+      });
+      if (accepted) return accepted;
+    }
   }
-  const pinnedRustc = rustupWhich("rustc", pin.rustVersion, cwd);
-  const pinnedCargo = rustupWhich("cargo", pin.rustVersion, cwd);
-  if (pinnedRustc && pinnedCargo) {
-    const accepted = acceptToolchain(pinnedRustc, pinnedCargo, {
-      RUSTUP_TOOLCHAIN: pin.rustVersion,
-    });
-    if (accepted) return accepted;
+  if (rustupHasToolchain(pin.rustVersion, cwd)) {
+    const pinnedRustc = rustupWhich("rustc", pin.rustVersion, cwd);
+    const pinnedCargo = rustupWhich("cargo", pin.rustVersion, cwd);
+    if (pinnedRustc && pinnedCargo) {
+      const accepted = acceptToolchain(pinnedRustc, pinnedCargo, {
+        RUSTUP_TOOLCHAIN: pin.rustVersion,
+      });
+      if (accepted) return accepted;
+    }
   }
   const pathRustc = findOnPath("rustc");
   const pathCargo = findOnPath("cargo");
