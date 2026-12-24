@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - run: node scripts/build-ai-slop-lint.mjs
+      - run: node scripts/prose-check.mjs check README.md
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Verify core compiles to wasm32
+        run: cargo check -p ai-slop-lint-core --target wasm32-unknown-unknown
+      - name: Verify core crate packaging includes packs/core.toml
+        run: cargo package -p ai-slop-lint-core --list --allow-dirty | grep -qx 'packs/core.toml'
+      - name: Build release binary & enforce 1 MiB size budget
+        run: |
+          cargo build --release --bin ai-slop-lint
+          SIZE=$(stat -c%s target/release/ai-slop-lint)
+          echo "Stripped release binary: ${SIZE} bytes"
+          test "${SIZE}" -le 1048576
+      - name: Rulepack fixtures & human corpus false-positive gate
+        run: ./target/release/ai-slop-lint pack test crates/core/packs/core.toml --corpus eval/human-corpus.md
+      - name: Validate JSON and SARIF outputs parse cleanly
+        run: |
+          ./target/release/ai-slop-lint check eval/slop-corpus.md --json --no-config | python3 -m json.tool >/dev/null || true
+          set +e
+          ./target/release/ai-slop-lint check eval/slop-corpus.md --format sarif --no-config > /tmp/out.sarif
+          RC=$?
+          set -e
+          test "$RC" -eq 1
+          python3 -m json.tool /tmp/out.sarif >/dev/null
+      - name: Self-lint README
+        run: ./target/release/ai-slop-lint check README.md --profile readme --no-config --fail-on warn
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85
+      - name: Test on MSRV 1.85
+        run: cargo test --workspace

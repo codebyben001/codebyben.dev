@@ -14,6 +14,8 @@ export default tseslint.config(
       "worker-configuration.d.ts",
       "public/og/**",
       "catalog/public/**",
+      "vendor/**",
+      ".cache/**",
     ],
   },
   ...tseslint.configs.recommended,

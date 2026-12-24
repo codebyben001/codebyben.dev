@@ -1,0 +1,6 @@
+- id: ai-slop-lint
+  name: ai-slop-lint
+  description: Check Markdown and prose for writing habits and assistant residue
+  entry: ai-slop-lint check
+  language: system
+  types: [markdown]
