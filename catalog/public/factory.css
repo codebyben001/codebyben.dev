@@ -681,24 +681,30 @@ body:has(.factory) .skip:focus-visible {
 .track-schematic {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: none;
+  height: 480px;
+  max-height: 520px;
+}
+
+.track-schematic .schematic-gate {
+  fill: #8a2a18;
+  stroke: #f0d59a;
+  stroke-width: 2;
 }
 
 #schematic-rails .twin-rail.shadow {
-  stroke-width: 10;
-}
-
-#schematic-rails .twin-rail.metal {
   stroke-width: 7;
 }
 
+#schematic-rails .twin-rail.metal {
+  stroke-width: 5;
+}
+
 #schematic-rails .twin-rail.core {
-  stroke-width: 2.6;
+  stroke-width: 1.8;
 }
 
 #schematic-rails .twin-rail.spec {
-  stroke-width: 1.2;
+  stroke-width: 0.8;
 }
 
 .track-schematic .schematic-label {
@@ -1049,6 +1055,11 @@ body:has(.factory) .skip:focus-visible {
   .chapter-compare .track-stage,
   .chapter-gate .track-stage {
     height: 220px;
+  }
+
+  .track-schematic {
+    height: 360px;
+    max-height: 400px;
   }
 
   .chapter-inner {

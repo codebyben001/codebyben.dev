@@ -89,6 +89,10 @@ describe("factory landing", () => {
     expect(css).toContain(".chapter-launch #copy-request");
     expect(css).toContain(".chapter-launch .install:focus-visible");
     expect(css).toContain(".track-schematic");
+    expect(css).toContain("height: 480px");
+    expect(css).toContain(".schematic-gate");
+    expect(script).toContain("compactGeo");
+    expect(script).toContain("paintSchematic");
     expect(css).not.toContain("max-height: 560px");
     expect(css).toContain(".chapter-finale .replay-sample:hover");
   });

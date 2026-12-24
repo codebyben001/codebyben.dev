@@ -153,54 +153,28 @@ function loopPath(cx, cy, r, startAngle, sweep) {
   }
   return d;
 }
-function layoutTrack() {
-  if (!factory || !trackSvg || !marblePath || !railsGroup) return;
-  const root = factoryBox();
-  const width = Math.max(1, factory.clientWidth);
-  const height = Math.max(1, factory.scrollHeight, factory.clientHeight);
-  trackSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
-  trackSvg.setAttribute("width", String(width));
-  trackSvg.setAttribute("height", String(height));
-  trackSvg.style.width = width + "px";
-  trackSvg.style.height = height + "px";
-  const launch = stageBox("launch");
-  const plan = stageBox("plan");
-  const review = stageBox("review");
-  const verify = stageBox("verify");
-  const compare = stageBox("compare");
-  const hold = stageBox("gate");
-  const finale = stageBox("finale");
-  const cradle = document.querySelector(".launch-cradle");
-  const marbleSize = marble ? marble.offsetWidth : 34;
-  const inset = marbleSize / 2 + 10;
-  const spineX = clamp(width < 768 ? 34 : 56, inset, width - inset);
-  if (cradle) {
-    cradle.style.left = spineX - launch.x - cradle.offsetWidth / 2 + "px";
-  }
-  const laneRight = width - inset;
-  const verifyR = clamp(
-    Math.min((verify.h - inset * 2 - 28) / 2.4, (laneRight - spineX - 56) / 5.4),
-    18,
-    34,
-  );
-  const verifyCy = clamp(
-    verify.y + verify.h * 0.42,
-    verify.y + inset + verifyR,
-    verify.y + verify.h - inset - verifyR - 22,
-  );
-  const loopSpan = verifyR * 4 + 28;
-  const loopLeft = clamp(spineX + 32, inset + verifyR, laneRight - loopSpan);
-  const failCx = loopLeft + verifyR;
-  const passCx = failCx + verifyR * 2 + 28;
-  const planFanX = clamp(spineX + Math.min(92, Math.max(48, plan.w * 0.16)), spineX + 36, laneRight - 24);
-  const forkTop = compare.y + compare.h * 0.24;
-  const forkBot = compare.y + compare.h * 0.76;
-  const forkLeft = clamp(spineX + 28, inset, laneRight - 80);
-  const forkRight = clamp(Math.min(compare.x + compare.w - 28, laneRight), forkLeft + 72, laneRight);
-  const gateY = hold.cy;
-  const gateHoldX = clamp(hold.x + hold.w * 0.16, spineX + 36, laneRight - 96);
-  const gateExitX = clamp(hold.x + hold.w * 0.84, gateHoldX + 48, laneRight);
-  const gateDrop = hold.y + hold.h - inset;
+function trackPaths(g) {
+  const spineX = g.spineX;
+  const inset = g.inset;
+  const launch = g.launch;
+  const plan = g.plan;
+  const review = g.review;
+  const verify = g.verify;
+  const compare = g.compare;
+  const finale = g.finale;
+  const verifyR = g.verifyR;
+  const verifyCy = g.verifyCy;
+  const failCx = g.failCx;
+  const passCx = g.passCx;
+  const planFanX = g.planFanX;
+  const forkTop = g.forkTop;
+  const forkBot = g.forkBot;
+  const forkLeft = g.forkLeft;
+  const forkRight = g.forkRight;
+  const gateY = g.gateY;
+  const gateHoldX = g.gateHoldX;
+  const gateExitX = g.gateExitX;
+  const gateDrop = g.gateDrop;
   let spine = "M " + spineX.toFixed(2) + " " + (launch.y + inset).toFixed(2);
   spine += " C " + (spineX + 16).toFixed(2) + " " + (launch.cy - 18).toFixed(2);
   spine += " " + (spineX - 10).toFixed(2) + " " + (launch.cy + 22).toFixed(2);
@@ -397,17 +371,177 @@ function layoutTrack() {
     forkRight.toFixed(2) +
     " " +
     compare.cy.toFixed(2);
-  marblePath.setAttribute("d", motion);
-  pathLength = marblePath.getTotalLength();
-  const railBits = display.split(/(?=M )/).filter(Boolean);
+  return { motion, display };
+}
+function compactGeo(narrow) {
+  const w = narrow ? 280 : 320;
+  const h = narrow ? 360 : 480;
+  const spineX = narrow ? 34 : 42;
+  const inset = narrow ? 16 : 20;
+  const verifyR = narrow ? 15 : 18;
+  const launch = { y: 8, h: narrow ? 40 : 48, cy: narrow ? 28 : 36 };
+  const plan = { y: narrow ? 48 : 58, h: narrow ? 42 : 52, cy: narrow ? 68 : 84 };
+  const review = { cy: narrow ? 98 : 126 };
+  const verify = { y: narrow ? 112 : 144, h: narrow ? 62 : 74 };
+  const verifyCy = narrow ? 142 : 180;
+  const failCx = spineX + (narrow ? 36 : 42);
+  const passCx = failCx + verifyR * 2 + (narrow ? 12 : 16);
+  const planFanX = spineX + (narrow ? 52 : 66);
+  const compare = {
+    y: narrow ? 180 : 222,
+    h: narrow ? 70 : 86,
+    cy: narrow ? 214 : 264,
+  };
+  const forkTop = narrow ? 190 : 236;
+  const forkBot = narrow ? 238 : 292;
+  const forkLeft = spineX + 22;
+  const forkRight = w - 18;
+  const gateY = narrow ? 268 : 332;
+  const gateHoldX = narrow ? 78 : 96;
+  const gateExitX = w - 20;
+  const gateDrop = narrow ? 300 : 372;
+  const finale = { cy: h - 22 };
+  return {
+    w,
+    h,
+    spineX,
+    inset,
+    launch,
+    plan,
+    review,
+    verify,
+    compare,
+    finale,
+    verifyR,
+    verifyCy,
+    failCx,
+    passCx,
+    planFanX,
+    forkTop,
+    forkBot,
+    forkLeft,
+    forkRight,
+    gateY,
+    gateHoldX,
+    gateExitX,
+    gateDrop,
+  };
+}
+function railOffsets(display, delta) {
+  const bits = display.split(/(?=M )/).filter(Boolean);
   let left = "";
   let right = "";
-  for (const bit of railBits) {
+  const live = marblePath.getAttribute("d");
+  for (const bit of bits) {
     marblePath.setAttribute("d", bit.trim());
-    const bitSamples = samplePath(marblePath, 10);
-    left += (left ? " " : "") + offsetSamples(bitSamples, -8);
-    right += (right ? " " : "") + offsetSamples(bitSamples, 8);
+    const bitSamples = samplePath(marblePath, 8);
+    left += (left ? " " : "") + offsetSamples(bitSamples, -delta);
+    right += (right ? " " : "") + offsetSamples(bitSamples, delta);
   }
+  if (live) marblePath.setAttribute("d", live);
+  return { left, right };
+}
+function paintSchematic() {
+  if (!schematic || !schematicRails || !marblePath || !factory) return;
+  const narrow = factory.clientWidth < 768;
+  const geo = compactGeo(narrow);
+  const route = trackPaths(geo);
+  const rails = railOffsets(route.display, narrow ? 4 : 5);
+  schematic.setAttribute("viewBox", "0 0 " + geo.w + " " + geo.h);
+  schematic.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  schematic.dataset.compact = "true";
+  schematicRails.removeAttribute("transform");
+  const barX = geo.gateHoldX + 8;
+  const barW = Math.max(36, geo.gateExitX - geo.gateHoldX - 16);
+  schematicRails.innerHTML =
+    railMarkup(rails.left) +
+    railMarkup(rails.right) +
+    '<rect class="schematic-gate" x="' +
+    barX.toFixed(1) +
+    '" y="' +
+    (geo.gateY - 7).toFixed(1) +
+    '" width="' +
+    barW.toFixed(1) +
+    '" height="14" rx="2"/>';
+}
+function layoutTrack() {
+  if (!factory || !trackSvg || !marblePath || !railsGroup) return;
+  const root = factoryBox();
+  const width = Math.max(1, factory.clientWidth);
+  const height = Math.max(1, factory.scrollHeight, factory.clientHeight);
+  trackSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
+  trackSvg.setAttribute("width", String(width));
+  trackSvg.setAttribute("height", String(height));
+  trackSvg.style.width = width + "px";
+  trackSvg.style.height = height + "px";
+  const launch = stageBox("launch");
+  const plan = stageBox("plan");
+  const review = stageBox("review");
+  const verify = stageBox("verify");
+  const compare = stageBox("compare");
+  const hold = stageBox("gate");
+  const finale = stageBox("finale");
+  const cradle = document.querySelector(".launch-cradle");
+  const marbleSize = marble ? marble.offsetWidth : 34;
+  const inset = marbleSize / 2 + 10;
+  const spineX = clamp(width < 768 ? 34 : 56, inset, width - inset);
+  if (cradle) {
+    cradle.style.left = spineX - launch.x - cradle.offsetWidth / 2 + "px";
+  }
+  const laneRight = width - inset;
+  const verifyR = clamp(
+    Math.min((verify.h - inset * 2 - 28) / 2.4, (laneRight - spineX - 56) / 5.4),
+    18,
+    34,
+  );
+  const verifyCy = clamp(
+    verify.y + verify.h * 0.42,
+    verify.y + inset + verifyR,
+    verify.y + verify.h - inset - verifyR - 22,
+  );
+  const loopSpan = verifyR * 4 + 28;
+  const loopLeft = clamp(spineX + 32, inset + verifyR, laneRight - loopSpan);
+  const failCx = loopLeft + verifyR;
+  const passCx = failCx + verifyR * 2 + 28;
+  const planFanX = clamp(spineX + Math.min(92, Math.max(48, plan.w * 0.16)), spineX + 36, laneRight - 24);
+  const forkTop = compare.y + compare.h * 0.24;
+  const forkBot = compare.y + compare.h * 0.76;
+  const forkLeft = clamp(spineX + 28, inset, laneRight - 80);
+  const forkRight = clamp(Math.min(compare.x + compare.w - 28, laneRight), forkLeft + 72, laneRight);
+  const gateY = hold.cy;
+  const gateHoldX = clamp(hold.x + hold.w * 0.16, spineX + 36, laneRight - 96);
+  const gateExitX = clamp(hold.x + hold.w * 0.84, gateHoldX + 48, laneRight);
+  const gateDrop = hold.y + hold.h - inset;
+  const route = trackPaths({
+    spineX,
+    inset,
+    launch,
+    plan,
+    review,
+    verify,
+    compare,
+    finale,
+    verifyR,
+    verifyCy,
+    failCx,
+    passCx,
+    planFanX,
+    forkTop,
+    forkBot,
+    forkLeft,
+    forkRight,
+    gateY,
+    gateHoldX,
+    gateExitX,
+    gateDrop,
+  });
+  const motion = route.motion;
+  const display = route.display;
+  marblePath.setAttribute("d", motion);
+  pathLength = marblePath.getTotalLength();
+  const rails = railOffsets(display, 8);
+  const left = rails.left;
+  const right = rails.right;
   marblePath.setAttribute("d", motion);
   const motionSamples = samplePath(marblePath, 8);
   railsGroup.innerHTML =
@@ -454,21 +588,7 @@ function layoutTrack() {
   beats.gate = nearestLength(motionSamples, gateHoldX, gateY, beats.inspect);
   beats.exit = nearestLength(motionSamples, gateExitX, gateY, beats.gate);
   beats.finale = nearestLength(motionSamples, spineX, finale.cy, beats.exit);
-  if (schematic && schematicRails) {
-    const box = marblePath.getBBox();
-    schematic.setAttribute(
-      "viewBox",
-      (box.x - 24).toFixed(1) +
-        " " +
-        (box.y - 24).toFixed(1) +
-        " " +
-        (box.width + 48).toFixed(1) +
-        " " +
-        (box.height + 48).toFixed(1),
-    );
-    schematicRails.removeAttribute("transform");
-    schematicRails.innerHTML = railMarkup(left) + railMarkup(right);
-  }
+  paintSchematic();
   factory.dataset.track = "ready";
   void root;
 }

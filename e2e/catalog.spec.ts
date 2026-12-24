@@ -751,43 +751,75 @@ test.describe("factory landing", () => {
       expect(reach.fill === "none" || reach.fill === "rgba(0, 0, 0, 0)").toBe(true);
       expect(Math.abs(reach.endY - reach.finaleY)).toBeLessThan(8);
       const overview = await page.evaluate(() => {
-        const schematic = document.getElementById("track-schematic");
-        const path = document.getElementById("marble-path") as SVGPathElement | null;
-        const stage = document.querySelector('[data-track-stage="verify"]');
-        const factory = document.querySelector("[data-factory]");
-        if (!schematic || !path || !stage || !factory) {
-          return { loop: 0, height: 0, width: 0 };
+        const schematic = document.getElementById(
+          "track-schematic",
+        ) as unknown as SVGSVGElement | null;
+        const rail = document.querySelector(
+          "#schematic-rails .twin-rail.core",
+        ) as unknown as SVGPathElement | null;
+        const gate = document.querySelector("#schematic-rails .schematic-gate");
+        if (!schematic || !rail || !gate) {
+          return { height: 0, loopW: 0, loopH: 0, forkGap: 0, gateW: 0, inside: false };
         }
         const box = schematic.getBoundingClientRect();
-        const view = (schematic as unknown as SVGSVGElement).viewBox.baseVal;
-        const scale = Math.min(
-          box.width / Math.max(view.width, 1),
-          box.height / Math.max(view.height, 1),
-        );
-        const root = factory.getBoundingClientRect();
-        const stageBox = stage.getBoundingClientRect();
-        const length = path.getTotalLength();
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-        for (let i = 0; i <= 240; i += 1) {
-          const point = path.getPointAtLength((length * i) / 240);
-          const y = point.y;
-          if (y < stageBox.top - root.top || y > stageBox.bottom - root.top) continue;
-          minX = Math.min(minX, point.x);
-          maxX = Math.max(maxX, point.x);
-          minY = Math.min(minY, point.y);
-          maxY = Math.max(maxY, point.y);
+        const ctm = rail.getScreenCTM();
+        const length = rail.getTotalLength();
+        const points: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 360; i += 1) {
+          const local = rail.getPointAtLength((length * i) / 360);
+          const svgPoint = schematic.createSVGPoint();
+          svgPoint.x = local.x;
+          svgPoint.y = local.y;
+          const screen = ctm ? svgPoint.matrixTransform(ctm) : local;
+          points.push({ x: screen.x, y: screen.y });
         }
+        const midY = box.top + box.height * 0.38;
+        const loopPts = points.filter(
+          (point) => point.y > box.top + box.height * 0.22 && point.y < midY,
+        );
+        const loopW =
+          Math.max(...loopPts.map((point) => point.x)) -
+          Math.min(...loopPts.map((point) => point.x));
+        const loopH =
+          Math.max(...loopPts.map((point) => point.y)) -
+          Math.min(...loopPts.map((point) => point.y));
+        const forkPts = points.filter(
+          (point) => point.y > box.top + box.height * 0.42 && point.y < box.top + box.height * 0.7,
+        );
+        const forkRows = forkPts.filter((point) => point.x > box.left + box.width * 0.35);
+        const forkGap =
+          forkRows.length === 0
+            ? 0
+            : Math.max(...forkRows.map((point) => point.y)) -
+              Math.min(...forkRows.map((point) => point.y));
+        const gateBox = gate.getBoundingClientRect();
+        const inside =
+          gateBox.top >= box.top - 1 &&
+          gateBox.bottom <= box.bottom + 1 &&
+          gateBox.left >= box.left - 1 &&
+          gateBox.right <= box.right + 1;
         return {
-          loop: Math.max(maxX - minX, maxY - minY) * scale,
           height: box.height,
-          width: box.width,
+          loopW,
+          loopH,
+          forkGap,
+          gateW: gateBox.width,
+          inside,
         };
       });
-      expect(overview.loop).toBeGreaterThan(18);
-      expect(overview.height).toBeGreaterThan(600);
+      expect(overview.height).toBeLessThanOrEqual(560);
+      if (viewport.width < 768) {
+        expect(overview.height).toBeGreaterThanOrEqual(320);
+        expect(overview.height).toBeLessThanOrEqual(400);
+      } else {
+        expect(overview.height).toBeGreaterThanOrEqual(420);
+        expect(overview.height).toBeLessThanOrEqual(520);
+      }
+      expect(overview.loopW).toBeGreaterThan(36);
+      expect(overview.loopH).toBeGreaterThan(24);
+      expect(overview.forkGap).toBeGreaterThan(28);
+      expect(overview.gateW).toBeGreaterThan(48);
+      expect(overview.inside).toBe(true);
       const cradle = await page.locator(".launch-cradle").boundingBox();
       expect(cradle).toBeTruthy();
       expect(cradle!.x).toBeGreaterThanOrEqual(-0.5);
