@@ -165,8 +165,10 @@ function redactText(text) {
 }
 
 function redactLine(line) {
-  const prefix = line[0] ?? "";
-  const next = redactText(line.slice(1));
+  const text = String(line);
+  const prefix = /^[ +\-\\]/.test(text) ? text[0] : "";
+  const body = prefix ? text.slice(1) : text;
+  const next = redactText(body);
   return { line: `${prefix}${next.text}`, redacted: next.redacted };
 }
 
@@ -995,10 +997,55 @@ describe("codebyben review", () => {
     const text = JSON.stringify(result.record);
     assert.deepEqual(validateReview(result.record), []);
     assert.equal(text.includes(marker), false);
+    assert.equal(text.includes("old-marker"), false);
     assert.equal(text.includes("[redacted]"), true);
     assert.equal(result.files[0].hunks[0].header.includes(marker), false);
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes("[redacted]"),
+      ),
+      true,
+    );
     assert.equal(result.outcome, "INCOMPLETE");
     assert.equal(exportedLinksResolve(result.record), true);
+  });
+
+  test("deleted and added secret canaries stay redacted in exported records", () => {
+    const oldCanary = "canary-old-deleted-token";
+    const newCanary = "canary-new-added-token";
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          `@@ -1,3 +1,3 @@ const cfg = { "token": "${oldCanary}" }`,
+          " export const config = {",
+          `-  "token": "${oldCanary}",`,
+          `+  "token": "${newCanary}",`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const text = JSON.stringify(result.record);
+    assert.deepEqual(validateReview(result.record), []);
+    assert.equal(text.includes(oldCanary), false);
+    assert.equal(text.includes(newCanary), false);
+    assert.equal(text.includes("[redacted]"), true);
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes(oldCanary),
+      ),
+      false,
+    );
+    assert.equal(
+      result.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("+") && line.includes(newCanary),
+      ),
+      false,
+    );
+    assert.equal(result.outcome, "INCOMPLETE");
   });
 
   test("empty input, denied access and changed revision return gaps", () => {
@@ -1033,6 +1080,7 @@ describe("codebyben review", () => {
     assert.deepEqual(validateReview(secret.record), []);
     const secretText = JSON.stringify(secret.record);
     assert.equal(secretText.includes("demo-secret-value"), false);
+    assert.equal(secretText.includes("demo-old-value"), false);
     assert.equal(secretText.includes("[redacted]"), true);
     assert.equal(secret.outcome, "INCOMPLETE");
 

@@ -1317,6 +1317,37 @@ describe("codebyben verify", () => {
     }
   });
 
+  test("proposed-only correctness cannot yield readiness", () => {
+    const ready = runVerify(baseFixture()).record;
+    assert.equal(ready.outcome, "READY_FOR_REVIEW");
+    const proposed = structuredClone(ready);
+    const correctness = proposed.details.checks.find((entry) => entry.id === "correctness");
+    for (const id of correctness.evidenceIds) {
+      proposed.evidence.find((entry) => entry.id === id).kind = "proposed";
+    }
+    assert.equal(expectedVerifyOutcome(proposed), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(proposed), []);
+    assert.notDeepEqual(verifyErrors(proposed), []);
+  });
+
+  test("observed test failure cannot be reported as REPORTED", () => {
+    const failed = runVerify(
+      baseFixture({
+        correctness: {
+          testFailure: true,
+          reason: "Observed test failure on this revision.",
+        },
+      }),
+    ).record;
+    assert.equal(failed.outcome, "BLOCK");
+    assert.deepEqual(verifyErrors(failed), []);
+    const reported = structuredClone(failed);
+    reported.outcome = "REPORTED";
+    assert.equal(expectedVerifyOutcome(reported), "BLOCK");
+    assert.notDeepEqual(semanticErrors(reported), []);
+    assert.notDeepEqual(verifyErrors(reported), []);
+  });
+
   test("malformed verify details are rejected", () => {
     const valid = runVerify(baseFixture()).record;
     assert.deepEqual(verifyErrors(valid), []);

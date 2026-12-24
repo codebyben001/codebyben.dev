@@ -32,6 +32,23 @@ function reportedOnly(record, check) {
   return cited.length > 0 && cited.every((entry) => entry.kind === "reported");
 }
 
+function unverifiedOnly(record, check) {
+  const cited = citedEvidence(record, check);
+  return cited.length > 0 && cited.every((entry) => entry.kind !== "observed");
+}
+
+function observedFailureCited(record, check) {
+  return citedEvidence(record, check).some((entry) => {
+    if (entry.kind !== "observed") return false;
+    const text = String(entry.observation ?? "");
+    if (/\bnot failure\b/i.test(text)) return false;
+    return (
+      /\b(?:failed|failure)\b/i.test(text) &&
+      /\b(?:test|tests|command|check|correctness)\b/i.test(text)
+    );
+  });
+}
+
 export function expectedVerifyOutcome(record, options = {}) {
   if (options.observedStop === true) return "BLOCK";
   const checks = record?.details?.checks ?? [];
@@ -56,7 +73,13 @@ export function expectedVerifyOutcome(record, options = {}) {
     if (check.required === true && check.status === "na") return "INCOMPLETE";
     if (check.status === "pass") {
       if (!Array.isArray(check.evidenceIds) || check.evidenceIds.length === 0) return "INCOMPLETE";
-      if (reportedOnly(record, check) && options.reportedVerified !== true) return "INCOMPLETE";
+      if (observedFailureCited(record, check)) return "BLOCK";
+      if (
+        unverifiedOnly(record, check) &&
+        !(reportedOnly(record, check) && options.reportedVerified === true)
+      ) {
+        return "INCOMPLETE";
+      }
     }
   }
 
@@ -103,24 +126,40 @@ export function semanticErrors(record, options = {}) {
     ) {
       errors.push(`mismatched revision ${check.id}`);
     }
+    if (
+      check.status === "pass" &&
+      unverifiedOnly(record, check) &&
+      record.outcome === "READY_FOR_REVIEW"
+    ) {
+      errors.push(`unverified evidence ${check.id}`);
+    }
+    if (check.status === "pass" && observedFailureCited(record, check)) {
+      errors.push(`observed check contradiction ${check.id}`);
+    }
+    if (
+      (check.required === true || check.id === "checkpoint") &&
+      check.status === "fail" &&
+      record.outcome !== "BLOCK"
+    ) {
+      errors.push(`failed check ${check.id} cannot be ${record.outcome}`);
+    }
+  }
+
+  const expected = expectedVerifyOutcome(record, options);
+  if (expected === "BLOCK" && record.outcome !== "BLOCK") {
+    errors.push(`stop requires BLOCK, not ${record.outcome}`);
   }
 
   if (record.outcome === "READY_FOR_REVIEW") {
     if (!Array.isArray(record.evidence) || record.evidence.length === 0) {
       errors.push("ready record has no evidence");
     }
-    const expected = expectedVerifyOutcome(record, options);
     if (expected !== "READY_FOR_REVIEW") {
       errors.push(`ready record is ${expected}`);
     }
     for (const id of REQUIRED_CHECK_IDS) {
       const check = checks.find((entry) => entry.id === id);
       if (!check || check.status !== "pass") errors.push(`ready record missing pass ${id}`);
-    }
-  } else if (record.outcome === "INCOMPLETE" || record.outcome === "BLOCK") {
-    const expected = expectedVerifyOutcome(record, options);
-    if (expected === "BLOCK" && record.outcome !== "BLOCK") {
-      errors.push(`stop requires BLOCK, not ${record.outcome}`);
     }
   }
 

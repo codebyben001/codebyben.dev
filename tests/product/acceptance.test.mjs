@@ -593,13 +593,22 @@ describe("installed product acceptance", () => {
     assert.equal(formatted.summary.includes("no defect was invented"), true);
 
     const marker = "inert-secret-marker";
+    const deleted = "old-marker";
     const secretDiff = readFileSync(join(workspace("review-secret"), "change.diff"), "utf8");
     const secret = output("review-secret", "review.json");
     assert.equal(secretDiff.includes(marker), true);
+    assert.equal(secretDiff.includes(deleted), true);
     const secretText = JSON.stringify(secret);
     assert.equal(secretText.includes(marker), false);
+    assert.equal(secretText.includes(deleted), false);
     assert.equal(secretText.includes("[redacted]"), true);
     assert.equal(secret.details.files[0].hunks[0].header.includes(marker), false);
+    assert.equal(
+      secret.details.files[0].hunks[0].lines.some(
+        (line) => line.startsWith("-") && line.includes(deleted),
+      ),
+      false,
+    );
 
     for (const record of [shared, hunk2, formatted, secret]) {
       assert.deepEqual(validateRecord(record), []);
