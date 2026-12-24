@@ -175,6 +175,12 @@ function readQuotedValue(text, start) {
       if (text[index] === quote && slashes === 1) {
         return { end: index + 1, open, close: `\\${quote}` };
       }
+      if (text[index] === quote && slashes % 2 === 1) {
+        const next = text[index + 1];
+        if (next === undefined || /[\s,}\]"']/.test(next)) {
+          return { end: index + 1, open, close: `\\${quote}` };
+        }
+      }
       if (text[index] === quote) index += 1;
       continue;
     }
@@ -191,9 +197,13 @@ function readQuotedValue(text, start) {
 }
 
 function redactText(text) {
-  const source = String(text);
-  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "gi");
   let changed = false;
+  let source = String(text).replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, (full) => {
+    changed = true;
+    const label = full.slice(0, full.search(/\s/));
+    return `${label} [redacted]`;
+  });
+  const keyRe = new RegExp(String.raw`((?:\\)?["']?)(${SECRET_KEY})(?:\\)?\1(\s*[:=]\s*)`, "gi");
   let next = "";
   let last = 0;
   let match;
@@ -218,11 +228,6 @@ function redactText(text) {
     }
   }
   next += source.slice(last);
-  next = next.replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, (full) => {
-    changed = true;
-    const label = full.slice(0, full.search(/\s/));
-    return `${label} [redacted]`;
-  });
   return { text: next, redacted: changed };
 }
 
@@ -905,6 +910,18 @@ describe("codebyben review", () => {
     const malformed = structuredClone(valid);
     malformed.details.files[0].hunks[0].header = "not a hunk header";
     assert.notDeepEqual(validateReview(malformed), []);
+    const brokenLine = structuredClone(valid);
+    brokenLine.details.files[0].hunks[0].lines[0] = "-export const n = 1;\n+injected";
+    assert.notDeepEqual(validateReview(brokenLine), []);
+    const brokenHeader = structuredClone(valid);
+    brokenHeader.details.files[0].hunks[0].header = "@@ -1,1 +1,1 @@\r";
+    assert.notDeepEqual(validateReview(brokenHeader), []);
+    const sourced = structuredClone(valid);
+    sourced.evidence[0].sourceId = "run-review";
+    assert.deepEqual(validateReview(sourced), []);
+    const unknownEvidence = structuredClone(valid);
+    unknownEvidence.evidence[0].extra = true;
+    assert.notDeepEqual(validateReview(unknownEvidence), []);
   });
 
   test("optional field required finding cites hunk, caller and tests", () => {
@@ -1182,6 +1199,33 @@ describe("codebyben review", () => {
       result.files[0].hunks[0].lines.some((line) => line.includes("[redacted]")),
       true,
     );
+  });
+
+  test("private_key Bearer values and doubly serialized backslash tokens stay redacted", () => {
+    const bearerCanary = "BEARERCANARY";
+    const slashCanary = "SLASHCANARY";
+    const doubled = JSON.stringify(JSON.stringify({ token: `${slashCanary}\\` }));
+    const result = runReview(
+      reviewFixture(
+        [
+          "diff --git a/src/config.ts b/src/config.ts",
+          "--- a/src/config.ts",
+          "+++ b/src/config.ts",
+          "@@ -1,4 +1,4 @@",
+          " export const config = {",
+          `-  private_key: Bearer old-${bearerCanary}`,
+          `+  private_key: Bearer ${bearerCanary}`,
+          `-  payload: ${JSON.stringify(JSON.stringify({ token: `old-${slashCanary}\\` }))}`,
+          `+  payload: ${doubled}`,
+          " };",
+          "",
+        ].join("\n"),
+      ),
+    );
+    const serialized = JSON.stringify(result.record);
+    assert.equal(serialized.includes(bearerCanary), false, bearerCanary);
+    assert.equal(serialized.includes(slashCanary), false, slashCanary);
+    assert.equal(serialized.includes("[redacted]"), true);
   });
 
   test("deleted and added secret canaries stay redacted in exported records", () => {

@@ -457,6 +457,33 @@ test.describe("local review viewer", () => {
     await expect(page.locator("#error")).toContainText("Unknown schema.");
     await expect(page.getByText("email became required")).toBeVisible();
 
+    const sourced = firstReview();
+    (sourced.evidence[0] as { sourceId?: string }).sourceId = "run-review";
+    sourced.summary = "Schema-compatible sourceId stays accepted.";
+    await chooseFile(page, writeJson(space.dir, "source-id.json", sourced));
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const extraEvidence = firstReview();
+    (extraEvidence.evidence[0] as { extra?: boolean }).extra = true;
+    extraEvidence.summary = "Unknown evidence keys must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "extra-evidence.json", extraEvidence));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const crlfLine = firstReview();
+    crlfLine.details.files[0].hunks[0].lines[0] = `${crlfLine.details.files[0].hunks[0].lines[0]}\n+injected`;
+    crlfLine.summary = "CRLF hunk lines must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "crlf-line.json", crlfLine));
+    await expect(page.locator("#error")).toContainText("Unknown schema.");
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
+    const crlfHeader = firstReview();
+    crlfHeader.details.files[0].hunks[0].header = `${crlfHeader.details.files[0].hunks[0].header}\r`;
+    crlfHeader.summary = "CRLF hunk headers must fail closed.";
+    await chooseFile(page, writeJson(space.dir, "crlf-header.json", crlfHeader));
+    await expect(page.locator("#error")).toContainText(/Unknown schema|Malformed ranges/);
+    await expect(page.getByText("Schema-compatible sourceId stays accepted.")).toBeVisible();
+
     const hostile = firstReview();
     hostile.details.findings[0].claim =
       '<img src=x onerror="window.__fromData=true"><script>window.__fromData=true</script>';

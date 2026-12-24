@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-0HAQwlv7EKUz48d8kd6zPLp82y6z47nkqJy+UGBN/9c='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; child-src 'none'; script-src 'sha256-wXHSEwiJ9g00LhoHTHBFHNJ5njnnSimOMs3sFG1L2Ns='; style-src 'sha256-Qd80OkPgsC9XrqJ0HaTzkdr1B5XByacy5HzimaVHDso='"
     />
     <title>CodeByBen review</title>
     <style>
@@ -330,6 +330,21 @@
         ];
         var FLOW_KEYS = ["from", "to", "hunk", "kind"];
         var EVIDENCE_KEYS = ["id", "kind", "locator", "observation"];
+        var EVIDENCE_OPTIONAL = [
+          "checkId",
+          "executed",
+          "exitCode",
+          "signal",
+          "outcome",
+          "scope",
+          "command",
+          "sourceId",
+          "revision",
+          "executedCount",
+          "failureCount",
+        ];
+        var CHECK_IDS = ["review", "retained", "correctness", "checkpoint", "proof"];
+        var EVIDENCE_OUTCOMES = ["pass", "fail", "skipped", "aborted", "missing"];
         var current = null;
         var notes = [];
         var selectedPath = "";
@@ -423,8 +438,12 @@
           return true;
         }
 
+        function hasBreak(value) {
+          return String(value).indexOf("\n") !== -1 || String(value).indexOf("\r") !== -1;
+        }
+
         function validHeader(header) {
-          return nonempty(header) && HEADER_RE.test(header);
+          return nonempty(header) && !hasBreak(header) && HEADER_RE.test(header);
         }
 
         function hunkCountsMatch(hunk) {
@@ -449,7 +468,38 @@
 
         function validLine(line) {
           if (line === NO_NEWLINE) return true;
-          return nonempty(line) && /^[ +\-]/.test(line);
+          return nonempty(line) && !hasBreak(line) && /^[ +\-]/.test(line);
+        }
+
+        function integer(value) {
+          return typeof value === "number" && isFinite(value) && Math.floor(value) === value;
+        }
+
+        function validEvidenceExtras(entry) {
+          if (Object.hasOwn(entry, "checkId") && CHECK_IDS.indexOf(entry.checkId) === -1) return false;
+          if (Object.hasOwn(entry, "executed") && typeof entry.executed !== "boolean") return false;
+          if (Object.hasOwn(entry, "exitCode") && !integer(entry.exitCode)) return false;
+          if (Object.hasOwn(entry, "signal") && !nonempty(entry.signal)) return false;
+          if (Object.hasOwn(entry, "outcome") && EVIDENCE_OUTCOMES.indexOf(entry.outcome) === -1) {
+            return false;
+          }
+          if (Object.hasOwn(entry, "scope") && !nonempty(entry.scope)) return false;
+          if (Object.hasOwn(entry, "command") && !nonempty(entry.command)) return false;
+          if (Object.hasOwn(entry, "sourceId") && !nonempty(entry.sourceId)) return false;
+          if (Object.hasOwn(entry, "revision") && !nonempty(entry.revision)) return false;
+          if (
+            Object.hasOwn(entry, "executedCount") &&
+            (!integer(entry.executedCount) || entry.executedCount < 0)
+          ) {
+            return false;
+          }
+          if (
+            Object.hasOwn(entry, "failureCount") &&
+            (!integer(entry.failureCount) || entry.failureCount < 0)
+          ) {
+            return false;
+          }
+          return true;
         }
 
         function stringId(value) {
@@ -498,8 +548,9 @@
           var evidenceIds = [];
           var evidenceIndex = new Map();
           record.evidence.forEach(function (entry) {
-            if (!keysExact(entry, EVIDENCE_KEYS)) fail("Unknown schema.");
+            if (!keysWithOptional(entry, EVIDENCE_KEYS, EVIDENCE_OPTIONAL)) fail("Unknown schema.");
             if (!stringId(entry.id) || !nonempty(entry.observation)) fail("Unknown schema.");
+            if (!validEvidenceExtras(entry)) fail("Unknown schema.");
             if (["observed", "reported", "inferred", "proposed"].indexOf(entry.kind) === -1) {
               fail("Unknown schema.");
             }

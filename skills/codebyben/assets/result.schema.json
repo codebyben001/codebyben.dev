@@ -84,15 +84,23 @@
           }
         },
         "observation": { "type": "string", "minLength": 1 },
+        "checkId": {
+          "type": "string",
+          "enum": ["review", "retained", "correctness", "checkpoint", "proof"]
+        },
         "executed": { "type": "boolean" },
         "exitCode": { "type": "integer" },
+        "signal": { "type": "string", "minLength": 1 },
         "outcome": {
           "type": "string",
           "enum": ["pass", "fail", "skipped", "aborted", "missing"]
         },
         "scope": { "type": "string", "minLength": 1 },
         "command": { "type": "string", "minLength": 1 },
-        "sourceId": { "type": "string", "minLength": 1 }
+        "sourceId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "executedCount": { "type": "integer", "minimum": 0 },
+        "failureCount": { "type": "integer", "minimum": 0 }
       }
     }
   }

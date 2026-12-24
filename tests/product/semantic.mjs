@@ -10,6 +10,8 @@ const UNTRUSTED_FIELDS = [
   "ready",
 ];
 
+const TERMINAL_OUTCOMES = new Set(["pass", "fail", "skipped", "aborted", "missing"]);
+
 export function uniqueIds(values) {
   return values.length === new Set(values).size;
 }
@@ -27,134 +29,82 @@ function citedEvidence(record, check) {
   return (check?.evidenceIds ?? []).map((id) => byId.get(id)).filter(Boolean);
 }
 
-function supportingObserved(record, check) {
-  return citedEvidence(record, check).filter(
-    (entry) => entry.kind === "observed" && evidenceSupportsCheck(check, entry),
+function isInteger(value) {
+  return Number.isInteger(value);
+}
+
+function tapFailCount(observation) {
+  let count = null;
+  for (const line of String(observation ?? "").split(/\r?\n/)) {
+    const match = line.trim().match(/^#\s*fail\s+(\d+)$/);
+    if (match) count = Number(match[1]);
+  }
+  return count;
+}
+
+function tapNotOk(observation) {
+  return String(observation ?? "")
+    .split(/\r?\n/)
+    .some((line) => /^not ok\b/.test(line.trim()));
+}
+
+function hasTerminatingSignal(entry) {
+  return typeof entry?.signal === "string" && entry.signal.trim().length > 0;
+}
+
+function typedFieldsPresent(entry) {
+  return (
+    entry?.checkId !== undefined ||
+    entry?.executed !== undefined ||
+    entry?.sourceId !== undefined ||
+    entry?.revision !== undefined ||
+    entry?.outcome !== undefined ||
+    entry?.exitCode !== undefined ||
+    entry?.signal !== undefined ||
+    entry?.executedCount !== undefined ||
+    entry?.failureCount !== undefined
   );
 }
 
-function unverifiedOnly(record, check) {
-  const cited = citedEvidence(record, check);
-  if (cited.length === 0) return true;
-  if (supportingObserved(record, check).length > 0) return false;
-  return true;
-}
-
-function observationText(entry) {
-  return `${entry?.locator ?? ""} ${entry?.observation ?? ""} ${entry?.command ?? ""}`;
-}
-
-function structuredResult(entry) {
-  if (!entry || typeof entry !== "object") return null;
-  const has =
-    entry.executed !== undefined ||
-    entry.exitCode !== undefined ||
-    entry.outcome !== undefined ||
-    entry.command !== undefined ||
-    entry.sourceId !== undefined ||
-    entry.scope !== undefined;
-  if (!has) return null;
-  return {
-    executed: entry.executed === true,
-    exitCode: entry.exitCode,
-    outcome: entry.outcome,
-    scope: entry.scope,
-    command: entry.command,
-    sourceId: entry.sourceId,
-  };
-}
-
-function incompleteExecutionText(text) {
-  return /\b(?:not run|never ran|no tests? executed|did not (?:run|execute)|was not (?:run|executed)|were not (?:run|executed)|tests? did not execute|skipped|aborted(?:\s+before\s+execution)?)\b/i.test(
-    String(text ?? ""),
-  );
-}
-
-function hasExecutionAndResult(text) {
-  const value = String(text ?? "");
-  if (incompleteExecutionText(value)) return false;
-  const executed =
-    /\b(?:passed|failed|ran|executed|exited|exit status|exit code|not ok|npm ERR!|#\s*(?:pass|fail|tests))\b/i.test(
-      value,
-    );
-  const result =
-    /\b(?:passed|failed|failure|not ok|#\s*(?:pass|fail|tests)\s*\d*|exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?\s*[:=]?\s*\d+|npm ERR!|Failed:\s*\d+)\b/i.test(
-      value,
-    );
-  return executed && result;
-}
-
-function evidenceSupportsCheck(check, entry) {
-  const locator = String(entry?.locator ?? "");
-  const text = observationText(entry);
-  const structured = structuredResult(entry);
-  if (structured) {
-    if (structured.executed !== true) return false;
-    if (incompleteExecutionText(text)) return false;
-    if (check?.id === "correctness") {
-      return (
-        structured.outcome === "pass" ||
-        structured.outcome === "fail" ||
-        structured.exitCode !== undefined ||
-        hasExecutionAndResult(text)
-      );
-    }
-    return structured.outcome !== "skipped" && structured.outcome !== "aborted";
-  }
-  if (incompleteExecutionText(text)) return false;
-  if (check?.id === "correctness") {
-    if (/(^|\/)readme(\.|$)/i.test(locator) && !hasExecutionAndResult(text)) {
-      return false;
-    }
-    return hasExecutionAndResult(text);
-  }
-  return true;
-}
-
-function structuredFailure(entry) {
-  if (entry?.executed === false) return false;
-  if (entry?.exitCode !== undefined && Number(entry.exitCode) !== 0) return true;
-  if (entry?.status === "fail" || entry?.outcome === "fail") return true;
-  if (entry?.failed === true) return true;
-  if (Number(entry?.failedCount) > 0) return true;
+export function observedFailure(entry) {
+  if (!entry || entry.kind !== "observed") return false;
+  if (isInteger(entry.failureCount) && entry.failureCount > 0) return true;
+  if (entry.outcome === "fail") return true;
+  if (isInteger(entry.exitCode) && entry.exitCode !== 0) return true;
+  if (hasTerminatingSignal(entry)) return true;
+  const tapFails = tapFailCount(entry.observation);
+  if (tapFails !== null && tapFails > 0) return true;
+  if (tapNotOk(entry.observation)) return true;
   return false;
 }
 
-function stripZeroFailures(text) {
-  return String(text ?? "")
-    .replace(/\b0\s+tests?\s+failed\b/gi, "")
-    .replace(/\b0\s+failed\b/gi, "")
-    .replace(/\bfailed\s*[:=]\s*0\b/gi, "")
-    .replace(/\bfailures?\s*[:=]\s*0\b/gi, "")
-    .replace(/#\s*fail\s+0\b/gi, "");
+function typedPass(record, check, entry) {
+  if (!entry || entry.kind !== "observed") return false;
+  if (observedFailure(entry)) return false;
+  if (entry.checkId !== check.id) return false;
+  if (entry.scope !== record.scope) return false;
+  if (entry.executed !== true) return false;
+  if (typeof entry.sourceId !== "string" || entry.sourceId.length === 0) return false;
+  if (entry.revision !== record.revision) return false;
+  if (entry.outcome !== "pass") return false;
+  if (!TERMINAL_OUTCOMES.has(entry.outcome)) return false;
+  if (hasTerminatingSignal(entry)) return false;
+  if (!isInteger(entry.exitCode) || entry.exitCode !== 0) return false;
+  if (!isInteger(entry.executedCount) || entry.executedCount <= 0) return false;
+  if (!isInteger(entry.failureCount) || entry.failureCount !== 0) return false;
+  return true;
 }
 
-export function observedFailureText(text) {
-  const value = String(text ?? "");
-  if (/\bexit status\s*[:=]?\s*[1-9]\d*\b/i.test(value)) return true;
-  if (/\bexit(?:ed)?(?:\s+with)?(?:\s+code)?\s*[:=]?\s*[1-9]\d*\b/i.test(value)) return true;
-  if (/(?:^|\n)not ok\b/i.test(value) || /\bnot ok\s+\d+/i.test(value)) return true;
-  if (/(?:^|\n)#\s*fail\s+[1-9]\d*/i.test(value)) return true;
-  if (/\bnpm ERR!\s+code\s+[1-9]\d*\b/i.test(value)) return true;
-  const stripped = stripZeroFailures(value);
-  if (/\b[1-9]\d*\s+tests?\s+failed\b/i.test(stripped)) return true;
-  if (/\btests?\s+failed\b/i.test(stripped)) return true;
-  return (
-    /\b(?:failed|failure)\b/i.test(stripped) &&
-    /\b(?:test|tests|command|check|correctness)\b/i.test(stripped)
-  );
+function supportingObserved(record, check) {
+  return citedEvidence(record, check).filter((entry) => typedPass(record, check, entry));
+}
+
+function unverifiedOnly(record, check) {
+  return supportingObserved(record, check).length === 0;
 }
 
 function observedFailureCited(record, check) {
-  return citedEvidence(record, check).some((entry) => {
-    if (entry.kind !== "observed") return false;
-    if (structuredFailure(entry)) return true;
-    const structured = structuredResult(entry);
-    if (structured && structured.executed === true && structured.outcome === "pass") {
-      return observedFailureText(entry.observation) || observedFailureText(entry.command);
-    }
-    return observedFailureText(entry.observation) || observedFailureText(entry.command);
-  });
+  return citedEvidence(record, check).some((entry) => observedFailure(entry));
 }
 
 function requiredObservedFailure(record) {
@@ -272,6 +222,18 @@ export function semanticErrors(record, options = {}) {
       record.outcome !== "INCOMPLETE"
     ) {
       errors.push(`missing check ${check.id} hid an observed failure`);
+    }
+    if (record.outcome === "READY_FOR_REVIEW" && check.status === "pass") {
+      for (const entry of citedEvidence(record, check)) {
+        if (
+          typedFieldsPresent(entry) &&
+          !typedPass(record, check, entry) &&
+          entry.kind === "observed"
+        ) {
+          errors.push(`typed evidence ${check.id} is incomplete`);
+          break;
+        }
+      }
     }
   }
 

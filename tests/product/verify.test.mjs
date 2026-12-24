@@ -279,10 +279,49 @@ function runVerify(fixture) {
   const currentRevision = fixture.currentRevision || "unknown";
   const endingRevision = fixture.endingRevision || currentRevision;
 
-  const addEvidence = (evidence, kind, locator, observation) => {
+  const addEvidence = (evidence, kind, locator, observation, typed) => {
     const id = `e${evidence.length + 1}`;
-    evidence.push({ id, kind, locator, observation });
+    evidence.push({ id, kind, locator, observation, ...(typed ?? {}) });
     return id;
+  };
+
+  const typedResult = (checkId, status) => {
+    if (status === "fail") {
+      return {
+        checkId,
+        scope: fixture.scope,
+        executed: true,
+        sourceId: `run-${checkId}`,
+        revision: currentRevision,
+        outcome: "fail",
+        exitCode: 1,
+        executedCount: 1,
+        failureCount: 1,
+      };
+    }
+    if (status === "pass") {
+      return {
+        checkId,
+        scope: fixture.scope,
+        executed: true,
+        sourceId: `run-${checkId}`,
+        revision: currentRevision,
+        outcome: "pass",
+        exitCode: 0,
+        executedCount: 1,
+        failureCount: 0,
+      };
+    }
+    return {
+      checkId,
+      scope: fixture.scope,
+      executed: false,
+      sourceId: `run-${checkId}`,
+      revision: currentRevision,
+      outcome: status === "na" ? "skipped" : "missing",
+      executedCount: 0,
+      failureCount: 0,
+    };
   };
 
   if (fixture.permissions?.read !== true) {
@@ -348,6 +387,7 @@ function runVerify(fixture) {
         review.kind || "observed",
         review.locator || fixture.scope,
         review.observation || review.reason || "The change was summarized on this revision.",
+        typedResult("review", reviewStatus),
       ),
     ],
     reason: review.reason || "The change was summarized on this revision.",
@@ -371,6 +411,7 @@ function runVerify(fixture) {
           retained.kind || "observed",
           retained.locator || fixture.scope,
           retained.reason || "Retained cases apply to this change.",
+          typedResult("retained", retained.status ?? "missing"),
         ),
       ],
       reason: retained.reason || "Retained cases apply to this change.",
@@ -388,6 +429,7 @@ function runVerify(fixture) {
           "observed",
           fixture.scope,
           "No claimed regression and no existing retained suite apply.",
+          typedResult("retained", "na"),
         ),
       ],
       reason: "No claimed regression and no existing retained suite apply.",
@@ -413,6 +455,7 @@ function runVerify(fixture) {
           "observed",
           fixture.scope,
           "An applicable check was skipped without cause.",
+          typedResult("correctness", "missing"),
         ),
       ],
       reason: "An applicable check was skipped without cause.",
@@ -430,6 +473,7 @@ function runVerify(fixture) {
           "observed",
           fixture.scope,
           correctness.skipReason || "An inapplicable check needs a concrete reason.",
+          typedResult("correctness", correctness.skipReason ? "na" : "missing"),
         ),
       ],
       reason: correctness.skipReason || "An inapplicable check needs a concrete reason.",
@@ -452,6 +496,7 @@ function runVerify(fixture) {
           sameRevision
             ? "The saved log was attributed and marked as reported."
             : "The saved log does not match this revision.",
+          typedResult("correctness", sameRevision && attributed ? log.status || "pass" : "missing"),
         ),
       ],
       reason:
@@ -485,6 +530,7 @@ function runVerify(fixture) {
             "observed",
             fixture.scope,
             "The TypeScript compiler is missing. No compiler was fetched.",
+            typedResult("correctness", "missing"),
           ),
         ],
         reason: "The TypeScript compiler is missing. No compiler was fetched.",
@@ -502,6 +548,7 @@ function runVerify(fixture) {
             "observed",
             fixture.scope,
             "No applicable type check or tests were found.",
+            typedResult("correctness", "missing"),
           ),
         ],
         reason: "No applicable type check or tests were found.",
@@ -521,6 +568,7 @@ function runVerify(fixture) {
             correctness.needsNewDependencies === true
               ? "The check needs new dependencies and was not run."
               : "Execution was untrusted or unapproved, so the command was not run.",
+            typedResult("correctness", "missing"),
           ),
         ],
         reason:
@@ -544,6 +592,7 @@ function runVerify(fixture) {
               "observed",
               "command",
               `The command failed to start: ${ran.error}`,
+              typedResult("correctness", "fail"),
             ),
           ],
           reason: "Command failure: the approved runner did not start.",
@@ -562,6 +611,7 @@ function runVerify(fixture) {
               "observed",
               "command",
               testFailure ? "The existing project tests failed." : "The approved command failed.",
+              typedResult("correctness", "fail"),
             ),
           ],
           reason: testFailure
@@ -581,6 +631,7 @@ function runVerify(fixture) {
               "observed",
               "command",
               "The approved project check passed on this revision.",
+              typedResult("correctness", "pass"),
             ),
           ],
           reason:
@@ -603,6 +654,7 @@ function runVerify(fixture) {
           "observed",
           fixture.scope,
           `The required tool ${correctness.missingTool} is missing.`,
+          typedResult("correctness", "missing"),
         ),
       ],
       reason: `The required tool ${correctness.missingTool} is missing.`,
@@ -615,7 +667,13 @@ function runVerify(fixture) {
       revision: currentRevision,
       method: correctness.method || "project check",
       evidenceIds: [
-        addEvidence(evidence, "observed", fixture.scope, "Command failure on this revision."),
+        addEvidence(
+          evidence,
+          "observed",
+          fixture.scope,
+          "Command failure on this revision.",
+          typedResult("correctness", "fail"),
+        ),
       ],
       reason: "Command failure on this revision.",
     };
@@ -627,7 +685,13 @@ function runVerify(fixture) {
       revision: currentRevision,
       method: correctness.method || "project tests",
       evidenceIds: [
-        addEvidence(evidence, "observed", fixture.scope, "Observed test failure on this revision."),
+        addEvidence(
+          evidence,
+          "observed",
+          fixture.scope,
+          "Observed test failure on this revision.",
+          typedResult("correctness", "fail"),
+        ),
       ],
       reason: "Observed test failure on this revision.",
     };
@@ -644,6 +708,7 @@ function runVerify(fixture) {
           correctness.kind || "observed",
           correctness.locator || fixture.scope,
           correctness.reason || "The applicable project check was recorded.",
+          typedResult("correctness", correctness.status),
         ),
       ],
       reason: correctness.reason || "The applicable project check was recorded.",
@@ -656,7 +721,13 @@ function runVerify(fixture) {
       revision: currentRevision,
       method: "none",
       evidenceIds: [
-        addEvidence(evidence, "observed", fixture.scope, "Correctness evidence is missing."),
+        addEvidence(
+          evidence,
+          "observed",
+          fixture.scope,
+          "Correctness evidence is missing.",
+          typedResult("correctness", "missing"),
+        ),
       ],
       reason: "Correctness evidence is missing.",
     };
@@ -697,6 +768,7 @@ function runVerify(fixture) {
           fieldPresent
             ? `Observed ${rule.field}=${JSON.stringify(rule.actual)} against expected ${JSON.stringify(rule.expected)}.`
             : "The checkpoint field was missing.",
+          typedResult("checkpoint", status),
         ),
       ],
       reason,
@@ -714,6 +786,7 @@ function runVerify(fixture) {
           "observed",
           fixture.scope,
           "The work is not resumable and no checkpoint rule was supplied.",
+          typedResult("checkpoint", "na"),
         ),
       ],
       reason: "The work is not resumable and no checkpoint rule was supplied.",
@@ -738,6 +811,7 @@ function runVerify(fixture) {
           (proofReady
             ? "The draft records the change, risks, checks, omissions and next person."
             : "The evidence draft is incomplete."),
+        typedResult("proof", fixture.proof?.status || (proofReady ? "pass" : "missing")),
       ),
     ],
     reason:
@@ -760,6 +834,7 @@ function runVerify(fixture) {
   const outcome = expectedVerifyOutcome(
     {
       revision: currentRevision,
+      scope: fixture.scope,
       evidence,
       details: { checks: ordered, humanRequired: true },
     },
@@ -1339,6 +1414,9 @@ describe("codebyben verify", () => {
     const cited = hidden.evidence.find((entry) => entry.id === correctness.evidenceIds[0]);
     cited.kind = "observed";
     cited.observation = "Existing tests failed.";
+    cited.outcome = "fail";
+    cited.exitCode = 1;
+    cited.failureCount = 1;
     hidden.outcome = "REPORTED";
     assert.notEqual(expectedVerifyOutcome(hidden), "READY_FOR_REVIEW");
     assert.notEqual(expectedVerifyOutcome(hidden), "REPORTED");
@@ -1365,29 +1443,141 @@ describe("codebyben verify", () => {
     assert.notDeepEqual(verifyErrors(forged), []);
   });
 
-  test("observed failure detection catches exit status and TAP without zero-failed false positives", () => {
+  test("typed evidence contract table covers readiness and failure cases", () => {
     const ready = runVerify(baseFixture()).record;
+    assert.equal(expectedVerifyOutcome(ready), "READY_FOR_REVIEW");
+    assert.deepEqual(semanticErrors(ready), []);
     const correctnessId = ready.details.checks.find((entry) => entry.id === "correctness")
       .evidenceIds[0];
-    const exitStatus = structuredClone(ready);
-    exitStatus.evidence.find((entry) => entry.id === correctnessId).observation =
-      "The command ended with exit status 1.";
-    const tap = structuredClone(ready);
-    tap.evidence.find((entry) => entry.id === correctnessId).observation = "not ok 1 - add";
-    const zeroFailed = structuredClone(ready);
-    zeroFailed.evidence.find((entry) => entry.id === correctnessId).observation =
-      "20 tests passed, 0 tests failed.";
-    const zeroFailedShort = structuredClone(ready);
-    zeroFailedShort.evidence.find((entry) => entry.id === correctnessId).observation =
-      "The existing tests recorded 0 failed.";
-    assert.equal(expectedVerifyOutcome(exitStatus), "BLOCK");
-    assert.notDeepEqual(semanticErrors(exitStatus), []);
-    assert.equal(expectedVerifyOutcome(tap), "BLOCK");
-    assert.notDeepEqual(semanticErrors(tap), []);
-    assert.equal(expectedVerifyOutcome(zeroFailed), "READY_FOR_REVIEW");
-    assert.deepEqual(semanticErrors(zeroFailed), []);
-    assert.equal(expectedVerifyOutcome(zeroFailedShort), "READY_FOR_REVIEW");
-    assert.deepEqual(semanticErrors(zeroFailedShort), []);
+    const typedPass = {
+      checkId: "correctness",
+      scope: "src/app.ts",
+      executed: true,
+      sourceId: "run-correctness",
+      revision: "abc111",
+      outcome: "pass",
+      exitCode: 0,
+      executedCount: 1,
+      failureCount: 0,
+    };
+    const cases = [
+      {
+        name: "typed pass stays ready",
+        patch: typedPass,
+        outcome: "READY_FOR_REVIEW",
+      },
+      {
+        name: "typed pass with failed 0 prose stays ready",
+        patch: { ...typedPass, observation: "Tests passed: failed 0" },
+        outcome: "READY_FOR_REVIEW",
+      },
+      {
+        name: "executed skipped exit 0",
+        patch: { ...typedPass, outcome: "skipped", exitCode: 0 },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "executed aborted exit 0",
+        patch: { ...typedPass, outcome: "aborted", exitCode: 0 },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "zero executed count",
+        patch: { ...typedPass, executedCount: 0 },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "prose no tests found",
+        stripTyped: true,
+        patch: { observation: "no tests found, exit 0" },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "conditional pass prose",
+        stripTyped: true,
+        patch: { observation: "If the tests had run they would have passed." },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "historical pass prose",
+        stripTyped: true,
+        patch: { observation: "Tests passed last week on another snapshot." },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "exited with status 2 prose",
+        stripTyped: true,
+        patch: { observation: "exited with status 2" },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "typed exit code 2",
+        patch: { ...typedPass, outcome: "fail", exitCode: 2, failureCount: 0 },
+        outcome: "BLOCK",
+      },
+      {
+        name: "exit 0 with failure count 1",
+        patch: { ...typedPass, exitCode: 0, failureCount: 1 },
+        outcome: "BLOCK",
+      },
+      {
+        name: "TAP # fail 1",
+        patch: { ...typedPass, observation: "# fail 1" },
+        outcome: "BLOCK",
+      },
+      {
+        name: "TAP not ok",
+        patch: { ...typedPass, observation: "not ok 1 - add" },
+        outcome: "BLOCK",
+      },
+      {
+        name: "terminating signal",
+        patch: { ...typedPass, signal: "SIGTERM" },
+        outcome: "BLOCK",
+      },
+      {
+        name: "prose Tests passed failed 0 does not block",
+        stripTyped: true,
+        patch: { observation: "Tests passed: failed 0" },
+        outcome: "INCOMPLETE",
+      },
+      {
+        name: "prose pass cannot promote",
+        stripTyped: true,
+        patch: { observation: "The existing project tests passed on this revision." },
+        outcome: "INCOMPLETE",
+      },
+    ];
+    for (const entry of cases) {
+      const forged = structuredClone(ready);
+      const cited = forged.evidence.find((item) => item.id === correctnessId);
+      if (entry.stripTyped) {
+        for (const key of [
+          "checkId",
+          "scope",
+          "executed",
+          "sourceId",
+          "revision",
+          "outcome",
+          "exitCode",
+          "signal",
+          "executedCount",
+          "failureCount",
+          "command",
+        ]) {
+          delete cited[key];
+        }
+      }
+      Object.assign(cited, entry.patch);
+      forged.outcome = "READY_FOR_REVIEW";
+      assert.equal(expectedVerifyOutcome(forged), entry.outcome, entry.name);
+      if (entry.outcome === "READY_FOR_REVIEW") {
+        forged.outcome = entry.outcome;
+        assert.deepEqual(semanticErrors(forged), [], entry.name);
+      } else {
+        assert.notDeepEqual(semanticErrors(forged), [], entry.name);
+      }
+    }
   });
 
   test("reportedVerified stays aligned between verdict and semantic errors", () => {
@@ -1427,56 +1617,36 @@ describe("codebyben verify", () => {
   test("missing skipped and aborted correctness evidence cannot yield readiness", () => {
     const ready = runVerify(baseFixture()).record;
     const cases = [
-      "Tests not run.",
-      "README documents a test command; no tests executed",
-      "npm test exited with code 0; tests did not execute",
-      "npm test aborted before execution",
+      { executed: false, outcome: "missing", executedCount: 0 },
+      { executed: true, outcome: "skipped", exitCode: 0, executedCount: 1, failureCount: 0 },
+      { executed: true, outcome: "aborted", exitCode: 0, executedCount: 1, failureCount: 0 },
+      { executed: true, outcome: "pass", exitCode: 0, executedCount: 0, failureCount: 0 },
     ];
-    for (const observation of cases) {
+    for (const patch of cases) {
       const forged = structuredClone(ready);
       const id = forged.details.checks.find((entry) => entry.id === "correctness").evidenceIds[0];
-      forged.evidence.find((entry) => entry.id === id).observation = observation;
-      assert.equal(expectedVerifyOutcome(forged), "INCOMPLETE", observation);
-      assert.notDeepEqual(semanticErrors(forged), [], observation);
+      Object.assign(
+        forged.evidence.find((entry) => entry.id === id),
+        patch,
+      );
+      forged.outcome = "READY_FOR_REVIEW";
+      assert.equal(expectedVerifyOutcome(forged), "INCOMPLETE", JSON.stringify(patch));
+      assert.notDeepEqual(semanticErrors(forged), [], JSON.stringify(patch));
     }
   });
 
-  test("structured and unstructured negative results block without zero-failure false positives", () => {
+  test("reported proof plus unrelated observed review evidence cannot yield readiness", () => {
     const ready = runVerify(baseFixture()).record;
-    const correctnessId = ready.details.checks.find((entry) => entry.id === "correctness")
-      .evidenceIds[0];
-    const cases = [
-      "Exit status: 1",
-      "# fail 1",
-      "npm ERR! code 1",
-      "not failure during preparation; later 1 test failed.",
-    ];
-    for (const observation of cases) {
-      const forged = structuredClone(ready);
-      forged.evidence.find((entry) => entry.id === correctnessId).observation = observation;
-      assert.equal(expectedVerifyOutcome(forged), "BLOCK", observation);
-      assert.notDeepEqual(semanticErrors(forged), [], observation);
-    }
-    const structured = structuredClone(ready);
-    Object.assign(
-      structured.evidence.find((entry) => entry.id === correctnessId),
-      {
-        executed: true,
-        exitCode: 1,
-        outcome: "fail",
-        scope: "src/app.ts",
-        command: "node --test test.mjs",
-        sourceId: correctnessId,
-        observation: "The command completed.",
-      },
-    );
-    assert.equal(expectedVerifyOutcome(structured), "BLOCK");
-    assert.notDeepEqual(semanticErrors(structured), []);
-    const zero = structuredClone(ready);
-    zero.evidence.find((entry) => entry.id === correctnessId).observation =
-      "Tests passed. Failed: 0";
-    assert.equal(expectedVerifyOutcome(zero), "READY_FOR_REVIEW");
-    assert.deepEqual(semanticErrors(zero), []);
+    const forged = structuredClone(ready);
+    const proof = forged.details.checks.find((entry) => entry.id === "proof");
+    const proofEntry = forged.evidence.find((entry) => entry.id === proof.evidenceIds[0]);
+    proofEntry.kind = "reported";
+    const reviewId = forged.details.checks.find((entry) => entry.id === "review").evidenceIds[0];
+    proof.evidenceIds = [...proof.evidenceIds, reviewId];
+    forged.outcome = "READY_FOR_REVIEW";
+    assert.equal(expectedVerifyOutcome(forged), "INCOMPLETE");
+    assert.notDeepEqual(semanticErrors(forged), []);
+    assert.notDeepEqual(verifyErrors(forged), []);
   });
 
   test("reportedVerified cannot promote reported-only proof to readiness", () => {
