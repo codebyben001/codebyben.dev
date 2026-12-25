@@ -16,14 +16,14 @@ function line(children, style) {
 const copy = line(
   [
     line("CODEBYBEN   /   AGENT SKILLS", { color: "#914011", fontSize: 23, letterSpacing: 1 }),
-    line("Factory", { fontFamily: "Instrument Serif", fontSize: 208, letterSpacing: -8 }),
-    line("Code, review and handoff", { fontSize: 29, letterSpacing: -1 }),
+    line("Factory", { fontFamily: "Instrument Serif", fontSize: 172, letterSpacing: -6 }),
+    line("npx skills add codebyben.dev", { fontSize: 23, letterSpacing: -0.5 }),
   ],
   {
     boxSizing: "border-box",
     width: 1200,
     height: 630,
-    padding: "132px 64px",
+    padding: "145px 54px",
     background: "#f3ead6",
     color: "#211a14",
     fontFamily: "IBM Plex Mono",
@@ -32,6 +32,11 @@ const copy = line(
   },
 );
 const svg = await satori(copy, { width: 1200, height: 630, fonts });
-const rails = readFileSync(asset("factory-kit.svg"), "utf8");
-const card = svg.replace("</svg>", `<g transform="translate(545 40)">${rails}</g></svg>`);
+const rails = readFileSync(asset("factory-kit.svg"), "utf8").trim();
+const page = readFileSync(asset("factory-kit.html"), "utf8");
+if (!page.includes(rails)) throw new Error("Factory illustration drifted from the page");
+const card = svg.replace(
+  "</svg>",
+  `<g transform="translate(555 109) scale(.73)">${rails}</g></svg>`,
+);
 writeFileSync(asset("og/factory-kit.png"), new Resvg(card).render().asPng());
