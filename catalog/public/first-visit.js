@@ -1,1236 +1,717 @@
-document.documentElement.classList.add("js");
-const factory = document.querySelector("[data-factory]");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const status = document.getElementById("factory-status");
-const verifyStatus = document.getElementById("verify-status");
-const verifyLabel = document.getElementById("verify-pass-label");
-const verifyMark = document.getElementById("verify-mark");
-const marble = document.getElementById("factory-marble");
-const gate = document.getElementById("chapter-gate");
-const gateStatus = document.getElementById("gate-status");
-const finaleProgress = document.getElementById("finale-progress");
-const copy = document.getElementById("copy-request");
-const request = document.getElementById("request-text");
-const trackSvg = document.getElementById("factory-track");
-const railsGroup = document.getElementById("factory-rails");
-const marblePath = document.getElementById("marble-path");
-const schematic = document.getElementById("track-schematic");
-const schematicRails = document.getElementById("schematic-rails");
-const jobs = {
-  review: { panel: "job-review", heading: "job-review-heading" },
-  plan: { panel: "job-plan", heading: "job-plan-heading" },
-  verify: { panel: "job-verify", heading: "job-verify-heading" },
-  compare: { panel: "job-compare", heading: "job-compare-heading" },
-  inspect: { panel: "job-inspect", heading: "inspect-heading" },
-  resume: { panel: "job-resume", heading: "job-resume-heading" },
-};
-const progressOrder = ["launch", "plan", "review", "verify", "compare", "inspect", "gate"];
-const beatOrder = [
-  "launch",
-  "plan",
-  "review",
-  "verify-fail",
-  "verify-retry",
-  "verify-pass",
-  "compare",
-  "inspect",
-  "gate",
-  "exit",
-  "finale",
-];
-const waitCopy = {
-  plan: "Scroll to Plan to continue the sample.",
-  review: "Scroll to Review to continue the sample.",
-  "verify-fail": "Scroll to Verify to continue the check.",
-  "verify-retry": "Scroll to Verify to continue the check.",
-  "verify-pass": "Scroll to Verify to continue the check.",
-  compare: "Scroll to Compare to continue the sample.",
-  inspect: "Scroll to Inspect to continue the sample.",
-  gate: "Scroll to the hold to continue the sample.",
-  exit: "Scroll to the hold to continue the sample.",
-  finale: "Scroll to the overview to finish the sample.",
-};
-let runId = 0;
-let motionId = 0;
-let pathLength = 0;
-let currentLength = 0;
-const timers = new Set();
-const beats = {};
-const arrived = new Set(["launch"]);
-let motionDone = null;
-let waitStop = null;
-const sample = {
-  intent: "idle",
-  beat: "launch",
-  from: "launch",
-  to: "launch",
-  t: 1,
-  moving: false,
-};
-function setStatus(node, text) {
-  if (node) node.textContent = text;
-}
-function setPlanPills(active) {
-  for (const pill of document.querySelectorAll("[data-plan-pill]")) {
-    pill.setAttribute("data-active", pill.dataset.planPill === active ? "true" : "false");
-  }
-  for (const stop of document.querySelectorAll("[data-plan-stop]")) {
-    stop.setAttribute("data-active", stop.dataset.planStop === active ? "true" : "false");
-  }
-}
-function later(fn, ms) {
-  const id = runId;
-  const timer = window.setTimeout(() => {
-    timers.delete(timer);
-    if (id !== runId) return;
-    fn();
-  }, reduceMotion.matches ? 0 : ms);
-  timers.add(timer);
-}
-function finishMotion(ok) {
-  if (!motionDone) return;
-  const done = motionDone;
-  motionDone = null;
-  done(ok);
-}
-function stopWait() {
-  if (!waitStop) return;
-  const stop = waitStop;
-  waitStop = null;
-  stop();
-}
-function cancelRuns() {
-  runId += 1;
-  motionId += 1;
-  sample.moving = false;
-  sample.t = 1;
-  for (const timer of timers) window.clearTimeout(timer);
-  timers.clear();
-  stopWait();
-  finishMotion(false);
-}
-function factoryBox() {
-  return factory.getBoundingClientRect();
-}
-function stageBox(name) {
-  const node = document.querySelector('[data-track-stage="' + name + '"]');
-  const root = factoryBox();
-  const rect = node.getBoundingClientRect();
-  return {
-    x: rect.left - root.left,
-    y: rect.top - root.top,
-    w: rect.width,
-    h: rect.height,
-    cx: rect.left - root.left + rect.width / 2,
-    cy: rect.top - root.top + rect.height / 2,
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const all = (selector) => [...document.querySelectorAll(selector)];
+  const factory = document.querySelector("[data-factory]");
+  const consolePanel = document.querySelector(".console");
+  const marble = byId("factory-marble");
+  const carriage = byId("carriage");
+  const spin = byId("spin");
+  const lens = document.querySelector(".lens");
+  const run = byId("run-sample");
+  const gateBar = byId("gate-bar");
+  const check = byId("run-verify");
+  const replay = byId("replay-sample");
+  const copy = byId("copy-request");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const stacked = matchMedia("(width <= 900px)");
+  const settleMs = 200;
+  const scenes = all("[data-track-stage]");
+  const chapters = scenes.map((scene) => byId("chapter-" + scene.dataset.trackStage));
+  const lastHeadings = chapters.map((chapter) =>
+    [...chapter.querySelectorAll(".job-preview h3")].at(-1),
+  );
+  const branches = all("[data-plan-branch]").map((node) => ({
+    node,
+    signal: node.querySelector(".signal"),
+  }));
+  const stations = all("[data-station]");
+  const overview = all("[data-overview]");
+  const mapStops = all("[data-map-stop], [data-map-rail]");
+  const shortcuts = all("[data-job]");
+  const meter = document.querySelector(".meter span");
+  const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
+  const setText = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
   };
-}
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-function railMarkup(d) {
-  return (
-    '<path class="twin-rail shadow" d="' +
-    d +
-    '"/><path class="twin-rail metal" d="' +
-    d +
-    '"/><path class="twin-rail core" d="' +
-    d +
-    '"/><path class="twin-rail spec" d="' +
-    d +
-    '"/>'
-  );
-}
-function samplePath(path, step) {
-  const length = path.getTotalLength();
-  const steps = Math.max(24, Math.ceil(length / step));
-  const points = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const at = (length * i) / steps;
-    const here = path.getPointAtLength(at);
-    points.push({ at, x: here.x, y: here.y, dx: 0, dy: 1 });
-  }
-  for (let i = 0; i < points.length; i += 1) {
-    const prev = points[Math.max(0, i - 1)];
-    const next = points[Math.min(points.length - 1, i + 1)];
-    points[i].dx = next.x - prev.x;
-    points[i].dy = next.y - prev.y;
-  }
-  return { length, points };
-}
-function offsetSamples(samples, delta) {
-  return samples.points
-    .map((point, index) => {
-      const mag = Math.hypot(point.dx, point.dy) || 1;
-      const x = point.x + (-point.dy / mag) * delta;
-      const y = point.y + (point.dx / mag) * delta;
-      return (index === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2);
-    })
-    .join(" ");
-}
-function nearestLength(samples, x, y, after = 0) {
-  let best = after;
-  let bestDist = Infinity;
-  for (const point of samples.points) {
-    if (point.at + 0.5 < after) continue;
-    const dist = Math.hypot(point.x - x, point.y - y);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = point.at;
-    }
-  }
-  return best;
-}
-function loopPath(cx, cy, r, startAngle, sweep) {
-  const steps = Math.max(18, Math.ceil(Math.abs(sweep) * 10));
-  let d = "";
-  for (let i = 0; i <= steps; i += 1) {
-    const angle = startAngle + (sweep * i) / steps;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    d += " L " + x.toFixed(2) + " " + y.toFixed(2);
-  }
-  return d;
-}
-function trackPaths(g) {
-  const spineX = g.spineX;
-  const inset = g.inset;
-  const launch = g.launch;
-  const plan = g.plan;
-  const review = g.review;
-  const verify = g.verify;
-  const compare = g.compare;
-  const finale = g.finale;
-  const verifyR = g.verifyR;
-  const verifyCy = g.verifyCy;
-  const failCx = g.failCx;
-  const passCx = g.passCx;
-  const planFanX = g.planFanX;
-  const forkTop = g.forkTop;
-  const forkBot = g.forkBot;
-  const forkLeft = g.forkLeft;
-  const forkRight = g.forkRight;
-  const gateY = g.gateY;
-  const gateHoldX = g.gateHoldX;
-  const gateExitX = g.gateExitX;
-  const gateDrop = g.gateDrop;
-  let spine = "M " + spineX.toFixed(2) + " " + (launch.y + inset).toFixed(2);
-  spine += " C " + (spineX + 16).toFixed(2) + " " + (launch.cy - 18).toFixed(2);
-  spine += " " + (spineX - 10).toFixed(2) + " " + (launch.cy + 22).toFixed(2);
-  spine += " " + spineX.toFixed(2) + " " + launch.cy.toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + (plan.y + inset).toFixed(2);
-  spine +=
-    " C " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.cy - 18).toFixed(2) +
-    " " +
-    planFanX.toFixed(2) +
-    " " +
-    (plan.cy - 18).toFixed(2) +
-    " " +
-    planFanX.toFixed(2) +
-    " " +
-    plan.cy.toFixed(2);
-  spine +=
-    " C " +
-    planFanX.toFixed(2) +
-    " " +
-    (plan.cy + 18).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.cy + 18).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.y + plan.h - inset).toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + review.cy.toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + (verify.y + inset).toFixed(2);
-  spine +=
-    " C " +
-    spineX.toFixed(2) +
-    " " +
-    verifyCy.toFixed(2) +
-    " " +
-    (failCx - verifyR - 16).toFixed(2) +
-    " " +
-    verifyCy.toFixed(2) +
-    " " +
-    (failCx - verifyR).toFixed(2) +
-    " " +
-    verifyCy.toFixed(2);
-  const failLoop = loopPath(failCx, verifyCy, verifyR, Math.PI, Math.PI * 2);
-  const failExit = loopPath(failCx, verifyCy, verifyR, Math.PI, -Math.PI);
-  const passLoop = loopPath(passCx, verifyCy, verifyR, Math.PI, Math.PI * 2);
-  const passExit = loopPath(passCx, verifyCy, verifyR, Math.PI, -Math.PI);
-  let afterVerify = failExit;
-  afterVerify += " L " + (passCx - verifyR).toFixed(2) + " " + verifyCy.toFixed(2);
-  afterVerify += passLoop;
-  afterVerify += passExit;
-  afterVerify +=
-    " C " +
-    (passCx + verifyR + 18).toFixed(2) +
-    " " +
-    (verifyCy + verifyR + 8).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (verify.y + verify.h - inset).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (verify.y + verify.h - inset).toFixed(2);
-  afterVerify += " L " + spineX.toFixed(2) + " " + compare.cy.toFixed(2);
-  afterVerify += " L " + forkLeft.toFixed(2) + " " + compare.cy.toFixed(2);
-  const upperFork =
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " L " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  const lowerFork =
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " L " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkLeft.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  let afterFork = " L " + spineX.toFixed(2) + " " + compare.cy.toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + (compare.y + compare.h - inset).toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork += " L " + gateHoldX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork += " L " + gateExitX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork +=
-    " C " +
-    gateExitX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + finale.cy.toFixed(2);
-  const motion =
-    spine +
-    failLoop +
-    failLoop +
-    afterVerify +
-    upperFork +
-    " L " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    lowerFork +
-    afterFork;
-  const display =
-    spine +
-    failLoop +
-    afterVerify +
-    upperFork +
-    afterFork +
-    " M " +
-    forkLeft.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " L " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  return { motion, display };
-}
-function compactGeo(narrow) {
-  const w = narrow ? 280 : 320;
-  const h = narrow ? 360 : 480;
-  const spineX = narrow ? 34 : 42;
-  const inset = narrow ? 16 : 20;
-  const verifyR = narrow ? 15 : 18;
-  const launch = { y: 8, h: narrow ? 40 : 48, cy: narrow ? 28 : 36 };
-  const plan = { y: narrow ? 48 : 58, h: narrow ? 42 : 52, cy: narrow ? 68 : 84 };
-  const review = { cy: narrow ? 98 : 126 };
-  const verify = { y: narrow ? 112 : 144, h: narrow ? 62 : 74 };
-  const verifyCy = narrow ? 142 : 180;
-  const failCx = spineX + (narrow ? 36 : 42);
-  const passCx = failCx + verifyR * 2 + (narrow ? 12 : 16);
-  const planFanX = spineX + (narrow ? 52 : 66);
-  const compare = {
-    y: narrow ? 180 : 222,
-    h: narrow ? 70 : 86,
-    cy: narrow ? 214 : 264,
-  };
-  const forkTop = narrow ? 190 : 236;
-  const forkBot = narrow ? 238 : 292;
-  const forkLeft = spineX + 22;
-  const forkRight = w - 18;
-  const gateY = narrow ? 268 : 332;
-  const gateHoldX = narrow ? 78 : 96;
-  const gateExitX = w - 20;
-  const gateDrop = narrow ? 300 : 372;
-  const finale = { cy: h - 22 };
-  return {
-    w,
-    h,
-    spineX,
-    inset,
-    launch,
-    plan,
-    review,
-    verify,
-    compare,
-    finale,
-    verifyR,
-    verifyCy,
-    failCx,
-    passCx,
-    planFanX,
-    forkTop,
-    forkBot,
-    forkLeft,
-    forkRight,
-    gateY,
-    gateHoldX,
-    gateExitX,
-    gateDrop,
-  };
-}
-function railOffsets(display, delta) {
-  const bits = display.split(/(?=M )/).filter(Boolean);
-  let left = "";
-  let right = "";
-  const live = marblePath.getAttribute("d");
-  for (const bit of bits) {
-    marblePath.setAttribute("d", bit.trim());
-    const bitSamples = samplePath(marblePath, 8);
-    left += (left ? " " : "") + offsetSamples(bitSamples, -delta);
-    right += (right ? " " : "") + offsetSamples(bitSamples, delta);
-  }
-  if (live) marblePath.setAttribute("d", live);
-  return { left, right };
-}
-function paintSchematic() {
-  if (!schematic || !schematicRails || !marblePath || !factory) return;
-  const narrow = factory.clientWidth < 768;
-  const geo = compactGeo(narrow);
-  const route = trackPaths(geo);
-  const rails = railOffsets(route.display, narrow ? 4 : 5);
-  schematic.setAttribute("viewBox", "0 0 " + geo.w + " " + geo.h);
-  schematic.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  schematic.dataset.compact = "true";
-  schematicRails.removeAttribute("transform");
-  const barX = geo.gateHoldX + 8;
-  const barW = Math.max(36, geo.gateExitX - geo.gateHoldX - 16);
-  schematicRails.innerHTML =
-    railMarkup(rails.left) +
-    railMarkup(rails.right) +
-    '<rect class="schematic-gate" x="' +
-    barX.toFixed(1) +
-    '" y="' +
-    (geo.gateY - 7).toFixed(1) +
-    '" width="' +
-    barW.toFixed(1) +
-    '" height="14" rx="2"/>';
-}
-function layoutTrack() {
-  if (!factory || !trackSvg || !marblePath || !railsGroup) return;
-  const root = factoryBox();
-  const width = Math.max(1, factory.clientWidth);
-  const height = Math.max(1, factory.scrollHeight, factory.clientHeight);
-  trackSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
-  trackSvg.setAttribute("width", String(width));
-  trackSvg.setAttribute("height", String(height));
-  trackSvg.style.width = width + "px";
-  trackSvg.style.height = height + "px";
-  const launch = stageBox("launch");
-  const plan = stageBox("plan");
-  const review = stageBox("review");
-  const verify = stageBox("verify");
-  const compare = stageBox("compare");
-  const hold = stageBox("gate");
-  const finale = stageBox("finale");
-  const cradle = document.querySelector(".launch-cradle");
-  const marbleSize = marble ? marble.offsetWidth : 34;
-  const inset = marbleSize / 2 + 10;
-  const spineX = clamp(width < 768 ? 34 : 56, inset, width - inset);
-  if (cradle) {
-    cradle.style.left = spineX - launch.x - cradle.offsetWidth / 2 + "px";
-  }
-  const laneRight = width - inset;
-  const verifyR = clamp(
-    Math.min((verify.h - inset * 2 - 28) / 2.4, (laneRight - spineX - 56) / 5.4),
-    18,
-    34,
-  );
-  const verifyCy = clamp(
-    verify.y + verify.h * 0.42,
-    verify.y + inset + verifyR,
-    verify.y + verify.h - inset - verifyR - 22,
-  );
-  const loopSpan = verifyR * 4 + 28;
-  const loopLeft = clamp(spineX + 32, inset + verifyR, laneRight - loopSpan);
-  const failCx = loopLeft + verifyR;
-  const passCx = failCx + verifyR * 2 + 28;
-  const planFanX = clamp(spineX + Math.min(92, Math.max(48, plan.w * 0.16)), spineX + 36, laneRight - 24);
-  const forkTop = compare.y + compare.h * 0.24;
-  const forkBot = compare.y + compare.h * 0.76;
-  const forkLeft = clamp(spineX + 28, inset, laneRight - 80);
-  const forkRight = clamp(Math.min(compare.x + compare.w - 28, laneRight), forkLeft + 72, laneRight);
-  const gateY = hold.cy;
-  const gateHoldX = clamp(hold.x + hold.w * 0.16, spineX + 36, laneRight - 96);
-  const gateExitX = clamp(hold.x + hold.w * 0.84, gateHoldX + 48, laneRight);
-  const gateDrop = hold.y + hold.h - inset;
-  const route = trackPaths({
-    spineX,
-    inset,
-    launch,
-    plan,
-    review,
-    verify,
-    compare,
-    finale,
-    verifyR,
-    verifyCy,
-    failCx,
-    passCx,
-    planFanX,
-    forkTop,
-    forkBot,
-    forkLeft,
-    forkRight,
-    gateY,
-    gateHoldX,
-    gateExitX,
-    gateDrop,
-  });
-  const motion = route.motion;
-  const display = route.display;
-  marblePath.setAttribute("d", motion);
-  pathLength = marblePath.getTotalLength();
-  const rails = railOffsets(display, 8);
-  const left = rails.left;
-  const right = rails.right;
-  marblePath.setAttribute("d", motion);
-  const motionSamples = samplePath(marblePath, 8);
-  railsGroup.innerHTML =
-    railMarkup(left) +
-    railMarkup(right) +
-    '<text class="mark-label" x="' +
-    failCx.toFixed(1) +
-    '" y="' +
-    (verifyCy + 5).toFixed(1) +
-    '" text-anchor="middle">×</text>' +
-    '<text class="mark-label" x="' +
-    passCx.toFixed(1) +
-    '" y="' +
-    (verifyCy + 5).toFixed(1) +
-    '" text-anchor="middle">✓</text>';
-  beats.launch = nearestLength(motionSamples, spineX, launch.cy);
-  beats.plan = nearestLength(motionSamples, planFanX, plan.cy, beats.launch);
-  beats.review = nearestLength(motionSamples, spineX, review.cy, beats.plan);
-  beats["verify-fail"] = nearestLength(motionSamples, failCx, verifyCy + verifyR, beats.review);
-  beats["verify-retry"] = nearestLength(
-    motionSamples,
-    failCx - verifyR,
-    verifyCy,
-    beats["verify-fail"],
-  );
-  beats["verify-pass"] = nearestLength(
-    motionSamples,
-    passCx + verifyR,
-    verifyCy,
-    beats["verify-retry"],
-  );
-  beats.compare = nearestLength(
-    motionSamples,
-    (forkLeft + forkRight) / 2,
-    forkTop,
-    beats["verify-pass"],
-  );
-  beats.inspect = nearestLength(
-    motionSamples,
-    (forkLeft + forkRight) / 2,
-    forkBot,
-    beats.compare,
-  );
-  beats.gate = nearestLength(motionSamples, gateHoldX, gateY, beats.inspect);
-  beats.exit = nearestLength(motionSamples, gateExitX, gateY, beats.gate);
-  beats.finale = nearestLength(motionSamples, spineX, finale.cy, beats.exit);
-  paintSchematic();
-  factory.dataset.track = "ready";
-  void root;
-}
-function gateLimit() {
-  if (!factory || factory.dataset.gate === "lifted") return pathLength;
-  return beats.gate ?? pathLength;
-}
-function pointOnTrack(length) {
-  const at = clamp(length, 0, pathLength);
-  const local = marblePath.getPointAtLength(at);
-  const svgPoint = trackSvg.createSVGPoint();
-  svgPoint.x = local.x;
-  svgPoint.y = local.y;
-  const screen = svgPoint.matrixTransform(marblePath.getScreenCTM());
-  const root = factoryBox();
-  return {
-    x: screen.x - root.left,
-    y: screen.y - root.top,
-  };
-}
-function paintMarble(length, stage) {
-  if (!marble || !marblePath || !trackSvg) return;
-  length = clamp(length, 0, Math.min(pathLength || length, gateLimit()));
-  const point = pointOnTrack(length);
-  const x = point.x - marble.offsetWidth / 2;
-  const y = point.y - marble.offsetHeight / 2;
-  marble.style.transform = "translate(" + x + "px, " + y + "px)";
-  currentLength = length;
-  if (stage) {
-    marble.dataset.stage = stage;
-    factory.dataset.stage = stage;
-    factory.dataset.beat = stage;
-  }
-  marble.dataset.pathLength = String(Math.round(length));
-}
-function mechanismNode(stage) {
-  if (stage === "inspect" || stage === "compare") {
-    return document.querySelector('[data-track-stage="compare"]');
-  }
-  if (stage.indexOf("verify") === 0) return document.querySelector('[data-track-stage="verify"]');
-  if (stage === "gate" || stage === "exit") return document.querySelector('[data-track-stage="gate"]');
-  return document.querySelector('[data-track-stage="' + stage + '"]');
-}
-function marbleRadius() {
-  const size = marble ? Math.max(marble.offsetWidth, marble.offsetHeight) : 34;
-  return size / 2;
-}
-function pointOnScreen(length) {
-  if (!marblePath || !trackSvg || !pathLength) return null;
-  const at = clamp(length, 0, pathLength);
-  const local = marblePath.getPointAtLength(at);
-  const ctm = marblePath.getScreenCTM();
-  if (!ctm) return null;
-  const svgPoint = trackSvg.createSVGPoint();
-  svgPoint.x = local.x;
-  svgPoint.y = local.y;
-  return svgPoint.matrixTransform(ctm);
-}
-function beatBounds(stage) {
-  const length = beats[stage];
-  if (length !== 0 && !length) return null;
-  const point = pointOnScreen(length);
-  if (!point) return null;
-  const radius = marbleRadius();
-  return {
-    left: point.x - radius,
-    right: point.x + radius,
-    top: point.y - radius,
-    bottom: point.y + radius,
-    cx: point.x,
-    cy: point.y,
-  };
-}
-function mechanismInView(stage) {
-  const bounds = beatBounds(stage);
-  if (!bounds) return false;
-  const radius = marbleRadius();
-  const visibleH = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
-  const visibleW = Math.min(bounds.right, window.innerWidth) - Math.max(bounds.left, 0);
-  const centerVisible =
-    bounds.cx >= 0 &&
-    bounds.cx <= window.innerWidth &&
-    bounds.cy >= 0 &&
-    bounds.cy <= window.innerHeight;
-  return centerVisible && visibleH >= radius && visibleW >= radius;
-}
-function waitHint(stage) {
-  const base = waitCopy[stage];
-  if (!base) return "";
-  const bounds = beatBounds(stage);
-  if (bounds && bounds.bottom < 0) return base.replace("Scroll to", "Scroll back to");
-  return base;
-}
-function whenMechanismInView(stage) {
-  return new Promise((resolve) => {
-    const token = runId;
-    let settled = false;
-    function settle(ok) {
-      if (settled) return;
-      settled = true;
-      stopWait();
-      resolve(ok && token === runId);
-    }
-    function applyHint() {
-      const hint = waitHint(stage);
-      if (!hint) return;
-      if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
-      else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
-      else if (stage === "finale") setStatus(finaleProgress, hint);
-      else setStatus(status, hint);
-    }
-    function check() {
-      if (token !== runId) {
-        settle(false);
-        return;
+
+  // Integrate signed arc length, including turns inside a single rail. The
+  // surface rolls clockwise to the right, unwinds to the left and retraces
+  // the same orientation when scrubbing backwards. Cache only the turns.
+  let rotationDistance = 0;
+  function rollingDistance(path, length) {
+    const turns = [];
+    let x = path.getPointAtLength(0).x;
+    let direction = 0;
+    const count = Math.ceil(length / 6);
+    for (let i = 0; i < count; i++) {
+      const start = (length * i) / count;
+      const next = path.getPointAtLength((length * (i + 1)) / count).x;
+      const sign = Math.sign(next - x) || direction;
+      if (sign !== direction || !i) {
+        direction = sign;
+        turns.push({ start, direction, offset: rotationDistance });
       }
-      if (mechanismInView(stage)) settle(true);
-      else applyHint();
+      rotationDistance += (direction * length) / count;
+      x = next;
     }
-    if (mechanismInView(stage)) {
-      resolve(token === runId);
-      return;
-    }
-    applyHint();
-    const onScroll = () => check();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const timer = window.setInterval(check, 100);
-    waitStop = () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.clearInterval(timer);
-      if (!settled) {
-        settled = true;
-        resolve(false);
-      }
+    return (at) => {
+      const turn = turns.findLast((t) => t.start <= at);
+      return turn.offset + (at - turn.start) * turn.direction;
     };
+  }
+
+  // Each unit of the playhead is a chapter. All distances are SVG units.
+  let distance = 0;
+  let previous = 0;
+  const legs = all(".guide path").map((path) => {
+    const length = path.getTotalLength();
+    const end = Number(path.dataset.end);
+    const leg = {
+      path,
+      length,
+      roll: rollingDistance(path, length),
+      end,
+      distance,
+      start: previous,
+      name: path.id.slice(5),
+      trail: path.parentNode.querySelector(".trail"),
+    };
+    distance += length;
+    previous = end;
+    return leg;
   });
-}
-function paintOverview() {
-  const interrupted =
-    factory?.dataset.gate === "lifted" ||
-    factory?.dataset.verify === "canceled" ||
-    factory?.dataset.verify === "skipped";
-  for (const item of document.querySelectorAll("[data-overview]")) {
-    const key = item.dataset.overview;
-    const reached =
-      key === "compare" ? arrived.has("compare") && arrived.has("inspect") : arrived.has(key);
-    item.setAttribute("data-reached", reached ? "true" : "false");
-    item.setAttribute("data-state", reached ? "reached" : interrupted ? "unfinished" : "pending");
-    if (key === "compare") {
-      item.setAttribute("data-compare", arrived.has("compare") ? "true" : "false");
-      item.setAttribute("data-inspect", arrived.has("inspect") ? "true" : "false");
+  const ends = Object.fromEntries(legs.map(({ name, end }) => [name, end]));
+  const branch = branches[0].signal;
+  const split = branch.getPointAtLength(0).x;
+  const join = branch.getPointAtLength(branch.getTotalLength()).x;
+  const radius = marble.r.baseVal.value;
+  const duration = [1720, 1620, 1400, 2860, 2400, 1740, 1650];
+  const reached = new Set();
+  const state = {
+    position: 0,
+    target: 0,
+    pausedTarget: null,
+    // :target may not be resolved yet when the deferred script starts.
+    sawRequest: !location.hash,
+    mode: "idle",
+    dwell: 0,
+    last: 0,
+    frame: 0,
+    anchors: [],
+    scroll: 0,
+    origin: null,
+    intentUntil: 0,
+    fragment: "",
+    dockAt: 0,
+    controlUntil: 0,
+    elevation: 68,
+  };
+  const nextLeg = () => legs.find((leg) => leg.end > state.position);
+  const steppingCheck = () =>
+    reduced.matches && reached.has("fail") && state.position < ends.verified;
+  const verifyLabels = {
+    idle: "Verify idle.",
+    fail: "First attempt failed.",
+    retry: "Retrying the check.",
+    pass: "Retry passed. The missing tool still leaves the separate check INCOMPLETE.",
+    canceled: "Retry interrupted. The separate check stays INCOMPLETE.",
+  };
+
+  function updateReadout(scene) {
+    const has = (id) => reached.has(id);
+    const complete = state.position === ends.finale;
+    const verify = has("pass")
+      ? "pass"
+      : has("retry")
+        ? "retry"
+        : has("fail")
+          ? "fail"
+          : has("canceled")
+            ? "canceled"
+            : "idle";
+    const playing = state.mode === "playing";
+    const hints = [
+      reduced.matches
+        ? "Step through the track."
+        : playing
+          ? "Rolling to Plan."
+          : "Scroll to roll the marble.",
+      "Four inputs, one plan.",
+      "Check the field change.",
+      verify === "idle"
+        ? "First check ahead."
+        : verify === "pass"
+          ? "Retry passed."
+          : verify === "canceled"
+            ? "Retry interrupted."
+            : verifyLabels[verify],
+      state.position === ends.verified && has("pass") && state.mode === "idle"
+        ? "Retry passed."
+        : has("inspect") && has("compare")
+          ? "Both branches visited."
+          : has("inspect")
+            ? "Inspect only."
+            : has("compare")
+              ? "Inspect the write."
+              : "Compare saved results.",
+      "Review the handoff.",
+      complete ? "End of walkthrough." : "The whole track.",
+    ];
+    const label = scenes[scene].dataset.label;
+    setText(byId("station-name"), "0" + (scene + 1) + " / " + label);
+    setText(byId("factory-status"), hints[scene]);
+    setText(byId("verify-status"), verifyLabels[verify]);
+    setText(check, steppingCheck() ? "Next check step" : "Run the check loop");
+    let count = 0;
+    const visited = (key) =>
+      key === "launch" ? state.sawRequest : has(key === "verify" ? "pass" : key);
+    for (const item of overview) {
+      const key = item.dataset.overview;
+      const done = visited(key);
+      const status = done
+        ? "Viewed"
+        : state.position > ends[key === "verify" ? "pass" : key]
+          ? "Skipped"
+          : "Pending";
+      item.dataset.reached = String(done);
+      item.dataset.state = status.toLowerCase();
+      setText(item.querySelector("span"), status);
+      if (done) count++;
     }
-  }
-}
-function noteArrival(stage) {
-  if (
-    stage === "launch" ||
-    stage === "plan" ||
-    stage === "review" ||
-    stage === "compare" ||
-    stage === "inspect" ||
-    stage === "gate"
-  ) {
-    arrived.add(stage);
-  }
-  if (stage === "verify-pass") arrived.add("verify");
-  if ((stage === "exit" || stage === "finale") && factory?.dataset.gate === "lifted") {
-    arrived.add("gate");
-  }
-}
-function unfinishedStages() {
-  return progressOrder.filter((name) => !arrived.has(name));
-}
-function finaleCaption() {
-  const stage = marble?.dataset.stage ?? "launch";
-  const missing = unfinishedStages();
-  if (stage !== "finale") {
-    if (factory?.dataset.gate === "lifted") {
-      return missing.length
-        ? "Hold lifted. Unfinished: " + missing.join(", ") + ". A person still decides production."
-        : "Sample hold lifted. A person still decides production.";
-    }
-    if (arrived.has("gate")) {
-      return "Marble stopped at the human hold. A person still decides production.";
-    }
-    if (arrived.has("compare") && arrived.has("inspect")) {
-      return "Marble reached Compare and Inspect. Human disposition still missing.";
-    }
-    if (arrived.has("compare")) {
-      return "Marble reached Compare. Inspect still pending. Human disposition still missing.";
-    }
-    if (arrived.has("verify")) {
-      return "Illustrative verify loop finished. Missing-tool fixture stays INCOMPLETE. Human disposition still missing.";
-    }
-    if (arrived.has("review")) {
-      return "Marble reached Review. Human disposition still missing.";
-    }
-    if (arrived.has("plan")) {
-      return "Marble reached Plan. Human disposition still missing.";
-    }
-    return "Marble at launch. Human disposition still missing.";
-  }
-  if (missing.length) {
-    return (
-      "Marble reached the overview. Unfinished: " +
-      missing.join(", ") +
-      ". A person still decides production."
+    for (const stop of mapStops)
+      stop.dataset.reached = String(visited(stop.dataset.mapStop || stop.dataset.mapRail));
+    setText(byId("map-count"), count + " / " + overview.length + " viewed");
+    factory.dataset.verify = verify;
+    factory.dataset.run = complete ? "finished" : state.mode;
+    setText(
+      run,
+      complete
+        ? "Replay"
+        : reduced.matches
+          ? "Next step"
+          : playing
+            ? "Pause"
+            : state.mode === "paused"
+              ? "Continue"
+              : "Run walkthrough",
     );
   }
-  return "Marble reached the overview. A person still decides production.";
-}
-function setProgress(name) {
-  if (!factory) return;
-  if (name) factory.dataset.progress = name;
-  paintOverview();
-  const caption = finaleCaption();
-  setStatus(finaleProgress, caption);
-  const lifted = factory.dataset.gate === "lifted";
-  if (lifted || sample.beat === "gate") setStatus(status, caption);
-  if (lifted) {
-    const message = "Barrier lifted for this sample. A person still decides production.";
-    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
-  } else if (sample.beat === "gate") {
-    const message = "Hold. A person decides production.";
-    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
+
+  let readoutKey = "";
+  function paint() {
+    const p = state.position;
+    const index = Math.min(Math.floor(p), scenes.length - 1);
+    const local = p - index;
+    const scene = scenes[index];
+    const leg = legs.find((part) => part.end >= p);
+    const amount = (p - leg.start) / (leg.end - leg.start);
+    const length = leg.length * amount;
+    const point = leg.path.getPointAtLength(length);
+    const travel = leg.distance + length;
+    state.elevation = point.y;
+    carriage.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
+    // The light stays fixed as the surface rolls and reverses direction.
+    spin.setAttribute("transform", "rotate(" + (leg.roll(length) * 180) / (Math.PI * radius) + ")");
+    marble.dataset.pathLength = travel.toFixed(2);
+    marble.dataset.position = p.toFixed(5);
+    meter.style.transform = "scaleX(" + p / ends.finale + ")";
+
+    for (const part of legs) {
+      const offset = 1 - clamp((p - part.start) / (part.end - part.start));
+      if (part.trail.getAttribute("stroke-dashoffset") !== String(offset)) {
+        part.trail.setAttribute("stroke-dashoffset", offset);
+      }
+    }
+    // The branch ports sit on Plan's straight, right-to-left middle span.
+    const flow = index === 1 ? clamp((split - point.x) / (split - join)) : Number(index > 1);
+    if (index === 1) {
+      branches.forEach(({ node, signal }) => {
+        signal.setAttribute("stroke-dashoffset", 1 - flow);
+        node.toggleAttribute("data-lit", flow >= 0.5);
+      });
+    }
+    if (index === 2)
+      lens.setAttribute("transform", "translate(260 150) rotate(" + local * 180 + ")");
+    // Swing clear before the marble crosses the barrier. Its angle belongs
+    // to the drawing, so reverse travel retraces it without any saved decision.
+    const lift = clamp(1 - (ends.gate - p) / 0.35);
+    const gate = lift === 0 ? "closed" : lift === 1 ? "open" : "partial";
+    if (gate === "partial" || gate !== factory.dataset.gate) {
+      const angle = -90 * lift * lift * (3 - 2 * lift);
+      gateBar.setAttribute("transform", "rotate(" + angle + " 260 90)");
+      factory.dataset.gate = gate;
+    }
+    const key = [
+      index,
+      leg.name, // Refresh Pending/Skipped when reversing over an unvisited stop.
+      flow > 0,
+      flow === 1,
+      state.mode,
+      state.sawRequest,
+      reduced.matches,
+      p === 0,
+      p === ends.finale,
+      ...reached,
+    ].join();
+    if (key === readoutKey) return;
+    readoutKey = key;
+    // A time-based fade always ends at one opaque scene, even if the
+    // playhead stops, pauses or reverses a fraction from a shared port.
+    for (const group of scenes) group.setAttribute("opacity", group === scene ? "1" : "0");
+    factory.dataset.stage = marble.dataset.stage = scene.dataset.trackStage;
+    for (const node of stations) {
+      const name = node.dataset.station;
+      node.toggleAttribute(
+        "data-lit",
+        reached.has(name) || (name === "split" && flow > 0) || (name === "join" && flow === 1),
+      );
+    }
+    updateReadout(index);
   }
-}
-function waitMs(ms) {
-  return new Promise((resolve) => {
-    const id = runId;
-    const timer = window.setTimeout(() => {
-      timers.delete(timer);
-      resolve(id === runId);
-    }, reduceMotion.matches ? 0 : ms);
-    timers.add(timer);
-  });
-}
-function poseLength() {
-  const from = beats[sample.from] ?? beats.launch ?? 0;
-  let to = beats[sample.to] ?? from;
-  to = Math.min(to, gateLimit());
-  const start = Math.min(from, gateLimit());
-  return start + (to - start) * sample.t;
-}
-function applyVerifyArrival(stage) {
-  if (stage === "verify-fail") {
-    factory.dataset.verify = "fail";
-    setStatus(verifyLabel, "Pass 1 hits fail.");
-    setStatus(verifyMark, "×");
-    setStatus(verifyStatus, "Illustrative pass 1 failed. The track loops back.");
+
+  function seek(position) {
+    state.position = position;
+    if (position === 0) state.sawRequest = true;
+    for (const name of reached) {
+      if (ends[name] > position || (name === "canceled" && position <= 3)) reached.delete(name);
+    }
+    state.dwell = 0;
   }
-  if (stage === "verify-retry") {
-    factory.dataset.verify = "retry";
-    setStatus(verifyLabel, "Retrying the scripted check.");
-    setStatus(verifyMark, "↻");
-    setStatus(verifyStatus, "Retrying the scripted check.");
+
+  function queue() {
+    if (!state.frame) state.frame = requestAnimationFrame(frame);
   }
-  if (stage === "verify-pass") {
-    factory.dataset.verify = "pass";
-    setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
-    setStatus(verifyMark, "✓");
-    setStatus(
-      verifyStatus,
-      "Pass 2 passed. The missing-tool fixture stays INCOMPLETE until a person decides.",
+
+  // Crossing an exit after following a fragment or rewinding into the
+  // middle of the loop cannot stand in for the two preceding arrivals.
+  function arrive(name) {
+    if (name === "fail") reached.delete("canceled");
+    if (
+      (name === "retry" && !reached.has("fail")) ||
+      (name === "pass" && !(reached.has("fail") && reached.has("retry")))
+    ) {
+      reached.add("canceled");
+      return;
+    }
+    if (name === "verified" && !reached.has("pass")) return;
+    reached.add(name);
+    if (["fail", "retry", "pass"].includes(name) && !reduced.matches)
+      state.dwell = state.mode === "playing" ? 500 : state.target < ends.verified ? 90 : 0;
+  }
+
+  function frame(now) {
+    state.frame = 0;
+    const dt = state.last ? clamp(now - state.last, 0, 48) : 16;
+    state.last = now;
+    if (state.dwell > 0) {
+      state.dwell -= dt;
+      queue();
+      return;
+    }
+    const delta = state.target - state.position;
+    const playing = state.mode === "playing";
+    // Playback gains speed in the troughs. Manual travel instead
+    // converges on the document position with a frame-rate independent lag.
+    const speed = Math.sqrt(1 + (state.elevation - 150) / 300);
+    let move = playing
+      ? (dt * speed) / duration[Math.floor(state.position)]
+      : delta * (1 - Math.exp(-dt / 45));
+    const leg = delta > 0 ? nextLeg() : legs.find((part) => part.end >= state.position);
+    if (!playing) {
+      // Catch up on long rails after a fling, staying below half a rotation
+      // per frame so the marble never appears to roll the wrong way. Keep
+      // the check loop at one diameter and the barrier slow enough to read.
+      const scale = (leg.end - leg.start) / leg.length;
+      const inLoop = leg.start >= ends.review && leg.end <= ends.verified;
+      const boost =
+        inLoop || leg.name === "gate" ? 1 : clamp(Math.abs(delta) / (10 * radius * scale), 1, 1.5);
+      const rate = leg.name === "gate" ? 0.9 : 2.5;
+      const step = Math.min(dt * rate, radius * 2) * boost * scale;
+      move = clamp(move, -step, step);
+    }
+    if (Math.abs(delta) < 0.0005 || reduced.matches) move = delta;
+    if (delta < 0) {
+      seek(Math.max(leg.start, state.position + move));
+    } else if (delta > 0) {
+      state.position = Math.min(state.target, leg.end, state.position + move);
+      // A label changes only on a frame painted exactly at its station.
+      if (state.position === leg.end) arrive(leg.name);
+    }
+    if (state.position !== state.target) queue();
+    else {
+      state.last = state.dwell = 0;
+      if (playing) state.mode = "idle";
+    }
+    paint();
+  }
+
+  function stop(mode) {
+    cancelAnimationFrame(state.frame);
+    state.frame = state.dwell = state.last = 0;
+    if (mode !== "paused") state.pausedTarget = null;
+    else if (state.mode === "playing") state.pausedTarget = state.target;
+    state.target = state.position;
+    state.mode = mode;
+    if (mode !== "scroll") state.origin = null;
+    state.intentUntil = state.controlUntil = 0;
+  }
+
+  function play(to) {
+    const now = performance.now();
+    const settling =
+      state.mode === "paused" && (now < state.controlUntil || state.scroll !== scrollY);
+    stop("playing");
+    // A scroll already in flight while paused can continue for several
+    // frames after the control receives focus. A new gesture wins immediately.
+    state.scroll = scrollY;
+    if (settling) state.controlUntil = now + settleMs;
+    state.target = reduced.matches ? nextLeg().end : to;
+    paint();
+    queue();
+  }
+
+  function resetSample() {
+    stop("idle");
+    reached.clear();
+    seek(0);
+    state.target = 0;
+    for (const button of shortcuts) button.setAttribute("aria-pressed", "false");
+    paint();
+  }
+
+  // The reading line sits in the free space below the pinned stage on phones.
+  // Measure only on reflow, never per frame. Normal scroll always owns the page.
+  function dock() {
+    consolePanel.toggleAttribute("data-docked", stacked.matches && scrollY >= state.dockAt);
+  }
+
+  // Focus and layout can move the viewport before their scroll event arrives.
+  // Keep the playhead and any pending check, and rebase the next gesture.
+  function syncScroll() {
+    state.scroll = scrollY;
+    state.origin = null;
+    state.intentUntil = 0;
+    dock();
+  }
+
+  function measure(event) {
+    state.dockAt =
+      byId("chapter-launch").getBoundingClientRect().bottom +
+      scrollY +
+      parseFloat(getComputedStyle(consolePanel).marginTop);
+    dock();
+    const inset = stacked.matches ? consolePanel.offsetHeight : 0;
+    factory.style.setProperty("--factory-inset", inset + "px");
+    const height = window.visualViewport?.height || innerHeight;
+    const line = inset + (height - inset) * (stacked.matches ? 0.58 : 0.46);
+    const anchors = chapters.map((chapter, i) => {
+      if (!i) return 0;
+      const start = chapter.getBoundingClientRect().top + scrollY - line;
+      // On a tall screen the next band may already be above the reading
+      // line while the last job (especially Inspect) is still fully visible.
+      // Keep that diagram until its heading clears the top of the reading area.
+      const previous = lastHeadings[i - 1];
+      return previous
+        ? Math.max(start, previous.getBoundingClientRect().bottom + scrollY - inset)
+        : start;
+    });
+    anchors[1] = Math.max(180, anchors[1]);
+    // The visual viewport locates the reading line, but the layout viewport
+    // sets the scroll limit. They can differ while mobile browser bars move.
+    const root = document.documentElement;
+    const bottom = root.scrollHeight - root.clientHeight;
+    anchors.push(bottom);
+    // On tall screens the last job and the footer can fit together. Leave
+    // some scroll distance for the overview even then.
+    const minSpan = Math.min(80, bottom / scenes.length);
+    for (let i = anchors.length - 2; i > 0; i--)
+      anchors[i] = Math.min(anchors[i], anchors[i + 1] - minSpan);
+    // Keep a native scroll out of each preview on tall screens. Without
+    // this margin a Resume shortcut can already be at the document end.
+    for (const [panel, span] of [
+      [byId("job-resume"), 2],
+      [chapters.at(-1), 1],
+    ]) {
+      const margin = panel.getBoundingClientRect().top + scrollY + span * minSpan - bottom;
+      panel.style.scrollMarginTop = margin > inset + 12 ? margin + "px" : "";
+    }
+    // At fractional scale Chrome can re-anchor a fragment on load without
+    // changing any chapter height. The queued scroll still belongs to layout.
+    const restored = event?.type === "pageshow" || event?.type === "loadingdone";
+    const changed = anchors.some((y, i) => y !== state.anchors[i]);
+    state.anchors = anchors;
+    const atBottom = scrollY > 0 && scrollY >= bottom - 1;
+    // Expanding the viewport can expose the footer without changing scrollY
+    // or firing a final scroll event. Only finish a scroll-driven walkthrough.
+    if (atBottom && changed && state.mode === "scroll") {
+      syncScroll();
+      scrubTo(ends.finale, state.target);
+    } else if (
+      state.scroll !== scrollY &&
+      (atBottom || (!state.scroll && !state.position && !location.hash))
+    ) {
+      // The first or last scroll of a fling may share a frame with resize.
+      followScroll();
+    } else if (
+      performance.now() >= state.intentUntil &&
+      ((restored && state.scroll !== scrollY) || changed)
+    )
+      syncScroll();
+  }
+
+  function skipTo(position) {
+    if (reached.has("fail") && !reached.has("pass") && position >= ends.pass) {
+      reached.delete("fail");
+      reached.delete("retry");
+      reached.add("canceled");
+    }
+    seek(position);
+    state.target = position;
+  }
+
+  // Native fragments and job shortcuts are previews. Keep their heading
+  // and rail together without playing or crediting the skipped stations.
+  function preview(panel) {
+    const chapter = panel?.closest(".chapter");
+    let index = chapters.indexOf(chapter);
+    // Back can restore a URL without a fragment at any document position.
+    if (!panel) index = positionAt(scrollY);
+    else if (panel.closest("footer")) index = ends.finale;
+    else if (panel.id === "main") index = 0;
+    if (index < 0) return;
+    stop("idle");
+    skipTo(index);
+    paint();
+  }
+
+  function followFragment() {
+    if (location.hash === state.fragment) return false;
+    const panel = document.querySelector(":target");
+    if (location.hash && !panel) return false;
+    state.fragment = location.hash;
+    preview(panel);
+    syncScroll();
+    return true;
+  }
+
+  function positionAt(y) {
+    const anchors = state.anchors;
+    if (y <= 0) return 0;
+    if (y >= anchors.at(-1) - 1) return ends.finale;
+    const i = clamp(
+      anchors.findLastIndex((anchor) => anchor <= y),
+      0,
+      scenes.length - 1,
     );
+    return i + clamp((y - anchors[i]) / (anchors[i + 1] - anchors[i]));
   }
-}
-function travelTo(stage) {
-  return new Promise((resolve) => {
-    if (!beats[stage] && beats[stage] !== 0) {
-      resolve(false);
+
+  function scrollTarget(from, current, intended) {
+    const start = positionAt(from);
+    const at = positionAt(scrollY);
+    if (at === 0 || (at === ends.finale && scrollY > from)) {
+      state.origin = null;
+      return at;
+    }
+    const sameChapter = Math.floor(start) === Math.floor(at);
+    if (reduced.matches) {
+      // Within a chapter keep the explicit step. A focus jump may have
+      // put the viewport several chapters ahead of or behind that step.
+      if (sameChapter && at > 0) return current;
+      const chapter = Math.min(Math.floor(at), scenes.length - 1);
+      return at < start ? Math.min(current, chapter) : Math.max(current, chapter);
+    }
+    // A direct seek during Run selects the requested document position.
+    if (state.mode === "playing" && !intended) return at;
+    // A heading can be near the end of the chapter it previews. Start at
+    // the displayed position, then taper the offset over enough travel to
+    // keep the mapping increasing in both directions and meet both ends.
+    // Native scrollbar movement has no preceding key or wheel event. A
+    // move smaller than the offset can even cross a chapter in the page
+    // while the marble is still on the other side of that boundary.
+    const relative = intended || sameChapter || Math.abs(at - start) < Math.abs(current - start);
+    if (relative && !state.origin && current !== start)
+      state.origin = { start, offset: current - start };
+    if (!state.origin) return at;
+    const { start: origin, offset } = state.origin;
+    const span = Math.min(1 + Math.abs(offset), at < origin ? origin : ends.finale - origin);
+    const blend = span ? clamp(Math.abs(at - origin) / span) : 0;
+    if (blend === 1) state.origin = null;
+    return at + offset * (1 - blend);
+  }
+
+  function followScroll() {
+    dock();
+    if (followFragment() || state.scroll === scrollY) return;
+    const from = state.scroll;
+    state.scroll = scrollY;
+    // Focus, find-in-page and scrollIntoView can move the viewport without
+    // a request to scrub. A paused destination has no expiration time.
+    const now = performance.now();
+    const intended = now < state.intentUntil;
+    if (!intended && (state.mode === "paused" || now < state.controlUntil)) {
+      state.controlUntil = now + settleMs;
       return;
     }
-    motionId += 1;
-    finishMotion(false);
-    const id = motionId;
-    motionDone = resolve;
-    sample.from = sample.beat;
-    sample.to = stage;
-    sample.t = 0;
-    sample.moving = true;
-    const rawTarget = beats[stage];
-    const landed = rawTarget <= gateLimit() + 1 ? stage : "gate";
-    if (reduceMotion.matches) {
-      sample.t = 1;
-      sample.moving = false;
-      sample.beat = landed;
-      paintMarble(poseLength(), landed);
-      finishMotion(true);
+    state.intentUntil = state.controlUntil = 0;
+    // Run finishes in place. Resume from the page before this gesture so
+    // the finale cannot pin the whole scroll range to the last rail.
+    if (state.mode === "idle" && reached.has("finale") && !reduced.matches)
+      skipTo(positionAt(from));
+    // Reverse from the visible marble, even while it is catching up to a
+    // fling. Otherwise it can keep moving forward against the new gesture.
+    const reversing = intended && (scrollY - from) * (state.target - state.position) < 0;
+    if (reversing) state.origin = null;
+    const current = state.mode === "scroll" && !reversing ? state.target : state.position;
+    scrubTo(scrollTarget(from, current, intended), current);
+  }
+
+  function scrubTo(target, current) {
+    // A blended offset can round a fraction beyond the last rail.
+    target = clamp(target, 0, ends.finale);
+    if (target === state.target && state.mode !== "playing") return;
+    const jumped = Math.abs(target - current) > 1;
+    if (state.mode !== "scroll" || jumped) stop("scroll");
+    // A deep link, scrollbar jump or a shortcut skips unvisited chapters.
+    // Never award a check or an overview tick just because it is above the fold.
+    if (jumped || reduced.matches) skipTo(target);
+    if (target < state.position || target >= ends.verified) state.dwell = 0;
+    state.target = target;
+    queue();
+  }
+
+  run.addEventListener("click", () => {
+    if (state.mode === "playing") {
+      stop("paused");
+      paint();
       return;
     }
-    const span = Math.abs(Math.min(rawTarget, gateLimit()) - (beats[sample.from] ?? currentLength));
-    const duration = Math.max(320, Math.min(1100, span * 0.5));
-    let started = performance.now();
-    let paused = 0;
-    let pauseStarted = 0;
-    function frame(now) {
-      if (id !== motionId) return;
-      if (!mechanismInView(stage)) {
-        if (!pauseStarted) pauseStarted = now;
-        const hint = waitHint(stage);
-        if (hint) {
-          if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
-          else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
-          else if (stage === "finale") setStatus(finaleProgress, hint);
-          else setStatus(status, hint);
-        }
-        requestAnimationFrame(frame);
-        return;
-      }
-      if (pauseStarted) {
-        paused += now - pauseStarted;
-        pauseStarted = 0;
-      }
-      const t = Math.min(1, (now - started - paused) / duration);
-      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      sample.t = eased;
-      paintMarble(poseLength(), t === 1 ? landed : sample.beat);
-      if (t < 1) requestAnimationFrame(frame);
-      else {
-        sample.t = 1;
-        sample.moving = false;
-        sample.beat = landed;
-        sample.from = landed;
-        sample.to = landed;
-        finishMotion(true);
-      }
-    }
-    requestAnimationFrame(frame);
+    if (state.position === ends.finale || (!reduced.matches && state.mode !== "paused"))
+      resetSample();
+    play(state.pausedTarget ?? ends.finale);
   });
-}
-async function advanceTo(stage, progressName) {
-  const id = runId;
-  const visible = await whenMechanismInView(stage);
-  if (!visible || id !== runId) return false;
-  const moved = await travelTo(stage);
-  if (!moved || id !== runId) return false;
-  if (sample.beat !== stage && stage !== "gate") return false;
-  noteArrival(sample.beat);
-  applyVerifyArrival(sample.beat);
-  if (sample.beat === "plan") {
-    setPlanPills("planned");
-    factory.dataset.run = "planned";
-    setStatus(status, "Plan recorded. Continue down the track.");
-  }
-  if (sample.beat === "review") {
-    factory.dataset.run = "reviewed";
-    setStatus(status, "Review recorded. Run the check loop when Verify is in view.");
-  }
-  if (sample.beat === "compare") {
-    setStatus(status, "Compare recorded. Continue to Inspect on the fork.");
-  }
-  if (sample.beat === "inspect") {
-    setStatus(status, "Inspect recorded. Continue to the hold.");
-  }
-  setProgress(progressName);
-  return true;
-}
-function jumpToPanel(panelId, headingId) {
-  const panel = document.getElementById(panelId);
-  const heading = document.getElementById(headingId);
-  if (!panel) return;
-  panel.scrollIntoView({ block: "nearest", behavior: "auto" });
-  heading?.focus({ preventScroll: true });
-}
-function resetSample() {
-  if (!factory) return;
-  cancelRuns();
-  sample.intent = "idle";
-  sample.beat = "launch";
-  sample.from = "launch";
-  sample.to = "launch";
-  sample.t = 1;
-  sample.moving = false;
-  factory.dataset.run = "idle";
-  factory.dataset.verify = "idle";
-  factory.dataset.gate = "held";
-  factory.dataset.stage = "launch";
-  factory.dataset.beat = "launch";
-  gate?.setAttribute("data-open", "false");
-  arrived.clear();
-  arrived.add("launch");
-  setPlanPills("queued");
-  setStatus(status, "Idle. The marble waits at the launch gate.");
-  setStatus(verifyStatus, "Verify idle.");
-  setStatus(verifyLabel, "Waiting for the scripted check.");
-  setStatus(verifyMark, "");
-  setStatus(gateStatus, "Hold. A person decides production.");
-  if (copy) copy.textContent = "Copy request";
-  for (const button of document.querySelectorAll("[data-job]")) {
-    button.setAttribute("aria-pressed", "false");
-  }
-  if (marble) marble.dataset.stage = "launch";
-  if (beats.launch || beats.launch === 0) paintMarble(beats.launch, "launch");
-  setProgress("launch");
-}
-function factoryStatusForBeat(beat) {
-  if (beat === "review") return "Review recorded. Run the check loop when Verify is in view.";
-  if (beat === "plan") return "Plan recorded. Continue down the track.";
-  if (beat === "launch") return "Idle. The marble waits at the launch gate.";
-  return "Idle. The marble waits at the launch gate.";
-}
-function resetDownstream() {
-  cancelRuns();
-  factory.dataset.gate = "held";
-  gate?.setAttribute("data-open", "false");
-  factory.dataset.verify = "idle";
-  arrived.delete("verify");
-  arrived.delete("compare");
-  arrived.delete("inspect");
-  arrived.delete("gate");
-  setStatus(verifyStatus, "Verify idle.");
-  setStatus(verifyLabel, "Waiting for the scripted check.");
-  setStatus(verifyMark, "");
-  setStatus(gateStatus, "Hold. A person decides production.");
-  const holdBeat = arrived.has("review") ? "review" : arrived.has("plan") ? "plan" : "launch";
-  sample.beat = holdBeat;
-  sample.from = holdBeat;
-  sample.to = holdBeat;
-  sample.t = 1;
-  sample.moving = false;
-  factory.dataset.stage = holdBeat;
-  factory.dataset.beat = holdBeat;
-  if (marble) marble.dataset.stage = holdBeat;
-  if (beats[holdBeat] || beats[holdBeat] === 0) {
-    paintMarble(Math.min(beats[holdBeat], gateLimit()), holdBeat);
-  } else {
-    paintMarble(Math.min(currentLength, gateLimit()), holdBeat);
-  }
-  setStatus(status, factoryStatusForBeat(holdBeat));
-  setProgress(holdBeat === "review" ? "review" : holdBeat === "plan" ? "plan" : "launch");
-}
-function nextBeat() {
-  if (sample.intent === "run") {
-    if (!arrived.has("plan")) return "plan";
-    if (!arrived.has("review")) return "review";
-    return null;
-  }
-  if (sample.intent === "check") {
-    if (factory.dataset.verify !== "fail" && factory.dataset.verify !== "retry" && factory.dataset.verify !== "pass") {
-      return "verify-fail";
+  check.addEventListener("click", () => {
+    if (!steppingCheck()) {
+      stop("idle");
+      seek(3);
     }
-    if (factory.dataset.verify === "fail") return "verify-retry";
-    if (factory.dataset.verify === "retry") return "verify-pass";
-    if (!arrived.has("compare")) return "compare";
-    if (!arrived.has("inspect")) return "inspect";
-    if (!arrived.has("gate")) return "gate";
-    return null;
-  }
-  if (sample.intent === "lift") {
-    if (sample.beat !== "exit" && sample.beat !== "finale") return "exit";
-    if (sample.beat !== "finale") return "finale";
-    return null;
-  }
-  return null;
-}
-async function pump() {
-  const id = runId;
-  while (id === runId) {
-    const stage = nextBeat();
-    if (!stage) {
-      if (sample.intent === "run") sample.intent = "idle";
-      if (sample.intent === "check") sample.intent = "idle";
-      if (sample.intent === "lift") sample.intent = "idle";
-      return;
-    }
-    const progressName =
-      stage === "plan"
-        ? "plan"
-        : stage === "review"
-          ? "review"
-          : stage === "verify-pass"
-            ? "verify"
-            : stage === "compare"
-              ? "compare"
-              : stage === "inspect"
-                ? "inspect"
-                : stage === "gate"
-                  ? "gate"
-                  : stage === "finale"
-                    ? "finale"
-                    : null;
-    const moved = await advanceTo(stage, progressName);
-    if (!moved || id !== runId) return;
-    if (stage === "plan") {
-      setPlanPills("planned");
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-    if (stage === "verify-fail" || stage === "verify-retry") {
-      if (!(await waitMs(420)) || id !== runId) return;
-    }
-    if (stage === "verify-pass" || stage === "compare" || stage === "inspect") {
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-    if (stage === "exit") {
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-  }
-}
-async function runSample() {
-  if (!factory) return;
-  resetSample();
-  const id = runId;
-  sample.intent = "run";
-  factory.dataset.run = "running";
-  setPlanPills("scoping");
-  setStatus(status, "Scripted sample running. Scroll to Plan to continue the sample.");
-  await pump();
-  if (id !== runId) return;
-}
-async function runVerify() {
-  if (!factory) return;
-  resetDownstream();
-  const id = runId;
-  sample.intent = "check";
-  factory.dataset.verify = "queued";
-  setStatus(verifyStatus, "Check queued. Scroll to Verify to continue the check.");
-  setStatus(verifyLabel, "Waiting for the Verify track.");
-  await pump();
-  if (id !== runId) return;
-}
-async function liftGate() {
-  if (!factory || !gate) return;
-  const verifyPassed = factory.dataset.verify === "pass" && arrived.has("verify");
-  const verifyUnfinished =
-    !verifyPassed &&
-    factory.dataset.verify !== "idle" &&
-    factory.dataset.verify !== "skipped" &&
-    (factory.dataset.verify === "queued" ||
-      factory.dataset.verify === "fail" ||
-      factory.dataset.verify === "retry" ||
-      sample.intent === "check" ||
-      !arrived.has("verify"));
-  cancelRuns();
-  const id = runId;
-  if (verifyUnfinished) {
-    factory.dataset.verify = "canceled";
-    setStatus(verifyLabel, "Check canceled.");
-    setStatus(verifyMark, "");
-    setStatus(verifyStatus, "Verify canceled. The missing-tool fixture stays INCOMPLETE.");
-  }
-  sample.intent = "lift";
-  factory.dataset.gate = "lifted";
-  gate.setAttribute("data-open", "true");
-  setProgress("lifted");
-  await pump();
-  if (id !== runId) return;
-}
-function replaySample() {
-  resetSample();
-  document.getElementById("chapter-launch")?.scrollIntoView({ block: "start", behavior: "auto" });
-  document.querySelector("#chapter-launch h1")?.focus({ preventScroll: true });
-  runSample();
-}
-copy?.addEventListener("click", async () => {
-  const value = request?.textContent ?? "";
-  try {
-    await navigator.clipboard.writeText(value);
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = value;
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-  }
-  copy.textContent = "Copied";
-});
-document.getElementById("run-sample")?.addEventListener("click", runSample);
-document.getElementById("run-verify")?.addEventListener("click", runVerify);
-document.getElementById("lift-gate")?.addEventListener("click", liftGate);
-document.getElementById("replay-sample")?.addEventListener("click", replaySample);
-for (const button of document.querySelectorAll("[data-job]")) {
-  button.addEventListener("click", () => {
-    for (const other of document.querySelectorAll("[data-job]")) {
-      other.setAttribute("aria-pressed", other === button ? "true" : "false");
-    }
-    const job = jobs[button.dataset.job];
-    if (!job) return;
-    jumpToPanel(job.panel, job.heading);
+    play(ends.verified);
+    run.focus({ preventScroll: true });
   });
-}
-let layoutQueued = false;
-function syncTrack() {
-  if (layoutQueued) return;
-  layoutQueued = true;
-  requestAnimationFrame(() => {
-    layoutQueued = false;
-    const moving = sample.moving;
-    layoutTrack();
-    const length = Math.min(poseLength() || beats.launch || 0, gateLimit());
-    paintMarble(length, moving ? sample.beat : marble?.dataset.stage ?? sample.beat);
+  replay.addEventListener("click", () => {
+    resetSample();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    state.scroll = scrollY;
+    run.focus({ preventScroll: true });
+    play(ends.finale);
   });
-}
-window.addEventListener("resize", syncTrack);
-window.addEventListener("load", syncTrack);
-if (document.fonts?.ready) document.fonts.ready.then(syncTrack);
-if (factory && "ResizeObserver" in window) {
-  new ResizeObserver(syncTrack).observe(factory);
-}
-requestAnimationFrame(() => {
-  syncTrack();
-  setProgress("launch");
-});
+  for (const button of shortcuts) {
+    button.addEventListener("click", () => {
+      for (const other of shortcuts) other.setAttribute("aria-pressed", String(button === other));
+      const panel = byId("job-" + button.dataset.job);
+      preview(panel);
+      panel.scrollIntoView({ block: "start", behavior: "instant" });
+      syncScroll();
+      panel.querySelector("h3").focus({ preventScroll: true });
+    });
+  }
+  copy.addEventListener("click", async () => {
+    const text = byId("request-text").textContent;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(byId("request-text"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copied = document.execCommand("copy");
+    }
+    setText(copy, copied ? "Copied" : "Select and copy below");
+  });
+
+  for (const node of [run, copy, check, replay, document.querySelector(".job-switch")])
+    node.hidden = false;
+  paint();
+  measure();
+  followFragment();
+  // A real gesture may immediately take over explicit playback, including
+  // during the brief focus/scroll-anchoring settling interval.
+  const scrollIntent = (dy = 0) => {
+    const now = performance.now();
+    // At a document edge a wheel tick or key can arrive without any scroll.
+    // Do not mistake a later scrollIntoView for the result of that input.
+    const blocked =
+      (dy < 0 && state.scroll <= 0) ||
+      (dy > 0 && state.scroll + innerHeight >= document.documentElement.scrollHeight - 1);
+    state.intentUntil = blocked ? 0 : now + 180;
+  };
+  addEventListener("focusin", () => {
+    state.intentUntil = 0;
+    if (state.scroll !== scrollY) syncScroll();
+  });
+  addEventListener(
+    "wheel",
+    (event) => {
+      if (event.deltaY && !event.ctrlKey) scrollIntent(event.deltaY);
+    },
+    { passive: true },
+  );
+  let touchY;
+  addEventListener(
+    "touchstart",
+    (event) => {
+      touchY = event.touches[0]?.clientY;
+    },
+    { passive: true },
+  );
+  addEventListener(
+    "touchmove",
+    (event) => {
+      const next = event.touches[0]?.clientY;
+      if (event.touches.length === 1 && touchY !== next) scrollIntent(touchY - next);
+      touchY = next;
+    },
+    { passive: true },
+  );
+  addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (
+      event.key === "Tab" &&
+      !event.shiftKey &&
+      document.activeElement === document.body &&
+      state.mode === "scroll" &&
+      state.position >= ends.joined
+    ) {
+      // Start native forward navigation at the pinned control after PageDown.
+      // Do not move focus on scroll, intercept Tab or change the tab order.
+      consolePanel.tabIndex = -1;
+      consolePanel.focus({ preventScroll: true });
+      consolePanel.removeAttribute("tabindex");
+    }
+    if (event.key === " " && event.target.closest("button, summary")) return;
+    if (event.key === " ") scrollIntent(event.shiftKey ? -1 : 1);
+    if (["ArrowDown", "PageDown", "End"].includes(event.key)) scrollIntent(1);
+    if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrollIntent(-1);
+  });
+  addEventListener("pointerdown", (event) => {
+    if (event.clientX >= document.documentElement.clientWidth || event.button === 1) scrollIntent();
+  });
+  addEventListener("hashchange", followFragment);
+  addEventListener("scroll", followScroll, { passive: true });
+  const observer = new ResizeObserver(measure);
+  observer.observe(factory);
+  observer.observe(consolePanel);
+  // Chrome can re-anchor a cold fragment before either observer reports
+  // the final font metrics. Sample the restored viewport on pageshow too.
+  addEventListener("pageshow", measure);
+  document.fonts.addEventListener("loadingdone", measure);
+  window.addEventListener("resize", measure);
+  window.visualViewport?.addEventListener("resize", measure);
+  reduced.addEventListener("change", () => {
+    if (state.mode === "playing") stop("paused");
+    paint();
+  });
+})();
