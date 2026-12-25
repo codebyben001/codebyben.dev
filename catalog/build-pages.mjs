@@ -14,12 +14,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { track } from "./track.mjs";
 import { exportSkill } from "../scripts/export-skill.mjs";
 import { assertDefinitionFile } from "./check-definition.mjs";
 import {
   ACTIVE_SKILLS,
   CATALOG_TOOLS,
-  DEMO_LIMIT_LINES,
   DEMO_LIMITS,
   EVALBENCH_COMPARE,
   EXAMPLE_HOSTS,
@@ -97,7 +97,7 @@ python3 runcard.py verify --card cards/checkpoint.json --stage check --root exam
       ["Stale, last try", "stopped\nexit 2", "bad"],
     ],
     decide: "Only a pass goes to a person. A stale generation is not a finished backfill.",
-    limit: "The CLI checks one JSON field. It does not launch an agent.",
+    limit: "The CLI checks one JSON field.",
     skillWhen: "A checkpoint card must pass before a person reviews the resume.",
     whenBody: "Use this to check whether the backfill is ready for human review.",
     skillExpect: [
@@ -192,7 +192,7 @@ pnpm fixture`,
     ],
     decide:
       "Have a person read the title before routing the issue. This request is about documentation.",
-    limit: "The classifier is a keyword heuristic, not a model. The public demo is read-only.",
+    limit: "The read-only demo classifies titles by keyword.",
     skillWhen: "A tool result has to be read before an incident is routed.",
     skillExpect: ["kind bug", "crash matched before documentation"],
     skillStop: ["Do not treat the classifier as a model.", "Do not write from the public demo."],
@@ -261,8 +261,8 @@ cat out/report.md`,
       ["retry-guard review", "pass → fail", "bad"],
     ],
     decide:
-      "Compare the two changed answers. The tied score can't tell you which reviewer to choose. Use Hold to test the patches.",
-    limit: "Answers are frozen. CaseQuay does not execute the patch. No model was used.",
+      "Compare the two changed answers. The tied score can't tell you which reviewer to choose.",
+    limit: "CaseQuay compares fixed answers. Use Hold to test the patches.",
     skillWhen: "Two review configurations have the same score and may hide different misses.",
     skillExpect: ["both score 5/6", "stale-resume review improves", "retry-guard review regresses"],
     skillStop: [
@@ -286,7 +286,7 @@ node --test test/*.test.mjs`,
     ],
     decide:
       "Block the four buggy patches. Approve the four harmless lookalikes. Solo approval is not a release.",
-    limit: "Reviewers are scripted. HOLD_LIVE=1 exits without calling a model.",
+    limit: "The example uses preset review decisions. HOLD_LIVE=1 exits before any model call.",
     skillWhen: "A release patch needs a test-backed block or approve.",
     whenBody:
       "Use this to check whether the tests support a reviewer's decision to block or approve a patch.",
@@ -347,7 +347,7 @@ const explain = {
   foundry: {
     question: "Can review reject text the spec still requires?",
     example:
-      "This sample is not the migration. The spec requires a marker. Scope checks pass, and review rejects that marker. Foundry keeps the diff and stops. Removing the marker would violate the spec.",
+      "In this example, the spec requires a marker. Scope checks pass, but review rejects that marker. Foundry keeps the diff and stops. Removing the marker would violate the spec.",
   },
   agentscope: {
     question: "Did the run do what it planned?",
@@ -357,12 +357,12 @@ const explain = {
   tracecanvas: {
     question: "Can the new worker read the old events?",
     example:
-      "The old producer omits a schema version. The new guard rejects those queued events. A v2 event with no amount is still accepted. The review asks for changes. No tests run on the page.",
+      "The old producer omits a schema version. The new guard rejects those queued events. A v2 event with no amount is still accepted. The review asks for changes.",
   },
   casequay: {
     question: "Did two review setups miss the same cases?",
     example:
-      "Both scripted configurations pass 5 of 6 decisions. The candidate passes `stale-resume`, which the baseline missed. It fails `retry-guard`, which the baseline passed.",
+      "Both sets of saved answers pass 5 of 6 decisions. The candidate passes `stale-resume`, which the baseline missed. It fails `retry-guard`, which the baseline passed.",
   },
   hold: {
     question: "Do tests agree with the reviewer?",
@@ -386,7 +386,7 @@ const explain = {
   },
 };
 
-const story = `<div class="story"><p>A service is moving off a legacy database column. Until that move finishes, readers have to accept both the old column and the new one. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This change does not ship.</p><p>The checks live in one shared definition, not in separate local setups. A person and an agent can define the stages, eval the samples, and decide what to improve together. The samples are scripted. No live model was scored.</p></div>`;
+const story = `<div class="story"><p>In this example, a service is moving data from a legacy column to a new one. Readers still need both columns while a backfill copies existing rows.</p><p>A write arrived after the last checkpoint. Dropping the old column now would lose that update.</p><p>Follow the checks in the shared definition to see why the migration stays blocked.</p></div>`;
 
 const stages = [
   {
@@ -406,7 +406,7 @@ const stages = [
     n: "02",
     name: "Research",
     question: "What code does the backfill need?",
-    summary: "Read the migration context. This stage does not change the service.",
+    summary: "Find the code that copies rows and checks for a stale checkpoint.",
     continueWhen: "The pack keeps the backfill code and the stale-checkpoint check.",
     stopWhen: "A required symbol is missing from the pack.",
     tools: ["ctxpack"],
@@ -427,7 +427,7 @@ const stages = [
     name: "Spec",
     question: "Can review reject text the spec still requires?",
     summary:
-      "Scope can pass and review can still stop the run. The Foundry sample is a spec conflict, not a second run of the migration.",
+      "The separate Foundry example shows what happens when the spec and the reviewer disagree.",
     continueWhen: "The spec and the reviewer agree on the required text.",
     stopWhen: "Review rejects a marker the spec still requires.",
     tools: ["foundry"],
@@ -437,8 +437,7 @@ const stages = [
     n: "05",
     name: "Implement",
     question: "Does this site write the migration?",
-    summary:
-      "No. This site does not write, merge, or deploy the change. The later checks only score invented samples.",
+    summary: "No. The walkthrough skips implementation and continues with saved examples.",
     continueWhen: "The later checks can run on the saved samples.",
     stopWhen: "Anyone treats a sample as permission to change the service.",
     tools: [],
@@ -473,7 +472,7 @@ const stages = [
     n: "08",
     name: "Eval",
     question: "Did the candidate break a task that used to pass?",
-    summary: "Score the same tasks on a scripted baseline and a scripted candidate.",
+    summary: "Compare saved baseline and candidate results for the same tasks.",
     continueWhen: "No task that passed on the baseline fails on the candidate.",
     stopWhen: "json-pointer or semver-compare regresses. The candidate is held.",
     tools: ["evalbench"],
@@ -484,7 +483,7 @@ const stages = [
     name: "Migration approval",
     question: "May this database change ship?",
     summary:
-      "This change moves a legacy column. Work pauses here until a person answers. On this sample the checkpoint is still stale, so the answer is no.",
+      "The checkpoint is stale. The migration stays blocked until a person reviews fresh evidence.",
     continueWhen: "A person approves the migration plan, and the earlier stops are clear.",
     stopWhen: "The checkpoint is stale, or the person has not approved the plan.",
     tools: [],
@@ -495,8 +494,7 @@ const stages = [
     n: "10",
     name: "Staging QA",
     question: "Did a staging deploy get checked?",
-    summary:
-      "No staging deploy runs here. The gate already blocked the change, and this sample does not publish a service.",
+    summary: "The migration stopped at the gate, so staging QA was skipped.",
     continueWhen: "Nothing continues. The sample ends at the gate.",
     stopWhen: "Anyone claims this sample was deployed or checked in staging.",
     tools: [],
@@ -507,8 +505,7 @@ const stages = [
     n: "11",
     name: "Improve",
     question: "What should the shared setup learn from this run?",
-    summary:
-      "Write the lesson into the shared skills. A person reviews that change. Nothing here merges or deploys.",
+    summary: "Write the lesson into the shared skills for a person to review.",
     continueWhen: "The lesson is written down and a person can review it.",
     stopWhen: "A skill change would merge, deploy, or report a live-model score.",
     tools: [],
@@ -599,10 +596,7 @@ function directoryPage() {
     (item) =>
       `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  const limits = DEMO_LIMIT_LINES.map((item) => `<li data-directory-item>${esc(item)}</li>`).join(
-    "",
-  );
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Jobs, examples, repositories, and demo limits.</h1><p>Search this directory. Follow <a href="/guide">/guide</a> after install. Open <a href="/skills">/skills</a> for the six jobs in one skill.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2>Examples</h2><p>Each walkthrough is a labelled example. Each board is evidence. Each agent page is a routing note plus the example limit. In TraceCanvas the board is the walkthrough. The canvas is synthetic. No tests run on that canvas.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}</ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Demo limits</h2><ul class="lessons">${limits}</ul></section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}</ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
 }
 
 function toolHref(tool) {
@@ -655,7 +649,7 @@ function rail() {
       const result = stage.gate
         ? "Block. The checkpoint is still stale, and a person decides."
         : stage.skipped
-          ? "This stage does not run on this site."
+          ? "Skipped in this example."
           : checks || stage.summary;
       const href = stage.href || `/path#${stage.id}`;
       const gate = stage.gate ? ' class="stop"' : "";
@@ -749,1460 +743,182 @@ const jobs = [
     id: "review",
     label: "Review",
     request: "Review this change visually. Show me what could break.",
-    example: "Invented example. Existing optional-field fixture.",
+    example: "Optional email field",
+    diff: ["src/user.ts", "-  email?: string;", "+  email: string;"],
     answer:
-      'Cited risk: src/user.ts makes optional field email required at +  email: string;. Previously accepted input { name: "Ada" } would now fail for caller src/create-user.ts.',
-    extra: "Control: A valid input that includes email remains accepted.",
+      'The caller in src/create-user.ts used to accept { name: "Ada" }. It would now fail because email is required.',
+    extra: "A valid input that includes email still passes.",
     status: "REPORTED",
   },
   {
     id: "plan",
     label: "Plan",
     request: "Plan this spec.",
-    example: "Invented example. Existing Foundry conflict fixture.",
-    answer:
-      "Conflict: SPEC.md:19 requires FIXME(foundry) and review.md:1 rejects FIXME(foundry). The plan keeps the marker.",
-    extra:
-      "Should the reviewer allow the required FIXME(foundry) marker, or should the spec drop it?",
+    example: "Foundry conflict",
+    evidence: [
+      ["SPEC.md:19", "Requires FIXME(foundry)"],
+      ["review.md:1", "Rejects FIXME(foundry)"],
+    ],
+    answer: "The plan keeps the marker until a person resolves the conflict.",
+    extra: "Should the reviewer allow the marker, or should the spec drop it?",
     status: "BLOCK",
   },
   {
     id: "verify",
     label: "Verify",
     request: "What would keep this from shipping?",
-    example: "Invented example. Existing missing-tool fixture.",
-    answer:
-      "Missing evidence: correctness is missing because tsc is unavailable. The result stays INCOMPLETE.",
-    extra: "A required unavailable check cannot yield readiness.",
+    example: "Missing tool",
+    answer: "The required correctness check could not run because tsc is unavailable.",
     status: "INCOMPLETE",
   },
   {
     id: "compare",
     label: "Compare",
     request: "What got worse between these two files?",
-    example: "Invented example. Existing EvalBench saved results.",
-    answer: "Two named regressions: json-pointer and semver-compare passed, then failed.",
-    extra: "A person reviews the named regression. A comparison does not establish readiness.",
+    example: "Saved EvalBench results",
+    evidence: tools.find((tool) => tool.id === "evalbench").board,
+    answer: "Both cases passed on the baseline and failed on the candidate.",
     status: "BLOCK",
   },
   {
     id: "inspect",
     label: "Inspect",
     request: "Did this trace stay in scope?",
-    example: "Invented example. Existing AgentScope divergence fixture.",
-    answer:
-      "Divergent attempted write: the run planned write_if_version and called force_write. The call returned an error.",
-    extra: "This is an attempted violation. The trace does not show that data changed.",
+    example: "AgentScope trace",
+    evidence: [
+      ["Planned", "write_if_version"],
+      ["Called", "force_write"],
+    ],
+    answer: "The call returned an error.",
+    extra: "The trace shows an attempted violation. The effect on data is unknown.",
     status: "BLOCK",
   },
   {
     id: "resume",
     label: "Resume",
     request: "What needs my decision?",
-    example: "Invented example. Existing migration handoff notes.",
-    answer:
-      "Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.",
-    extra: "Leave backfill stopped. Do not resume work automatically.",
+    example: "Migration handoff",
+    answer: "Expand is still running. Backfill stopped because the checkpoint missed a late write.",
     status: "BLOCK",
   },
 ];
 
-function jobById(id) {
-  return jobs.find((job) => job.id === id);
-}
-
-function twinRails(pathA, pathB) {
-  const rail = (d) =>
-    `<path class="twin-rail shadow" d="${d}"/><path class="twin-rail metal" d="${d}"/><path class="twin-rail core" d="${d}"/><path class="twin-rail spec" d="${d}"/>`;
-  return `${rail(pathA)}${rail(pathB)}`;
-}
-
-function jobPreview(job) {
-  const headingId = job.id === "inspect" ? "inspect-heading" : `job-${job.id}-heading`;
-  return `<article class="job-preview" id="job-${job.id}" data-job-panel="${job.id}"><div><h3 id="${headingId}" tabindex="-1">${esc(job.label)}</h3><p class="caption">${esc(job.example)}</p><p>${esc(job.request)}</p></div><div><p>${esc(job.answer)}</p><p>${esc(job.extra)}</p><p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p></div></article>`;
-}
-
-function trackStage(name, extra = "") {
-  return `<div class="track-stage" data-track-stage="${name}" aria-hidden="true">${extra}</div>`;
+function jobPreview(id) {
+  const job = jobs.find((entry) => entry.id === id);
+  const headingId = id === "inspect" ? "inspect-heading" : `job-${id}-heading`;
+  const evidence = job.evidence
+    ? `<dl class="job-evidence">${job.evidence.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`
+    : job.diff
+      ? `<pre class="field-change"><code>${job.diff.map(esc).join("\n")}</code></pre>`
+      : "";
+  return `<article class="job-preview" id="job-${id}" data-job-panel="${id}">
+<h3 id="${headingId}" tabindex="-1">${esc(job.label)}</h3>
+<p class="caption">Example · ${esc(job.example)}</p>
+<p class="question">${esc(job.request)}</p>
+${evidence}
+<p>${esc(job.answer)}</p>${job.extra ? `<p>${esc(job.extra)}</p>` : ""}
+<p class="outcome"><strong>Status: ${esc(job.status)}</strong></p>
+</article>`;
 }
 
 function firstVisit() {
-  const plan = jobById("plan");
-  const review = jobById("review");
-  const verify = jobById("verify");
-  const compare = jobById("compare");
-  const inspect = jobById("inspect");
-  const resume = jobById("resume");
-  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch" data-progress="launch" data-beat="launch">
-<div class="factory-marble" id="factory-marble" data-stage="launch" aria-hidden="true" style="position:absolute;width:34px;height:34px"></div>
-<svg class="factory-track" id="factory-track" width="100%" height="1" aria-hidden="true">
-<g id="factory-rails">${twinRails("M36 24 L36 2400", "M52 24 L52 2400")}</g>
-<path id="marble-path" d="M44 24 L44 2400"></path>
-</svg>
+  const chapters = [
+    ["launch", "Request"],
+    ["plan", "Plan"],
+    ["review", "Review"],
+    ["verify", "Verify"],
+    ["compare", "Compare"],
+    ["inspect", "Inspect"],
+    ["gate", "Human gate"],
+  ];
+  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="closed" data-stage="launch">
 <header class="chapter chapter-launch" id="chapter-launch">
-${trackStage("launch", `<div class="launch-cradle"><span class="cradle-lintel"></span><span class="cradle-post cradle-post-left"></span><span class="cradle-post cradle-post-right"></span><span class="cradle-bed"></span></div>`)}
-<div class="chapter-inner">
-<p class="kicker">01 · Request / Launch</p>
-<p class="sample-label">Scripted sample. No live model was scored.</p>
 <h1 tabindex="-1">Review the change in front of you.</h1>
 <p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
 <div class="launch-actions">
 <a class="install" href="/plugin">Install</a>
-<div class="request"><p id="request-text">${esc(reviewRequest)}</p><button type="button" id="copy-request">Copy request</button><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
-</div>
-<button type="button" class="run-sample" id="run-sample">Run the scripted sample</button>
-<p class="factory-status" id="factory-status" role="status">Idle. The marble waits at the launch gate.</p>
-<figure class="sample-hero"><figcaption>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</figcaption><pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p><p class="outcome">A person decides production.</p></figure>
-<div class="job-switch" role="group" aria-label="Job previews">${jobs
-    .map(
-      (job) =>
-        `<button type="button" data-job="${job.id}" aria-pressed="false">${esc(job.label)}</button>`,
-    )
-    .join("")}</div>
-<p>These invented examples use existing scripted evidence. They are separate from your own request.</p>
+<button type="button" id="copy-request" aria-describedby="request-text" hidden>Copy request</button>
 </div>
 </header>
-<section class="chapter chapter-plan" id="chapter-plan" aria-labelledby="plan-heading">
-${trackStage(
-  "plan",
-  `<div class="plan-fan" aria-hidden="true"><span class="plan-fan-root">One pass</span><span data-plan-branch="review">Review evidence</span><span data-plan-branch="verify">Checks</span><span data-plan-branch="compare">Compare</span><span data-plan-branch="inspect">Inspect</span></div>`,
-)}
-<div class="chapter-inner">
-<ol class="plan-stops" aria-hidden="true">
-<li data-plan-stop="queued" data-active="true">Queued</li>
-<li data-plan-stop="scoping">Scoping</li>
-<li data-plan-stop="planned">Planned</li>
-</ol>
-<p class="kicker">02 · Scope / Plan</p>
+<div class="console">
+<div class="instrument">
+<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label" id="sample-note">Interactive walkthrough</span></div>
+${track}
+<div class="meter" aria-hidden="true"><span></span></div>
+<div class="controls">
+<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run walkthrough</button>
+<p id="factory-status" role="status" aria-atomic="true">One request, six jobs.</p>
+</div>
+</div>
+</div>
+<div class="chapters">
+<div class="intake">
+<div class="request"><p id="request-text">${esc(reviewRequest)}</p></div>
+<details class="sample-hero"><summary>See an example review</summary>
+<pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
+<div class="job-switch" role="group" aria-label="Job previews" hidden>${[
+    "plan",
+    "review",
+    "verify",
+    "compare",
+    "inspect",
+    "resume",
+  ]
+    .map(
+      (id) =>
+        `<button type="button" data-job="${id}" aria-pressed="false">${jobs.find((job) => job.id === id).label}</button>`,
+    )
+    .join("")}</div>
+</div>
+<section class="chapter" id="chapter-plan" aria-labelledby="plan-heading">
+<p class="kicker">02 / Plan</p>
 <h2 id="plan-heading">One entry, then a scoped plan.</h2>
-<p>The request feeds a single planning pass. That one pass scopes review evidence, checks, compare, and inspect. It does not start parallel agents. Status pills mark the scripted sample, not a live run.</p>
-<div class="pill-row" aria-label="Plan status">
-<span class="status-pill" data-plan-pill="queued" data-active="true">Queued</span>
-<span class="status-pill" data-plan-pill="scoping">Scoping</span>
-<span class="status-pill" data-plan-pill="planned">Planned</span>
-</div>
-${jobPreview(plan)}
-</div>
+<p>Bring the evidence, checks, saved results and trace into one plan.</p>
+${jobPreview("plan")}
 </section>
-<section class="chapter chapter-review" id="chapter-review" aria-labelledby="review-heading">
-${trackStage("review")}
-<div class="chapter-inner">
-<p class="kicker">03 · Evidence / Review</p>
+<section class="chapter" id="chapter-review" aria-labelledby="review-heading">
+<p class="kicker">03 / Review</p>
 <h2 id="review-heading">Gather the evidence, then review it.</h2>
-<p>The marble stays on the same track. Review cites the invented optional-field fixture.</p>
-${jobPreview(review)}
-</div>
+<p>Follow an optional field through the change to see which caller would break.</p>
+${jobPreview("review")}
 </section>
-<section class="chapter chapter-verify" id="chapter-verify" aria-labelledby="verify-heading">
-${trackStage("verify", `<svg class="retry-loop" viewBox="0 0 340 240" role="img" aria-labelledby="retry-title retry-desc"><title id="retry-title">Verify retry track</title><desc id="retry-desc">The continuous track enters a figure-8. The first pass fails. The second pass succeeds.</desc></svg>`)}
-<div class="chapter-inner">
-<p class="kicker">04 · Checks / Verify</p>
+<section class="chapter" id="chapter-verify" aria-labelledby="verify-heading">
+<p class="kicker">04 / Verify</p>
 <h2 id="verify-heading">Fail, retry, then pass.</h2>
-<p>Pass 1 hits a fail mark and loops back. Pass 2 hits a pass mark and opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
-<div class="retry-stage">
-<div>
-<p class="pass-label" id="verify-pass-label">Waiting for the scripted check.</p>
-<p class="mark" id="verify-mark" aria-hidden="true"></p>
-<button type="button" class="run-verify" id="run-verify">Run the check loop</button>
-<p class="factory-status" id="verify-status" role="status">Verify idle.</p>
-${jobPreview(verify)}
+<p>The loop passes on retry. The separate check below still needs the TypeScript compiler.</p>
+<div class="check-loop">
+<button type="button" id="run-verify" aria-describedby="verify-status" hidden>Run the check loop</button>
+<p id="verify-status">Verify idle.</p>
 </div>
-</div>
-</div>
+${jobPreview("verify")}
 </section>
-<section class="chapter chapter-compare" id="chapter-compare" aria-labelledby="compare-heading">
-${trackStage("compare", `<svg class="compare-fork" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>`)}
-<div class="chapter-inner">
-<p class="kicker">05 · Compare / Inspect</p>
+<section class="chapter" id="chapter-compare" aria-labelledby="compare-heading">
+<p class="kicker">05 / Compare + Inspect</p>
 <h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
-<p>Two invented samples sit side by side on the same track. Neither sample is a live score.</p>
-<div class="compare-grid">
-<div class="compare-pane">${jobPreview(compare)}</div>
-<div class="inspect-pane" id="inspect-anchor">${jobPreview(inspect)}</div>
-</div>
-</div>
+<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write.</p>
+${jobPreview("compare")}
+<div id="inspect-anchor">${jobPreview("inspect")}</div>
 </section>
-<section class="chapter chapter-gate" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
-${trackStage("gate", `<div class="gate-stage"><div class="gate-barrier" aria-hidden="true"><span class="gate-post gate-post-left"></span><div class="gate-bar" id="gate-bar"></div><span class="gate-post gate-post-right"></span></div></div>`)}
-<div class="chapter-inner">
-<p class="kicker">06 · Resume / Hold</p>
-<h2 id="gate-heading">A person holds or releases.</h2>
-<p class="gate-copy">The barrier is the human production gate. Lifting it on this page only continues the scripted sample. It is not a merge or a deploy.</p>
-<button type="button" class="lift-gate" id="lift-gate">Lift the hold</button>
-<p class="factory-status" id="gate-status" role="status">Hold. A person decides production.</p>
-${jobPreview(resume)}
-</div>
+<section class="chapter" id="chapter-gate" aria-labelledby="gate-heading">
+<p class="kicker">06 / Resume · Human gate</p>
+<h2 id="gate-heading">When can work resume?</h2>
+<p id="gate-note">A person reviews the evidence and decides whether to release the change.</p>
+${jobPreview("resume")}
 </section>
 <section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
-${trackStage("finale")}
-<div class="chapter-inner">
-<p class="kicker">07 · Overview</p>
+<p class="kicker">07 / Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
-<p>The marble has one continuous path through the six jobs. Install stays the primary action. Replay reruns the scripted sample.</p>
-<p class="factory-status" id="finale-progress" role="status">Marble at launch. Human disposition still missing.</p>
-<div class="finale-board">
-<svg class="track-schematic" id="track-schematic" viewBox="0 0 280 420" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="schematic-title schematic-desc">
-<title id="schematic-title">Whole track overview</title>
-<desc id="schematic-desc">A compact drawing of the same connected track, including the retry loop, compare fork, and human gate.</desc>
-<g id="schematic-rails"></g>
-</svg>
-<ol class="overview-track">
-<li data-overview="launch" data-reached="true"><span class="overview-dot" aria-hidden="true"></span><span>Launch · review request</span></li>
-<li data-overview="plan"><span class="overview-dot" aria-hidden="true"></span><span>Plan · scoped sample</span></li>
-<li data-overview="review"><span class="overview-dot" aria-hidden="true"></span><span>Review · cited evidence</span></li>
-<li data-overview="verify"><span class="overview-dot" aria-hidden="true"></span><span>Verify · fail, then pass</span></li>
-<li data-overview="compare"><span class="overview-dot" aria-hidden="true"></span><span>Compare and Inspect</span></li>
-<li data-overview="gate"><span class="overview-dot" aria-hidden="true"></span><span>Hold · human disposition</span></li>
-</ol>
-</div>
+<ol class="overview-track">${chapters.map(([id, label]) => `<li data-overview="${id}">${label}<span></span></li>`).join("")}</ol>
 <div class="finale-actions">
 <a class="install" href="/plugin">Install</a>
-<button type="button" class="replay-sample" id="replay-sample">Run it again</button>
+<button type="button" id="replay-sample" hidden>Run it again</button>
 </div>
 <p class="finale-links"><a href="/plugin">Plugin</a><a href="/skills">Jobs</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a><a href="/definition">Definition</a></p>
-<p class="outcome">A person decides production.</p>
-</div>
+<p class="outcome" id="finale-progress">The migration stays blocked because its checkpoint is stale.</p>
 </section>
+</div>
 </div>`;
 }
-
-const firstVisitScript = `document.documentElement.classList.add("js");
-const factory = document.querySelector("[data-factory]");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const status = document.getElementById("factory-status");
-const verifyStatus = document.getElementById("verify-status");
-const verifyLabel = document.getElementById("verify-pass-label");
-const verifyMark = document.getElementById("verify-mark");
-const marble = document.getElementById("factory-marble");
-const gate = document.getElementById("chapter-gate");
-const gateStatus = document.getElementById("gate-status");
-const finaleProgress = document.getElementById("finale-progress");
-const copy = document.getElementById("copy-request");
-const request = document.getElementById("request-text");
-const trackSvg = document.getElementById("factory-track");
-const railsGroup = document.getElementById("factory-rails");
-const marblePath = document.getElementById("marble-path");
-const schematic = document.getElementById("track-schematic");
-const schematicRails = document.getElementById("schematic-rails");
-const jobs = {
-  review: { panel: "job-review", heading: "job-review-heading" },
-  plan: { panel: "job-plan", heading: "job-plan-heading" },
-  verify: { panel: "job-verify", heading: "job-verify-heading" },
-  compare: { panel: "job-compare", heading: "job-compare-heading" },
-  inspect: { panel: "job-inspect", heading: "inspect-heading" },
-  resume: { panel: "job-resume", heading: "job-resume-heading" },
-};
-const progressOrder = ["launch", "plan", "review", "verify", "compare", "inspect", "gate"];
-const beatOrder = [
-  "launch",
-  "plan",
-  "review",
-  "verify-fail",
-  "verify-retry",
-  "verify-pass",
-  "compare",
-  "inspect",
-  "gate",
-  "exit",
-  "finale",
-];
-const waitCopy = {
-  plan: "Scroll to Plan to continue the sample.",
-  review: "Scroll to Review to continue the sample.",
-  "verify-fail": "Scroll to Verify to continue the check.",
-  "verify-retry": "Scroll to Verify to continue the check.",
-  "verify-pass": "Scroll to Verify to continue the check.",
-  compare: "Scroll to Compare to continue the sample.",
-  inspect: "Scroll to Inspect to continue the sample.",
-  gate: "Scroll to the hold to continue the sample.",
-  exit: "Scroll to the hold to continue the sample.",
-  finale: "Scroll to the overview to finish the sample.",
-};
-let runId = 0;
-let motionId = 0;
-let pathLength = 0;
-let currentLength = 0;
-const timers = new Set();
-const beats = {};
-const arrived = new Set(["launch"]);
-let motionDone = null;
-let waitStop = null;
-const sample = {
-  intent: "idle",
-  beat: "launch",
-  from: "launch",
-  to: "launch",
-  t: 1,
-  moving: false,
-};
-function setStatus(node, text) {
-  if (node) node.textContent = text;
-}
-function setPlanPills(active) {
-  for (const pill of document.querySelectorAll("[data-plan-pill]")) {
-    pill.setAttribute("data-active", pill.dataset.planPill === active ? "true" : "false");
-  }
-  for (const stop of document.querySelectorAll("[data-plan-stop]")) {
-    stop.setAttribute("data-active", stop.dataset.planStop === active ? "true" : "false");
-  }
-}
-function later(fn, ms) {
-  const id = runId;
-  const timer = window.setTimeout(() => {
-    timers.delete(timer);
-    if (id !== runId) return;
-    fn();
-  }, reduceMotion.matches ? 0 : ms);
-  timers.add(timer);
-}
-function finishMotion(ok) {
-  if (!motionDone) return;
-  const done = motionDone;
-  motionDone = null;
-  done(ok);
-}
-function stopWait() {
-  if (!waitStop) return;
-  const stop = waitStop;
-  waitStop = null;
-  stop();
-}
-function cancelRuns() {
-  runId += 1;
-  motionId += 1;
-  sample.moving = false;
-  sample.t = 1;
-  for (const timer of timers) window.clearTimeout(timer);
-  timers.clear();
-  stopWait();
-  finishMotion(false);
-}
-function factoryBox() {
-  return factory.getBoundingClientRect();
-}
-function stageBox(name) {
-  const node = document.querySelector('[data-track-stage="' + name + '"]');
-  const root = factoryBox();
-  const rect = node.getBoundingClientRect();
-  return {
-    x: rect.left - root.left,
-    y: rect.top - root.top,
-    w: rect.width,
-    h: rect.height,
-    cx: rect.left - root.left + rect.width / 2,
-    cy: rect.top - root.top + rect.height / 2,
-  };
-}
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-function railMarkup(d) {
-  return (
-    '<path class="twin-rail shadow" d="' +
-    d +
-    '"/><path class="twin-rail metal" d="' +
-    d +
-    '"/><path class="twin-rail core" d="' +
-    d +
-    '"/><path class="twin-rail spec" d="' +
-    d +
-    '"/>'
-  );
-}
-function samplePath(path, step) {
-  const length = path.getTotalLength();
-  const steps = Math.max(24, Math.ceil(length / step));
-  const points = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const at = (length * i) / steps;
-    const here = path.getPointAtLength(at);
-    points.push({ at, x: here.x, y: here.y, dx: 0, dy: 1 });
-  }
-  for (let i = 0; i < points.length; i += 1) {
-    const prev = points[Math.max(0, i - 1)];
-    const next = points[Math.min(points.length - 1, i + 1)];
-    points[i].dx = next.x - prev.x;
-    points[i].dy = next.y - prev.y;
-  }
-  return { length, points };
-}
-function offsetSamples(samples, delta) {
-  return samples.points
-    .map((point, index) => {
-      const mag = Math.hypot(point.dx, point.dy) || 1;
-      const x = point.x + (-point.dy / mag) * delta;
-      const y = point.y + (point.dx / mag) * delta;
-      return (index === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2);
-    })
-    .join(" ");
-}
-function nearestLength(samples, x, y, after = 0) {
-  let best = after;
-  let bestDist = Infinity;
-  for (const point of samples.points) {
-    if (point.at + 0.5 < after) continue;
-    const dist = Math.hypot(point.x - x, point.y - y);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = point.at;
-    }
-  }
-  return best;
-}
-function loopPath(cx, cy, r, startAngle, sweep) {
-  const steps = Math.max(18, Math.ceil(Math.abs(sweep) * 10));
-  let d = "";
-  for (let i = 0; i <= steps; i += 1) {
-    const angle = startAngle + (sweep * i) / steps;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    d += " L " + x.toFixed(2) + " " + y.toFixed(2);
-  }
-  return d;
-}
-function trackPaths(g) {
-  const spineX = g.spineX;
-  const inset = g.inset;
-  const launch = g.launch;
-  const plan = g.plan;
-  const review = g.review;
-  const verify = g.verify;
-  const compare = g.compare;
-  const finale = g.finale;
-  const verifyR = g.verifyR;
-  const verifyCy = g.verifyCy;
-  const failCx = g.failCx;
-  const passCx = g.passCx;
-  const planFanX = g.planFanX;
-  const forkTop = g.forkTop;
-  const forkBot = g.forkBot;
-  const forkLeft = g.forkLeft;
-  const forkRight = g.forkRight;
-  const gateY = g.gateY;
-  const gateHoldX = g.gateHoldX;
-  const gateExitX = g.gateExitX;
-  const gateDrop = g.gateDrop;
-  let spine = "M " + spineX.toFixed(2) + " " + (launch.y + inset).toFixed(2);
-  spine += " C " + (spineX + 16).toFixed(2) + " " + (launch.cy - 18).toFixed(2);
-  spine += " " + (spineX - 10).toFixed(2) + " " + (launch.cy + 22).toFixed(2);
-  spine += " " + spineX.toFixed(2) + " " + launch.cy.toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + (plan.y + inset).toFixed(2);
-  spine +=
-    " C " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.cy - 18).toFixed(2) +
-    " " +
-    planFanX.toFixed(2) +
-    " " +
-    (plan.cy - 18).toFixed(2) +
-    " " +
-    planFanX.toFixed(2) +
-    " " +
-    plan.cy.toFixed(2);
-  spine +=
-    " C " +
-    planFanX.toFixed(2) +
-    " " +
-    (plan.cy + 18).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.cy + 18).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (plan.y + plan.h - inset).toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + review.cy.toFixed(2);
-  spine += " L " + spineX.toFixed(2) + " " + (verify.y + inset).toFixed(2);
-  spine +=
-    " C " +
-    spineX.toFixed(2) +
-    " " +
-    verifyCy.toFixed(2) +
-    " " +
-    (failCx - verifyR - 16).toFixed(2) +
-    " " +
-    verifyCy.toFixed(2) +
-    " " +
-    (failCx - verifyR).toFixed(2) +
-    " " +
-    verifyCy.toFixed(2);
-  const failLoop = loopPath(failCx, verifyCy, verifyR, Math.PI, Math.PI * 2);
-  const failExit = loopPath(failCx, verifyCy, verifyR, Math.PI, -Math.PI);
-  const passLoop = loopPath(passCx, verifyCy, verifyR, Math.PI, Math.PI * 2);
-  const passExit = loopPath(passCx, verifyCy, verifyR, Math.PI, -Math.PI);
-  let afterVerify = failExit;
-  afterVerify += " L " + (passCx - verifyR).toFixed(2) + " " + verifyCy.toFixed(2);
-  afterVerify += passLoop;
-  afterVerify += passExit;
-  afterVerify +=
-    " C " +
-    (passCx + verifyR + 18).toFixed(2) +
-    " " +
-    (verifyCy + verifyR + 8).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (verify.y + verify.h - inset).toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    (verify.y + verify.h - inset).toFixed(2);
-  afterVerify += " L " + spineX.toFixed(2) + " " + compare.cy.toFixed(2);
-  afterVerify += " L " + forkLeft.toFixed(2) + " " + compare.cy.toFixed(2);
-  const upperFork =
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " L " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkTop.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  const lowerFork =
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " L " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkLeft.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  let afterFork = " L " + spineX.toFixed(2) + " " + compare.cy.toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + (compare.y + compare.h - inset).toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork += " L " + gateHoldX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork += " L " + gateExitX.toFixed(2) + " " + gateY.toFixed(2);
-  afterFork +=
-    " C " +
-    gateExitX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2) +
-    " " +
-    spineX.toFixed(2) +
-    " " +
-    gateDrop.toFixed(2);
-  afterFork += " L " + spineX.toFixed(2) + " " + finale.cy.toFixed(2);
-  const motion =
-    spine +
-    failLoop +
-    failLoop +
-    afterVerify +
-    upperFork +
-    " L " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    lowerFork +
-    afterFork;
-  const display =
-    spine +
-    failLoop +
-    afterVerify +
-    upperFork +
-    afterFork +
-    " M " +
-    forkLeft.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " C " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    (forkLeft + 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkLeft + 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " L " +
-    (forkRight - 56).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " C " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    forkBot.toFixed(2) +
-    " " +
-    (forkRight - 28).toFixed(2) +
-    " " +
-    compare.cy.toFixed(2) +
-    " " +
-    forkRight.toFixed(2) +
-    " " +
-    compare.cy.toFixed(2);
-  return { motion, display };
-}
-function compactGeo(narrow) {
-  const w = narrow ? 280 : 320;
-  const h = narrow ? 360 : 480;
-  const spineX = narrow ? 34 : 42;
-  const inset = narrow ? 16 : 20;
-  const verifyR = narrow ? 15 : 18;
-  const launch = { y: 8, h: narrow ? 40 : 48, cy: narrow ? 28 : 36 };
-  const plan = { y: narrow ? 48 : 58, h: narrow ? 42 : 52, cy: narrow ? 68 : 84 };
-  const review = { cy: narrow ? 98 : 126 };
-  const verify = { y: narrow ? 112 : 144, h: narrow ? 62 : 74 };
-  const verifyCy = narrow ? 142 : 180;
-  const failCx = spineX + (narrow ? 36 : 42);
-  const passCx = failCx + verifyR * 2 + (narrow ? 12 : 16);
-  const planFanX = spineX + (narrow ? 52 : 66);
-  const compare = {
-    y: narrow ? 180 : 222,
-    h: narrow ? 70 : 86,
-    cy: narrow ? 214 : 264,
-  };
-  const forkTop = narrow ? 190 : 236;
-  const forkBot = narrow ? 238 : 292;
-  const forkLeft = spineX + 22;
-  const forkRight = w - 18;
-  const gateY = narrow ? 268 : 332;
-  const gateHoldX = narrow ? 78 : 96;
-  const gateExitX = w - 20;
-  const gateDrop = narrow ? 300 : 372;
-  const finale = { cy: h - 22 };
-  return {
-    w,
-    h,
-    spineX,
-    inset,
-    launch,
-    plan,
-    review,
-    verify,
-    compare,
-    finale,
-    verifyR,
-    verifyCy,
-    failCx,
-    passCx,
-    planFanX,
-    forkTop,
-    forkBot,
-    forkLeft,
-    forkRight,
-    gateY,
-    gateHoldX,
-    gateExitX,
-    gateDrop,
-  };
-}
-function railOffsets(display, delta) {
-  const bits = display.split(/(?=M )/).filter(Boolean);
-  let left = "";
-  let right = "";
-  const live = marblePath.getAttribute("d");
-  for (const bit of bits) {
-    marblePath.setAttribute("d", bit.trim());
-    const bitSamples = samplePath(marblePath, 8);
-    left += (left ? " " : "") + offsetSamples(bitSamples, -delta);
-    right += (right ? " " : "") + offsetSamples(bitSamples, delta);
-  }
-  if (live) marblePath.setAttribute("d", live);
-  return { left, right };
-}
-function paintSchematic() {
-  if (!schematic || !schematicRails || !marblePath || !factory) return;
-  const narrow = factory.clientWidth < 768;
-  const geo = compactGeo(narrow);
-  const route = trackPaths(geo);
-  const rails = railOffsets(route.display, narrow ? 4 : 5);
-  schematic.setAttribute("viewBox", "0 0 " + geo.w + " " + geo.h);
-  schematic.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  schematic.dataset.compact = "true";
-  schematicRails.removeAttribute("transform");
-  const barX = geo.gateHoldX + 8;
-  const barW = Math.max(36, geo.gateExitX - geo.gateHoldX - 16);
-  schematicRails.innerHTML =
-    railMarkup(rails.left) +
-    railMarkup(rails.right) +
-    '<rect class="schematic-gate" x="' +
-    barX.toFixed(1) +
-    '" y="' +
-    (geo.gateY - 7).toFixed(1) +
-    '" width="' +
-    barW.toFixed(1) +
-    '" height="14" rx="2"/>';
-}
-function layoutTrack() {
-  if (!factory || !trackSvg || !marblePath || !railsGroup) return;
-  const root = factoryBox();
-  const width = Math.max(1, factory.clientWidth);
-  const height = Math.max(1, factory.scrollHeight, factory.clientHeight);
-  trackSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
-  trackSvg.setAttribute("width", String(width));
-  trackSvg.setAttribute("height", String(height));
-  trackSvg.style.width = width + "px";
-  trackSvg.style.height = height + "px";
-  const launch = stageBox("launch");
-  const plan = stageBox("plan");
-  const review = stageBox("review");
-  const verify = stageBox("verify");
-  const compare = stageBox("compare");
-  const hold = stageBox("gate");
-  const finale = stageBox("finale");
-  const cradle = document.querySelector(".launch-cradle");
-  const marbleSize = marble ? marble.offsetWidth : 34;
-  const inset = marbleSize / 2 + 10;
-  const spineX = clamp(width < 768 ? 34 : 56, inset, width - inset);
-  if (cradle) {
-    cradle.style.left = spineX - launch.x - cradle.offsetWidth / 2 + "px";
-  }
-  const laneRight = width - inset;
-  const verifyR = clamp(
-    Math.min((verify.h - inset * 2 - 28) / 2.4, (laneRight - spineX - 56) / 5.4),
-    18,
-    34,
-  );
-  const verifyCy = clamp(
-    verify.y + verify.h * 0.42,
-    verify.y + inset + verifyR,
-    verify.y + verify.h - inset - verifyR - 22,
-  );
-  const loopSpan = verifyR * 4 + 28;
-  const loopLeft = clamp(spineX + 32, inset + verifyR, laneRight - loopSpan);
-  const failCx = loopLeft + verifyR;
-  const passCx = failCx + verifyR * 2 + 28;
-  const planFanX = clamp(spineX + Math.min(92, Math.max(48, plan.w * 0.16)), spineX + 36, laneRight - 24);
-  const forkTop = compare.y + compare.h * 0.24;
-  const forkBot = compare.y + compare.h * 0.76;
-  const forkLeft = clamp(spineX + 28, inset, laneRight - 80);
-  const forkRight = clamp(Math.min(compare.x + compare.w - 28, laneRight), forkLeft + 72, laneRight);
-  const gateY = hold.cy;
-  const gateHoldX = clamp(hold.x + hold.w * 0.16, spineX + 36, laneRight - 96);
-  const gateExitX = clamp(hold.x + hold.w * 0.84, gateHoldX + 48, laneRight);
-  const gateDrop = hold.y + hold.h - inset;
-  const route = trackPaths({
-    spineX,
-    inset,
-    launch,
-    plan,
-    review,
-    verify,
-    compare,
-    finale,
-    verifyR,
-    verifyCy,
-    failCx,
-    passCx,
-    planFanX,
-    forkTop,
-    forkBot,
-    forkLeft,
-    forkRight,
-    gateY,
-    gateHoldX,
-    gateExitX,
-    gateDrop,
-  });
-  const motion = route.motion;
-  const display = route.display;
-  marblePath.setAttribute("d", motion);
-  pathLength = marblePath.getTotalLength();
-  const rails = railOffsets(display, 8);
-  const left = rails.left;
-  const right = rails.right;
-  marblePath.setAttribute("d", motion);
-  const motionSamples = samplePath(marblePath, 8);
-  railsGroup.innerHTML =
-    railMarkup(left) +
-    railMarkup(right) +
-    '<text class="mark-label" x="' +
-    failCx.toFixed(1) +
-    '" y="' +
-    (verifyCy + 5).toFixed(1) +
-    '" text-anchor="middle">×</text>' +
-    '<text class="mark-label" x="' +
-    passCx.toFixed(1) +
-    '" y="' +
-    (verifyCy + 5).toFixed(1) +
-    '" text-anchor="middle">✓</text>';
-  beats.launch = nearestLength(motionSamples, spineX, launch.cy);
-  beats.plan = nearestLength(motionSamples, planFanX, plan.cy, beats.launch);
-  beats.review = nearestLength(motionSamples, spineX, review.cy, beats.plan);
-  beats["verify-fail"] = nearestLength(motionSamples, failCx, verifyCy + verifyR, beats.review);
-  beats["verify-retry"] = nearestLength(
-    motionSamples,
-    failCx - verifyR,
-    verifyCy,
-    beats["verify-fail"],
-  );
-  beats["verify-pass"] = nearestLength(
-    motionSamples,
-    passCx + verifyR,
-    verifyCy,
-    beats["verify-retry"],
-  );
-  beats.compare = nearestLength(
-    motionSamples,
-    (forkLeft + forkRight) / 2,
-    forkTop,
-    beats["verify-pass"],
-  );
-  beats.inspect = nearestLength(
-    motionSamples,
-    (forkLeft + forkRight) / 2,
-    forkBot,
-    beats.compare,
-  );
-  beats.gate = nearestLength(motionSamples, gateHoldX, gateY, beats.inspect);
-  beats.exit = nearestLength(motionSamples, gateExitX, gateY, beats.gate);
-  beats.finale = nearestLength(motionSamples, spineX, finale.cy, beats.exit);
-  paintSchematic();
-  factory.dataset.track = "ready";
-  void root;
-}
-function gateLimit() {
-  if (!factory || factory.dataset.gate === "lifted") return pathLength;
-  return beats.gate ?? pathLength;
-}
-function pointOnTrack(length) {
-  const at = clamp(length, 0, pathLength);
-  const local = marblePath.getPointAtLength(at);
-  const svgPoint = trackSvg.createSVGPoint();
-  svgPoint.x = local.x;
-  svgPoint.y = local.y;
-  const screen = svgPoint.matrixTransform(marblePath.getScreenCTM());
-  const root = factoryBox();
-  return {
-    x: screen.x - root.left,
-    y: screen.y - root.top,
-  };
-}
-function paintMarble(length, stage) {
-  if (!marble || !marblePath || !trackSvg) return;
-  length = clamp(length, 0, Math.min(pathLength || length, gateLimit()));
-  const point = pointOnTrack(length);
-  const x = point.x - marble.offsetWidth / 2;
-  const y = point.y - marble.offsetHeight / 2;
-  marble.style.transform = "translate(" + x + "px, " + y + "px)";
-  currentLength = length;
-  if (stage) {
-    marble.dataset.stage = stage;
-    factory.dataset.stage = stage;
-    factory.dataset.beat = stage;
-  }
-  marble.dataset.pathLength = String(Math.round(length));
-}
-function mechanismNode(stage) {
-  if (stage === "inspect" || stage === "compare") {
-    return document.querySelector('[data-track-stage="compare"]');
-  }
-  if (stage.indexOf("verify") === 0) return document.querySelector('[data-track-stage="verify"]');
-  if (stage === "gate" || stage === "exit") return document.querySelector('[data-track-stage="gate"]');
-  return document.querySelector('[data-track-stage="' + stage + '"]');
-}
-function marbleRadius() {
-  const size = marble ? Math.max(marble.offsetWidth, marble.offsetHeight) : 34;
-  return size / 2;
-}
-function pointOnScreen(length) {
-  if (!marblePath || !trackSvg || !pathLength) return null;
-  const at = clamp(length, 0, pathLength);
-  const local = marblePath.getPointAtLength(at);
-  const ctm = marblePath.getScreenCTM();
-  if (!ctm) return null;
-  const svgPoint = trackSvg.createSVGPoint();
-  svgPoint.x = local.x;
-  svgPoint.y = local.y;
-  return svgPoint.matrixTransform(ctm);
-}
-function beatBounds(stage) {
-  const length = beats[stage];
-  if (length !== 0 && !length) return null;
-  const point = pointOnScreen(length);
-  if (!point) return null;
-  const radius = marbleRadius();
-  return {
-    left: point.x - radius,
-    right: point.x + radius,
-    top: point.y - radius,
-    bottom: point.y + radius,
-    cx: point.x,
-    cy: point.y,
-  };
-}
-function mechanismInView(stage) {
-  const bounds = beatBounds(stage);
-  if (!bounds) return false;
-  const radius = marbleRadius();
-  const visibleH = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
-  const visibleW = Math.min(bounds.right, window.innerWidth) - Math.max(bounds.left, 0);
-  const centerVisible =
-    bounds.cx >= 0 &&
-    bounds.cx <= window.innerWidth &&
-    bounds.cy >= 0 &&
-    bounds.cy <= window.innerHeight;
-  return centerVisible && visibleH >= radius && visibleW >= radius;
-}
-function waitHint(stage) {
-  const base = waitCopy[stage];
-  if (!base) return "";
-  const bounds = beatBounds(stage);
-  if (bounds && bounds.bottom < 0) return base.replace("Scroll to", "Scroll back to");
-  return base;
-}
-function whenMechanismInView(stage) {
-  return new Promise((resolve) => {
-    const token = runId;
-    let settled = false;
-    function settle(ok) {
-      if (settled) return;
-      settled = true;
-      stopWait();
-      resolve(ok && token === runId);
-    }
-    function applyHint() {
-      const hint = waitHint(stage);
-      if (!hint) return;
-      if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
-      else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
-      else if (stage === "finale") setStatus(finaleProgress, hint);
-      else setStatus(status, hint);
-    }
-    function check() {
-      if (token !== runId) {
-        settle(false);
-        return;
-      }
-      if (mechanismInView(stage)) settle(true);
-      else applyHint();
-    }
-    if (mechanismInView(stage)) {
-      resolve(token === runId);
-      return;
-    }
-    applyHint();
-    const onScroll = () => check();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const timer = window.setInterval(check, 100);
-    waitStop = () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.clearInterval(timer);
-      if (!settled) {
-        settled = true;
-        resolve(false);
-      }
-    };
-  });
-}
-function paintOverview() {
-  const interrupted =
-    factory?.dataset.gate === "lifted" ||
-    factory?.dataset.verify === "canceled" ||
-    factory?.dataset.verify === "skipped";
-  for (const item of document.querySelectorAll("[data-overview]")) {
-    const key = item.dataset.overview;
-    const reached =
-      key === "compare" ? arrived.has("compare") && arrived.has("inspect") : arrived.has(key);
-    item.setAttribute("data-reached", reached ? "true" : "false");
-    item.setAttribute("data-state", reached ? "reached" : interrupted ? "unfinished" : "pending");
-    if (key === "compare") {
-      item.setAttribute("data-compare", arrived.has("compare") ? "true" : "false");
-      item.setAttribute("data-inspect", arrived.has("inspect") ? "true" : "false");
-    }
-  }
-}
-function noteArrival(stage) {
-  if (
-    stage === "launch" ||
-    stage === "plan" ||
-    stage === "review" ||
-    stage === "compare" ||
-    stage === "inspect" ||
-    stage === "gate"
-  ) {
-    arrived.add(stage);
-  }
-  if (stage === "verify-pass") arrived.add("verify");
-  if ((stage === "exit" || stage === "finale") && factory?.dataset.gate === "lifted") {
-    arrived.add("gate");
-  }
-}
-function unfinishedStages() {
-  return progressOrder.filter((name) => !arrived.has(name));
-}
-function finaleCaption() {
-  const stage = marble?.dataset.stage ?? "launch";
-  const missing = unfinishedStages();
-  if (stage !== "finale") {
-    if (factory?.dataset.gate === "lifted") {
-      return missing.length
-        ? "Hold lifted. Unfinished: " + missing.join(", ") + ". A person still decides production."
-        : "Sample hold lifted. A person still decides production.";
-    }
-    if (arrived.has("gate")) {
-      return "Marble stopped at the human hold. A person still decides production.";
-    }
-    if (arrived.has("compare") && arrived.has("inspect")) {
-      return "Marble reached Compare and Inspect. Human disposition still missing.";
-    }
-    if (arrived.has("compare")) {
-      return "Marble reached Compare. Inspect still pending. Human disposition still missing.";
-    }
-    if (arrived.has("verify")) {
-      return "Illustrative verify loop finished. Missing-tool fixture stays INCOMPLETE. Human disposition still missing.";
-    }
-    if (arrived.has("review")) {
-      return "Marble reached Review. Human disposition still missing.";
-    }
-    if (arrived.has("plan")) {
-      return "Marble reached Plan. Human disposition still missing.";
-    }
-    return "Marble at launch. Human disposition still missing.";
-  }
-  if (missing.length) {
-    return (
-      "Marble reached the overview. Unfinished: " +
-      missing.join(", ") +
-      ". A person still decides production."
-    );
-  }
-  return "Marble reached the overview. A person still decides production.";
-}
-function setProgress(name) {
-  if (!factory) return;
-  if (name) factory.dataset.progress = name;
-  paintOverview();
-  const caption = finaleCaption();
-  setStatus(finaleProgress, caption);
-  const lifted = factory.dataset.gate === "lifted";
-  if (lifted || sample.beat === "gate") setStatus(status, caption);
-  if (lifted) {
-    const message = "Barrier lifted for this sample. A person still decides production.";
-    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
-  } else if (sample.beat === "gate") {
-    const message = "Hold. A person decides production.";
-    if (gateStatus?.textContent !== message) setStatus(gateStatus, message);
-  }
-}
-function waitMs(ms) {
-  return new Promise((resolve) => {
-    const id = runId;
-    const timer = window.setTimeout(() => {
-      timers.delete(timer);
-      resolve(id === runId);
-    }, reduceMotion.matches ? 0 : ms);
-    timers.add(timer);
-  });
-}
-function poseLength() {
-  const from = beats[sample.from] ?? beats.launch ?? 0;
-  let to = beats[sample.to] ?? from;
-  to = Math.min(to, gateLimit());
-  const start = Math.min(from, gateLimit());
-  return start + (to - start) * sample.t;
-}
-function applyVerifyArrival(stage) {
-  if (stage === "verify-fail") {
-    factory.dataset.verify = "fail";
-    setStatus(verifyLabel, "Pass 1 hits fail.");
-    setStatus(verifyMark, "×");
-    setStatus(verifyStatus, "Illustrative pass 1 failed. The track loops back.");
-  }
-  if (stage === "verify-retry") {
-    factory.dataset.verify = "retry";
-    setStatus(verifyLabel, "Retrying the scripted check.");
-    setStatus(verifyMark, "↻");
-    setStatus(verifyStatus, "Retrying the scripted check.");
-  }
-  if (stage === "verify-pass") {
-    factory.dataset.verify = "pass";
-    setStatus(verifyLabel, "Pass 2 hits pass. Exit open.");
-    setStatus(verifyMark, "✓");
-    setStatus(
-      verifyStatus,
-      "Pass 2 passed. The missing-tool fixture stays INCOMPLETE until a person decides.",
-    );
-  }
-}
-function travelTo(stage) {
-  return new Promise((resolve) => {
-    if (!beats[stage] && beats[stage] !== 0) {
-      resolve(false);
-      return;
-    }
-    motionId += 1;
-    finishMotion(false);
-    const id = motionId;
-    motionDone = resolve;
-    sample.from = sample.beat;
-    sample.to = stage;
-    sample.t = 0;
-    sample.moving = true;
-    const rawTarget = beats[stage];
-    const landed = rawTarget <= gateLimit() + 1 ? stage : "gate";
-    if (reduceMotion.matches) {
-      sample.t = 1;
-      sample.moving = false;
-      sample.beat = landed;
-      paintMarble(poseLength(), landed);
-      finishMotion(true);
-      return;
-    }
-    const span = Math.abs(Math.min(rawTarget, gateLimit()) - (beats[sample.from] ?? currentLength));
-    const duration = Math.max(320, Math.min(1100, span * 0.5));
-    let started = performance.now();
-    let paused = 0;
-    let pauseStarted = 0;
-    function frame(now) {
-      if (id !== motionId) return;
-      if (!mechanismInView(stage)) {
-        if (!pauseStarted) pauseStarted = now;
-        const hint = waitHint(stage);
-        if (hint) {
-          if (stage.indexOf("verify") === 0) setStatus(verifyStatus, hint);
-          else if (stage === "gate" || stage === "exit") setStatus(gateStatus, hint);
-          else if (stage === "finale") setStatus(finaleProgress, hint);
-          else setStatus(status, hint);
-        }
-        requestAnimationFrame(frame);
-        return;
-      }
-      if (pauseStarted) {
-        paused += now - pauseStarted;
-        pauseStarted = 0;
-      }
-      const t = Math.min(1, (now - started - paused) / duration);
-      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      sample.t = eased;
-      paintMarble(poseLength(), t === 1 ? landed : sample.beat);
-      if (t < 1) requestAnimationFrame(frame);
-      else {
-        sample.t = 1;
-        sample.moving = false;
-        sample.beat = landed;
-        sample.from = landed;
-        sample.to = landed;
-        finishMotion(true);
-      }
-    }
-    requestAnimationFrame(frame);
-  });
-}
-async function advanceTo(stage, progressName) {
-  const id = runId;
-  const visible = await whenMechanismInView(stage);
-  if (!visible || id !== runId) return false;
-  const moved = await travelTo(stage);
-  if (!moved || id !== runId) return false;
-  if (sample.beat !== stage && stage !== "gate") return false;
-  noteArrival(sample.beat);
-  applyVerifyArrival(sample.beat);
-  if (sample.beat === "plan") {
-    setPlanPills("planned");
-    factory.dataset.run = "planned";
-    setStatus(status, "Plan recorded. Continue down the track.");
-  }
-  if (sample.beat === "review") {
-    factory.dataset.run = "reviewed";
-    setStatus(status, "Review recorded. Run the check loop when Verify is in view.");
-  }
-  if (sample.beat === "compare") {
-    setStatus(status, "Compare recorded. Continue to Inspect on the fork.");
-  }
-  if (sample.beat === "inspect") {
-    setStatus(status, "Inspect recorded. Continue to the hold.");
-  }
-  setProgress(progressName);
-  return true;
-}
-function jumpToPanel(panelId, headingId) {
-  const panel = document.getElementById(panelId);
-  const heading = document.getElementById(headingId);
-  if (!panel) return;
-  panel.scrollIntoView({ block: "nearest", behavior: "auto" });
-  heading?.focus({ preventScroll: true });
-}
-function resetSample() {
-  if (!factory) return;
-  cancelRuns();
-  sample.intent = "idle";
-  sample.beat = "launch";
-  sample.from = "launch";
-  sample.to = "launch";
-  sample.t = 1;
-  sample.moving = false;
-  factory.dataset.run = "idle";
-  factory.dataset.verify = "idle";
-  factory.dataset.gate = "held";
-  factory.dataset.stage = "launch";
-  factory.dataset.beat = "launch";
-  gate?.setAttribute("data-open", "false");
-  arrived.clear();
-  arrived.add("launch");
-  setPlanPills("queued");
-  setStatus(status, "Idle. The marble waits at the launch gate.");
-  setStatus(verifyStatus, "Verify idle.");
-  setStatus(verifyLabel, "Waiting for the scripted check.");
-  setStatus(verifyMark, "");
-  setStatus(gateStatus, "Hold. A person decides production.");
-  if (copy) copy.textContent = "Copy request";
-  for (const button of document.querySelectorAll("[data-job]")) {
-    button.setAttribute("aria-pressed", "false");
-  }
-  if (marble) marble.dataset.stage = "launch";
-  if (beats.launch || beats.launch === 0) paintMarble(beats.launch, "launch");
-  setProgress("launch");
-}
-function factoryStatusForBeat(beat) {
-  if (beat === "review") return "Review recorded. Run the check loop when Verify is in view.";
-  if (beat === "plan") return "Plan recorded. Continue down the track.";
-  if (beat === "launch") return "Idle. The marble waits at the launch gate.";
-  return "Idle. The marble waits at the launch gate.";
-}
-function resetDownstream() {
-  cancelRuns();
-  factory.dataset.gate = "held";
-  gate?.setAttribute("data-open", "false");
-  factory.dataset.verify = "idle";
-  arrived.delete("verify");
-  arrived.delete("compare");
-  arrived.delete("inspect");
-  arrived.delete("gate");
-  setStatus(verifyStatus, "Verify idle.");
-  setStatus(verifyLabel, "Waiting for the scripted check.");
-  setStatus(verifyMark, "");
-  setStatus(gateStatus, "Hold. A person decides production.");
-  const holdBeat = arrived.has("review") ? "review" : arrived.has("plan") ? "plan" : "launch";
-  sample.beat = holdBeat;
-  sample.from = holdBeat;
-  sample.to = holdBeat;
-  sample.t = 1;
-  sample.moving = false;
-  factory.dataset.stage = holdBeat;
-  factory.dataset.beat = holdBeat;
-  if (marble) marble.dataset.stage = holdBeat;
-  if (beats[holdBeat] || beats[holdBeat] === 0) {
-    paintMarble(Math.min(beats[holdBeat], gateLimit()), holdBeat);
-  } else {
-    paintMarble(Math.min(currentLength, gateLimit()), holdBeat);
-  }
-  setStatus(status, factoryStatusForBeat(holdBeat));
-  setProgress(holdBeat === "review" ? "review" : holdBeat === "plan" ? "plan" : "launch");
-}
-function nextBeat() {
-  if (sample.intent === "run") {
-    if (!arrived.has("plan")) return "plan";
-    if (!arrived.has("review")) return "review";
-    return null;
-  }
-  if (sample.intent === "check") {
-    if (factory.dataset.verify !== "fail" && factory.dataset.verify !== "retry" && factory.dataset.verify !== "pass") {
-      return "verify-fail";
-    }
-    if (factory.dataset.verify === "fail") return "verify-retry";
-    if (factory.dataset.verify === "retry") return "verify-pass";
-    if (!arrived.has("compare")) return "compare";
-    if (!arrived.has("inspect")) return "inspect";
-    if (!arrived.has("gate")) return "gate";
-    return null;
-  }
-  if (sample.intent === "lift") {
-    if (sample.beat !== "exit" && sample.beat !== "finale") return "exit";
-    if (sample.beat !== "finale") return "finale";
-    return null;
-  }
-  return null;
-}
-async function pump() {
-  const id = runId;
-  while (id === runId) {
-    const stage = nextBeat();
-    if (!stage) {
-      if (sample.intent === "run") sample.intent = "idle";
-      if (sample.intent === "check") sample.intent = "idle";
-      if (sample.intent === "lift") sample.intent = "idle";
-      return;
-    }
-    const progressName =
-      stage === "plan"
-        ? "plan"
-        : stage === "review"
-          ? "review"
-          : stage === "verify-pass"
-            ? "verify"
-            : stage === "compare"
-              ? "compare"
-              : stage === "inspect"
-                ? "inspect"
-                : stage === "gate"
-                  ? "gate"
-                  : stage === "finale"
-                    ? "finale"
-                    : null;
-    const moved = await advanceTo(stage, progressName);
-    if (!moved || id !== runId) return;
-    if (stage === "plan") {
-      setPlanPills("planned");
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-    if (stage === "verify-fail" || stage === "verify-retry") {
-      if (!(await waitMs(420)) || id !== runId) return;
-    }
-    if (stage === "verify-pass" || stage === "compare" || stage === "inspect") {
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-    if (stage === "exit") {
-      if (!(await waitMs(280)) || id !== runId) return;
-    }
-  }
-}
-async function runSample() {
-  if (!factory) return;
-  resetSample();
-  const id = runId;
-  sample.intent = "run";
-  factory.dataset.run = "running";
-  setPlanPills("scoping");
-  setStatus(status, "Scripted sample running. Scroll to Plan to continue the sample.");
-  await pump();
-  if (id !== runId) return;
-}
-async function runVerify() {
-  if (!factory) return;
-  resetDownstream();
-  const id = runId;
-  sample.intent = "check";
-  factory.dataset.verify = "queued";
-  setStatus(verifyStatus, "Check queued. Scroll to Verify to continue the check.");
-  setStatus(verifyLabel, "Waiting for the Verify track.");
-  await pump();
-  if (id !== runId) return;
-}
-async function liftGate() {
-  if (!factory || !gate) return;
-  const verifyPassed = factory.dataset.verify === "pass" && arrived.has("verify");
-  const verifyUnfinished =
-    !verifyPassed &&
-    factory.dataset.verify !== "idle" &&
-    factory.dataset.verify !== "skipped" &&
-    (factory.dataset.verify === "queued" ||
-      factory.dataset.verify === "fail" ||
-      factory.dataset.verify === "retry" ||
-      sample.intent === "check" ||
-      !arrived.has("verify"));
-  cancelRuns();
-  const id = runId;
-  if (verifyUnfinished) {
-    factory.dataset.verify = "canceled";
-    setStatus(verifyLabel, "Check canceled.");
-    setStatus(verifyMark, "");
-    setStatus(verifyStatus, "Verify canceled. The missing-tool fixture stays INCOMPLETE.");
-  }
-  sample.intent = "lift";
-  factory.dataset.gate = "lifted";
-  gate.setAttribute("data-open", "true");
-  setProgress("lifted");
-  await pump();
-  if (id !== runId) return;
-}
-function replaySample() {
-  resetSample();
-  document.getElementById("chapter-launch")?.scrollIntoView({ block: "start", behavior: "auto" });
-  document.querySelector("#chapter-launch h1")?.focus({ preventScroll: true });
-  runSample();
-}
-copy?.addEventListener("click", async () => {
-  const value = request?.textContent ?? "";
-  try {
-    await navigator.clipboard.writeText(value);
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = value;
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-  }
-  copy.textContent = "Copied";
-});
-document.getElementById("run-sample")?.addEventListener("click", runSample);
-document.getElementById("run-verify")?.addEventListener("click", runVerify);
-document.getElementById("lift-gate")?.addEventListener("click", liftGate);
-document.getElementById("replay-sample")?.addEventListener("click", replaySample);
-for (const button of document.querySelectorAll("[data-job]")) {
-  button.addEventListener("click", () => {
-    for (const other of document.querySelectorAll("[data-job]")) {
-      other.setAttribute("aria-pressed", other === button ? "true" : "false");
-    }
-    const job = jobs[button.dataset.job];
-    if (!job) return;
-    jumpToPanel(job.panel, job.heading);
-  });
-}
-let layoutQueued = false;
-function syncTrack() {
-  if (layoutQueued) return;
-  layoutQueued = true;
-  requestAnimationFrame(() => {
-    layoutQueued = false;
-    const moving = sample.moving;
-    layoutTrack();
-    const length = Math.min(poseLength() || beats.launch || 0, gateLimit());
-    paintMarble(length, moving ? sample.beat : marble?.dataset.stage ?? sample.beat);
-  });
-}
-window.addEventListener("resize", syncTrack);
-window.addEventListener("load", syncTrack);
-if (document.fonts?.ready) document.fonts.ready.then(syncTrack);
-if (factory && "ResizeObserver" in window) {
-  new ResizeObserver(syncTrack).observe(factory);
-}
-requestAnimationFrame(() => {
-  syncTrack();
-  setProgress("launch");
-});
-`;
 
 function withScript(html, src) {
   return html.replace("</body>", `<script src="${src}" defer></script></body>`);
@@ -2224,16 +940,16 @@ write(
     "/first-visit.js",
   ),
 );
-write("first-visit.js", firstVisitScript);
+// first-visit.js and factory.css are authored static assets in catalog/public.
 
 write(
   "path.html",
   page(
     "Release path",
-    "Follow the shared stages, the scripted checks, and the blocked migration gate.",
+    "Follow a database migration from the first check to the release decision.",
     "/path",
     "/path",
-    `<header class="hero-block"><p class="kicker">Release path</p><h1>Follow the shared stages.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/definition">Shared definition</a>. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
+    `<header class="hero-block"><p class="kicker">Release path</p><h1>Follow the shared stages.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span><a href="/definition">Shared definition</a>. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
   ),
 );
 
@@ -2244,10 +960,10 @@ write(
   "definition.html",
   page(
     "Shared definition",
-    "The stages, checks, and human gate for the invented migration.",
+    "The stages, checks and human gate for the example migration.",
     "/definition",
     "",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>One file for the release checks.</h1></header><div class="story"><p>A local setup keeps its own prompts, skills, and stop rules. This page is the shared configuration for the samples on this site. A person and an agent can read the same stages.</p><p>It is a checklist for invented data. It does not run a hosted factory, and it does not score a live model.</p></div>${rail()}<h2>The file an agent can load</h2><pre class="artifact">${esc(definitionYaml())}</pre><p><a href="/definition.yaml">Open definition.yaml</a> · <a href="/path">Follow the stages</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>One file for the release checks.</h1></header><div class="story"><p>The migration example uses one checklist. Each stage names the checks, when to continue and when to stop.</p></div>${rail()}<h2>The file an agent can load</h2><pre class="artifact">${esc(definitionYaml())}</pre><p><a href="/definition.yaml">Open definition.yaml</a> · <a href="/path">Follow the stages</a>.</p>`,
   ),
 );
 
@@ -2258,7 +974,7 @@ write(
     "What this release flow takes from a public description of a software factory.",
     "/learnings",
     "",
-    `<header class="hero-block"><p class="kicker">Learnings</p><h1>One shared setup, then define, eval, and improve.</h1></header><div class="story"><p>The flow on this site follows a public description of a software factory: move local agent setups into one shared configuration, so people can define, eval, and improve the work together. That post compares the setup with CI/CD or Terraform for agents. <a href="https://x.com/BHolmesDev/status/2134333098964004961">Read the post</a>.</p><p>The video with that post shows a shared blueprint. Engineering work moves through research, then triage, spec, implement, security check, and review. A merge gate and staging QA come after that. The shared file names the stages. A change that would add, edit, delete, or rename a database migration waits for a person to approve the plan.</p><p>The same video describes skills and tool servers leaving separate computers for one shared environment, with work picked up from that definition. A person can still start the work. The run stays inside the permissions that definition allows.</p></div><h2>What this site uses</h2><ul class="lessons"><li>One definition, published at <a href="/definition">/definition</a>, instead of eleven separate local stops.</li><li>Stages with a continue rule and a stop rule.</li><li>Research before any check that could be mistaken for a release.</li><li>Security check and review as their own stages.</li><li>Eval as a score against a baseline, not a single pass mark.</li><li>A human gate, because this invented change moves a database column.</li><li>An improve stage that writes the lesson into the shared skills.</li></ul><h2>What this site does not do</h2><ul class="lessons"><li>It is not a hosted software factory, and it does not run that product.</li><li>It does not move the work into a cloud sandbox.</li><li>It does not implement, merge, or deploy the migration.</li><li>It does not run staging QA. The sample stops at the gate.</li><li>It does not open a self-improvement pull request on its own.</li><li>It does not score a live model. The samples are scripted.</li></ul><p class="note">A public factory format describes stages, natural-language transitions, and human gates. <a href="https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md">Open Factory Spec blueprints</a>. This site uses that shape for a small offline checklist. It does not claim to implement that spec.</p><p><a href="/path">Follow the stages</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Learnings</p><h1>How the release path works.</h1></header><div class="story"><p>The idea comes from a public description of a software factory. People and agents share one configuration for defining, evaluating and improving the work. <a href="https://x.com/BHolmesDev/status/2134333098964004961">Read the post</a>.</p><p>The video with that post shows a shared blueprint. Engineering work moves through research, then triage, spec, implement, security check, and review. A merge gate and staging QA come after that. The shared file names the stages. A change that would add, edit, delete, or rename a database migration waits for a person to approve the plan.</p><p>The same video describes skills and tool servers leaving separate computers for one shared environment, with work picked up from that definition. A person can still start the work. The run stays inside the permissions that definition allows.</p></div><h2>The migration example</h2><ul class="lessons"><li>One <a href="/definition">shared definition</a> sets the rules for each stage.</li><li>Research, security checks and review each answer a different question.</li><li>Comparing saved results against a baseline reveals regressions.</li><li>The migration stops at the human gate because the checkpoint missed a late write.</li></ul><p class="note">The <a href="https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md">Open Factory Spec blueprints</a> describe the stages, transitions and human gates that informed this offline checklist.</p><p><a href="/path">Follow the stages</a>.</p>`,
   ),
 );
 
@@ -2292,9 +1008,9 @@ write(
     "Install CodeByBen in Claude Code, Codex or another host, then paste a local request.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact">claude plugin marketplace add codebyben001/codebyben.dev
-claude plugin install codebyben-skills@codebyben</pre><p>Start a fresh session, then check the skill menu for CodeByBen. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact">codex plugin marketplace add codebyben001/codebyben.dev
-codex plugin add codebyben-skills@codebyben</pre><p>Start a fresh session, then check that one CodeByBen skill is listed. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download codebyben.zip</a></p><p>Unzip the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention. Start a fresh session and check the menu. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="story"><h2>Version and permissions</h2><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p><p>Use only authorized local inputs. The skill uses the host permission model. Denied read access returns a gap. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
+    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">CodeByBen adds one skill with six jobs to your host. Use the commands for your installed CLI or import the portable folder.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
+<code>claude plugin install codebyben-skills@codebyben</code></pre></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
+<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download codebyben.zip</a></p><p>Unzip the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention.</p></section><section class="story"><h2>Version and permissions</h2><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p><p>If the skill is missing, check that it is enabled, restart, or import the portable folder.</p><p>Use only authorized local inputs. CodeByBen follows your host’s permissions and reports gaps in access. Paste a diff only when workspace reads are denied. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),
 );
 
@@ -2305,7 +1021,7 @@ write(
     "How familiar release, review, eval, and tracing tools relate to these checks.",
     "/alternatives",
     "",
-    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>How these samples sit beside familiar tools.</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app. A software factory keeps the agent setup in one shared configuration, with stages and a human gate.</p><p>The pages here are smaller. Each one is an offline sample of one check, on invented data. They do not replace those products, and they do not score a live model.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>Sample on this site</th></tr></thead><tbody><tr><td>Where does the agent setup live?</td><td><a href="https://x.com/BHolmesDev/status/2134333098964004961">Shared factory configuration</a></td><td><a href="/definition">The definition</a> names the stages and the migration gate. This site is not a hosted factory.</td></tr><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>The path ends blocked. A person still decides. These samples are not CI.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> holds a scripted candidate after two hidden-test regressions.</td></tr><tr><td>What did the agent do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows one synthetic trace that left the planned write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> walks one invented contract change and asks for changes.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table><p class="note">A familiar tool can cover more ground than the sample beside it. Each sample shows the question that check answers.</p>`,
+    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>Which tool answers your question?</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app. A software factory keeps the agent setup in one shared configuration, with stages and a human gate.</p><p>Each offline example below shows how one check informs a decision.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>CodeByBen example</th></tr></thead><tbody><tr><td>Where does the agent setup live?</td><td><a href="https://x.com/BHolmesDev/status/2134333098964004961">Shared factory configuration</a></td><td><a href="/definition">The definition</a> names the stages and the migration gate.</td></tr><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>A stale checkpoint blocks the migration before human review.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> shows two regressions in the saved candidate results.</td></tr><tr><td>What did the agent do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows an example trace where the agent attempted a different write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> shows how a contract change rejects older events.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table>`,
   ),
 );
 
@@ -2316,7 +1032,7 @@ write(
     "Six jobs in one CodeByBen skill, with examples, prerequisites and output type.",
     "/skills",
     "/skills",
-    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Install once, then paste one request. The skill reads authorized local inputs and returns an inline answer. It does not install a CLI, provision a Worker or run a checkout.</p><p><a class="install" href="/plugin">Install</a> · <a href="${activeSkillHref()}">codebyben/SKILL.md</a></p></header>${[
+    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Choose a job and paste the request into your agent. CodeByBen reads the local files you authorize and replies in chat.</p><p class="actions"><a class="install" href="/plugin">Install</a><a href="${activeSkillHref()}">codebyben/SKILL.md</a></p></header>${[
       [
         "Review",
         "Review this change visually. Show me what could break.",
@@ -2358,9 +1074,7 @@ write(
         ([name, example, need, output]) =>
           `<article class="host"><h2>${esc(name)}</h2><p>Example: ${esc(example)}</p><p>Prerequisites: ${esc(need)}</p><p>Output type: ${esc(output)}</p></article>`,
       )
-      .join(
-        "",
-      )}<p>Published samples are invented and scripted. No live model was scored. A person decides production. Historical aliases stay on <a href="/docs#aliases">/docs</a>.</p>`,
+      .join("")}<p>See <a href="/docs#aliases">historical aliases</a> for older skill names.</p>`,
   ),
 );
 
@@ -2447,7 +1161,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<p class="kicker">Labelled example</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
+        `${steps(tool.id)}${place}<p class="kicker">Example</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<p class="note">${esc(tool.limit)}</p>${links}${sample}`,
       ),
     );
   }
@@ -2459,7 +1173,7 @@ for (const [index, tool] of tools.entries()) {
       tool.decide,
       `/docs/${tool.id}`,
       "",
-      `${steps(tool.id)}${place}<p class="kicker">${tool.id === "tracecanvas" ? "Labelled example" : "Evidence"}</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
+      `${steps(tool.id)}${place}<p class="kicker">${tool.id === "tracecanvas" ? "Example" : "Evidence"}</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
     ),
   );
 
@@ -2471,7 +1185,7 @@ for (const [index, tool] of tools.entries()) {
       `${alias.job} routing note for the ${tool.name} example.`,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${walkthroughHref(tool.id)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>Job</h2><p>${esc(alias.job)}</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS[tool.id])} ${esc(tool.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${walkthroughHref(tool.id)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>Job</h2><p>${esc(alias.job)}</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS[tool.id])} ${esc(tool.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>${links}`,
     ),
   );
 
@@ -2484,7 +1198,7 @@ const docket = {
   job: "Rank the decisions that need a person.",
   question: "Which decisions still need a person?",
   example:
-    "Four invented threads keep one artifact each. The cart thread is still working, so it stays off the inbox. The ranked inbox is the production hold, then the missing-price choice, then the tax-label choice. Twelve chat turns on the migration still leave one production decision. The sample person holds production because the checkpoint is still stale. That choice is written back onto the migration artifact.",
+    "Four example threads each have a work item. The cart is still in progress. The inbox puts the production hold first, followed by two decisions about missing prices and tax labels. The reviewer records the hold on the migration because the checkpoint is stale.",
   repo: "https://github.com/codebyben001/docket",
   command: `git clone https://github.com/codebyben001/docket.git
 cd docket
@@ -2525,7 +1239,7 @@ write(
     docket.line,
     "/docket",
     "",
-    `${docketPlace}<p class="kicker">Labelled example</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
+    `${docketPlace}<p class="kicker">Example</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
   ),
 );
 
@@ -2536,7 +1250,7 @@ write(
     docket.decide,
     "/docs/docket",
     "",
-    `${docketPlace}<p class="kicker">Evidence</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p>`,
+    `${docketPlace}<p class="kicker">Evidence</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><p class="note">${esc(docket.limit)}</p>`,
   ),
 );
 
@@ -2547,7 +1261,7 @@ write(
     "Resume routing note for the Docket example.",
     "/agents/docket",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.docket)} ${esc(docket.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.docket)} ${esc(docket.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
@@ -2559,7 +1273,7 @@ const hitch = {
   job: "File the hitch an agent hit.",
   question: "What did the agent hit while working?",
   example:
-    "Eight invented reports cover a dropped staging deploy, a package mirror failure, a firewall limit, a Sentry miss, a flaky checkout test, an outdated skill, and Grafana config drift. The checkout flake is filed twice and collapses to one issue. The triage list groups the seven issues by priority. Hitch links the dropped deploy to an invented pull request and does not merge it.",
+    "Two of eight example reports describe the same flaky checkout test. Hitch groups the seven unique issues by priority and links the dropped staging deploy to a pull request. The example ends with the pull request unmerged.",
   command: `git clone https://github.com/codebyben001/hitch.git
 cd hitch
 node hitch.mjs demo
@@ -2599,7 +1313,7 @@ write(
     hitch.line,
     "/hitch",
     "",
-    `${hitchPlace}<p class="kicker">Labelled example</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
+    `${hitchPlace}<p class="kicker">Example</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
   ),
 );
 
@@ -2610,7 +1324,7 @@ write(
     hitch.decide,
     "/docs/hitch",
     "",
-    `${hitchPlace}<p class="kicker">Evidence</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p>`,
+    `${hitchPlace}<p class="kicker">Evidence</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><p class="note">${esc(hitch.limit)}</p>`,
   ),
 );
 
@@ -2621,7 +1335,7 @@ write(
     "Resume routing note for the Hitch example.",
     "/agents/hitch",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.hitch)} ${esc(hitch.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.hitch)} ${esc(hitch.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
@@ -2638,7 +1352,7 @@ write(
     "Walk one real local input through the answer, the optional JSON file and the next decision.",
     "/guide",
     "/guide",
-    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Take one real input through the answer.</h1><p class="lede">Install in your host, paste one request, inspect the answer, and hand the next decision back to a person.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Use the host commands or the portable archive on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat. A review cannot grant release permission. A person decides production.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>Take the remaining decision to a person. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it. The invented migration stays BLOCK because its checkpoint is stale.</p></section>`,
+    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Review your first change.</h1><p class="lede">Start with a local diff and follow the evidence to the next decision.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Use the host commands or the portable archive on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>A person decides production. In the migration example, the checkpoint is stale, so backfill stays blocked. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p></section>`,
   ),
 );
 
@@ -2649,7 +1363,7 @@ write(
     "Every stage on the shared release path, in order.",
     "/steps",
     "",
-    `<header class="hero-block"><p class="kicker">Steps</p><h1>Every stage, in order.</h1></header><div class="story"><p>Start reads these stages. A stage can stop the sample. Implement and staging QA are named because this site does not run them. The migration gate is where a person decides.</p></div><ol class="pack">${stages
+    `<header class="hero-block"><p class="kicker">Steps</p><h1>Every stage, in order.</h1></header><div class="story"><p>The example skips implementation and staging QA. The migration gate is where a person decides.</p></div><ol class="pack">${stages
       .map(
         (stage) =>
           `<li><span class="n">${stage.n}</span><div><b>${esc(stage.name)}</b><p>${esc(stage.question)} ${esc(stage.summary)}</p><p><strong>Continue when</strong> ${esc(stage.continueWhen)}</p><p><strong>Stop when</strong> ${esc(stage.stopWhen)}</p></div></li>`,
@@ -2662,13 +1376,13 @@ write(
   "benchmarks.html",
   page(
     "Benchmarks",
-    "See which scripted failures a single check misses and why the migration stays blocked.",
+    "See which failures a single check misses and why the migration stays blocked.",
     "/benchmarks",
     "",
-    `<header class="hero-block"><p class="kicker">Invented benchmark</p><h1>What can a passing check miss?</h1></header><div class="story"><p>A fresh checkpoint lets a person review the change. It doesn't authorize a merge. These invented, scripted cases show what goes wrong when you rely on a single result.</p><p>The shortcuts would have let ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failures through. The full checks caught ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases} and let all ${benchmarks.controlsHeld} of ${benchmarks.controlCases} controls through. The migration stays BLOCK because its checkpoint is stale. A person decides production.</p><p>These results measure the checks. No live model was scored.</p></div><table class="compare"><thead><tr><th>Case</th><th>What a shortcut suggests</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
+    `<header class="hero-block"><p class="kicker">Benchmarks</p><h1>What can a passing check miss?</h1></header><div class="story"><p>This offline benchmark measures how the release rules handle fixed examples. It excludes live model evaluation.</p><p>A single check would have missed ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failures. The full set of checks caught ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases} and let all ${benchmarks.controlsHeld} of ${benchmarks.controlCases} controls through.</p><p>The migration stays blocked because its checkpoint is stale.</p></div><table class="compare"><thead><tr><th>Case</th><th>What a shortcut suggests</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
       .map(
         (item) =>
-          `<tr><td>${esc(item.question)}</td><td>${esc(item.naive)}</td><td>${esc(item.path)}</td></tr>`,
+          `<tr><td>${esc(item.question)}</td><td>${esc(item.naive.replace("the scripted suite", "the example suite"))}</td><td>${esc(item.path)}</td></tr>`,
       )
       .join(
         "",
