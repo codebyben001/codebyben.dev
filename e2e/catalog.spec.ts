@@ -234,26 +234,30 @@ test.describe("catalog layout", () => {
     }
   });
 
-  test("Factory conveyor follows scroll, reverse, branch review and direct chapter links", async ({
+  test("Factory tells an editorial story through native scroll and reversible artwork", async ({
     page,
   }) => {
     const stages = ["request", "plan", "work", "review", "checkpoint", "evidence", "decision"];
     const line = page.locator("#factory-line");
     const art = page.locator("[data-factory-art]");
-    const review = page.locator("[data-factory-review-piece]");
     const readState = () =>
-      page.evaluate(() => {
-        const root = document.getElementById("factory-line")!;
-        const ticket = root.querySelector<SVGGElement>("[data-factory-workpiece]")!;
+      line.evaluate((element) => {
+        const root = element as HTMLElement;
+        const field = root.querySelector("[data-story-field]")!;
+        const nextField = root.querySelector("[data-story-next-field]")!;
+        const parts = Array.from(root.querySelectorAll<SVGGElement>("[data-story-part]"));
         return {
           stage: root.dataset.activeStage,
           progress: Number(root.dataset.progress),
-          distance: Number(ticket.dataset.distance),
-          transform: ticket.getAttribute("transform"),
-          form: ticket.dataset.form,
-          shell: ticket.querySelector("[data-factory-shell]")!.getAttribute("d"),
-          shellColor: ticket.querySelector("[data-factory-shell]")!.getAttribute("fill"),
-          rotor: ticket.querySelector("[data-factory-core]")!.getAttribute("transform"),
+          field: field.getAttribute("fill"),
+          seam: nextField.getAttribute("height"),
+          receipt: root.querySelector('[data-story-receipt="second"]')!.getAttribute("transform"),
+          parts: parts.map((part) => ({
+            name: part.dataset.storyPart,
+            opacity: part.getAttribute("opacity"),
+            pose: part.querySelector("[data-story-motion]")!.getAttribute("transform"),
+            clip: part.getAttribute("clip-path"),
+          })),
         };
       });
     const settle = () =>
@@ -264,13 +268,11 @@ test.describe("catalog layout", () => {
           }),
       );
     const go = async (stage: string) => {
-      await page.locator(`[data-factory-jump="${stage}"]`).click();
+      await page
+        .locator(`#line-${stage}`)
+        .evaluate((chapter) => chapter.scrollIntoView({ block: "start" }));
       await settle();
       await expect(line).toHaveAttribute("data-active-stage", stage);
-      await expect(page.locator(`[data-factory-jump="${stage}"]`)).toHaveAttribute(
-        "aria-current",
-        "step",
-      );
     };
     for (const viewport of [
       { width: 1440, height: 900 },
@@ -282,60 +284,41 @@ test.describe("catalog layout", () => {
       await page.goto("/factory-kit#line-request");
       await page.evaluate(() => document.fonts.ready);
       await settle();
+      // The scripted scroll sweep represents an engaged reader, not a
+      // native restoration during the bounded untouched-bookmark repair.
+      await page.keyboard.press("Shift");
       await expect(line).toHaveAttribute("data-motion", "full");
       const accessibility = await new AxeBuilder({ page })
         .include("#factory-line")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
       expect(accessibility.violations).toEqual([]);
-      const continuity = await art.evaluate((svg) => {
-        const legs = Array.from(svg.querySelectorAll<SVGPathElement>("[data-factory-leg]"));
-        const branch = svg.querySelector<SVGPathElement>("[data-factory-review-route]")!;
-        const gap = (a: DOMPoint, b: DOMPoint) => Math.hypot(a.x - b.x, a.y - b.y);
-        return {
-          mainGap: Math.max(
-            ...legs
-              .slice(1)
-              .map((leg, index) =>
-                gap(
-                  legs[index].getPointAtLength(legs[index].getTotalLength()),
-                  leg.getPointAtLength(0),
-                ),
-              ),
-          ),
-          splitGap: gap(
-            legs[1].getPointAtLength(legs[1].getTotalLength()),
-            branch.getPointAtLength(0),
-          ),
-          mergeGap: gap(
-            legs[4].getPointAtLength(legs[4].getTotalLength()),
-            branch.getPointAtLength(branch.getTotalLength()),
-          ),
-        };
-      });
-      expect(continuity).toEqual({ mainGap: 0, splitGap: 0, mergeGap: 0 });
+      await expect(line.locator("nav")).toHaveCount(0);
+      await expect(art).toHaveAttribute("viewBox", "0 0 680 560");
       const snapshots: Awaited<ReturnType<typeof readState>>[] = [];
       for (const stage of stages) {
         await go(stage);
         snapshots.push(await readState());
-        if (stage === "work" || stage === "review") {
-          await expect(review).toHaveAttribute("data-active", "true");
-        }
         await documentFits(page);
       }
-      expect(snapshots.map((snapshot) => snapshot.form)).toEqual(stages);
-      expect(new Set(snapshots.map((snapshot) => snapshot.shell)).size).toBe(7);
-      expect(new Set(snapshots.map((snapshot) => snapshot.shellColor)).size).toBe(7);
-      expect(new Set(snapshots.map((snapshot) => snapshot.rotor)).size).toBe(7);
-      for (const name of ["Intake", "Plan", "Build", "Review", "Save", "Test", "Decide"]) {
-        await expect(line.getByRole("link", { name, exact: true })).toBeVisible();
-      }
+      const visible = snapshots.map((snapshot) =>
+        snapshot.parts.filter((part) => part.opacity === "1").map((part) => part.name),
+      );
+      expect(visible).toEqual([
+        ["prompt"],
+        ["plan"],
+        ["editor"],
+        ["editor", "review"],
+        ["report"],
+        ["receipts"],
+        ["finished"],
+      ]);
+      expect(new Set(snapshots.map((snapshot) => snapshot.field)).size).toBe(7);
       expect(snapshots[0].progress).toBe(0);
       expect(snapshots.at(-1)?.progress).toBe(1);
       expect(
-        snapshots.every((snapshot, i) => i === 0 || snapshot.distance > snapshots[i - 1].distance),
+        snapshots.every((snapshot, i) => i === 0 || snapshot.progress > snapshots[i - 1].progress),
       ).toBe(true);
-      await expect(review).toHaveAttribute("data-active", "false");
       for (const [index, stage] of [...stages].reverse().entries()) {
         await go(stage);
         expect(await readState()).toEqual(snapshots[stages.length - 1 - index]);
@@ -362,42 +345,42 @@ test.describe("catalog layout", () => {
         });
       });
       const poseAt = async (position: number) => {
-        await page.evaluate(async (top) => {
-          window.scrollTo({ top, behavior: "instant" });
-          await new Promise<void>((done) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => done()));
-          });
-        }, position);
+        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), position);
+        await settle();
         return readState();
       };
       const intermediate = [];
       for (const [i, position] of positions.entries()) {
         const snapshot = await poseAt(position);
         intermediate.push(snapshot);
-        expect(snapshot.distance).toBeGreaterThan(snapshots[i].distance);
-        expect(snapshot.distance).toBeLessThan(snapshots[i + 1].distance);
-        expect(snapshot.shell).not.toBe(snapshots[i].shell);
-        expect(snapshot.shell).not.toBe(snapshots[i + 1].shell);
+        expect(snapshot.progress).toBeGreaterThan(snapshots[i].progress);
+        expect(snapshot.progress).toBeLessThan(snapshots[i + 1].progress);
+        expect(Number(snapshot.seam)).toBeGreaterThan(0);
+        expect(Number(snapshot.seam)).toBeLessThan(560);
+        expect(snapshot.parts.some((part) => part.opacity === "1")).toBe(true);
+        expect(snapshot.parts).not.toEqual(snapshots[i].parts);
+        expect(snapshot.parts).not.toEqual(snapshots[i + 1].parts);
       }
       for (const [i, position] of [...positions].reverse().entries()) {
         expect(await poseAt(position)).toEqual(intermediate[positions.length - 1 - i]);
       }
     }
     await page.setViewportSize({ width: 844, height: 390 });
+    await settle();
     await go("decision");
     await expect(line).toHaveAttribute("data-progress", "1");
     await page.setViewportSize({ width: 390, height: 844 });
+    await settle();
     await go("work");
-    await expect(review).toHaveAttribute("data-active", "true");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(line).toHaveAttribute("data-motion", "reduced");
     await expect(line).toHaveAttribute("data-progress", "0");
-    await expect(art).toHaveAttribute("viewBox", "0 0 840 430");
     for (const stage of stages) await expect(page.locator(`#line-${stage}`)).toBeVisible();
-    await page.locator('[data-factory-jump="decision"]').focus();
+    await page.locator('a[href="#line-plan"]').focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#line-decision$/);
-    await expect(page.locator("#line-decision")).toBeInViewport();
+    await expect(page).toHaveURL(/#line-plan$/);
+    await expect(page.locator("#line-plan")).toBeInViewport();
+    await page.goto("/factory-kit#line-decision");
     await page.reload();
     await expect(line).toHaveAttribute("data-motion", "reduced");
     await expect(page.locator("#line-decision")).toBeInViewport();
@@ -493,8 +476,9 @@ test.describe("catalog layout", () => {
       await expect(page.locator("#factory-line")).toHaveAttribute("data-motion", "static");
       await expect(page.locator("#line-review")).toBeInViewport();
       await expect(page.locator("[data-factory-stage]")).toHaveCount(7);
-      await page.locator('[data-factory-jump="decision"]').click();
+      await page.goto("/factory-kit#line-decision");
       await expect(page).toHaveURL(/#line-decision$/);
+      await expect(page.locator("#line-decision")).toBeInViewport();
       await page.locator("#line-decision").getByRole("link", { name: "Install Factory" }).click();
       await expect(page.locator("#install .install-command")).toBeInViewport();
       await expect(page.locator("#install .install-command")).toHaveText(

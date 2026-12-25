@@ -176,33 +176,21 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
   const art = read("catalog/public/factory-kit.svg").toString().trim();
   assert.ok(page.includes(art), "page and canonical OG artwork share exact geometry");
   assert.deepEqual(
-    [...art.matchAll(/data-factory-leg="([^"]+)"/g)].map((match) => match[1]),
-    ["plan", "fork", "work", "review", "merge", "checkpoint", "evidence", "decision"],
+    [...art.matchAll(/data-story-part="([^"]+)"/g)].map((match) => match[1]),
+    ["prompt", "plan", "editor", "review", "report", "receipts", "finished"],
   );
   for (const stage of ["request", "plan", "work", "review", "checkpoint", "evidence", "decision"]) {
-    assert.ok(page.includes(`id="line-${stage}"`));
-    assert.ok(page.includes(`href="#line-${stage}"`));
+    assert.ok(page.includes(`id="line-${stage}"`), "existing bookmark retained");
   }
-  assert.deepEqual(
-    [...page.matchAll(/data-factory-jump="([^"]+)"><svg[^>]*>.*?<\/svg>([^<]+)<\/a>/g)].map(
-      (match) => [match[1], match[2]],
-    ),
-    [
-      ["request", "Intake"],
-      ["plan", "Plan"],
-      ["work", "Build"],
-      ["review", "Review"],
-      ["checkpoint", "Save"],
-      ["evidence", "Test"],
-      ["decision", "Decide"],
-    ],
-  );
-  assert.doesNotMatch(art, /01 — 07/);
-  assert.equal(art.match(/data-factory-workpiece=/g)?.length, 1);
-  assert.match(art, /data-factory-core=/);
-  assert.match(art, /data-factory-shell=/);
+  assert.doesNotMatch(page, /line-jumps|data-factory-jump|data-factory-workpiece|01 — 07/);
+  assert.match(art, /Fix duplicate/);
+  assert.match(art, /keys\.set\(key, entry\)/);
+  assert.match(art, /Hold six requests open\./);
+  assert.match(art, /A-042/);
+  assert.match(art, /A-043/);
+  assert.match(art, /Release\?/);
   const enhancer = read("catalog/public/factory-line.js").toString();
-  assert.match(enhancer, /getPointAtLength/);
+  assert.match(enhancer, /data-story-part/);
   assert.match(enhancer, /prefers-reduced-motion/);
   assert.doesNotMatch(
     enhancer,

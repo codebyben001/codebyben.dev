@@ -1,158 +1,124 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="factory-line-art" data-factory-art="" viewBox="0 0 840 430" width="840" height="430" aria-hidden="true" focusable="false">
+<svg xmlns="http://www.w3.org/2000/svg" class="factory-line-art" data-factory-art="" viewBox="0 0 680 560" width="680" height="560" aria-hidden="true" focusable="false">
   <defs>
-    <pattern id="assembly-grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#f3efe4" opacity=".14"/></pattern>
-    <pattern id="assembly-stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V10" stroke="#18181c" stroke-width="5"/></pattern>
-    <path id="assembly-plan" data-factory-leg="plan" d="M60 224H182"/>
-    <path id="assembly-fork" data-factory-leg="fork" d="M182 224H248"/>
-    <path id="assembly-work" data-factory-leg="work" d="M248 224C284 224 279 143 327 143H382"/>
-    <path id="assembly-review-port" data-factory-leg="review" d="M382 143H434"/>
-    <path id="assembly-join" data-factory-leg="merge" d="M434 143C476 143 473 224 530 224"/>
-    <path id="assembly-checkpoint" data-factory-leg="checkpoint" d="M530 224H615"/>
-    <path id="assembly-evidence" data-factory-leg="evidence" d="M615 224H698"/>
-    <path id="assembly-decision" data-factory-leg="decision" d="M698 224H765"/>
-    <path id="assembly-review" data-factory-review-route="" d="M248 224C284 224 279 305 327 305H434C476 305 473 224 530 224"/>
-    <g id="assembly-primary"><use href="#assembly-plan"/><use href="#assembly-fork"/><use href="#assembly-work"/><use href="#assembly-review-port"/><use href="#assembly-join"/><use href="#assembly-checkpoint"/><use href="#assembly-evidence"/><use href="#assembly-decision"/></g>
-    <symbol id="station-intake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22"/></symbol>
-    <symbol id="station-plan" viewBox="0 0 24 24"><path d="M7 3H17L22 12L17 21H7L2 12Z"/><path d="M8 12H16"/></symbol>
-    <symbol id="station-work" viewBox="0 0 24 24"><path d="M4 5H20V19H4Z M8 9L11 12L8 15M13 15H17"/></symbol>
-    <symbol id="station-review" viewBox="0 0 24 24"><path d="M17 7A7 7 0 1 0 17 17M15 12H22"/></symbol>
-    <symbol id="station-checkpoint" viewBox="0 0 24 24"><path d="M4 9H20V18H4Z M6 6H18 M6 21H18 M12 9V18"/></symbol>
-    <symbol id="station-evidence" viewBox="0 0 24 24"><path d="M20 13A8 8 0 1 1 17 6 M8 12L11 15L19 7"/></symbol>
-    <symbol id="station-decision" viewBox="0 0 24 24"><path d="M4 5H20V19H4Z M12 5V19 M8 12H16"/></symbol>
+    <clipPath id="story-out"><rect data-story-out="" width="680" height="560"/></clipPath>
+    <clipPath id="story-in"><rect data-story-in="" y="560" width="680" height="0"/></clipPath>
   </defs>
-  <rect width="840" height="430" rx="4" fill="#1c1b20"/>
-  <rect data-factory-field="" x="14" y="14" width="812" height="402" rx="14" fill="#493226"/>
-  <rect x="14" y="14" width="812" height="402" rx="14" fill="url(#assembly-grid)" stroke="#ffffff" stroke-opacity=".18"/>
-  <path d="M28 52V29H50M790 29H812V51M28 378V401H50M790 401H812V379" fill="none" stroke="#fbf4df" stroke-opacity=".55" stroke-width="1.5"/>
-  <path d="M45 391H191M648 391H795" fill="none" stroke="#f2e7d6" opacity=".36" stroke-dasharray="2 7"/>
-
-  <!-- Machinery surrounds the shared rail; the belt is painted on top. -->
-  <g data-factory-station="request" fill="none" stroke="#ffc46f">
-    <circle cx="60" cy="224" r="44" fill="#332727" stroke-opacity=".65" stroke-width="2"/>
-    <path d="M43 198A32 32 0 0 1 78 198M43 250A32 32 0 0 0 78 250M60 170V180M60 268V278" stroke-width="3"/>
-    <text x="60" y="158" fill="#ffdb9a" stroke="none" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">INTAKE</text>
-  </g>
-  <g data-factory-station="plan">
-    <path d="M148 167H214L226 179V263L213 276H151L138 263V178Z" fill="#4a2d32" stroke="#ff9e7f" stroke-width="2"/>
-    <path d="M150 177V263M214 177V263" stroke="#ff9e7f" stroke-opacity=".5" stroke-dasharray="2 4"/>
-    <g data-factory-actuator="plan">
-      <path d="M158 174H205L211 181V193L199 202H165L152 193V181Z" fill="#ff9e7f"/>
-      <path d="M165 185H199M174 192H191" stroke="#502f28" stroke-width="2"/>
+  <rect data-story-field="" width="680" height="560" fill="#2044ec"/>
+  <rect data-story-next-field="" y="560" width="680" height="0" fill="#2044ec"/>
+  <g data-story-part="prompt" opacity="1">
+    <g data-story-motion="" transform="translate(0 0)" font-family="Arial, sans-serif">
+      <text x="54" y="188" fill="#ffb053" font-size="52" font-weight="700">&gt;_</text>
+      <text x="53" y="286" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">Fix duplicate</text>
+      <text x="53" y="364" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">orders.</text>
+      <path d="M288 309H300V370H288Z" fill="#ffb053"/>
     </g>
-    <path d="M147 258H217" fill="none" stroke="#ff9e7f" stroke-width="3"/>
-    <text x="182" y="153" fill="#ffb5a2" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">PLAN</text>
   </g>
-  <g data-factory-station="work">
-    <path d="M333 96H423L432 105V176L419 195H334L324 183V108Z" fill="#192d66" stroke="#95acff" stroke-width="2"/>
-    <g data-factory-actuator="work">
-      <path d="M340 105H415V125H405V133H349V125H340Z" fill="#95acff"/>
-      <path d="M354 113L362 119L354 125M371 125H389" stroke="#192850" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <path d="M336 171H420M336 178H401" stroke="#8daaff" stroke-opacity=".6" stroke-dasharray="4 4"/>
-    <circle cx="420" cy="181" r="3" fill="#d0df70"/>
-    <text x="382" y="81" fill="#b9c9ff" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">BUILD</text>
-  </g>
-  <g data-factory-station="review">
-    <path d="M320 304A62 53 0 0 1 444 304A62 53 0 0 1 320 304Z" fill="#422c53" stroke="#f3b2e2" stroke-width="2"/>
-    <g transform="translate(382 305)">
-      <g data-factory-review-iris="" fill="none" stroke="#f3b2e2">
-        <ellipse rx="49" ry="40" stroke-opacity=".65" stroke-width="2" stroke-dasharray="2 5"/>
-        <path d="M-44 -11L-29 -14L-25 -27M44 11L29 14L25 27" stroke-width="3" stroke-linecap="round"/>
-        <path d="M-7 -29H7M-7 29H7" stroke-width="2" stroke-linecap="round"/>
+  <g data-story-part="plan" opacity="0">
+    <g data-story-motion="" font-family="Arial, sans-serif" fill="#211915">
+      <g transform="translate(54 117)">
+        <path d="M0 0H44V44H0Z" fill="#fff6e8" stroke="#211915" stroke-width="3"/>
+        <path d="M8 22L19 33L37 11" fill="none" stroke="#211915" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="70" y="20" font-size="39" font-weight="700" letter-spacing="-1.7">Repeat checkout</text>
+        <text x="70" y="67" font-size="32">Same receipt.</text>
+        <path d="M0 116H573" stroke="#211915" stroke-opacity=".4" stroke-width="2"/>
+      </g>
+      <g transform="translate(54 298)">
+        <path d="M0 0H44V44H0Z" fill="#fff6e8" stroke="#211915" stroke-width="3"/>
+        <path d="M8 22L19 33L37 11" fill="none" stroke="#211915" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="70" y="20" font-size="39" font-weight="700" letter-spacing="-1.7">Different order</text>
+        <text x="70" y="67" font-size="32">New receipt.</text>
+        <path d="M0 116H573" stroke="#211915" stroke-opacity=".4" stroke-width="2"/>
       </g>
     </g>
-    <g data-factory-actuator="review">
-      <path d="M356 270H404L409 278H351Z" fill="#f7c7ec"/>
-      <path d="M357 282H402M365 287H394" stroke="#f7c7ec" stroke-opacity=".7" stroke-width="2"/>
-    </g>
-    <text x="382" y="377" fill="#fac5f1" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">REVIEW COPY</text>
   </g>
-  <g data-factory-station="checkpoint">
-    <rect x="578" y="169" width="74" height="99" rx="15" fill="#245050" stroke="#8de1c7" stroke-width="2"/>
-    <path d="M587 177H642M587 260H642" stroke="#8de1c7" stroke-opacity=".65" stroke-width="2"/>
-    <g data-factory-actuator="checkpoint">
-      <path d="M592 181H637V190H592ZM595 193H635V201H595Z" fill="#a5efd9"/>
-      <path d="M606 181V201M623 181V201" stroke="#25655c" stroke-width="3"/>
-    </g>
-    <text x="615" y="152" text-anchor="middle" fill="#a5efd9" font-family="monospace" font-size="11" letter-spacing="1.25">CHECKPOINT</text>
-  </g>
-  <g data-factory-station="evidence">
-    <path d="M674 174H722V274H674Z" fill="#49364f" stroke="#d3bbff" stroke-width="2"/>
-    <path d="M666 179H730V186H666ZM666 261H730V268H666Z" fill="#d3bbff"/>
-    <g data-factory-actuator="evidence">
-      <path d="M677 188H718V196H677Z" fill="#d3bbff"/>
-      <path d="M681 199H715" stroke="#ecdfff" stroke-dasharray="2 4" stroke-width="2"/>
-    </g>
-    <text x="698" y="299" text-anchor="middle" fill="#e1d0ff" font-family="monospace" font-size="12" letter-spacing="1.25">TEST</text>
-  </g>
-  <g data-factory-station="decision">
-    <path d="M746 182H811V265H746Z" fill="#374323" stroke="#d9ed79" stroke-width="2"/>
-    <path d="M748 265H823" stroke="#d9ed79" stroke-width="5"/>
-    <path d="M814 170V264" stroke="#d9ed79" stroke-width="11"/>
-    <path d="M809 176H819V257H809Z" fill="url(#assembly-stripe)"/>
-    <circle cx="814" cy="170" r="7" fill="#edf99f" stroke="#343d24" stroke-width="2"/>
-    <text x="783" y="146" text-anchor="middle" fill="#edfa9e" font-family="monospace" font-size="12" letter-spacing="1.25">HUMAN</text>
-    <text x="783" y="160" text-anchor="middle" fill="#edfa9e" font-family="monospace" font-size="12" letter-spacing="1.25">DECISION</text>
-  </g>
-
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <use href="#assembly-primary" stroke="#121319" stroke-width="30"/>
-    <use href="#assembly-review" stroke="#121319" stroke-width="28"/>
-    <use href="#assembly-primary" stroke="#e9b879" stroke-width="23" stroke-opacity=".8"/>
-    <use href="#assembly-work" stroke="#9cb1ff" stroke-width="23"/>
-    <use href="#assembly-review-port" stroke="#9cb1ff" stroke-width="23"/>
-    <use href="#assembly-review" stroke="#eeafe1" stroke-width="21"/>
-    <use href="#assembly-checkpoint" stroke="#9be5cc" stroke-width="23"/>
-    <use href="#assembly-evidence" stroke="#cab1ff" stroke-width="23"/>
-    <use href="#assembly-decision" stroke="#d9ee78" stroke-width="23"/>
-    <use href="#assembly-primary" stroke="#272731" stroke-width="17"/>
-    <use href="#assembly-review" stroke="#30283a" stroke-width="15"/>
-    <use href="#assembly-primary" stroke="#bdb1b0" stroke-opacity=".55" stroke-width="12" stroke-dasharray="1 9" stroke-linecap="butt"/>
-    <use href="#assembly-review" stroke="#f7c6ea" stroke-opacity=".45" stroke-width="10" stroke-dasharray="1 9" stroke-linecap="butt"/>
-    <use href="#assembly-plan" data-factory-trace="plan" stroke="#ffc46f" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-fork" data-factory-trace="fork" stroke="#ff9e7f" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-work" data-factory-trace="work" stroke="#bccbff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-review-port" data-factory-trace="review" stroke="#bccbff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-join" data-factory-trace="merge" stroke="#9be5cc" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-checkpoint" data-factory-trace="checkpoint" stroke="#9be5cc" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-evidence" data-factory-trace="evidence" stroke="#dfccff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-decision" data-factory-trace="decision" stroke="#ebfa96" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
-    <use href="#assembly-review" data-factory-branch-trace="" stroke="#f9c8ee" stroke-width="3" stroke-dasharray="0 2000" opacity="0"/>
-  </g>
-  <g fill="#28232f" stroke="#fff0d6" stroke-width="1.5">
-    <circle cx="248" cy="224" r="5"/><circle cx="530" cy="224" r="5"/>
-  </g>
-  <g data-factory-review-piece="" transform="translate(248 224)" opacity="0" data-active="false">
-    <g data-factory-review-ticket="">
-      <circle r="19" fill="#3d2c4e" stroke="#fbcaee" stroke-width="3"/>
-      <path d="M10 -10A14 14 0 0 0 10 10M-12 0H12" fill="none" stroke="#fbcaee" stroke-width="2.5" stroke-linecap="round"/>
-      <circle r="3" fill="#fff5df"/>
-    </g>
-  </g>
-  <g data-factory-workpiece="" transform="translate(60 224)" data-distance="0" data-form="request">
-    <g data-factory-ticket="">
-      <path data-factory-shell-shadow="" d="M32 0A32 32 0 1 1 -32 0A32 32 0 1 1 32 0Z" fill="#101117" opacity=".75" transform="translate(0 6)"/>
-      <path data-factory-shell="" d="M32 0A32 32 0 1 1 -32 0A32 32 0 1 1 32 0Z" fill="#ffbc66" stroke="#151419" stroke-width="3"/>
-      <g data-packet-layer="plan" opacity="0"><path d="M-25 -9V-17H-17M17 17H25V9" fill="none" stroke="#29232b" stroke-width="3" stroke-linecap="round"/></g>
-      <g data-packet-layer="work" opacity="0"><path d="M-28 -8L-35 0L-28 8M28 -8L35 0L28 8" fill="none" stroke="#29232b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g data-packet-layer="review" opacity="0"><circle r="23" fill="none" stroke="#29232b" opacity=".6" stroke-width="2" stroke-dasharray="1 4"/></g>
-      <g data-packet-layer="checkpoint" opacity="0">
-        <path data-factory-checkpoint-plate="top" d="M-31 -23H31L34 -19H-34Z" fill="#d5ffe9" stroke="#324840" stroke-width="1.5" stroke-linejoin="round"/>
-        <path data-factory-checkpoint-plate="bottom" d="M-34 19H34L31 23H-31Z" fill="#d5ffe9" stroke="#324840" stroke-width="1.5" stroke-linejoin="round"/>
-        <path d="M-30 -15H30M-30 15H30" stroke="#324840" stroke-width="1.7" stroke-dasharray="3 3"/>
+  <g data-story-part="editor" opacity="0">
+    <g data-story-motion="">
+      <rect x="28" y="122" width="624" height="344" rx="18" fill="#1c1b22" opacity=".22" transform="translate(0 9)"/>
+      <rect x="28" y="122" width="624" height="344" rx="18" fill="#211d25"/>
+      <path d="M28 181H652" fill="none" stroke="#65606d" stroke-width="1.5"/>
+      <circle cx="55" cy="151" r="6" fill="#ff7456"/><circle cx="75" cy="151" r="6" fill="#ffda66"/>
+      <text x="104" y="160" fill="#f3ede1" font-family="monospace" font-size="24">orders.mjs</text>
+      <g font-family="monospace" font-size="27" fill="#fff6e6">
+        <text x="50" y="230"><tspan fill="#c6a9ff">const</tspan> existing = keys.get(key)</text>
+        <text x="50" y="294"><tspan fill="#c6a9ff">if</tspan> (existing) { … }</text>
+        <rect x="37" y="320" width="605" height="52" rx="4" fill="#39462c"/>
+        <text x="50" y="355"><tspan fill="#d9fe4f">+</tspan> keys.set(key, entry)</text>
+        <text x="50" y="416"><tspan fill="#c6a9ff">const</tspan> data = <tspan fill="#c6a9ff">await</tspan> entry.promise</text>
       </g>
-      <g data-packet-layer="evidence" opacity="0">
-        <path d="M26 -9L30 -5L36 -13M26 3H36M26 10H32" fill="none" stroke="#383147" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path data-factory-test-scan="" d="M0 -21V21" opacity="0" stroke="#fff9e2" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g data-story-part="review" opacity="0">
+    <g data-story-motion="">
+      <path d="M312 309C312 361 345 362 345 405" stroke="#fff6e7" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 7" fill="none"/>
+      <rect x="99" y="355" width="483" height="128" rx="14" fill="#fff6e7"/>
+      <path d="M113 381H133" stroke="#ed4b37" stroke-width="5" stroke-linecap="round"/>
+      <g font-family="Arial, sans-serif" fill="#211a20">
+        <text x="150" y="396" font-size="24" font-weight="700">A second pair of eyes:</text>
+        <text x="121" y="446" font-size="35" font-weight="700" letter-spacing="-1.5">Hold six requests open.</text>
       </g>
-      <g data-packet-layer="decision" opacity="0">
-        <path d="M-20 -21H20V21H-20Z" fill="#fbf2da" stroke="#3b4930" stroke-width="2"/>
-        <path data-factory-clasp="left" d="M-31 -8H-24" stroke="#3b4930" stroke-width="2" stroke-linecap="round"/>
-        <path data-factory-clasp="right" d="M25 8H32" stroke="#3b4930" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g data-story-part="report" opacity="0">
+    <g data-story-motion="" font-family="Arial, sans-serif">
+      <path d="M92 55H514L587 127V501H92Z" fill="#fff8e9" stroke="#21191b" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M514 55V127H587" fill="#fda146" stroke="#21191b" stroke-width="3" stroke-linejoin="round"/>
+      <text x="132" y="157" fill="#21191b" font-size="52" font-weight="700" letter-spacing="-2.5">Handoff.</text>
+      <g fill="#21191b" font-size="32" font-weight="600">
+        <text x="132" y="242">The change</text>
+        <text x="132" y="328">Review notes</text>
+        <text x="132" y="414">Open questions</text>
       </g>
-      <g data-factory-core="">
-        <circle r="13.5" fill="#25252d" stroke="#fff1d2" stroke-width="1.25"/>
-        <path d="M7 -6.5A9 9 0 1 0 7 6.5M10 -2V2" fill="none" stroke="#ffde9a" stroke-width="2.4" stroke-linecap="round"/>
+      <g stroke="#21191b" stroke-width="2" opacity=".35">
+        <path d="M132 273H546M132 359H546M132 445H546"/>
+      </g>
+      <path d="M494 223L507 237L530 212M494 309L507 323L530 298" fill="none" stroke="#179955" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="512" cy="404" r="8" fill="#ff8f3d"/>
+    </g>
+  </g>
+  <g data-story-part="receipts" opacity="0">
+    <g data-story-motion="" font-family="Arial, sans-serif">
+      <g fill="#1f2520" font-weight="700" font-size="25">
+        <text x="54" y="78">Same checkout, twice.</text>
+        <text x="54" y="365">Different order.</text>
+      </g>
+      <g data-story-receipt="first" transform="translate(54 99)">
+        <path d="M0 0H236V178L222 166L208 178L194 166L180 178L166 166L152 178L138 166L124 178L110 166L96 178L82 166L68 178L54 166L40 178L26 166L12 178L0 166Z" fill="#fff8eb" stroke="#202522" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="20" y="44" font-size="23" fill="#1f2520">RECEIPT</text>
+        <text x="20" y="108" font-size="49" font-weight="700" letter-spacing="-2.5" fill="#1f2520">A-042</text>
+        <path d="M20 135H216" stroke="#202522" stroke-opacity=".4" stroke-width="2" stroke-dasharray="3 5"/>
+      </g>
+      <g data-story-receipt="second" transform="translate(390 99)">
+        <path d="M0 0H236V178L222 166L208 178L194 166L180 178L166 166L152 178L138 166L124 178L110 166L96 178L82 166L68 178L54 166L40 178L26 166L12 178L0 166Z" fill="#fff8eb" stroke="#202522" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="20" y="44" font-size="23" fill="#1f2520">RECEIPT</text>
+        <text x="20" y="108" font-size="49" font-weight="700" letter-spacing="-2.5" fill="#1f2520">A-042</text>
+        <path d="M20 135H216" stroke="#202522" stroke-opacity=".4" stroke-width="2" stroke-dasharray="3 5"/>
+      </g>
+      <text x="340" y="191" text-anchor="middle" fill="#20431e" font-size="47" font-weight="700">=</text>
+      <g transform="translate(54 384)">
+        <rect width="491" height="104" rx="12" fill="#fff8eb" stroke="#202522" stroke-width="2.5"/>
+        <text x="24" y="65" font-size="42" font-weight="700" letter-spacing="-2" fill="#1f2520">A-043</text>
+        <text x="193" y="62" font-size="27" fill="#1f2520">New receipt</text>
+        <circle cx="546" cy="52" r="38" fill="#1b8c48"/>
+        <path d="M527 52L540 65L565 37" stroke="#fff8eb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </g>
+    </g>
+  </g>
+  <g data-story-part="finished" opacity="0">
+    <g data-story-motion="" font-family="Arial, sans-serif">
+      <rect x="37" y="63" width="606" height="430" rx="20" fill="#221d28" opacity=".24" transform="translate(0 10)"/>
+      <rect x="37" y="63" width="606" height="430" rx="20" fill="#fff6e7"/>
+      <path d="M37 121H643" fill="none" stroke="#251e22" stroke-opacity=".28" stroke-width="1.5"/>
+      <path d="M62 91H81M72 81V101" fill="none" stroke="#211b22" stroke-width="2.5" stroke-linecap="round"/>
+      <text x="103" y="101" font-size="23" fill="#211b22">checkout.local</text>
+      <circle cx="115" cy="199" r="39" fill="#24ab60"/>
+      <path d="M96 197L111 212L136 183" fill="none" stroke="#fff6e7" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="174" y="213" fill="#211b22" font-size="47" font-weight="700" letter-spacing="-2.2">Order received.</text>
+      <text x="67" y="291" fill="#211b22" font-size="29">Receipt A-042</text>
+      <path d="M67 326H611" stroke="#211b22" stroke-width="2" opacity=".2"/>
+      <rect x="67" y="365" width="250" height="77" rx="9" fill="#ffb555" stroke="#211b22" stroke-width="2.5"/>
+      <text x="192" y="412" text-anchor="middle" font-weight="700" font-size="31" fill="#211b22">Release?</text>
+      <g data-story-pointer="" transform="translate(290 407)">
+        <path d="M0 0L42 19L23 22L18 43Z" fill="#211b22" stroke="#fff6e7" stroke-width="3" stroke-linejoin="round"/>
       </g>
     </g>
   </g>
