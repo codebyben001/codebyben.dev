@@ -6,66 +6,285 @@
     <meta name="color-scheme" content="light dark">
     <title>Factory — Three skills for coding agents · CodeByBen</title>
     <meta name="description" content="Guide a code change, ask for a second reviewer and check the handoff. Download three Markdown skills for Codex CLI and OpenCode, then replay a duplicate-order fix.">
-    <link rel="canonical" href="https://codebyben.dev/factory-kit">
+    <link rel="canonical" href="https://factory.codebyben.dev/">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin>
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://codebyben.dev/factory-kit">
+    <meta property="og:url" content="https://factory.codebyben.dev/">
     <meta property="og:title" content="Factory — Three skills for coding agents">
     <meta property="og:description" content="Take a bug through a fix, a second review and a handoff you can check. You decide what ships.">
     <meta property="og:image" content="https://codebyben.dev/og/factory-kit.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="CodeByBen Factory. Three amber marbles on curved brass rails.">
+    <meta property="og:image:alt" content="CodeByBen Factory. A workpiece on an assembly line with a separate review branch and a human handoff.">
     <meta name="twitter:card" content="summary_large_image">
     <style>
       body { overflow-wrap: anywhere }
       img, svg { max-width: 100%; height: auto }
       pre, code { white-space: pre-wrap }
       table { width: 100%; table-layout: fixed }
+      .line-jumps a { display: inline-block }
     </style>
     <link rel="stylesheet" href="/factory-kit.css">
+    <script defer src="/factory-line.js"></script>
   </head>
   <body id="top">
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <nav class="wrap" aria-label="Main">
-        <a class="brand" href="/"><span aria-hidden="true">⌁</span>CodeByBen</a>
+        <a class="brand" href="https://codebyben.dev/"><span aria-hidden="true">⌁</span>CodeByBen</a>
         <a href="#install">Install</a>
         <a href="#evidence">Results</a>
         <a href="https://github.com/codebyben001/factory">GitHub<span aria-hidden="true"> ↗</span></a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
-      <div class="wrap">
-        <section class="intro" aria-labelledby="name">
-          <div>
-            <p class="label edition">Agent skills <span>0.1.0-preview.11</span></p>
-            <h1 id="name">Factory</h1>
-            <p class="lead">Three Markdown skills to guide a code change, ask for an independent review and show you which checks ran.</p>
-            <p class="actions">
-              <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
-              <a href="/codebyben-factory-0.1.0-preview.11.zip" download>Download ZIP</a>
-              <a href="#example">Try the example <span aria-hidden="true">↓</span></a>
-            </p>
-            <p class="meta">33,565 bytes · MIT · <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Skill source <span aria-hidden="true">↗</span></a></p>
-          </div>
-          <img class="rails" src="/factory-kit.svg" width="640" height="534" alt="" fetchpriority="high">
-        </section>
+      <section id="factory-line" class="factory-line" aria-label="Factory workflow" data-motion="static" data-active-stage="request" data-progress="0">
+        <div class="line-layout">
+          <div class="line-board" data-factory-board>
+            <div class="line-board-header">
+              <span class="line-board-label"><span aria-hidden="true"></span> Factory floor</span>
+              <span data-factory-caption>Request</span>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="factory-line-art" data-factory-art="" viewBox="0 0 840 430" width="840" height="430" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="assembly-grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#f3efe4" opacity=".14"/></pattern>
+    <pattern id="assembly-stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V10" stroke="#18181c" stroke-width="5"/></pattern>
+    <path id="assembly-plan" data-factory-leg="plan" d="M60 224H182"/>
+    <path id="assembly-fork" data-factory-leg="fork" d="M182 224H248"/>
+    <path id="assembly-work" data-factory-leg="work" d="M248 224C284 224 279 143 327 143H382"/>
+    <path id="assembly-review-port" data-factory-leg="review" d="M382 143H434"/>
+    <path id="assembly-join" data-factory-leg="merge" d="M434 143C476 143 473 224 530 224"/>
+    <path id="assembly-checkpoint" data-factory-leg="checkpoint" d="M530 224H615"/>
+    <path id="assembly-evidence" data-factory-leg="evidence" d="M615 224H698"/>
+    <path id="assembly-decision" data-factory-leg="decision" d="M698 224H765"/>
+    <path id="assembly-review" data-factory-review-route="" d="M248 224C284 224 279 305 327 305H434C476 305 473 224 530 224"/>
+    <g id="assembly-primary"><use href="#assembly-plan"/><use href="#assembly-fork"/><use href="#assembly-work"/><use href="#assembly-review-port"/><use href="#assembly-join"/><use href="#assembly-checkpoint"/><use href="#assembly-evidence"/><use href="#assembly-decision"/></g>
+    <symbol id="station-intake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22"/></symbol>
+    <symbol id="station-plan" viewBox="0 0 24 24"><path d="M7 3H17L22 12L17 21H7L2 12Z"/><path d="M8 12H16"/></symbol>
+    <symbol id="station-work" viewBox="0 0 24 24"><path d="M4 5H20V19H4Z M8 9L11 12L8 15M13 15H17"/></symbol>
+    <symbol id="station-review" viewBox="0 0 24 24"><path d="M17 7A7 7 0 1 0 17 17M15 12H22"/></symbol>
+    <symbol id="station-checkpoint" viewBox="0 0 24 24"><path d="M4 9H20V18H4Z M6 6H18 M6 21H18 M12 9V18"/></symbol>
+    <symbol id="station-evidence" viewBox="0 0 24 24"><path d="M20 13A8 8 0 1 1 17 6 M8 12L11 15L19 7"/></symbol>
+    <symbol id="station-decision" viewBox="0 0 24 24"><path d="M4 5H20V19H4Z M12 5V19 M8 12H16"/></symbol>
+  </defs>
+  <rect width="840" height="430" rx="4" fill="#1c1b20"/>
+  <rect data-factory-field="" x="14" y="14" width="812" height="402" rx="14" fill="#493226"/>
+  <rect x="14" y="14" width="812" height="402" rx="14" fill="url(#assembly-grid)" stroke="#ffffff" stroke-opacity=".18"/>
+  <path d="M28 52V29H50M790 29H812V51M28 378V401H50M790 401H812V379" fill="none" stroke="#fbf4df" stroke-opacity=".55" stroke-width="1.5"/>
+  <path d="M45 391H191M648 391H795" fill="none" stroke="#f2e7d6" opacity=".36" stroke-dasharray="2 7"/>
 
+  <!-- Machinery surrounds the shared rail; the belt is painted on top. -->
+  <g data-factory-station="request" fill="none" stroke="#ffc46f">
+    <circle cx="60" cy="224" r="44" fill="#332727" stroke-opacity=".65" stroke-width="2"/>
+    <path d="M43 198A32 32 0 0 1 78 198M43 250A32 32 0 0 0 78 250M60 170V180M60 268V278" stroke-width="3"/>
+    <text x="60" y="158" fill="#ffdb9a" stroke="none" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">INTAKE</text>
+  </g>
+  <g data-factory-station="plan">
+    <path d="M148 167H214L226 179V263L213 276H151L138 263V178Z" fill="#4a2d32" stroke="#ff9e7f" stroke-width="2"/>
+    <path d="M150 177V263M214 177V263" stroke="#ff9e7f" stroke-opacity=".5" stroke-dasharray="2 4"/>
+    <g data-factory-actuator="plan">
+      <path d="M158 174H205L211 181V193L199 202H165L152 193V181Z" fill="#ff9e7f"/>
+      <path d="M165 185H199M174 192H191" stroke="#502f28" stroke-width="2"/>
+    </g>
+    <path d="M147 258H217" fill="none" stroke="#ff9e7f" stroke-width="3"/>
+    <text x="182" y="153" fill="#ffb5a2" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">PLAN</text>
+  </g>
+  <g data-factory-station="work">
+    <path d="M333 96H423L432 105V176L419 195H334L324 183V108Z" fill="#192d66" stroke="#95acff" stroke-width="2"/>
+    <g data-factory-actuator="work">
+      <path d="M340 105H415V125H405V133H349V125H340Z" fill="#95acff"/>
+      <path d="M354 113L362 119L354 125M371 125H389" stroke="#192850" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <path d="M336 171H420M336 178H401" stroke="#8daaff" stroke-opacity=".6" stroke-dasharray="4 4"/>
+    <circle cx="420" cy="181" r="3" fill="#d0df70"/>
+    <text x="382" y="81" fill="#b9c9ff" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">BUILD</text>
+  </g>
+  <g data-factory-station="review">
+    <path d="M320 304A62 53 0 0 1 444 304A62 53 0 0 1 320 304Z" fill="#422c53" stroke="#f3b2e2" stroke-width="2"/>
+    <g transform="translate(382 305)">
+      <g data-factory-review-iris="" fill="none" stroke="#f3b2e2">
+        <ellipse rx="49" ry="40" stroke-opacity=".65" stroke-width="2" stroke-dasharray="2 5"/>
+        <path d="M-44 -11L-29 -14L-25 -27M44 11L29 14L25 27" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-7 -29H7M-7 29H7" stroke-width="2" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g data-factory-actuator="review">
+      <path d="M356 270H404L409 278H351Z" fill="#f7c7ec"/>
+      <path d="M357 282H402M365 287H394" stroke="#f7c7ec" stroke-opacity=".7" stroke-width="2"/>
+    </g>
+    <text x="382" y="377" fill="#fac5f1" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="1.5">REVIEW COPY</text>
+  </g>
+  <g data-factory-station="checkpoint">
+    <rect x="578" y="169" width="74" height="99" rx="15" fill="#245050" stroke="#8de1c7" stroke-width="2"/>
+    <path d="M587 177H642M587 260H642" stroke="#8de1c7" stroke-opacity=".65" stroke-width="2"/>
+    <g data-factory-actuator="checkpoint">
+      <path d="M592 181H637V190H592ZM595 193H635V201H595Z" fill="#a5efd9"/>
+      <path d="M606 181V201M623 181V201" stroke="#25655c" stroke-width="3"/>
+    </g>
+    <text x="615" y="152" text-anchor="middle" fill="#a5efd9" font-family="monospace" font-size="11" letter-spacing="1.25">CHECKPOINT</text>
+  </g>
+  <g data-factory-station="evidence">
+    <path d="M674 174H722V274H674Z" fill="#49364f" stroke="#d3bbff" stroke-width="2"/>
+    <path d="M666 179H730V186H666ZM666 261H730V268H666Z" fill="#d3bbff"/>
+    <g data-factory-actuator="evidence">
+      <path d="M677 188H718V196H677Z" fill="#d3bbff"/>
+      <path d="M681 199H715" stroke="#ecdfff" stroke-dasharray="2 4" stroke-width="2"/>
+    </g>
+    <text x="698" y="299" text-anchor="middle" fill="#e1d0ff" font-family="monospace" font-size="12" letter-spacing="1.25">TEST</text>
+  </g>
+  <g data-factory-station="decision">
+    <path d="M746 182H811V265H746Z" fill="#374323" stroke="#d9ed79" stroke-width="2"/>
+    <path d="M748 265H823" stroke="#d9ed79" stroke-width="5"/>
+    <path d="M814 170V264" stroke="#d9ed79" stroke-width="11"/>
+    <path d="M809 176H819V257H809Z" fill="url(#assembly-stripe)"/>
+    <circle cx="814" cy="170" r="7" fill="#edf99f" stroke="#343d24" stroke-width="2"/>
+    <text x="783" y="146" text-anchor="middle" fill="#edfa9e" font-family="monospace" font-size="12" letter-spacing="1.25">HUMAN</text>
+    <text x="783" y="160" text-anchor="middle" fill="#edfa9e" font-family="monospace" font-size="12" letter-spacing="1.25">DECISION</text>
+  </g>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#assembly-primary" stroke="#121319" stroke-width="30"/>
+    <use href="#assembly-review" stroke="#121319" stroke-width="28"/>
+    <use href="#assembly-primary" stroke="#e9b879" stroke-width="23" stroke-opacity=".8"/>
+    <use href="#assembly-work" stroke="#9cb1ff" stroke-width="23"/>
+    <use href="#assembly-review-port" stroke="#9cb1ff" stroke-width="23"/>
+    <use href="#assembly-review" stroke="#eeafe1" stroke-width="21"/>
+    <use href="#assembly-checkpoint" stroke="#9be5cc" stroke-width="23"/>
+    <use href="#assembly-evidence" stroke="#cab1ff" stroke-width="23"/>
+    <use href="#assembly-decision" stroke="#d9ee78" stroke-width="23"/>
+    <use href="#assembly-primary" stroke="#272731" stroke-width="17"/>
+    <use href="#assembly-review" stroke="#30283a" stroke-width="15"/>
+    <use href="#assembly-primary" stroke="#bdb1b0" stroke-opacity=".55" stroke-width="12" stroke-dasharray="1 9" stroke-linecap="butt"/>
+    <use href="#assembly-review" stroke="#f7c6ea" stroke-opacity=".45" stroke-width="10" stroke-dasharray="1 9" stroke-linecap="butt"/>
+    <use href="#assembly-plan" data-factory-trace="plan" stroke="#ffc46f" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-fork" data-factory-trace="fork" stroke="#ff9e7f" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-work" data-factory-trace="work" stroke="#bccbff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-review-port" data-factory-trace="review" stroke="#bccbff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-join" data-factory-trace="merge" stroke="#9be5cc" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-checkpoint" data-factory-trace="checkpoint" stroke="#9be5cc" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-evidence" data-factory-trace="evidence" stroke="#dfccff" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-decision" data-factory-trace="decision" stroke="#ebfa96" stroke-width="4" stroke-dasharray="0 2000" opacity="0"/>
+    <use href="#assembly-review" data-factory-branch-trace="" stroke="#f9c8ee" stroke-width="3" stroke-dasharray="0 2000" opacity="0"/>
+  </g>
+  <g fill="#28232f" stroke="#fff0d6" stroke-width="1.5">
+    <circle cx="248" cy="224" r="5"/><circle cx="530" cy="224" r="5"/>
+  </g>
+  <g data-factory-review-piece="" transform="translate(248 224)" opacity="0" data-active="false">
+    <g data-factory-review-ticket="">
+      <circle r="19" fill="#3d2c4e" stroke="#fbcaee" stroke-width="3"/>
+      <path d="M10 -10A14 14 0 0 0 10 10M-12 0H12" fill="none" stroke="#fbcaee" stroke-width="2.5" stroke-linecap="round"/>
+      <circle r="3" fill="#fff5df"/>
+    </g>
+  </g>
+  <g data-factory-workpiece="" transform="translate(60 224)" data-distance="0" data-form="request">
+    <g data-factory-ticket="">
+      <path data-factory-shell-shadow="" d="M32 0A32 32 0 1 1 -32 0A32 32 0 1 1 32 0Z" fill="#101117" opacity=".75" transform="translate(0 6)"/>
+      <path data-factory-shell="" d="M32 0A32 32 0 1 1 -32 0A32 32 0 1 1 32 0Z" fill="#ffbc66" stroke="#151419" stroke-width="3"/>
+      <g data-packet-layer="plan" opacity="0"><path d="M-25 -9V-17H-17M17 17H25V9" fill="none" stroke="#29232b" stroke-width="3" stroke-linecap="round"/></g>
+      <g data-packet-layer="work" opacity="0"><path d="M-28 -8L-35 0L-28 8M28 -8L35 0L28 8" fill="none" stroke="#29232b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g data-packet-layer="review" opacity="0"><circle r="23" fill="none" stroke="#29232b" opacity=".6" stroke-width="2" stroke-dasharray="1 4"/></g>
+      <g data-packet-layer="checkpoint" opacity="0">
+        <path data-factory-checkpoint-plate="top" d="M-31 -23H31L34 -19H-34Z" fill="#d5ffe9" stroke="#324840" stroke-width="1.5" stroke-linejoin="round"/>
+        <path data-factory-checkpoint-plate="bottom" d="M-34 19H34L31 23H-31Z" fill="#d5ffe9" stroke="#324840" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M-30 -15H30M-30 15H30" stroke="#324840" stroke-width="1.7" stroke-dasharray="3 3"/>
+      </g>
+      <g data-packet-layer="evidence" opacity="0">
+        <path d="M26 -9L30 -5L36 -13M26 3H36M26 10H32" fill="none" stroke="#383147" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path data-factory-test-scan="" d="M0 -21V21" opacity="0" stroke="#fff9e2" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g data-packet-layer="decision" opacity="0">
+        <path d="M-20 -21H20V21H-20Z" fill="#fbf2da" stroke="#3b4930" stroke-width="2"/>
+        <path data-factory-clasp="left" d="M-31 -8H-24" stroke="#3b4930" stroke-width="2" stroke-linecap="round"/>
+        <path data-factory-clasp="right" d="M25 8H32" stroke="#3b4930" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g data-factory-core="">
+        <circle r="13.5" fill="#25252d" stroke="#fff1d2" stroke-width="1.25"/>
+        <path d="M7 -6.5A9 9 0 1 0 7 6.5M10 -2V2" fill="none" stroke="#ffde9a" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+</svg>
+            <div class="line-board-footer">
+              <nav class="line-jumps" aria-label="Jump to a workflow stage">
+                <a href="#line-request" data-factory-jump="request"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-intake"/></svg>Intake</a>
+                <a href="#line-plan" data-factory-jump="plan"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-plan"/></svg>Plan</a>
+                <a href="#line-work" data-factory-jump="work"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-work"/></svg>Build</a>
+                <a href="#line-review" data-factory-jump="review"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-review"/></svg>Review</a>
+                <a href="#line-checkpoint" data-factory-jump="checkpoint"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-checkpoint"/></svg>Save</a>
+                <a href="#line-evidence" data-factory-jump="evidence"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-evidence"/></svg>Test</a>
+                <a href="#line-decision" data-factory-jump="decision"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><use href="#station-decision"/></svg>Decide</a>
+              </nav>
+              <div class="line-progress" aria-hidden="true"><span data-factory-progress></span></div>
+            </div>
+          </div>
+          <div class="line-chapters">
+            <article id="line-request" class="line-chapter line-opening" data-factory-stage="request">
+              <p class="label edition">Agent skills <span>0.1.0-preview.11</span></p>
+              <h1 id="name">Factory</h1>
+              <p class="lead">Three Markdown skills take a request from first sketch to a handoff you can check.</p>
+              <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
+              <p class="actions">
+                <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
+                <a href="/codebyben-factory-0.1.0-preview.11.zip" download>Download ZIP</a>
+                <a href="#example">Try the example <span aria-hidden="true">↓</span></a>
+              </p>
+              <p class="meta">33,565 bytes · MIT · <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Skill source <span aria-hidden="true">↗</span></a></p>
+              <p class="line-scroll"><span aria-hidden="true">↓</span> Follow the workpiece</p>
+            </article>
+            <article id="line-plan" class="line-chapter" data-factory-stage="plan">
+              <p class="label line-step">Plan <span>Factory</span></p>
+              <h2>Give the fix a scope.</h2>
+              <p>Double-clicking checkout makes two orders. The job: make the retry return the first receipt without blocking a new order.</p>
+              <p class="line-output">Out: a scoped plan</p>
+            </article>
+            <article id="line-work" class="line-chapter" data-factory-stage="work">
+              <p class="label line-step">Build <span>Factory</span></p>
+              <h2>Fix the repeat.</h2>
+              <p>Your agent makes the change with the tools it already has. One lane carries the fix; the other is reserved for a second look.</p>
+              <p class="line-output">Out: a local change</p>
+            </article>
+            <article id="line-review" class="line-chapter" data-factory-stage="review">
+              <p class="label line-step">Review <span>Threads</span></p>
+              <h2>Send a copy to review.</h2>
+              <p>If the host can start an independent reviewer, ask it to inspect the change without editing. Otherwise, leave review pending.</p>
+              <p class="line-output">Out: findings or a pending review</p>
+            </article>
+            <article id="line-checkpoint" class="line-chapter" data-factory-stage="checkpoint">
+              <p class="label line-step">Save <span>Checkpoint</span></p>
+              <h2>Clip the context together.</h2>
+              <p>Save the change, review findings and open questions together in chat. Check them against the current files when you pick up the work.</p>
+              <p class="line-output">Out: a checkpoint you can resume</p>
+            </article>
+            <article id="line-evidence" class="line-chapter" data-factory-stage="evidence">
+              <p class="label line-step">Test <span>Factory</span></p>
+              <h2>Put the fix through its paces.</h2>
+              <p>Retry an order, then place a different one. Keep what passed, what failed and what you still haven’t checked separate.</p>
+              <p class="line-output">Out: checks you can inspect</p>
+            </article>
+            <article id="line-decision" class="line-chapter line-final" data-factory-stage="decision">
+              <p class="label line-step">Decide <span>Handoff</span></p>
+              <h2>You decide what ships.</h2>
+              <p>The change, the checks and the open questions arrive together. Only a person decides whether to release.</p>
+              <p class="actions"><a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a><a href="#evidence">See the results</a></p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
         <section aria-label="Skills in the ZIP" class="skills">
           <div>
-            <h2><span class="label">01</span>Factory</h2>
+            <h2><span class="skill-mark mark-factory" aria-hidden="true"></span>Factory</h2>
             <p>Give the agent a bug and a way to test the fix. Ask for a plan or let it make the change locally.</p>
           </div>
           <div>
-            <h2><span class="label">02</span>Threads</h2>
+            <h2><span class="skill-mark mark-threads" aria-hidden="true"></span>Threads</h2>
             <p>Ask for a separate, read-only reviewer. If your host can’t launch one, the review stays pending.</p>
           </div>
           <div>
-            <h2><span class="label">03</span>Checkpoint</h2>
+            <h2><span class="skill-mark mark-checkpoint" aria-hidden="true"></span>Checkpoint</h2>
             <p>Keep a handoff in chat. When you return, compare it with the current files before picking up the work.</p>
           </div>
         </section>
@@ -135,6 +354,8 @@
             <a class="receipt" href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders">Read the test report <span aria-hidden="true">↗</span></a>
           </div>
           <div>
+            <details class="evidence-matrix">
+              <summary>Test results and versions</summary>
             <table>
               <caption>Checks passed by each implementation</caption>
               <thead>
@@ -149,6 +370,7 @@
               </tbody>
             </table>
             <p>All three had independent reviewers. Luna needed a follow-up to launch one. Some handoffs still needed correction.</p>
+            </details>
             <details>
               <summary>What the reviewers caught</summary>
               <p><strong>Codex CLI · Luna</strong> had a fresh reviewer who flagged thin test coverage. A suspected cleanup bug didn’t reproduce.</p>
@@ -176,9 +398,9 @@
     </main>
     <footer>
       <div class="wrap">
-        <a class="brand" href="/"><span aria-hidden="true">⌁</span>CodeByBen</a>
-        <a href="/docs">Directory</a>
-        <a href="/plugin">CodeByBen 2.0.0</a>
+        <a class="brand" href="https://codebyben.dev/"><span aria-hidden="true">⌁</span>CodeByBen</a>
+        <a href="https://codebyben.dev/docs">Directory</a>
+        <a href="https://codebyben.dev/plugin">CodeByBen 2.0.0</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
       </div>
     </footer>

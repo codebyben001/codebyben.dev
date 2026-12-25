@@ -86,7 +86,6 @@ describe("Factory well-known discovery", () => {
     expect((await request(exact[0], "POST")).status).toBe(405);
     expect(calls).toHaveLength(before);
     for (const path of [
-      "/factory-kit",
       "/factory",
       "/codebyben.zip",
       "/codebyben-factory-0.1.0-preview.11.zip",
@@ -95,6 +94,106 @@ describe("Factory well-known discovery", () => {
       const response = await request(path);
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toBe("max-age=3600");
+    }
+  });
+});
+
+describe("dedicated Factory hostname", () => {
+  const factory = "https://factory.codebyben.dev";
+  const apex = "https://codebyben.dev";
+  const preview = "https://1234-codebyben-public.example.workers.dev";
+  const request = (url: string, method = "GET") =>
+    catalogWorker.fetch(
+      new Request(url, { method, headers: { "if-none-match": "opaque-tag" } }) as Parameters<
+        typeof catalogWorker.fetch
+      >[0],
+      {
+        ASSETS: {
+          fetch: async (req: Request) =>
+            new Response(req.method === "HEAD" ? null : "asset:" + new URL(req.url).pathname, {
+              headers: {
+                "x-test-path": new URL(req.url).pathname + new URL(req.url).search,
+                "x-test-validator": req.headers.get("if-none-match") || "",
+              },
+            }),
+        },
+      } as Parameters<typeof catalogWorker.fetch>[1],
+    );
+
+  it("serves the kit at the new root without an external redirect", async () => {
+    for (const method of ["GET", "HEAD"]) {
+      const r = await request(factory + "/?utm_source=launch", method);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("location")).toBeNull();
+      expect(r.headers.get("x-test-path")).toBe("/factory-kit?utm_source=launch");
+      expect(r.headers.get("x-test-validator")).toBe("opaque-tag");
+      expect(r.headers.get("cache-control")).toBe("no-store");
+      expect(r.headers.get("content-security-policy")).toContain("script-src 'self'");
+      expect(await r.text()).toBe(method === "HEAD" ? "" : "asset:/factory-kit");
+    }
+    expect((await request(apex + "/")).headers.get("x-test-path")).toBe("/");
+    expect(
+      (await request(factory.replace("https:", "http:") + "/?x=y")).headers.get("location"),
+    ).toBe(factory + "/?x=y");
+  });
+
+  it("keeps all old production bookmarks and queries and leaves preview independent", async () => {
+    for (const origin of [apex, "https://www.codebyben.dev", factory]) {
+      for (const path of ["/factory-kit", "/factory-kit/", "/factory-kit.html"]) {
+        for (const method of ["GET", "HEAD"]) {
+          const r = await request(origin + path + "?from=old", method);
+          expect(r.status).toBe(308);
+          expect(r.headers.get("location")).toBe(factory + "/?from=old");
+          expect(r.headers.get("cache-control")).toBe("no-store");
+        }
+      }
+    }
+    expect((await request(factory + "/index.html")).headers.get("location")).toBe(factory + "/");
+    const r = await request(preview + "/factory-kit");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(r.headers.get("x-test-path")).toBe("/factory-kit");
+    expect((await request("https://factory.codebyben.dev.example.org/")).status).toBe(404);
+    expect((await request(factory + "/", "POST")).status).toBe(405);
+  });
+
+  it("serves every local page dependency and the exact installed skill files, not a second catalog", async () => {
+    const html = readFileSync("catalog/public/factory-kit.html", "utf8");
+    const css = readFileSync("catalog/public/factory-kit.css", "utf8");
+    const index = JSON.parse(readFileSync("catalog/public/.well-known/skills/index.json", "utf8"));
+    const paths = new Set([
+      ...[...html.matchAll(/(?:href|src)="(\/[^"]+)"/g)].map((m) => m[1]),
+      ...[...css.matchAll(/url\("(\/[^"]+)"\)/g)].map((m) => m[1]),
+      ...index.skills.flatMap((s: { name: string; files: string[] }) =>
+        s.files.map((f) => "/.well-known/skills/" + s.name + "/" + f),
+      ),
+    ]);
+    expect(paths.size).toBeGreaterThanOrEqual(17);
+    for (const path of paths) {
+      const r = await request(factory + path);
+      expect(r.status, path).toBe(200);
+      expect(r.headers.get("x-test-path"), path).toBe(path);
+    }
+    for (const path of [
+      "/guide",
+      "/docs",
+      "/index",
+      "/.well-known/skills/extra.md",
+      "/codebyben.zip",
+    ]) {
+      expect((await request(factory + path)).status, path).toBe(404);
+    }
+    expect(html).toContain('<a class="brand" href="https://codebyben.dev/">');
+    expect(html).toContain('property="og:url" content="https://factory.codebyben.dev/"');
+    for (const [path, contentType, content] of [
+      ["/robots.txt", "text/plain", "Sitemap: " + factory + "/sitemap.xml"],
+      ["/sitemap.xml", "application/xml", "<loc>" + factory + "/</loc>"],
+    ]) {
+      const r = await request(factory + path);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toContain(contentType);
+      expect(await r.text()).toContain(content);
+      expect(await (await request(factory + path, "HEAD")).text()).toBe("");
     }
   });
 });

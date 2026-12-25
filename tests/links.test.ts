@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { externalLinkFailure, hasBasicChallenge } from "../scripts/link-status";
+import {
+  externalLinkFailure,
+  factoryLandingLinkFailure,
+  hasBasicChallenge,
+} from "../scripts/link-status";
 
 const comparison =
   "https://evalbench.codebyben.dev/compare?base=11111111-1111-4111-8111-111111111111&candidate=22222222-2222-4222-8222-222222222222";
@@ -21,5 +25,38 @@ describe("external link status", () => {
 
   it("accepts a successful response", () => {
     expect(externalLinkFailure(comparison, 200, null)).toBeNull();
+  });
+});
+
+describe("pre-release Factory landing links", () => {
+  const canonical = "https://factory.codebyben.dev/";
+  const html = `<link rel="canonical" href="${canonical}"><section id="line-review"></section>`;
+  it("validates only the exact owned root and real anchors against the local landing", () => {
+    expect(factoryLandingLinkFailure(new URL(canonical), html)).toBeNull();
+    expect(factoryLandingLinkFailure(new URL(`${canonical}#line-review`), html)).toBeNull();
+    expect(
+      factoryLandingLinkFailure(new URL(`${canonical}?utm=preview#line-review`), html),
+    ).toBeNull();
+  });
+  it("rejects missing local content, wrong canonical, unknown paths and anchors", () => {
+    expect(factoryLandingLinkFailure(new URL(canonical), null)).toContain(
+      "missing Factory landing",
+    );
+    expect(factoryLandingLinkFailure(new URL(canonical), "<html></html>")).toContain(
+      "missing Factory landing",
+    );
+    expect(factoryLandingLinkFailure(new URL(`${canonical}#not-present`), html)).toContain(
+      "broken Factory anchor",
+    );
+    for (const invalid of [
+      `${canonical}docs`,
+      "http://factory.codebyben.dev/",
+      "https://factory.codebyben.dev:8443/",
+      "https://factory.codebyben.dev.example.org/",
+      "https://example@factory.codebyben.dev/",
+    ])
+      expect(factoryLandingLinkFailure(new URL(invalid), html)).toContain(
+        "invalid Factory landing URL",
+      );
   });
 });

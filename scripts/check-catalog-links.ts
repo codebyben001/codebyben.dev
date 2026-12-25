@@ -8,6 +8,9 @@ import {
   checkInventory,
 } from "../catalog/inventory.mjs";
 
+import { factoryLandingLinkFailure } from "./link-status";
+import { factoryHost } from "../catalog/worker/hosts";
+
 const root = resolve("catalog/public");
 const siteHost = "codebyben.dev";
 const failures: string[] = [];
@@ -67,6 +70,17 @@ for (const [file, html] of htmlByFile) {
     decode(match[1] ?? ""),
   );
   for (const value of [...attrs, ...metas]) {
+    if (/^https?:\/\//.test(value)) {
+      const candidate = URL.canParse(value) ? new URL(value) : null;
+      if (candidate?.hostname === factoryHost) {
+        const failure = factoryLandingLinkFailure(
+          candidate,
+          htmlByFile.get(join(root, "factory-kit.html")) ?? null,
+        );
+        if (failure) failures.push(`${file} ${failure}`);
+        continue;
+      }
+    }
     if (
       value.startsWith("data:") ||
       value.startsWith("mailto:") ||

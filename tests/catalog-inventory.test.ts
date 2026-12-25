@@ -36,8 +36,9 @@ describe("catalog inventory", () => {
     expect(EXAMPLE_HOSTS).toHaveLength(6);
     expect(PROTOCOL_ENDPOINTS).toHaveLength(2);
     expect(ORIGINAL_SITEMAP_PATHS).toHaveLength(51);
-    expect(SITEMAP_PATHS).toEqual([...ORIGINAL_SITEMAP_PATHS, "/docs", "/factory-kit"]);
-    expect(load().llms).toContain("https://codebyben.dev/factory-kit");
+    expect(SITEMAP_PATHS).toEqual([...ORIGINAL_SITEMAP_PATHS, "/docs"]);
+    expect(load().llms).toContain("https://factory.codebyben.dev/");
+    expect(load().docsHtml).toContain('href="https://factory.codebyben.dev/"');
     expect(routes.htmlRoutes).toHaveLength(52);
     expect(routes.aliases).toHaveLength(18);
     expect(routes.oldManifest.skills).toHaveLength(18);
@@ -52,6 +53,7 @@ describe("catalog inventory", () => {
       ["install.sh", "Legacy Factory CLI installer"],
       ["codebyben-factory-0.1.0-preview.11.zip", "Factory skills 0.1.0-preview.11 (ZIP)"],
       [".well-known/skills/index.json", "Factory skill discovery index"],
+      ["factory-line.js", "Factory assembly line animation"],
     ]) {
       const href = `/${file}`;
       expect(SITE_FILES.filter((item) => item.href === href)).toEqual([{ href, file, label }]);

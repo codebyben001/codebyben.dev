@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { externalLinkFailure } from "./link-status";
+import { externalLinkFailure, factoryLandingLinkFailure } from "./link-status";
+import { factoryHost } from "../catalog/worker/hosts";
 
 const dist = resolve("dist");
 const siteHost = "codebyben.dev";
@@ -135,6 +136,17 @@ for (const match of readme.matchAll(/https?:\/\/[^)\s<>]+/g)) {
 }
 
 for (const url of external) {
+  const parsed = new URL(url);
+  if (parsed.hostname === factoryHost) {
+    const localFactory = resolve("catalog/public/factory-kit.html");
+    const html =
+      existsSync(localFactory) && statSync(localFactory).isFile()
+        ? readFileSync(localFactory, "utf8")
+        : null;
+    const failure = factoryLandingLinkFailure(parsed, html);
+    if (failure) failures.push(failure);
+    continue;
+  }
   try {
     const response = await fetch(url, { method: "GET", redirect: "follow" });
     const failure = externalLinkFailure(
