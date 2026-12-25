@@ -1,123 +1,347 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Review a change — CodeByBen</title><meta name="description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Review a change — CodeByBen"><meta property="og:description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking a change before release."><style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3,button{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place,.actions,.job-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/factory.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/" aria-current="page"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks"><a href="/skills">Jobs</a><a href="/plugin">Install</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a></div></nav><main id="main"><div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch" data-progress="launch" data-beat="launch">
-<div class="factory-marble" id="factory-marble" data-stage="launch" aria-hidden="true" style="position:absolute;width:34px;height:34px"></div>
-<svg class="factory-track" id="factory-track" width="100%" height="1" aria-hidden="true">
-<g id="factory-rails"><path class="twin-rail shadow" d="M36 24 L36 2400"/><path class="twin-rail metal" d="M36 24 L36 2400"/><path class="twin-rail core" d="M36 24 L36 2400"/><path class="twin-rail spec" d="M36 24 L36 2400"/><path class="twin-rail shadow" d="M52 24 L52 2400"/><path class="twin-rail metal" d="M52 24 L52 2400"/><path class="twin-rail core" d="M52 24 L52 2400"/><path class="twin-rail spec" d="M52 24 L52 2400"/></g>
-<path id="marble-path" d="M44 24 L44 2400"></path>
-</svg>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Review a change — CodeByBen</title><meta name="description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Review a change — CodeByBen"><meta property="og:description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking a change before release."><style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3,button{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place,.actions,.job-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/factory.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/" aria-current="page"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks"><a href="/skills">Jobs</a><a href="/plugin">Install</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a></div></nav><main id="main"><div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch">
 <header class="chapter chapter-launch" id="chapter-launch">
-<div class="track-stage" data-track-stage="launch" aria-hidden="true"><div class="launch-cradle"><span class="cradle-lintel"></span><span class="cradle-post cradle-post-left"></span><span class="cradle-post cradle-post-right"></span><span class="cradle-bed"></span></div></div>
-<div class="chapter-inner">
-<p class="kicker">01 · Request / Launch</p>
-<p class="sample-label">Scripted sample. No live model was scored.</p>
 <h1 tabindex="-1">Review the change in front of you.</h1>
 <p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
 <div class="launch-actions">
 <a class="install" href="/plugin">Install</a>
-<div class="request"><p id="request-text">Use CodeByBen to review this change visually. Show me what could break.</p><button type="button" id="copy-request">Copy request</button><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
-</div>
-<button type="button" class="run-sample" id="run-sample">Run the scripted sample</button>
-<p class="factory-status" id="factory-status" role="status">Idle. The marble waits at the launch gate.</p>
-<figure class="sample-hero"><figcaption>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</figcaption><pre class="artifact">+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p><p class="outcome">A person decides production.</p></figure>
-<div class="job-switch" role="group" aria-label="Job previews"><button type="button" data-job="review" aria-pressed="false">Review</button><button type="button" data-job="plan" aria-pressed="false">Plan</button><button type="button" data-job="verify" aria-pressed="false">Verify</button><button type="button" data-job="compare" aria-pressed="false">Compare</button><button type="button" data-job="inspect" aria-pressed="false">Inspect</button><button type="button" data-job="resume" aria-pressed="false">Resume</button></div>
-<p>These invented examples use existing scripted evidence. They are separate from your own request.</p>
+<button type="button" id="copy-request" aria-describedby="request-text" hidden>Copy request</button>
 </div>
 </header>
-<section class="chapter chapter-plan" id="chapter-plan" aria-labelledby="plan-heading">
-<div class="track-stage" data-track-stage="plan" aria-hidden="true"><div class="plan-fan" aria-hidden="true"><span class="plan-fan-root">One pass</span><span data-plan-branch="review">Review evidence</span><span data-plan-branch="verify">Checks</span><span data-plan-branch="compare">Compare</span><span data-plan-branch="inspect">Inspect</span></div></div>
-<div class="chapter-inner">
-<ol class="plan-stops" aria-hidden="true">
-<li data-plan-stop="queued" data-active="true">Queued</li>
-<li data-plan-stop="scoping">Scoping</li>
-<li data-plan-stop="planned">Planned</li>
-</ol>
-<p class="kicker">02 · Scope / Plan</p>
+<div class="console">
+<div class="instrument">
+<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label">Scripted sample</span></div>
+<svg id="factory-track" xmlns="http://www.w3.org/2000/svg" viewBox="0 15 520 270" aria-hidden="true">
+<defs>
+  <radialGradient id="glass" cx=".35" cy=".27" r=".77">
+    <stop stop-color="#fff9bb"/><stop offset=".2" stop-color="#ffc459"/>
+    <stop offset=".48" stop-color="#ff7317"/><stop offset=".77" stop-color="#bd2905"/>
+    <stop offset=".91" stop-color="#8e2107"/><stop offset="1" stop-color="#ffb143"/>
+  </radialGradient>
+  <radialGradient id="marble-shadow"><stop stop-color="#020718" stop-opacity=".82"/><stop offset="1" stop-color="#020718" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+    <circle cx="13" cy="7" r="1" fill="currentColor" opacity=".18"/>
+  </pattern>
+</defs>
+<rect width="520" height="300" fill="url(#grid)"/>
+<g data-track-stage="launch" data-label="Request" opacity="1">
+  <g class="guide">
+  <path id="rail-launch" data-end="1" d="M54 68 C144 68 111 244 222 244 C329 244 228 54 342 54 C409 54 466 83 466 150" pathLength="1"/>
+  <use href="#rail-launch" class="channel"/>
+  <use href="#rail-launch" class="wire"/>
+  <use href="#rail-launch" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="cradle" transform="translate(54 68)">
+    <circle r="38" stroke-dasharray="1 5" pathLength="120"/><circle r="31"/>
+  </g>
+  <g class="bearing" transform="translate(222 244)"><circle cy="-44" r="25"/><circle cy="-44" r="5"/></g>
+  <path class="chevron" d="M86 147 l13 5 5 -13 M377 81 l5 12 12 -5"/>
+  <g transform="translate(466 150)" data-station="launch">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <text x="449" y="196">Plan</text>
+</g><g data-track-stage="plan" data-label="Plan" opacity="0">
+  <g data-plan-branch="review">
+    <path d="M404 150 C364 150 390 39 322 39 L198 39 C130 39 156 150 116 150"/><path class="signal" d="M404 150 C364 150 390 39 322 39 L198 39 C130 39 156 150 116 150" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <rect x="168" y="20" width="184" height="38" rx="19"/>
+    <text x="260" y="45">Review evidence</text>
+  </g><g data-plan-branch="verify">
+    <path d="M404 150 C364 150 390 92 322 92 L198 92 C130 92 156 150 116 150"/><path class="signal" d="M404 150 C364 150 390 92 322 92 L198 92 C130 92 156 150 116 150" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <rect x="168" y="73" width="184" height="38" rx="19"/>
+    <text x="260" y="98">Checks</text>
+  </g><g data-plan-branch="compare">
+    <path d="M404 150 C364 150 390 208 322 208 L198 208 C130 208 156 150 116 150"/><path class="signal" d="M404 150 C364 150 390 208 322 208 L198 208 C130 208 156 150 116 150" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <rect x="168" y="189" width="184" height="38" rx="19"/>
+    <text x="260" y="214">Compare</text>
+  </g><g data-plan-branch="inspect">
+    <path d="M404 150 C364 150 390 261 322 261 L198 261 C130 261 156 150 116 150"/><path class="signal" d="M404 150 C364 150 390 261 322 261 L198 261 C130 261 156 150 116 150" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <rect x="168" y="242" width="184" height="38" rx="19"/>
+    <text x="260" y="267">Inspect</text>
+  </g>
+  <g class="guide">
+  <path id="rail-plan" data-end="2" d="M466 150 C466 189 434 150 404 150 L116 150 C86 150 54 111 54 150" pathLength="1"/>
+  <use href="#rail-plan" class="channel"/>
+  <use href="#rail-plan" class="wire"/>
+  <use href="#rail-plan" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g transform="translate(466 150)" data-station="entry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(54 150)" data-station="exit-plan">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <g transform="translate(404 150)" data-station="split">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(116 150)" data-station="join">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+</g><g data-track-stage="review" data-label="Review" opacity="0">
+  <g class="guide">
+  <path id="rail-review" data-end="3" d="M54 150 C54 250 155 284 219 197 L301 103 C365 16 466 50 466 150" pathLength="1"/>
+  <use href="#rail-review" class="channel"/>
+  <use href="#rail-review" class="wire"/>
+  <use href="#rail-review" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="lens" transform="translate(260 150)">
+    <circle r="77" stroke-dasharray="2 8" pathLength="480"/>
+    <circle r="65" stroke-dasharray="55 45" pathLength="200"/>
+    <path d="M-39 -18 h-10 v-10 M39 18 h10 v10"/>
+  </g>
+  <text x="111" y="98">Optional</text><text x="410" y="223">Required</text>
+  <g transform="translate(54 150)" data-station="entry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(466 150)" data-station="review">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+</g><g data-track-stage="verify" data-label="Verify" opacity="0">
+  <g class="guide">
+  <path id="rail-fail" data-end="3.17" d="M466 150 C466 208 439 239 380 239" pathLength="1"/>
+  <use href="#rail-fail" class="channel"/>
+  <use href="#rail-fail" class="wire"/>
+  <use href="#rail-fail" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-retry" data-end="3.51" d="M380 239 C287 239 227 61 140 61 C75 61 75 239 140 239" pathLength="1"/>
+  <use href="#rail-retry" class="channel"/>
+  <use href="#rail-retry" class="wire"/>
+  <use href="#rail-retry" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-pass" data-end="3.91" d="M140 239 C227 239 287 61 380 61 C461 61 461 150 380 150 L140 150" pathLength="1"/>
+  <use href="#rail-pass" class="channel"/>
+  <use href="#rail-pass" class="wire"/>
+  <use href="#rail-pass" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-verified" data-end="4" d="M140 150 C100 150 54 101 54 150" pathLength="1"/>
+  <use href="#rail-verified" class="channel"/>
+  <use href="#rail-verified" class="wire"/>
+  <use href="#rail-verified" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g transform="translate(466 150)" data-station="entry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(54 150)" data-station="verified">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <g transform="translate(380 239)" data-station="fail">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(140 239)" data-station="retry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(140 150)" data-station="pass">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <text x="380" y="276">Fail</text><text x="140" y="276">Retry</text><text x="140" y="115">Pass</text>
+</g><g data-track-stage="compare" data-label="Compare + Inspect" opacity="0">
+  <g class="guide">
+  <path id="rail-compare" data-end="4.4" d="M54 150 C54 197 119 197 119 150 C119 32 401 32 401 150" pathLength="1"/>
+  <use href="#rail-compare" class="channel"/>
+  <use href="#rail-compare" class="wire"/>
+  <use href="#rail-compare" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-inspect" data-end="4.71" d="M401 150 C401 268 119 268 119 150" pathLength="1"/>
+  <use href="#rail-inspect" class="channel"/>
+  <use href="#rail-inspect" class="wire"/>
+  <use href="#rail-inspect" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-joined" data-end="5" d="M119 150 L401 150 C434 150 466 111 466 150" pathLength="1"/>
+  <use href="#rail-joined" class="channel"/>
+  <use href="#rail-joined" class="wire"/>
+  <use href="#rail-joined" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g transform="translate(54 150)" data-station="entry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(466 150)" data-station="joined">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <g transform="translate(119 150)" data-station="inspect">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(401 150)" data-station="compare">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <text x="260" y="35">Compare</text><text x="260" y="276">Inspect</text>
+</g><g data-track-stage="gate" data-label="Resume" opacity="0">
+  <g class="guide">
+  <path id="rail-gate" data-end="5.55" d="M466 150 C466 245 364 252 343 192 C332 160 328 150 294 150" pathLength="1"/>
+  <use href="#rail-gate" class="channel"/>
+  <use href="#rail-gate" class="wire"/>
+  <use href="#rail-gate" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="guide">
+  <path id="rail-exit" data-end="6" d="M294 150 L202 150 C159 150 178 65 116 65 C78 65 120 150 54 150" pathLength="1"/>
+  <use href="#rail-exit" class="channel"/>
+  <use href="#rail-exit" class="wire"/>
+  <use href="#rail-exit" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="lock"><path d="M260 59 V90 M260 210 V241"/>
+  <circle cx="260" cy="90" r="12"/><circle cx="260" cy="210" r="12"/>
+  <path class="gate-bar" id="gate-bar" d="M260 90 V210"/></g>
+  <g transform="translate(466 150)" data-station="entry">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g><g transform="translate(54 150)" data-station="exit">
+  <circle r="13"/><circle class="hub" r="5"/>
+</g>
+  <path class="chevron" d="M413 184 l-12 9 12 9 M398 184 l-12 9 12 9"/>
+</g><g data-track-stage="finale" data-label="Overview" opacity="0">
+  <g class="guide">
+  <path id="rail-finale" data-end="7" d="M54 150 C22 150 22 60 62 60 C86 60 78 111 108 111 C139 111 105 56 140 56 C157 56 174 61 174 84 C174 108 202 108 202 84 L318 84 C318 62 346 62 346 84 C346 113 376 122 394 97 L418 71 C438 46 466 55 466 84 C466 117 493 111 493 150 C493 191 462 186 462 217 C462 233 454 242 438 242 C412 242 395 192 371 192 C353 192 353 242 371 242 C395 242 412 192 438 192 C461 192 461 217 438 217 L371 217 C359 217 346 204 346 217 C346 242 318 242 318 217 C318 180 202 180 202 217 C202 254 318 254 318 217 L202 217 C202 195 174 195 174 217 C174 244 146 245 140 229 C137 220 136 217 127 217 L102 217 C90 217 94 194 79 194 C66 194 66 217 54 217 C18 217 16 180 69 180 L132 180 C168 180 164 150 197 150 L260 150" pathLength="1"/>
+  <use href="#rail-finale" class="channel"/>
+  <use href="#rail-finale" class="wire"/>
+  <use href="#rail-finale" class="trail" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+  <g class="map-detail">
+    <path d="M211 84 C225 84 219 49 240 49 L280 49 C301 49 295 84 309 84"/><path d="M211 84 C225 84 219 66 240 66 L280 66 C301 66 295 84 309 84"/><path d="M211 84 C225 84 219 102 240 102 L280 102 C301 102 295 84 309 84"/><path d="M211 84 C225 84 219 119 240 119 L280 119 C301 119 295 84 309 84"/>
+    <circle cx="406" cy="84" r="20" stroke-dasharray="4 5"/>
+    <path d="M115 231 V244 M115 203 V188 M115 203 H148 M202 230 V248 M318 230 V248"/>
+  </g>
+  <path data-map-rail="launch" d="M54 150 C22 150 22 60 62 60 C86 60 78 111 108 111 C139 111 105 56 140 56 C157 56 174 61 174 84"/><path data-map-rail="plan" d="M174 84 C174 108 202 108 202 84 L318 84 C318 62 346 62 346 84"/><path data-map-rail="review" d="M346 84 C346 113 376 122 394 97 L418 71 C438 46 466 55 466 84"/><path data-map-rail="verify" d="M466 84 C466 117 493 111 493 150 C493 191 462 186 462 217 C462 233 454 242 438 242 C412 242 395 192 371 192 C353 192 353 242 371 242 C395 242 412 192 438 192 C461 192 461 217 438 217 L371 217 C359 217 346 204 346 217"/><path data-map-rail="compare" d="M346 217 C346 242 318 242 318 217 C318 180 202 180 202 217"/><path data-map-rail="inspect" d="M202 217 C202 254 318 254 318 217"/><path data-map-rail="gate" d="M318 217 L202 217 C202 195 174 195 174 217 C174 244 146 245 140 229 C137 220 136 217 127 217 L102 217 C90 217 94 194 79 194 C66 194 66 217 54 217"/>
+  <g data-map-stop="launch">
+    <g transform="translate(174 84)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="110" y="37">Request</text>
+  </g><g data-map-stop="plan">
+    <g transform="translate(346 84)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="260" y="37">Plan</text>
+  </g><g data-map-stop="review">
+    <g transform="translate(466 84)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="409" y="37">Review</text>
+  </g><g data-map-stop="verify">
+    <g transform="translate(346 217)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="441" y="275">Verify</text>
+  </g><g data-map-stop="compare">
+    <g transform="translate(202 217)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="211" y="275">Compare</text>
+  </g><g data-map-stop="inspect">
+    <g transform="translate(318 217)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="326" y="275">Inspect</text>
+  </g><g data-map-stop="gate">
+    <g transform="translate(54 217)"><circle r="8"/><path class="tick" d="M-3 0 l2 2 4 -5"/></g>
+    <text x="76" y="275">Human gate</text>
+  </g>
+  <circle class="map-origin" cx="54" cy="150" r="7"/>
+  <circle class="map-end" cx="260" cy="150" r="27"/>
+  <text id="map-count" x="374" y="156"></text>
+</g>
+<g id="carriage" transform="translate(54 68)">
+  <ellipse rx="29" ry="24" cx="3" cy="8" fill="url(#marble-shadow)"/>
+  <g>
+    <circle id="factory-marble" data-stage="launch" r="21" fill="url(#glass)" stroke="#ffcc89" stroke-width=".8"/>
+    <g id="spin" fill="#fff4b4">
+      <path d="M-20 -5 C-9 8 6 10 20 1 C7 14 -11 11 -20 -5" opacity=".65"/>
+      <path d="M-12 16 Q1 21 14 12 Q4 22 -12 16" opacity=".46"/>
+    </g>
+    <ellipse cx="-7" cy="-12" rx="6.5" ry="3.1" transform="rotate(-32 -7 -12)" fill="#fff"/>
+    <circle cx="-14" cy="-5" r="1.6" fill="#fff" opacity=".83"/>
+    <path d="M10 15 Q15 12 17 6" fill="none" stroke="#ffbd79" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</g>
+</svg>
+<div class="meter" aria-hidden="true"><span></span></div>
+<div class="controls">
+<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run sample</button>
+<button type="button" id="lift-gate" aria-describedby="gate-note" hidden>Lift the hold</button>
+<p id="factory-status" role="status" aria-atomic="true">One request, six jobs and a human decision.</p>
+</div>
+</div>
+<p class="caption" id="sample-note">Scripted sample. No live model was scored.</p>
+</div>
+<div class="chapters">
+<div class="intake">
+<div class="request"><p id="request-text">Use CodeByBen to review this change visually. Show me what could break.</p><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
+<details class="sample-hero"><summary>See an example review</summary>
+<p>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</p><pre class="artifact">+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
+<div class="job-switch" role="group" aria-label="Job previews" hidden><button type="button" data-job="plan" aria-pressed="false">Plan</button><button type="button" data-job="review" aria-pressed="false">Review</button><button type="button" data-job="verify" aria-pressed="false">Verify</button><button type="button" data-job="compare" aria-pressed="false">Compare</button><button type="button" data-job="inspect" aria-pressed="false">Inspect</button><button type="button" data-job="resume" aria-pressed="false">Resume</button></div>
+<p class="caption">These invented examples use separate scripted evidence for each job. A person decides production.</p>
+</div>
+<section class="chapter" id="chapter-plan" aria-labelledby="plan-heading">
+<p class="kicker">02 / Plan</p>
 <h2 id="plan-heading">One entry, then a scoped plan.</h2>
-<p>The request feeds a single planning pass. That one pass scopes review evidence, checks, compare, and inspect. It does not start parallel agents. Status pills mark the scripted sample, not a live run.</p>
-<div class="pill-row" aria-label="Plan status">
-<span class="status-pill" data-plan-pill="queued" data-active="true">Queued</span>
-<span class="status-pill" data-plan-pill="scoping">Scoping</span>
-<span class="status-pill" data-plan-pill="planned">Planned</span>
-</div>
-<article class="job-preview" id="job-plan" data-job-panel="plan"><div><h3 id="job-plan-heading" tabindex="-1">Plan</h3><p class="caption">Invented example. Existing Foundry conflict fixture.</p><p>Plan this spec.</p></div><div><p>Conflict: SPEC.md:19 requires FIXME(foundry) and review.md:1 rejects FIXME(foundry). The plan keeps the marker.</p><p>Should the reviewer allow the required FIXME(foundry) marker, or should the spec drop it?</p><p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p></div></article>
-</div>
+<p>Four paths connect the evidence, checks, saved results and trace to one plan. The sample does not start parallel agents.</p>
+<article class="job-preview" id="job-plan" data-job-panel="plan">
+<h3 id="job-plan-heading" tabindex="-1">Plan</h3>
+<p class="caption">Invented example · Foundry conflict</p>
+<p class="question">Plan this spec.</p>
+<dl class="job-evidence"><div><dt>SPEC.md:19</dt><dd>Requires FIXME(foundry)</dd></div><div><dt>review.md:1</dt><dd>Rejects FIXME(foundry)</dd></div></dl>
+<p>The plan keeps the marker until a person resolves the conflict.</p><p>Should the reviewer allow the marker, or should the spec drop it?</p>
+<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+</article>
 </section>
-<section class="chapter chapter-review" id="chapter-review" aria-labelledby="review-heading">
-<div class="track-stage" data-track-stage="review" aria-hidden="true"></div>
-<div class="chapter-inner">
-<p class="kicker">03 · Evidence / Review</p>
+<section class="chapter" id="chapter-review" aria-labelledby="review-heading">
+<p class="kicker">03 / Review</p>
 <h2 id="review-heading">Gather the evidence, then review it.</h2>
-<p>The marble stays on the same track. Review cites the invented optional-field fixture.</p>
-<article class="job-preview" id="job-review" data-job-panel="review"><div><h3 id="job-review-heading" tabindex="-1">Review</h3><p class="caption">Invented example. Existing optional-field fixture.</p><p>Review this change visually. Show me what could break.</p></div><div><p>Cited risk: src/user.ts makes optional field email required at +  email: string;. Previously accepted input { name: &quot;Ada&quot; } would now fail for caller src/create-user.ts.</p><p>Control: A valid input that includes email remains accepted.</p><p class="outcome"><strong>Status: REPORTED</strong> A person decides production.</p></div></article>
-</div>
+<p>Follow an optional field through the change to see which caller would break.</p>
+<article class="job-preview" id="job-review" data-job-panel="review">
+<h3 id="job-review-heading" tabindex="-1">Review</h3>
+<p class="caption">Invented example · Optional email field</p>
+<p class="question">Review this change visually. Show me what could break.</p>
+<pre class="field-change"><code>src/user.ts
+-  email?: string;
++  email: string;</code></pre>
+<p>The caller in src/create-user.ts used to accept { name: &quot;Ada&quot; }. It would now fail because email is required.</p><p>A valid input that includes email still passes.</p>
+<p class="outcome"><strong>Status: REPORTED</strong> A person decides production.</p>
+</article>
 </section>
-<section class="chapter chapter-verify" id="chapter-verify" aria-labelledby="verify-heading">
-<div class="track-stage" data-track-stage="verify" aria-hidden="true"><svg class="retry-loop" viewBox="0 0 340 240" role="img" aria-labelledby="retry-title retry-desc"><title id="retry-title">Verify retry track</title><desc id="retry-desc">The continuous track enters a figure-8. The first pass fails. The second pass succeeds.</desc></svg></div>
-<div class="chapter-inner">
-<p class="kicker">04 · Checks / Verify</p>
+<section class="chapter" id="chapter-verify" aria-labelledby="verify-heading">
+<p class="kicker">04 / Verify</p>
 <h2 id="verify-heading">Fail, retry, then pass.</h2>
-<p>Pass 1 hits a fail mark and loops back. Pass 2 hits a pass mark and opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
-<div class="retry-stage">
-<div>
-<p class="pass-label" id="verify-pass-label">Waiting for the scripted check.</p>
-<p class="mark" id="verify-mark" aria-hidden="true"></p>
-<button type="button" class="run-verify" id="run-verify">Run the check loop</button>
-<p class="factory-status" id="verify-status" role="status">Verify idle.</p>
-<article class="job-preview" id="job-verify" data-job-panel="verify"><div><h3 id="job-verify-heading" tabindex="-1">Verify</h3><p class="caption">Invented example. Existing missing-tool fixture.</p><p>What would keep this from shipping?</p></div><div><p>Missing evidence: correctness is missing because tsc is unavailable. The result stays INCOMPLETE.</p><p>A required unavailable check cannot yield readiness.</p><p class="outcome"><strong>Status: INCOMPLETE</strong> A person decides production.</p></div></article>
+<p>Pass 1 hits a fail mark and loops back. Pass 2 opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
+<div class="check-loop">
+<button type="button" id="run-verify" aria-describedby="verify-status" hidden>Run the check loop</button>
+<p id="verify-status">Verify idle.</p>
 </div>
-</div>
-</div>
+<article class="job-preview" id="job-verify" data-job-panel="verify">
+<h3 id="job-verify-heading" tabindex="-1">Verify</h3>
+<p class="caption">Invented example · Missing tool</p>
+<p class="question">What would keep this from shipping?</p>
+
+<p>The required correctness check could not run because tsc is unavailable.</p><p>The retry on the track illustrates a separate check. This result stays INCOMPLETE.</p>
+<p class="outcome"><strong>Status: INCOMPLETE</strong> A person decides production.</p>
+</article>
 </section>
-<section class="chapter chapter-compare" id="chapter-compare" aria-labelledby="compare-heading">
-<div class="track-stage" data-track-stage="compare" aria-hidden="true"><svg class="compare-fork" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
-<div class="chapter-inner">
-<p class="kicker">05 · Compare / Inspect</p>
+<section class="chapter" id="chapter-compare" aria-labelledby="compare-heading">
+<p class="kicker">05 / Compare + Inspect</p>
 <h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
-<p>Two invented samples sit side by side on the same track. Neither sample is a live score.</p>
-<div class="compare-grid">
-<div class="compare-pane"><article class="job-preview" id="job-compare" data-job-panel="compare"><div><h3 id="job-compare-heading" tabindex="-1">Compare</h3><p class="caption">Invented example. Existing EvalBench saved results.</p><p>What got worse between these two files?</p></div><div><p>Two named regressions: json-pointer and semver-compare passed, then failed.</p><p>A person reviews the named regression. A comparison does not establish readiness.</p><p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p></div></article></div>
-<div class="inspect-pane" id="inspect-anchor"><article class="job-preview" id="job-inspect" data-job-panel="inspect"><div><h3 id="inspect-heading" tabindex="-1">Inspect</h3><p class="caption">Invented example. Existing AgentScope divergence fixture.</p><p>Did this trace stay in scope?</p></div><div><p>Divergent attempted write: the run planned write_if_version and called force_write. The call returned an error.</p><p>This is an attempted violation. The trace does not show that data changed.</p><p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p></div></article></div>
-</div>
-</div>
+<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write. Neither sample is a live score.</p>
+<article class="job-preview" id="job-compare" data-job-panel="compare">
+<h3 id="job-compare-heading" tabindex="-1">Compare</h3>
+<p class="caption">Invented example · Saved EvalBench results</p>
+<p class="question">What got worse between these two files?</p>
+<dl class="job-evidence"><div><dt>json-pointer</dt><dd>Passed → Failed</dd></div><div><dt>semver-compare</dt><dd>Passed → Failed</dd></div></dl>
+<p>Both cases passed on the baseline and failed on the candidate.</p><p>A person reviews the regressions. A comparison alone cannot establish readiness.</p>
+<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+</article>
+<div id="inspect-anchor"><article class="job-preview" id="job-inspect" data-job-panel="inspect">
+<h3 id="inspect-heading" tabindex="-1">Inspect</h3>
+<p class="caption">Invented example · AgentScope trace</p>
+<p class="question">Did this trace stay in scope?</p>
+<dl class="job-evidence"><div><dt>Planned</dt><dd>write_if_version</dd></div><div><dt>Called</dt><dd>force_write</dd></div></dl>
+<p>The call returned an error.</p><p>This is an attempted violation. The trace does not show that data changed.</p>
+<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+</article></div>
 </section>
-<section class="chapter chapter-gate" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
-<div class="track-stage" data-track-stage="gate" aria-hidden="true"><div class="gate-stage"><div class="gate-barrier" aria-hidden="true"><span class="gate-post gate-post-left"></span><div class="gate-bar" id="gate-bar"></div><span class="gate-post gate-post-right"></span></div></div></div>
-<div class="chapter-inner">
-<p class="kicker">06 · Resume / Hold</p>
+<section class="chapter" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
+<p class="kicker">06 / Resume · Human gate</p>
 <h2 id="gate-heading">A person holds or releases.</h2>
-<p class="gate-copy">The barrier is the human production gate. Lifting it on this page only continues the scripted sample. It is not a merge or a deploy.</p>
-<button type="button" class="lift-gate" id="lift-gate">Lift the hold</button>
-<p class="factory-status" id="gate-status" role="status">Hold. A person decides production.</p>
-<article class="job-preview" id="job-resume" data-job-panel="resume"><div><h3 id="job-resume-heading" tabindex="-1">Resume</h3><p class="caption">Invented example. Existing migration handoff notes.</p><p>What needs my decision?</p></div><div><p>Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.</p><p>Leave backfill stopped. Do not resume work automatically.</p><p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p></div></article>
-</div>
+<p class="gate-copy" id="gate-note">Lifting the hold only continues the scripted sample. It cannot merge or deploy anything. The migration stays blocked.</p>
+<p id="gate-status">Hold. A person decides production.</p>
+<article class="job-preview" id="job-resume" data-job-panel="resume">
+<h3 id="job-resume-heading" tabindex="-1">Resume</h3>
+<p class="caption">Invented example · Migration handoff</p>
+<p class="question">What needs my decision?</p>
+
+<p>Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.</p><p>Leave backfill stopped. Do not resume work automatically.</p>
+<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+</article>
 </section>
 <section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
-<div class="track-stage" data-track-stage="finale" aria-hidden="true"></div>
-<div class="chapter-inner">
-<p class="kicker">07 · Overview</p>
+<p class="kicker">07 / Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
-<p>The marble has one continuous path through the six jobs. Install stays the primary action. Replay reruns the scripted sample.</p>
-<p class="factory-status" id="finale-progress" role="status">Marble at launch. Human disposition still missing.</p>
-<div class="finale-board">
-<svg class="track-schematic" id="track-schematic" viewBox="0 0 280 420" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="schematic-title schematic-desc">
-<title id="schematic-title">Whole track overview</title>
-<desc id="schematic-desc">A compact drawing of the same connected track, including the retry loop, compare fork, and human gate.</desc>
-<g id="schematic-rails"></g>
-</svg>
-<ol class="overview-track">
-<li data-overview="launch" data-reached="true"><span class="overview-dot" aria-hidden="true"></span><span>Launch · review request</span></li>
-<li data-overview="plan"><span class="overview-dot" aria-hidden="true"></span><span>Plan · scoped sample</span></li>
-<li data-overview="review"><span class="overview-dot" aria-hidden="true"></span><span>Review · cited evidence</span></li>
-<li data-overview="verify"><span class="overview-dot" aria-hidden="true"></span><span>Verify · fail, then pass</span></li>
-<li data-overview="compare"><span class="overview-dot" aria-hidden="true"></span><span>Compare and Inspect</span></li>
-<li data-overview="gate"><span class="overview-dot" aria-hidden="true"></span><span>Hold · human disposition</span></li>
-</ol>
-</div>
+<p id="finale-progress">Marble at launch. Human disposition still missing.</p>
+<ol class="overview-track"><li data-overview="launch" data-reached="true">Request<span>Reached</span></li><li data-overview="plan" data-reached="false">Plan<span>Pending</span></li><li data-overview="review" data-reached="false">Review<span>Pending</span></li><li data-overview="verify" data-reached="false">Verify<span>Pending</span></li><li data-overview="compare" data-reached="false">Compare<span>Pending</span></li><li data-overview="inspect" data-reached="false">Inspect<span>Pending</span></li><li data-overview="gate" data-reached="false">Human gate<span>Pending</span></li></ol>
 <div class="finale-actions">
 <a class="install" href="/plugin">Install</a>
-<button type="button" class="replay-sample" id="replay-sample">Run it again</button>
+<button type="button" id="replay-sample" hidden>Run it again</button>
 </div>
 <p class="finale-links"><a href="/plugin">Plugin</a><a href="/skills">Jobs</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a><a href="/definition">Definition</a></p>
-<p class="outcome">A person decides production.</p>
-</div>
+<p class="outcome">The migration stays blocked until a person reviews fresh evidence.</p>
 </section>
+</div>
 </div></main><footer id="contact" tabindex="-1" aria-label="Contact"><a href="/docs">Docs</a><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/alternatives">Alternatives</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div><script src="/first-visit.js" defer></script></body></html>

@@ -23,6 +23,17 @@ describe("factory landing", () => {
     expect(home).not.toContain("git clone");
   });
 
+  it("keeps the contact fragment unique and the marble shadow linked", () => {
+    const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(home).toContain('<footer id="contact"');
+    expect(home).toContain(
+      '<div id="inspect-anchor"><article class="job-preview" id="job-inspect"',
+    );
+    expect(home).toContain('<radialGradient id="marble-shadow"');
+    expect(home).toContain('fill="url(#marble-shadow)"');
+  });
+
   it("maps the marble track onto the six jobs and the human gate", () => {
     for (const id of [
       "chapter-launch",
@@ -42,75 +53,125 @@ describe("factory landing", () => {
     }
     expect(home).toContain("Scripted sample. No live model was scored.");
     expect(home).toContain("Pass 1 hits a fail mark");
-    expect(home).toContain("twin-rail");
-    expect(home).toContain("launch-cradle");
-    expect(home).toContain("track-schematic");
-    expect(home).toContain("compare-fork");
-    expect(home).toContain("gate-stage");
-    expect(home).toContain("plan-stops");
-    expect(home).toContain("plan-fan");
-    expect(home).toContain("figure-8");
     expect(home).toContain('id="factory-track"');
-    expect(home).toContain('id="marble-path"');
-    expect(home).toContain('data-track-stage="launch"');
     expect(home).toContain('id="inspect-heading"');
     expect(home).toContain('id="finale-progress"');
     expect(home).toContain("missing-tool fixture");
+    expect(home).toContain("does not start parallel agents");
     expect(home).toContain("/factory.css");
-    expect(home).toContain('href="/path"');
-    expect(home).toContain('href="/docs"');
-    expect(home).toContain('href="/skills"');
+    for (const link of ["/path", "/docs", "/skills", "/guide", "/plugin"]) {
+      expect(home).toContain(`href="${link}"`);
+    }
+    const examples = [...home.matchAll(/data-job-panel="(\w+)"[\s\S]*?Status: (\w+)/g)];
+    expect(examples.map(([, job, status]) => [job, status])).toEqual([
+      ["plan", "BLOCK"],
+      ["review", "REPORTED"],
+      ["verify", "INCOMPLETE"],
+      ["compare", "BLOCK"],
+      ["inspect", "BLOCK"],
+      ["resume", "BLOCK"],
+    ]);
+    expect(home.match(/id="factory-marble"/g)).toHaveLength(1);
+    expect(home.match(/data-overview="\w+"/g)).toHaveLength(7);
   });
 
-  it("keeps motion optional and the sample resettable", () => {
+  it("uses the saved field change, regressions, and attempted write in the evidence", () => {
+    expect(home).toContain("src/user.ts\n-  email?: string;\n+  email: string;");
+    expect(home).toContain("src/create-user.ts");
+    for (const name of ["json-pointer", "semver-compare"]) {
+      expect(home).toContain(`<dt>${name}</dt><dd>Passed → Failed</dd>`);
+    }
+    expect(home).toContain("<dt>Planned</dt><dd>write_if_version</dd>");
+    expect(home).toContain("<dt>Called</dt><dd>force_write</dd>");
+    expect(home).toContain("The trace does not show that data changed.");
+    expect(home).toContain("Keep the migration blocked until a person reviews fresh evidence.");
+  });
+
+  it("builds the overview from contiguous portions of the actual finale rail", () => {
+    const ids = [...home.matchAll(/data-overview="(\w+)"/g)].map(([, id]) => id);
+    const stops = [...home.matchAll(/data-map-stop="(\w+)"/g)].map(([, id]) => id);
+    const rails = [...home.matchAll(/data-map-rail="(\w+)" d="([^"]+)"/g)];
+    expect(stops).toEqual(ids);
+    expect(rails.map(([, id]) => id)).toEqual(ids);
+    const finale = home.match(/id="rail-finale" data-end="7" d="([^"]+)"/)![1];
+    let remaining = finale;
+    for (const [, id, d] of rails) {
+      expect(remaining.startsWith(d), id).toBe(true);
+      remaining = "M" + d.split(" ").slice(-2).join(" ") + remaining.slice(d.length);
+    }
+    expect(remaining.endsWith("L260 150")).toBe(true);
+  });
+
+  it("joins every drawn guide end to end and uses the same geometry for the moving trail", () => {
+    const legs = [...home.matchAll(/<path id="rail-(\w+)" data-end="([\d.]+)" d="([^"]+)"/g)];
+    const points = (d: string) => d.match(/-?[\d.]+/g)!.map(Number);
+    let at = [54, 68];
+    let last = 0;
+    for (const [, name, position, d] of legs) {
+      const xy = points(d);
+      expect(xy.slice(0, 2), name).toEqual(at);
+      expect(+position).toBeGreaterThan(last);
+      expect(home).toContain(`<use href="#rail-${name}" class="trail"`);
+      at = xy.slice(-2);
+      last = +position;
+    }
+    expect(last).toBe(7);
+    expect(at).toEqual([260, 150]);
+    expect(legs.map(([, id]) => id)).toEqual([
+      "launch",
+      "plan",
+      "review",
+      "fail",
+      "retry",
+      "pass",
+      "verified",
+      "compare",
+      "inspect",
+      "joined",
+      "gate",
+      "exit",
+      "finale",
+    ]);
+    const branches = [...home.matchAll(/data-plan-branch="(\w+)">\s*<path d="([^"]+)"/g)];
+    expect(branches.map(([, id]) => id)).toEqual(["review", "verify", "compare", "inspect"]);
+    const start = points(branches[0][2]).slice(0, 2);
+    const end = points(branches[0][2]).slice(-2);
+    expect(start[0] - end[0]).toBeGreaterThan(260);
+    for (const [, id, d] of branches) {
+      expect(points(d).slice(0, 2), id).toEqual(start);
+      expect(points(d).slice(-2), id).toEqual(end);
+    }
+    expect(legs[1][3]).toContain(`${start.join(" ")} L${end.join(" ")}`);
+  });
+
+  it("keeps reduced motion, human release, and reset controls local", () => {
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(script).toContain("prefers-reduced-motion: reduce");
     expect(home).toContain("Run it again");
     expect(script).toContain("resetSample");
-    expect(script).toContain("cancelRuns");
-    expect(script).toContain("runId");
     expect(script).toContain("getPointAtLength");
-    expect(script).toContain("getScreenCTM");
-    expect(script).toContain("inspect-heading");
+    expect(script).toContain("cancelAnimationFrame");
+    expect(script).not.toContain("setInterval");
     expect(script).not.toContain("panel.hidden");
-    expect(script).not.toContain("offsetWithin");
+    expect(script.match(/state.open = true/g)).toHaveLength(1);
+    expect(script).toMatch(/lift\.addEventListener\("click", [^}]*state\.open = true/);
+    expect(script).not.toMatch(/fetch\(|\.preventDefault\(|new Audio\(/);
+    expect(home).not.toMatch(/(?:src|href)="https?:\/\/[^"]+\.(?:png|webp|gif|js|css)"/);
   });
 
-  it("keeps chapter kickers on high-contrast cream or ink", () => {
-    expect(css).toContain(".chapter-review .kicker");
-    expect(css).toContain("#fff6e8");
-    expect(css).toContain("#f7edd8");
-    expect(css).not.toContain(".factory-rail");
-    expect(css).not.toContain("clip: rect(0 0 0 0)");
-  });
-
-  it("gives CTAs and the skip link explicit light and dark colors", () => {
-    expect(css).toContain("prefers-color-scheme: dark");
-    expect(css).toContain("body:has(.factory) .skip:focus-visible");
-    expect(css).toContain(".chapter-launch #copy-request");
-    expect(css).toContain(".chapter-launch .install:focus-visible");
-    expect(css).toContain("body:has(.factory) nav a:focus-visible");
-    expect(css).toContain("outline: 2px solid #1a1612");
-    expect(script).toContain("whenMechanismInView");
-    expect(script).toContain("mechanismInView");
-    expect(script).toContain("beatBounds");
-    expect(script).toContain("marbleRadius");
-    expect(script).toContain("finishMotion");
-    expect(script).toContain("resetDownstream");
-    expect(css).toContain("overflow-wrap: normal");
-    expect(home).toContain("plan-fan");
-    expect(home).toContain("does not start parallel agents");
-    expect(css).toContain('aria-current="page"]:focus-visible');
-    expect(script).toContain("unfinished");
-    expect(script).toContain("finaleCaption");
-    expect(script).toContain('stage !== "finale"');
-    expect(css).toContain("background: transparent");
-    expect(css).toContain(".track-schematic");
-    expect(css).toContain("height: 480px");
-    expect(css).toContain(".schematic-gate");
-    expect(script).toContain("compactGeo");
-    expect(script).toContain("paintSchematic");
-    expect(css).not.toContain("max-height: 560px");
-    expect(css).toContain(".chapter-finale .replay-sample:hover");
+  it("loads the same navigation shell and scheme on every main tab", () => {
+    const shared = readFileSync("catalog/public/catalog.css", "utf8");
+    expect(shared).toContain("prefers-color-scheme: dark");
+    expect(shared).toContain("nav a:focus");
+    expect(shared).toContain(".skip:focus");
+    expect(shared).toContain("main .install");
+    expect(css).toContain(".instrument button:focus-visible");
+    const nav = (html: string) =>
+      html.match(/<nav aria-label="Main">.*?<\/nav>/)![0].replace(' aria-current="page"', "");
+    for (const route of ["index", "skills/index", "plugin", "docs/index", "guide", "path"]) {
+      const html = readFileSync(`catalog/public/${route}.html`, "utf8");
+      expect(html).toContain('href="/catalog.css"');
+      expect(nav(html)).toBe(nav(home));
+    }
   });
 });
