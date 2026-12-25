@@ -148,18 +148,78 @@ test("discovery generator replaces only reviewed files and refuses drift or unli
   assert.deepEqual(readFileSync(versioned), zip);
 });
 
-test("the static kit page uses the packaged install, request and versioned links", () => {
-  assert.ok(SITEMAP_PATHS.includes("/factory-kit"));
-  assert.match(page, /rel="canonical" href="https:\/\/codebyben\.dev\/factory-kit"/);
+const assemblyScript = '<script defer src="/factory-line.js"></script>';
+
+function assertFactoryPageScripts(html) {
+  // Permit exactly the dedicated first-party enhancement, not inline JS,
+  // rewritten entrypoints, third-party scripts or event handlers.
+  assert.equal(html.split(assemblyScript).length, 2);
   assert.doesNotMatch(
-    page,
-    /<script\b|first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i,
+    html.replace(assemblyScript, ""),
+    /<script\b|\son[a-z]+\s*=|(?:href|src)\s*=\s*["']javascript:/i,
   );
+}
+
+test("Factory allows only the deferred assembly enhancer and rejects alternate scripts", () => {
+  assertFactoryPageScripts(page);
+  for (const unsafe of [
+    page.replace(assemblyScript, '<script src="/factory-line.js"></script>'),
+    page.replace(assemblyScript, '<script defer src="/first-visit.js"></script>'),
+    page + '<script>document.body.innerText="wrong"</script>',
+    page + '<script defer src="https://example.invalid/anything.js"></script>',
+    page + '<a href="#" onclick="go()">bad</a>',
+    page + '<a href="javascript:go()">bad</a>',
+    page + assemblyScript,
+  ]) {
+    assert.throws(() => assertFactoryPageScripts(unsafe));
+  }
+  const art = read("catalog/public/factory-kit.svg").toString().trim();
+  assert.ok(page.includes(art), "page and canonical OG artwork share exact geometry");
+  assert.deepEqual(
+    [...art.matchAll(/data-factory-leg="([^"]+)"/g)].map((match) => match[1]),
+    ["plan", "fork", "work", "review", "merge", "checkpoint", "evidence", "decision"],
+  );
+  for (const stage of ["request", "plan", "work", "review", "checkpoint", "evidence", "decision"]) {
+    assert.ok(page.includes(`id="line-${stage}"`));
+    assert.ok(page.includes(`href="#line-${stage}"`));
+  }
+  assert.deepEqual(
+    [...page.matchAll(/data-factory-jump="([^"]+)"><svg[^>]*>.*?<\/svg>([^<]+)<\/a>/g)].map(
+      (match) => [match[1], match[2]],
+    ),
+    [
+      ["request", "Intake"],
+      ["plan", "Plan"],
+      ["work", "Build"],
+      ["review", "Review"],
+      ["checkpoint", "Save"],
+      ["evidence", "Test"],
+      ["decision", "Decide"],
+    ],
+  );
+  assert.doesNotMatch(art, /01 — 07/);
+  assert.equal(art.match(/data-factory-workpiece=/g)?.length, 1);
+  assert.match(art, /data-factory-core=/);
+  assert.match(art, /data-factory-shell=/);
+  const enhancer = read("catalog/public/factory-line.js").toString();
+  assert.match(enhancer, /getPointAtLength/);
+  assert.match(enhancer, /prefers-reduced-motion/);
+  assert.doesNotMatch(
+    enhancer,
+    /(?:preventDefault|setTimeout|setInterval|fetch|localStorage)\s*\(/,
+  );
+});
+
+test("the static kit page uses the packaged install, request and versioned links", () => {
+  assert.ok(!SITEMAP_PATHS.includes("/factory-kit"));
+  assert.match(page, /rel="canonical" href="https:\/\/factory\.codebyben\.dev\/"/);
+  assertFactoryPageScripts(page);
+  assert.doesNotMatch(page, /first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i);
   const links = [...page.matchAll(/href="([^"]+\.zip)"/g)].map((match) => match[1]);
   assert.ok(links.length);
   assert.deepEqual([...new Set(links)], [`/${archive}`]);
   assert.ok(page.includes(`href="/${discovery}/index.json"`));
-  assert.ok(page.includes(`<pre class="install-command"><code>${install}</code></pre>`));
+  assert.equal(page.split(`<pre class="install-command"><code>${install}</code></pre>`).length, 3);
   assert.ok(page.includes(digest));
   assert.match(page, /Node\.js 22\.20\.0 or newer/);
   assert.match(page, /Vercel/);

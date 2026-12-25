@@ -145,7 +145,7 @@ export const ORIGINAL_SITEMAP_PATHS = [
   "/agents/hitch",
 ];
 
-export const SITEMAP_PATHS = [...ORIGINAL_SITEMAP_PATHS, "/docs", "/factory-kit"];
+export const SITEMAP_PATHS = [...ORIGINAL_SITEMAP_PATHS, "/docs"];
 
 export const PATH_TOOLS = [
   "ctxpack",
@@ -168,6 +168,7 @@ export const CATALOG_TOOLS = [...PATH_TOOLS, ...ADDON_TOOLS];
 export const ALLOWED_HOSTS = [
   "codebyben.dev",
   "www.codebyben.dev",
+  "factory.codebyben.dev",
   "ctxpack.codebyben.dev",
   "foundry.codebyben.dev",
   "agentscope.codebyben.dev",
@@ -272,6 +273,11 @@ export const SITE_FILES = [
     label: "Factory skill discovery index",
     href: "/.well-known/skills/index.json",
     file: ".well-known/skills/index.json",
+  },
+  {
+    label: "Factory assembly line animation",
+    href: "/factory-line.js",
+    file: "factory-line.js",
   },
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
   { label: "Benchmark results", href: "/benchmarks.json", file: "benchmarks.json" },
@@ -684,7 +690,7 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 Factory is a separate download with three Markdown skills for making a change, requesting an independent review and handing off work. The install guide includes results from the synthetic orders project.
 
-- ${siteUrl("/factory-kit", origin)}
+- https://factory.codebyben.dev/
 
 ## Samples
 

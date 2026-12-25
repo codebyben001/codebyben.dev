@@ -2,7 +2,7 @@
 
 A customer retries an order before the first receipt appears. The [starter](fixtures/starter) issues two pickup slips. For the same shop, key and order, the second request should get the first receipt. Changing the quantity under that key should return a conflict. A different shop can reuse the key.
 
-[Factory install guide](https://codebyben.dev/factory-kit#install) · [Three skill folders](../../product/factory/skills) · [Original request](../../product/factory/README.md)
+[Factory install guide](https://factory.codebyben.dev/#install) · [Three skill folders](../../product/factory/skills) · [Original request](../../product/factory/README.md)
 
 ## Reproduce the results
 
