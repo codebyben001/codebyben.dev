@@ -273,6 +273,11 @@ export const SITE_FILES = [
     href: "/.well-known/skills/index.json",
     file: ".well-known/skills/index.json",
   },
+  {
+    label: "Factory assembly line animation",
+    href: "/factory-line.js",
+    file: "factory-line.js",
+  },
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
   { label: "Benchmark results", href: "/benchmarks.json", file: "benchmarks.json" },
   { label: "Checkout script", href: "/setup-checkouts.sh", file: "setup-checkouts.sh" },

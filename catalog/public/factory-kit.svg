@@ -1,84 +1,124 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 534" width="640" height="534" fill="none">
-  <title>Three amber marbles on a pair of curving brass rails</title>
+<svg xmlns="http://www.w3.org/2000/svg" class="factory-line-art" data-factory-art="" viewBox="0 0 840 430" width="840" height="430" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="brass">
-      <stop stop-color="#745436"/><stop offset=".08" stop-color="#f8d58a"/>
-      <stop offset=".19" stop-color="#987443"/><stop offset=".32" stop-color="#f2d098"/>
-      <stop offset=".45" stop-color="#ba9360"/><stop offset=".63" stop-color="#e4bd7d"/>
-      <stop offset=".8" stop-color="#a27c4b"/><stop offset=".94" stop-color="#ffe2a4"/>
-      <stop offset="1" stop-color="#856138"/>
-    </linearGradient>
-    <linearGradient id="collar">
-      <stop stop-color="#281e17"/><stop offset=".14" stop-color="#7c6550"/>
-      <stop offset=".28" stop-color="#332720"/><stop offset=".7" stop-color="#463329"/>
-      <stop offset=".9" stop-color="#9f8052"/><stop offset="1" stop-color="#1b1512"/>
-    </linearGradient>
-    <radialGradient id="glass" cx=".58" cy=".73" r=".75">
-      <stop stop-color="#ffda54"/><stop offset=".26" stop-color="#ffac0b"/>
-      <stop offset=".52" stop-color="#ec6811"/><stop offset=".77" stop-color="#a43704"/>
-      <stop offset=".92" stop-color="#752400"/><stop offset="1" stop-color="#3c1605"/>
-    </radialGradient>
-    <radialGradient id="reflex" cx=".38" cy=".19" r=".74">
-      <stop stop-color="#fff5c3" stop-opacity=".85"/><stop offset=".33" stop-color="#ff9d26" stop-opacity=".45"/>
-      <stop offset=".6" stop-color="#e44503" stop-opacity=".15"/><stop offset="1" stop-color="#812102" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="edge">
-      <stop offset=".71" stop-color="#cb4605" stop-opacity="0"/><stop offset=".95" stop-color="#9c3100" stop-opacity=".66"/>
-      <stop offset=".98" stop-color="#ffc05e" stop-opacity=".8"/><stop offset="1" stop-color="#a83700"/>
-    </radialGradient>
-    <radialGradient id="glint">
-      <stop stop-color="#fffad6"/><stop offset="1" stop-color="#fff396" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="shade">
-      <stop stop-color="#4c2104" stop-opacity=".62"/><stop offset="1" stop-color="#4c2104" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="soft" x="-30%" y="-50%" width="160%" height="200%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="8"/>
-    </filter>
-    <path id="back" d="M66 136H460a83 83 0 0 1 0 166H177a53 53 0 0 0 0 106H574"/>
-    <path id="front" d="M66 166H460a53 53 0 0 1 0 106H177a83 83 0 0 0 0 166H574"/>
-    <g id="track" stroke-linecap="round">
-      <use xlink:href="#back"/><use xlink:href="#front"/>
-    </g>
-    <g id="tie">
-      <rect x="-12" y="-15" width="24" height="61" rx="6" fill="url(#collar)" stroke="#21150b" stroke-width="2"/>
-      <circle cy="15" r="5" fill="#17120f" stroke="#ad8e5e" stroke-width="1.4"/>
-      <path d="M-2.5 16.5l5-3" stroke="#f0d998" stroke-width="1.5" stroke-linecap="round"/>
-    </g>
-    <g id="marble">
-      <ellipse cx="9" cy="61" rx="81" ry="17" fill="url(#shade)"/>
-      <circle r="64" fill="url(#glass)" stroke="#80330b" stroke-width="1.5"/>
-      <circle r="64" fill="url(#reflex)"/>
-      <path d="M-56-26Q-11 0 53-25C33-40 3-42-34-42Z" fill="#ffb940" opacity=".24"/>
-      <path d="M-50 26Q-10 48 30 30T60-8C60 35 33 60 3 62Q-39 60-50 26Z" fill="#fff774" opacity=".35"/>
-      <path d="M-53 27Q-20 8 53 25M-49 32Q-16 13 50 30" stroke="#c74a03" stroke-width="3" opacity=".45"/>
-      <ellipse cx="10" cy="44" rx="45" ry="14" fill="url(#glint)"/>
-      <circle r="64" fill="url(#edge)"/>
-      <path d="M-46-27Q-31-55 2-52L-5-38Q-25-38-38-18Z" fill="#fffced" opacity=".86"/>
-      <path d="M12-51Q27-48 38-37L27-36Q17-41 6-39Z" fill="#fffced" opacity=".66"/>
-      <circle cx="-45" cy="-11" r="3" fill="#ffffec"/>
-      <path d="M53-15C60 9 47 28 40 33" stroke="#ffeca3" stroke-width="2.8" opacity=".72" stroke-linecap="round"/>
-    </g>
-    <g id="rails">
-      <use xlink:href="#track" stroke="#412a18" stroke-width="17" transform="translate(0 3)"/>
-      <use xlink:href="#track" stroke="#33251a" stroke-width="17"/>
-      <use xlink:href="#track" stroke="url(#brass)" stroke-width="14"/>
-      <use xlink:href="#track" stroke="#fcdf9d" stroke-width="7" transform="translate(0 -2)"/>
-      <use xlink:href="#track" stroke="#fff9db" stroke-width="2.5" transform="translate(0 -4)"/>
-    </g>
-    <clipPath id="foreground">
-      <path d="M140 155h118v27H140zM271 291h104v27H271zM395 427h112v27H395z"/>
-    </clipPath>
+    <pattern id="assembly-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff5e3" stroke-opacity=".065"/></pattern>
+    <linearGradient id="assembly-rail" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f8c46b"/><stop offset="1" stop-color="#ab7436"/></linearGradient>
+    <path id="assembly-plan" data-factory-leg="plan" d="M60 224H182"/>
+    <path id="assembly-fork" data-factory-leg="fork" d="M182 224H248"/>
+    <path id="assembly-work" data-factory-leg="work" d="M248 224C284 224 279 143 327 143H382"/>
+    <path id="assembly-review-port" data-factory-leg="review" d="M382 143H434"/>
+    <path id="assembly-join" data-factory-leg="merge" d="M434 143C476 143 473 224 530 224"/>
+    <path id="assembly-checkpoint" data-factory-leg="checkpoint" d="M530 224H615"/>
+    <path id="assembly-evidence" data-factory-leg="evidence" d="M615 224H698"/>
+    <path id="assembly-decision" data-factory-leg="decision" d="M698 224H765"/>
+    <path id="assembly-review" data-factory-review-route="" d="M248 224C284 224 279 305 327 305H434C476 305 473 224 530 224"/>
+    <g id="assembly-primary"><use href="#assembly-plan"/><use href="#assembly-fork"/><use href="#assembly-work"/><use href="#assembly-review-port"/><use href="#assembly-join"/><use href="#assembly-checkpoint"/><use href="#assembly-evidence"/><use href="#assembly-decision"/></g>
   </defs>
-  <g transform="rotate(-13 320 267)">
-    <use xlink:href="#track" transform="translate(4 21)" stroke="#321a0d" stroke-width="22" opacity=".22" filter="url(#soft)"/>
-    <use xlink:href="#tie" x="76" y="136"/><use xlink:href="#tie" x="340" y="136"/>
-    <use xlink:href="#tie" x="454" y="272"/><use xlink:href="#tie" x="191" y="272"/>
-    <use xlink:href="#tie" x="262" y="408"/><use xlink:href="#tie" x="564" y="408"/>
-    <use xlink:href="#rails"/>
-    <use xlink:href="#marble" transform="translate(199 107)"/>
-    <use xlink:href="#marble" transform="translate(323 255) scale(.8)"/>
-    <use xlink:href="#marble" transform="translate(451 387) scale(.88)"/>
-    <use xlink:href="#rails" clip-path="url(#foreground)"/>
+  <rect width="840" height="430" rx="4" fill="#1c1b19"/>
+  <rect x="17" y="17" width="806" height="396" rx="2" fill="url(#assembly-grid)" stroke="#4b453c"/>
+  <g fill="none" stroke="#8f8574" stroke-width="1">
+    <path d="M30 50V30H50M790 30H810V50M30 380V400H50M790 400H810V380"/>
+    <path d="M45 75H795M45 355H795" stroke-dasharray="2 7" opacity=".58"/>
+  </g>
+  <g fill="#a9a092" font-family="monospace" font-size="12" letter-spacing="2">
+    <text x="45" y="55">FACTORY / WORKFLOW</text>
+    <text x="795" y="55" text-anchor="end">01 — 07</text>
+    <text x="45" y="393">REQUEST</text><text x="795" y="393" text-anchor="end">HUMAN HANDOFF</text>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#assembly-primary" stroke="#35322e" stroke-width="34"/>
+    <use href="#assembly-review" stroke="#35322e" stroke-width="34"/>
+    <use href="#assembly-primary" stroke="url(#assembly-rail)" stroke-width="27"/>
+    <use href="#assembly-review" stroke="#a9a092" stroke-width="25"/>
+    <use href="#assembly-primary" stroke="#272522" stroke-width="21"/>
+    <use href="#assembly-review" stroke="#272522" stroke-width="19"/>
+    <use href="#assembly-primary" stroke="#696257" stroke-width="17" stroke-dasharray="2 9" stroke-linecap="butt"/>
+    <use href="#assembly-review" stroke="#696257" stroke-width="15" stroke-dasharray="2 9" stroke-linecap="butt"/>
+  </g>
+  <!-- All machine ports sit on the shared, continuous rail geometry above. -->
+  <g data-factory-station="request">
+    <path d="M37 200V174H84V200" fill="#2b2924" stroke="#a9a092" stroke-width="2"/>
+    <rect x="46" y="188" width="28" height="8" rx="2" fill="#ecac4e"/>
+    <path d="M45 250H75V256H45Z" fill="#ecac4e"/>
+    <text x="61" y="161" text-anchor="middle" fill="#e9dfcc" font-family="monospace" font-size="13">INTAKE</text>
+  </g>
+  <g data-factory-station="plan">
+    <rect x="142" y="169" width="80" height="84" rx="5" fill="#2b2924" stroke="#756957" stroke-width="2"/>
+    <g data-factory-actuator="plan"><rect x="150" y="178" width="64" height="15" rx="2" fill="#ad7036"/><path d="M170 193H194V199H170Z" fill="#ecac4e"/></g>
+    <path d="M165 200H199M165 206H190" stroke="#f3efe4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M149 224H215" stroke="#f2bc65" stroke-width="21" opacity=".5"/>
+    <path d="M150 224H214" stroke="#292723" stroke-width="15"/>
+    <path d="M151 224H214" stroke="#6b6255" stroke-dasharray="2 9" stroke-width="11"/>
+    <path d="M149 246H214" stroke="#6d6150" stroke-width="2"/>
+    <text x="182" y="157" fill="#e9dfcc" text-anchor="middle" font-family="monospace" font-size="13">PLAN</text>
+  </g>
+  <g data-factory-station="work">
+    <rect x="339" y="91" width="88" height="108" rx="5" fill="#263449" stroke="#708caf" stroke-width="2"/>
+    <g data-factory-actuator="work"><rect x="350" y="104" width="66" height="13" rx="2" fill="#6785bb"/><path d="M352 118H414" stroke="#b6c8f1" stroke-width="2"/></g>
+    <path d="M358 126L367 133L358 140M374 140H391" stroke="#f3efe4" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M340 143H426" stroke="#dbb375" stroke-width="25"/>
+    <path d="M340 143H426" stroke="#292723" stroke-width="19"/>
+    <path d="M341 143H425" stroke="#656053" stroke-dasharray="2 9" stroke-width="15"/>
+    <circle cx="353" cy="183" r="4" fill="#9db8fa"/>
+    <circle cx="366" cy="183" r="4" fill="#9db8fa" opacity=".5"/>
+    <text x="382" y="82" text-anchor="middle" fill="#c6d8ff" font-family="monospace" font-size="13">WORK</text>
+  </g>
+  <g data-factory-station="review">
+    <rect x="339" y="255" width="88" height="99" rx="5" fill="#3d332a" stroke="#b48b60" stroke-width="2"/>
+    <g data-factory-actuator="review"><path d="M351 271H414V286H351Z" fill="#ecac4e"/><path d="M359 278H405" stroke="#3b2a1c" stroke-dasharray="3 4" stroke-width="3"/></g>
+    <path d="M340 305H426" stroke="#b8aa96" stroke-width="25"/>
+    <path d="M340 305H426" stroke="#292723" stroke-width="19"/>
+    <path d="M341 305H425" stroke="#656053" stroke-dasharray="2 9" stroke-width="15"/>
+    <circle cx="353" cy="343" r="4" fill="#ecac4e"/>
+    <text x="382" y="372" font-family="monospace" font-size="13" fill="#f3d09c" text-anchor="middle">REVIEW COPY</text>
+  </g>
+  <g fill="#171614" stroke="#ecac4e" stroke-width="2">
+    <circle cx="248" cy="224" r="6"/><circle cx="530" cy="224" r="6"/>
+  </g>
+  <g data-factory-station="checkpoint">
+    <rect x="585" y="169" width="60" height="89" rx="5" fill="#302d28" stroke="#887d68" stroke-width="2"/>
+    <g data-factory-actuator="checkpoint"><rect x="597" y="181" width="36" height="24" rx="2" fill="#d6c6a9"/><path d="M604 188H626M604 195H622" stroke="#665c50" stroke-width="2"/></g>
+    <path d="M586 224H644" stroke="#d7a359" stroke-width="25"/>
+    <path d="M586 224H644" stroke="#292723" stroke-width="19"/>
+    <path d="M587 224H643" stroke="#686052" stroke-dasharray="2 9" stroke-width="15"/>
+    <path d="M599 243H631" stroke="#d6c6a9" stroke-width="3"/>
+    <text x="615" y="157" text-anchor="middle" fill="#e9dfcc" font-family="monospace" font-size="12">CHECKPOINT</text>
+  </g>
+  <g data-factory-station="evidence">
+    <rect x="669" y="169" width="57" height="89" rx="5" fill="#293526" stroke="#889e65" stroke-width="2"/>
+    <g data-factory-actuator="evidence"><path d="M684 181H711V203H684Z" fill="#cfed6f"/><path d="M690 187H705M690 192H701M690 197H705" stroke="#47522b" stroke-width="2"/></g>
+    <path d="M670 224H725" stroke="#d9bc79" stroke-width="25"/>
+    <path d="M670 224H725" stroke="#292723" stroke-width="19"/>
+    <path d="M671 224H724" stroke="#656053" stroke-dasharray="2 9" stroke-width="15"/>
+    <text x="698" y="157" text-anchor="middle" fill="#cfe5a9" font-family="monospace" font-size="12">EVIDENCE</text>
+  </g>
+  <g data-factory-station="decision">
+    <path d="M754 185V263H807V185" fill="#302b24" stroke="#bf9254" stroke-width="2"/>
+    <path d="M753 224H765" stroke="#d09c56" stroke-width="23" stroke-linecap="round"/>
+    <path d="M753 224H765" stroke="#292723" stroke-width="17" stroke-linecap="round"/>
+    <path d="M813 168V263" stroke="#ecac4e" stroke-width="7"/>
+    <circle cx="813" cy="177" r="6" fill="#ecac4e"/>
+    <path d="M754 264H816" stroke="#cfed6f" stroke-width="3"/>
+    <path d="M745 180V268M821 180V268" stroke="#968359" stroke-dasharray="3 5" opacity=".66"/>
+    <text x="781" y="146" text-anchor="middle" fill="#f8c46b" font-family="monospace" font-size="12">HUMAN</text>
+    <text x="781" y="160" text-anchor="middle" fill="#f8c46b" font-family="monospace" font-size="12">DECISION</text>
+  </g>
+  <g data-factory-review-piece="" transform="translate(248 224)" opacity="0" data-active="false">
+    <g data-factory-review-ticket="" transform="scale(1.45)">
+      <rect x="-18" y="-13" width="36" height="26" rx="2" fill="#ecac4e" stroke="#191816" stroke-width="2"/>
+      <path d="M-11 -5H10M-11 0H7M-11 5H11" stroke="#5d3b20" stroke-width="2"/>
+    </g>
+  </g>
+  <g data-factory-workpiece="" transform="translate(60 224)" data-distance="0">
+    <g data-factory-ticket="" transform="scale(1.7)">
+      <rect x="-20" y="-14" width="40" height="30" rx="3" fill="#0b0b0a" opacity=".6" transform="translate(3 5)"/>
+      <g data-packet-layer="plan" opacity="0"><rect x="-22" y="-18" width="40" height="28" rx="2" fill="#ecac4e" stroke="#271e14" stroke-width="1.5"/></g>
+      <g data-packet-layer="work" opacity="0"><rect x="-18" y="-11" width="39" height="29" rx="2" fill="#7394d5" stroke="#202b3c" stroke-width="1.5"/></g>
+      <path d="M-19 -13H10L19 -4V13H-19Z" fill="#f3efe4" stroke="#1c1b19" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M10 -13V-4H19" fill="none" stroke="#908675" stroke-width="1"/>
+      <path d="M-13 -6H4M-13 -1H10M-13 4H7" stroke="#726b5d" stroke-width="2" stroke-linecap="round"/>
+      <path d="M-15 -9V9" stroke="#ecac4e" stroke-width="2"/>
+      <g data-packet-layer="checkpoint" opacity="0"><path d="M-5 -14V14" stroke="#4b463d" stroke-width="4"/><rect x="-7" y="-4" width="4" height="8" rx="1" fill="#d9c9ae"/></g>
+      <g data-packet-layer="evidence" opacity="0"><path d="M10 1H18V10H10Z" fill="#cfed6f"/><path d="M12 5H16M12 7H16" stroke="#4b572b" stroke-width="1"/></g>
+    </g>
   </g>
 </svg>
