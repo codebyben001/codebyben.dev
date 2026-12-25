@@ -2,8 +2,12 @@ export function isLocalHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
+export const factoryHost = "factory.codebyben.dev";
+
 export function isProductionHost(hostname: string): boolean {
-  return hostname === "codebyben.dev" || hostname === "www.codebyben.dev";
+  return (
+    hostname === "codebyben.dev" || hostname === "www.codebyben.dev" || hostname === factoryHost
+  );
 }
 
 export function isPreviewHost(hostname: string): boolean {

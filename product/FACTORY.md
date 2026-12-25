@@ -6,7 +6,7 @@ The preview has its own name and version. Keep the published CodeByBen 2.0.0 ZIP
 
 ## Factory preview
 
-[Factory](https://codebyben.dev/factory-kit) is a separate three-skill kit for coding agents. With Node.js 22.20.0 or newer, the optional Vercel skills CLI installs it into your project:
+[Factory](https://factory.codebyben.dev/) is a separate three-skill kit for coding agents. With Node.js 22.20.0 or newer, the optional Vercel skills CLI installs it into your project:
 
 ```sh
 npx skills add codebyben.dev

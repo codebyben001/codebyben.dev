@@ -146,8 +146,8 @@ test.describe("catalog layout", () => {
   const routes = catalogRoutes();
 
   test("sitemap lists the catalog routes", () => {
-    expect(routes).toHaveLength(53);
-    expect(routes).toContain("/factory-kit");
+    expect(routes).toHaveLength(52);
+    expect(routes).not.toContain("/factory-kit");
     expect(routes).toContain("/docs");
     expect(routes).toContain("/hitch");
     expect(routes).toContain("/tracecanvas");
@@ -178,7 +178,7 @@ test.describe("catalog layout", () => {
           test.setTimeout(180_000);
           await page.setViewportSize({ width: viewport.width, height: viewport.height });
           await page.emulateMedia({ colorScheme: scheme });
-          for (const route of routes) {
+          for (const route of [...routes, "/factory-kit"]) {
             await inspectRoute(page, route, blockCss);
           }
         });
@@ -212,7 +212,7 @@ test.describe("catalog layout", () => {
       for (const colorScheme of schemes) {
         await page.emulateMedia({ colorScheme });
         await page.goto("/factory-kit");
-        await page.getByRole("link", { name: "Install Factory" }).click();
+        await page.getByRole("link", { name: "Install Factory" }).first().click();
         const code = page.locator("#install .install-command");
         await expect(code).toBeVisible();
         await expect(code).toHaveText(command);
@@ -231,6 +231,202 @@ test.describe("catalog layout", () => {
         await expect(page.locator("#install .digest")).toBeVisible();
         await documentFits(page);
       }
+    }
+  });
+
+  test("Factory conveyor follows scroll, reverse, branch review and direct chapter links", async ({
+    page,
+  }) => {
+    const stages = ["request", "plan", "work", "review", "checkpoint", "evidence", "decision"];
+    const line = page.locator("#factory-line");
+    const art = page.locator("[data-factory-art]");
+    const review = page.locator("[data-factory-review-piece]");
+    const readState = () =>
+      page.evaluate(() => {
+        const root = document.getElementById("factory-line")!;
+        const ticket = root.querySelector<SVGGElement>("[data-factory-workpiece]")!;
+        return {
+          stage: root.dataset.activeStage,
+          progress: Number(root.dataset.progress),
+          distance: Number(ticket.dataset.distance),
+          transform: ticket.getAttribute("transform"),
+          form: ticket.dataset.form,
+          shell: ticket.querySelector("[data-factory-shell]")!.getAttribute("d"),
+          shellColor: ticket.querySelector("[data-factory-shell]")!.getAttribute("fill"),
+          rotor: ticket.querySelector("[data-factory-core]")!.getAttribute("transform"),
+        };
+      });
+    const settle = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((done) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => done()));
+          }),
+      );
+    const go = async (stage: string) => {
+      await page.locator(`[data-factory-jump="${stage}"]`).click();
+      await settle();
+      await expect(line).toHaveAttribute("data-active-stage", stage);
+      await expect(page.locator(`[data-factory-jump="${stage}"]`)).toHaveAttribute(
+        "aria-current",
+        "step",
+      );
+    };
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: viewport.width === 320 ? "dark" : "light" });
+      await page.goto("/factory-kit#line-request");
+      await page.evaluate(() => document.fonts.ready);
+      await settle();
+      await expect(line).toHaveAttribute("data-motion", "full");
+      const accessibility = await new AxeBuilder({ page })
+        .include("#factory-line")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      const continuity = await art.evaluate((svg) => {
+        const legs = Array.from(svg.querySelectorAll<SVGPathElement>("[data-factory-leg]"));
+        const branch = svg.querySelector<SVGPathElement>("[data-factory-review-route]")!;
+        const gap = (a: DOMPoint, b: DOMPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+        return {
+          mainGap: Math.max(
+            ...legs
+              .slice(1)
+              .map((leg, index) =>
+                gap(
+                  legs[index].getPointAtLength(legs[index].getTotalLength()),
+                  leg.getPointAtLength(0),
+                ),
+              ),
+          ),
+          splitGap: gap(
+            legs[1].getPointAtLength(legs[1].getTotalLength()),
+            branch.getPointAtLength(0),
+          ),
+          mergeGap: gap(
+            legs[4].getPointAtLength(legs[4].getTotalLength()),
+            branch.getPointAtLength(branch.getTotalLength()),
+          ),
+        };
+      });
+      expect(continuity).toEqual({ mainGap: 0, splitGap: 0, mergeGap: 0 });
+      const snapshots: Awaited<ReturnType<typeof readState>>[] = [];
+      for (const stage of stages) {
+        await go(stage);
+        snapshots.push(await readState());
+        if (stage === "work" || stage === "review") {
+          await expect(review).toHaveAttribute("data-active", "true");
+        }
+        await documentFits(page);
+      }
+      expect(snapshots.map((snapshot) => snapshot.form)).toEqual(stages);
+      expect(new Set(snapshots.map((snapshot) => snapshot.shell)).size).toBe(7);
+      expect(new Set(snapshots.map((snapshot) => snapshot.shellColor)).size).toBe(7);
+      expect(new Set(snapshots.map((snapshot) => snapshot.rotor)).size).toBe(7);
+      for (const name of ["Intake", "Plan", "Build", "Review", "Save", "Test", "Decide"]) {
+        await expect(line.getByRole("link", { name, exact: true })).toBeVisible();
+      }
+      expect(snapshots[0].progress).toBe(0);
+      expect(snapshots.at(-1)?.progress).toBe(1);
+      expect(
+        snapshots.every((snapshot, i) => i === 0 || snapshot.distance > snapshots[i - 1].distance),
+      ).toBe(true);
+      await expect(review).toHaveAttribute("data-active", "false");
+      for (const [index, stage] of [...stages].reverse().entries()) {
+        await go(stage);
+        expect(await readState()).toEqual(snapshots[stages.length - 1 - index]);
+      }
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(line).toHaveAttribute("data-progress", "1");
+      expect(
+        await page.evaluate(
+          () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2,
+        ),
+      ).toBe(true);
+      await page.goto("/factory-kit#line-review");
+      await page.evaluate(() => document.fonts.ready);
+      await settle();
+      await expect(line).toHaveAttribute("data-active-stage", "review");
+      expect(await readState()).toEqual(snapshots[3]);
+      const positions = await line.evaluate((element) => {
+        const offset = parseFloat(getComputedStyle(element).getPropertyValue("--line-anchor"));
+        const pages = Array.from(element.querySelectorAll("[data-factory-stage]"));
+        return pages.slice(0, -1).map((current, i) => {
+          const start = current.getBoundingClientRect().top + scrollY - offset;
+          const end = pages[i + 1].getBoundingClientRect().top + scrollY - offset;
+          return Math.round((start + end) / 2);
+        });
+      });
+      const poseAt = async (position: number) => {
+        await page.evaluate(async (top) => {
+          window.scrollTo({ top, behavior: "instant" });
+          await new Promise<void>((done) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => done()));
+          });
+        }, position);
+        return readState();
+      };
+      const intermediate = [];
+      for (const [i, position] of positions.entries()) {
+        const snapshot = await poseAt(position);
+        intermediate.push(snapshot);
+        expect(snapshot.distance).toBeGreaterThan(snapshots[i].distance);
+        expect(snapshot.distance).toBeLessThan(snapshots[i + 1].distance);
+        expect(snapshot.shell).not.toBe(snapshots[i].shell);
+        expect(snapshot.shell).not.toBe(snapshots[i + 1].shell);
+      }
+      for (const [i, position] of [...positions].reverse().entries()) {
+        expect(await poseAt(position)).toEqual(intermediate[positions.length - 1 - i]);
+      }
+    }
+    await page.setViewportSize({ width: 844, height: 390 });
+    await go("decision");
+    await expect(line).toHaveAttribute("data-progress", "1");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go("work");
+    await expect(review).toHaveAttribute("data-active", "true");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(line).toHaveAttribute("data-motion", "reduced");
+    await expect(line).toHaveAttribute("data-progress", "0");
+    await expect(art).toHaveAttribute("viewBox", "0 0 840 430");
+    for (const stage of stages) await expect(page.locator(`#line-${stage}`)).toBeVisible();
+    await page.locator('[data-factory-jump="decision"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#line-decision$/);
+    await expect(page.locator("#line-decision")).toBeInViewport();
+    await page.reload();
+    await expect(line).toHaveAttribute("data-motion", "reduced");
+    await expect(page.locator("#line-decision")).toBeInViewport();
+  });
+
+  test("Factory no-script route keeps the entire story, direct links and installation accessible", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/factory-kit#line-review");
+      await expect(page.locator("#factory-line")).toHaveAttribute("data-motion", "static");
+      await expect(page.locator("#line-review")).toBeInViewport();
+      await expect(page.locator("[data-factory-stage]")).toHaveCount(7);
+      await page.locator('[data-factory-jump="decision"]').click();
+      await expect(page).toHaveURL(/#line-decision$/);
+      await page.locator("#line-decision").getByRole("link", { name: "Install Factory" }).click();
+      await expect(page.locator("#install .install-command")).toBeInViewport();
+      await expect(page.locator("#install .install-command")).toHaveText(
+        "npx skills add codebyben.dev",
+      );
+    } finally {
+      await context.close();
     }
   });
 
