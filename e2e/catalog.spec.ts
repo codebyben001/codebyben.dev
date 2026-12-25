@@ -362,7 +362,9 @@ test.describe("catalog layout", () => {
       await page.getByRole("button", { name: "Inspect", exact: true }).click();
       await expect(page.locator("#inspect-heading")).toBeFocused();
       await expect(page.locator("#job-inspect")).toBeInViewport();
-      await expect(page.getByText("A person decides production.").first()).toBeVisible();
+      await expect(page.locator("#gate-note")).toHaveText(
+        "A person reviews the evidence and decides whether to release the change.",
+      );
       await documentFits(page);
       await commandsStayIntact(page);
       await page.locator("#chapter-launch a.install").click();
@@ -442,7 +444,7 @@ test.describe("catalog layout", () => {
           "hitch",
         ].some((id) => route === `/${id}`)
       ) {
-        expect(html).toContain("Labelled example");
+        expect(html).toContain('<p class="kicker">Example</p>');
       }
     }
     const pathHtml = await (await request.get("/path")).text();
@@ -496,7 +498,7 @@ test.describe("catalog layout", () => {
     await expect(page.getByText("Routing note", { exact: true })).toBeVisible();
     await expect(page.locator("pre")).toHaveCount(0);
     await page.goto("/docs/tracecanvas");
-    await expect(page.getByText("Labelled example", { exact: true })).toBeVisible();
+    await expect(page.getByText("Example", { exact: true })).toBeVisible();
     await page.goto("/tracecanvas");
     await expect(page.locator("#viewport")).toBeVisible();
   });
@@ -561,15 +563,16 @@ test.describe("catalog layout", () => {
     const plugin = await request.get("/plugin");
     expect(plugin.ok()).toBeTruthy();
     const html = await plugin.text();
-    expect(html).toContain(
-      "Installation does not run tests, download a runtime or perform work by itself.",
-    );
+    expect(html).toContain("CodeByBen adds one skill with six jobs to your host.");
     const path = await (await request.get("/path")).text();
     expect(path).toContain("Decision: block");
-    expect(path).toContain("No live model was scored.");
+    expect(path).toContain("The checkpoint is stale.");
     const home = await (await request.get("/")).text();
-    expect(home).toContain("Invented example");
-    expect(home).toContain("A person decides production.");
+    expect(home).toContain("Interactive walkthrough");
+    expect(home).toContain("Example · Migration handoff");
+    expect(home).toContain(
+      "A person reviews the evidence and decides whether to release the change.",
+    );
   });
 });
 
@@ -579,7 +582,7 @@ const factoryChapters = [
   { id: "chapter-review", heading: "Gather the evidence, then review it.", stage: "review" },
   { id: "chapter-verify", heading: "Fail, retry, then pass.", stage: "verify" },
   { id: "chapter-compare", heading: "Compare the results. Inspect the trace.", stage: "compare" },
-  { id: "chapter-gate", heading: "A person holds or releases.", stage: "gate" },
+  { id: "chapter-gate", heading: "When can work resume?", stage: "gate" },
   { id: "chapter-finale", heading: "The whole track, then the next step.", stage: "finale" },
 ] as const;
 
@@ -697,54 +700,240 @@ async function pauseAndContinueAtFail(page: Page) {
   await expect(factory).toHaveAttribute("data-run", "playing");
 }
 
-async function gateReached(page: Page) {
-  await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "held", {
-    timeout: 20000,
-  });
-  expect((await clearMarble(page)).position).toBe(5.55);
-  await expect(page.locator("#lift-gate")).toBeVisible();
-  await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "false");
-  await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
-}
-
-async function liftAndFinish(page: Page) {
-  await page.locator("#lift-gate").click();
-  await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
-  await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
-  await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "finished", {
-    timeout: 6000,
-  });
+async function overviewFinished(page: Page) {
+  const factory = page.locator("[data-factory]");
+  await expect(factory).toHaveAttribute("data-run", "finished", { timeout: 20000 });
+  await expect(factory).toHaveAttribute("data-stage", "finale");
+  await expect(page.locator("#station-name")).toHaveText("07 / Overview");
   expect((await clearMarble(page)).position).toBe(7);
-  await expect(page.locator("#finale-progress")).toContainText(
-    "A person still decides production.",
-  );
+  await expect(page.locator("#lift-gate")).toHaveCount(0);
+  await expect(page.locator("#run-sample")).toHaveText("Replay");
   await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
   await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
+  await expect(page.locator("#finale-progress")).toContainText("migration stays blocked");
 }
 
-async function rewindLiftedGate(page: Page, reducedMotion = false) {
+async function rewindFromOverview(page: Page) {
   const gate = page.locator('[data-overview="gate"]');
   expect((await pose(page)).scroll).toBeGreaterThan(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(async () => (await pose(page)).position).toBe(0);
-  await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
-  await expect(gate).toHaveAttribute("data-reached", "true");
+  await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
+  await expect(gate).toHaveAttribute("data-reached", "false");
+  await expect(gate).toHaveAttribute("data-state", "pending");
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  if (reducedMotion) {
-    // Scrolling selects the static chapter. Its last step is still explicit.
-    await expect.poll(async () => (await pose(page)).position).toBe(6);
-    await page.locator("#run-sample").click();
-  }
-  await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "finished");
-  expect((await pose(page)).position).toBe(7);
-  await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "true");
-  await expect(page.locator("#gate-status")).toContainText("Sample hold lifted");
-  await expect(gate).toHaveAttribute("data-state", "reached");
-  await expect(gate.locator("span")).toHaveText("Reached");
-  await expect(page.locator("#finale-progress")).not.toContainText("gate");
+  await overviewFinished(page);
+  await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "open");
+  await expect(gate).toHaveAttribute("data-state", "skipped");
+  await expect(gate.locator("span")).toHaveText("Skipped");
+  await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
 }
 
 test.describe("factory landing", () => {
+  for (const [width, height, fling] of [
+    [412, 915, false],
+    [393, 760, true],
+  ] as const) {
+    test(`touch ${fling ? "flings" : "swipes"} reach Overview and reverse at ${width} without a tap`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({ ...samsung, viewport: { width, height } });
+      try {
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready);
+        const start = await clearMarble(page);
+        expect(start.position).toBe(0);
+        const input = await page.context().newCDPSession(page);
+        const events = await page.evaluateHandle(() => {
+          const seen = { touches: 0, clicks: 0, maxStep: 0, stages: [] as string[] };
+          addEventListener(
+            "touchmove",
+            (e) => {
+              if (e.isTrusted) seen.touches++;
+            },
+            { passive: true },
+          );
+          addEventListener("click", () => seen.clicks++);
+          const ball = document.getElementById("factory-marble")!;
+          let previous = Number(ball.dataset.pathLength);
+          new MutationObserver(() => {
+            const distance = Number(ball.dataset.pathLength);
+            seen.maxStep = Math.max(seen.maxStep, Math.abs(distance - previous));
+            previous = distance;
+            const stage = ball.dataset.stage!;
+            if (stage !== seen.stages.at(-1)) seen.stages.push(stage);
+          }).observe(ball, { attributeFilter: ["data-stage", "data-path-length"] });
+          return seen;
+        });
+        const swipe = async (direction: number) => {
+          const steps = fling ? 5 : 20;
+          for (let i = 0; i <= steps; i++) {
+            await input.send("Input.dispatchTouchEvent", {
+              type: i ? "touchMove" : "touchStart",
+              touchPoints: [
+                { x: width / 2, y: height * (0.5 + direction * (0.36 - (0.72 * i) / steps)) },
+              ],
+            });
+          }
+          if (!fling) await page.waitForTimeout(100);
+          await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await page.waitForTimeout(fling ? 450 : 100);
+        };
+        const remaining = () =>
+          page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+        for (let i = 0; i < 14 && (await remaining()) > 1; i++) await swipe(1);
+        expect(await remaining()).toBeLessThanOrEqual(1);
+        await expect.poll(async () => (await pose(page)).position).toBe(7);
+        await overviewFinished(page);
+        expect(await remaining()).toBeLessThanOrEqual(1);
+        const seen = await events.jsonValue();
+        expect(seen.clicks).toBe(0);
+        expect(seen.touches).toBeGreaterThan(0);
+        if (!fling) {
+          expect(seen.maxStep).toBeGreaterThan(0);
+          expect(seen.maxStep).toBeLessThan(21 * Math.PI);
+          expect(seen.stages).toEqual([
+            "launch",
+            "plan",
+            "review",
+            "verify",
+            "compare",
+            "gate",
+            "finale",
+          ]);
+        }
+        await expect(page.locator("footer")).toBeInViewport();
+        const bottom = await clearMarble(page);
+        await swipe(-1);
+        await expect.poll(async () => (await pose(page)).position).toBeLessThan(7);
+        expect((await clearMarble(page)).scroll).toBeLessThan(bottom.scroll);
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  test("the illustrated gate opens progressively on approach and retraces the same angles", async ({
+    browser,
+  }) => {
+    const page = await browser.newPage(samsung);
+    try {
+      await page.goto("/");
+      const angle = async (fraction: number) => {
+        await scrollChapter(page, 5, fraction);
+        return page.locator("#gate-bar").evaluate(async (node) => {
+          // scrollChapter can return while the last fraction of a degree
+          // is still moving. Compare only settled transforms.
+          let previous;
+          do {
+            previous = node.getAttribute("transform");
+            await new Promise(requestAnimationFrame);
+          } while (previous !== node.getAttribute("transform"));
+          const m = (node as SVGGraphicsElement).getScreenCTM()!;
+          return Math.abs((Math.atan2(m.b, m.a) * 180) / Math.PI);
+        });
+      };
+      expect(await angle(0.13)).toBeCloseTo(0);
+      const early = await angle(0.32);
+      const late = await angle(0.45);
+      expect(early).toBeGreaterThan(0);
+      expect(late).toBeGreaterThan(early);
+      expect(late).toBeLessThan(90);
+      expect(await angle(0.62)).toBeCloseTo(90);
+      await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "true");
+      expect(await angle(0.45)).toBe(late);
+      expect(await angle(0.32)).toBe(early);
+      expect(await angle(0.13)).toBeCloseTo(0);
+      await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-reached", "false");
+      await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("the document bottom wins when the visual viewport shrinks independently", async ({
+    browser,
+  }) => {
+    const page = await browser.newPage(samsung);
+    try {
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.15 });
+      await expect
+        .poll(() => page.evaluate(() => visualViewport!.height < innerHeight - 80))
+        .toBe(true);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(async () => (await pose(page)).position).toBe(7);
+      await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+      await overviewFinished(page);
+      await expect(page.locator('[data-overview][data-reached="true"]')).toHaveCount(1);
+    } finally {
+      await page.close();
+    }
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`a taller viewport can reach the footer without another scroll event with motion ${reducedMotion}`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({ ...samsung, reducedMotion });
+      try {
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready);
+        const remaining = () =>
+          page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+        const bottom = await remaining();
+        await page.setViewportSize({ width: 412, height: 760 });
+        await page.evaluate((y) => scrollTo(0, y), bottom);
+        await expect.poll(async () => (await pose(page)).position).toBeGreaterThanOrEqual(6);
+        expect((await pose(page)).position).toBeLessThan(7);
+        expect(await remaining()).toBeGreaterThan(1);
+        await page.setViewportSize(samsung.viewport);
+        await expect.poll(remaining).toBeLessThanOrEqual(1);
+        expect((await pose(page)).scroll).toBe(bottom);
+        await expect.poll(async () => (await pose(page)).position).toBe(7);
+        await overviewFinished(page);
+        await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  test("a reverse gesture turns the marble while it is catching up with a fast scroll", async ({
+    browser,
+  }) => {
+    const page = await browser.newPage(samsung);
+    try {
+      await page.goto("/");
+      const start = await scrollChapter(page, 5, 0.06);
+      const end = await chapterPosition(page, 5, 0.93);
+      const motion = await page.locator("#factory-marble").evaluateHandle((ball) => {
+        let last = scrollY;
+        const samples: number[] = [];
+        addEventListener("scroll", () => {
+          if (scrollY < last && !samples.length) samples.push(Number(ball.dataset.position));
+          last = scrollY;
+        });
+        new MutationObserver(() => {
+          if (samples.length) samples.push(Number(ball.dataset.position));
+        }).observe(ball, { attributeFilter: ["data-position"] });
+        return samples;
+      });
+      await page.mouse.wheel(0, end - start.scroll);
+      await page.waitForFunction((y) => scrollY >= y - 1, end);
+      await page.mouse.wheel(0, -60);
+      await expect.poll(async () => (await motion.jsonValue()).length).toBeGreaterThan(2);
+      const samples = await motion.jsonValue();
+      expect(Math.max(...samples)).toBe(samples[0]);
+      expect(samples.at(-1)).toBeLessThan(samples[0]);
+      await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
+    } finally {
+      await page.close();
+    }
+  });
+
   async function checkColdPreview(page: Page, hash: string, start: number) {
     // Hold the real font until the browser has positioned the fragment
     // with fallback metrics. The second anchor scroll needs no input.
@@ -771,7 +960,7 @@ test.describe("factory landing", () => {
     const factory = page.locator("[data-factory]");
     await expect(factory).toHaveAttribute("data-run", "idle");
     await expect(factory).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
 
     await page.mouse.wheel(0, 8);
     await expect.poll(async () => (await pose(page)).position).toBeGreaterThan(start);
@@ -783,7 +972,7 @@ test.describe("factory landing", () => {
     await page.mouse.wheel(0, -16);
     await expect.poll(async () => (await pose(page)).position).toBeLessThan(start);
     await expect(factory).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
   }
 
   for (const [hash, start] of [
@@ -881,11 +1070,13 @@ test.describe("factory landing", () => {
     const reverse = await clearMarble(page);
     expect(reverse.position).toBeLessThan(forward.position);
     expect(reverse.position).toBeGreaterThan(forward.position - 0.1);
-    await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
   });
 
-  test("returning to the bottom after footer focus restores the preview", async ({ page }) => {
+  test("footer focus preserves a preview and scrolling back to the bottom shows Overview", async ({
+    page,
+  }) => {
     await page.goto("/#inspect-anchor");
     await page.locator("footer a").last().focus();
     const bottom = await clearMarble(page);
@@ -895,8 +1086,8 @@ test.describe("factory landing", () => {
     await page.mouse.wheel(0, 20);
     await expect.poll(async () => (await pose(page)).scroll).toBe(bottom.scroll);
     await page.waitForTimeout(500);
-    expect((await clearMarble(page)).position).toBe(4);
-    await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+    await overviewFinished(page);
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
   });
 
   test("reduced motion keeps the preview when focus scrolls and ArrowUp reverses", async ({
@@ -913,7 +1104,7 @@ test.describe("factory landing", () => {
     await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(focused.scroll);
     await page.waitForTimeout(300);
     expect((await clearMarble(page)).position).toBe(3);
-    await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
     await page.keyboard.press("Home");
     await expect.poll(async () => (await pose(page)).position).toBe(0);
   });
@@ -953,38 +1144,104 @@ test.describe("factory landing", () => {
   });
 
   for (const profile of [samsung, { viewport: { width: 1440, height: 900 } }]) {
+    test(`scroll after completed Run follows the page in both directions at ${profile.viewport.width}`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({ ...profile, reducedMotion: "no-preference" });
+      try {
+        const errors: string[] = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto("/");
+        const launchEnd = await chapterPosition(page, 0, 1);
+        const run = page.locator("#run-sample");
+        if ("hasTouch" in profile) await run.tap();
+        else await run.click();
+        await overviewFinished(page);
+        expect((await pose(page)).scroll).toBe(0);
+        await expect(page.locator("#map-count")).toHaveText("7 / 7 viewed");
+
+        // At 412px the old playback offset rounded this target above the last rail.
+        await page.evaluate(() => scrollBy(0, 40));
+        await expect.poll(async () => (await pose(page)).position).toBeCloseTo(40 / launchEnd, 2);
+        const first = await clearMarble(page);
+        expect(first.scroll).toBe(40);
+        await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
+        await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+
+        const input = "hasTouch" in profile ? await page.context().newCDPSession(page) : null;
+        const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+          input?.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: y === undefined ? [] : [{ x: 180, y }],
+          });
+        if (input) {
+          await touch("touchStart", 650);
+          for (const y of [600, 540, 480]) await touch("touchMove", y);
+        } else {
+          await page.keyboard.press("ArrowDown");
+          await page.keyboard.press("ArrowDown");
+        }
+        // Wait until the marble has passed the return point of the second key.
+        await expect.poll(async () => (await pose(page)).position).toBeGreaterThan(100 / launchEnd);
+        const forward = await clearMarble(page);
+        expect(forward.scroll).toBeGreaterThan(first.scroll);
+        if (input) {
+          for (const y of [510, 550, 590]) await touch("touchMove", y);
+        } else await page.keyboard.press("ArrowUp");
+        await expect.poll(async () => (await pose(page)).position).toBeLessThan(forward.position);
+        const reverse = await clearMarble(page);
+        expect(reverse.scroll).toBeLessThan(forward.scroll);
+        expect(reverse.position).toBeGreaterThan(0);
+        if (input) await touch("touchEnd");
+        await page.keyboard.press("Home");
+        await expect.poll(async () => (await pose(page)).position).toBe(0);
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await overviewFinished(page);
+        await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+        expect(errors).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    });
+
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
-      test(`PageDown from body keeps the gate in tab order at ${profile.viewport.width} with motion ${reducedMotion}`, async ({
+      test(`PageDown reaches Overview and Tab keeps Replay in view at ${profile.viewport.width} with motion ${reducedMotion}`, async ({
         browser,
       }) => {
         const page = await browser.newPage({ ...profile, reducedMotion });
         try {
           await page.goto("/");
-          const lift = page.locator("#lift-gate");
-          for (let i = 0; i < 8 && (await lift.isHidden()); i++) {
+          const run = page.locator("#run-sample");
+          for (let i = 0; i < 8; i++) {
             await page.keyboard.press("PageDown");
             // Let the browser finish the page turn and the check stations settle.
             await page.waitForTimeout(1120);
+            if (
+              await page.evaluate(
+                () => scrollY + innerHeight >= document.documentElement.scrollHeight - 1,
+              )
+            )
+              break;
           }
-          await gateReached(page);
-          const count = reducedMotion === "reduce" ? "2 / 7 reached" : "7 / 7 reached";
+          await overviewFinished(page);
+          const count = reducedMotion === "reduce" ? "1 / 7 viewed" : "7 / 7 viewed";
           await expect(page.locator("#map-count")).toHaveText(count);
           expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-          const held = await pose(page);
+          const bottom = await pose(page);
           await page.keyboard.press("Tab");
-          await expect(lift).toBeFocused();
-          expect((await clearMarble(page)).scroll).toBe(held.scroll);
-          // Tab can leave the console, even when focus scrolls back up the page.
+          await expect(run).toBeFocused();
+          expect((await clearMarble(page)).scroll).toBe(bottom.scroll);
           await page.keyboard.press("Tab");
           await expect(page.locator(".sample-hero summary")).toBeFocused();
-          await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(held.scroll);
+          await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(bottom.scroll);
           await page.keyboard.press("Shift+Tab");
-          await expect(lift).toBeFocused();
-          await gateReached(page);
+          await expect(run).toBeFocused();
+          await overviewFinished(page);
           await expect(page.locator("#map-count")).toHaveText(count);
           await page.keyboard.press("Enter");
-          await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "lifted");
-          await expect(page.locator("#run-sample")).toBeFocused();
+          await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
+          await expect(run).toBeFocused();
+          await expect(run).toHaveText(reducedMotion === "reduce" ? "Next step" : "Pause");
         } finally {
           await page.close();
         }
@@ -992,24 +1249,22 @@ test.describe("factory landing", () => {
     }
   }
 
-  test("manual gate keeps credit when focus moves and transfers only a focused Run", async ({
-    page,
-  }) => {
+  test("a direct jump keeps focus and only credits the starting point", async ({ page }) => {
     for (const focused of [null, "#run-sample", "#copy-request"]) {
       await page.goto("/");
       if (focused) await page.locator(focused).focus();
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      await gateReached(page);
-      if (focused === "#copy-request") await expect(page.locator(focused)).toBeFocused();
+      await overviewFinished(page);
+      if (focused) await expect(page.locator(focused)).toBeFocused();
       if (focused !== "#run-sample") await page.keyboard.press("Tab");
-      await expect(page.locator("#lift-gate")).toBeFocused();
+      await expect(page.locator("#run-sample")).toBeFocused();
       await page.locator("#copy-request").focus();
       await expect(page.locator("#copy-request")).toBeInViewport();
       await page.waitForTimeout(500);
-      await expect(page.locator("#map-count")).toHaveText("2 / 7 reached");
-      await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "held");
+      await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+      await overviewFinished(page);
       await page.keyboard.press("Tab");
-      await expect(page.locator("#lift-gate")).toBeFocused();
+      await expect(page.locator("#run-sample")).toBeFocused();
     }
   });
 
@@ -1057,7 +1312,7 @@ test.describe("factory landing", () => {
         await expect(page.locator("#" + hash + ":target")).toBeInViewport();
         await page.waitForTimeout(500);
         await expect(factory).not.toHaveAttribute("data-verify", /retry|pass/);
-        await expect(page.locator("#verify-status")).not.toContainText("Pass 2 passed");
+        await expect(page.locator("#verify-status")).not.toContainText("Retry passed.");
         await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
           "data-reached",
           "false",
@@ -1070,7 +1325,7 @@ test.describe("factory landing", () => {
       await scrollChapter(page, 3, 0.97);
       await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
         "data-state",
-        "unfinished",
+        "skipped",
       );
       await expect(factory).not.toHaveAttribute("data-verify", "pass");
       for (const start of [0.61, 0.3]) {
@@ -1084,7 +1339,7 @@ test.describe("factory landing", () => {
         await expect(page.locator('[data-station="pass"][data-lit]')).toHaveCount(0);
         await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
           "data-state",
-          "unfinished",
+          "skipped",
         );
       }
       await scrollChapter(page, 3, 0.1);
@@ -1121,7 +1376,7 @@ test.describe("factory landing", () => {
       await scrollChapter(page, 4, 0.8);
       await expect(page.locator('[data-overview="inspect"]')).toHaveAttribute(
         "data-state",
-        "unfinished",
+        "skipped",
       );
       await scrollChapter(page, 4, 0.6);
       await expect(page.locator('[data-overview="inspect"]')).toHaveAttribute(
@@ -1130,12 +1385,12 @@ test.describe("factory landing", () => {
       );
       await expect(page.locator('[data-overview="compare"]')).toHaveAttribute(
         "data-state",
-        "unfinished",
+        "skipped",
       );
       await scrollChapter(page, 4, 0.8);
       await visited("compare", false);
       await visited("inspect", true);
-      await expect(status).toHaveText("Inspect visited. Compare skipped.");
+      await expect(status).toHaveText("Inspect only.");
       await scrollChapter(page, 4, 0.25);
       await expect(page.locator('[data-overview="compare"]')).toHaveAttribute(
         "data-state",
@@ -1257,7 +1512,7 @@ test.describe("factory landing", () => {
   }
 
   for (const gesture of ["wheel", "touch"] as const) {
-    test(`trusted ${gesture} takes over a paused check and immediately after Continue or Lift`, async ({
+    test(`trusted ${gesture} takes over a paused check, Continue and the moving gate`, async ({
       browser,
     }) => {
       const page = await browser.newPage(samsung);
@@ -1298,46 +1553,19 @@ test.describe("factory landing", () => {
           await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(y - 250);
           await expect.poll(async () => (await pose(page)).position).toBeLessThan(3);
         }
-        // Start just past the physical stop. At the document bottom the
-        // same swipe would still be over the finale after the hold lifts.
-        const hold = await chapterPosition(page, 5, 0.62);
-        await page.evaluate((top) => window.scrollTo(0, top), hold);
-        await gateReached(page);
-        const atGate = await page.evaluate(
-          (kind) => {
-            const root = document.documentElement;
-            let lifted = 0;
-            document.getElementById("lift-gate")!.addEventListener(
-              "click",
-              () => {
-                lifted = performance.now();
-              },
-              { once: true },
-            );
-            addEventListener(
-              kind,
-              (event) => {
-                if (event.isTrusted && lifted)
-                  root.dataset.takeover = String(performance.now() - lifted);
-              },
-              { once: true, passive: true },
-            );
-            return scrollY;
-          },
-          gesture === "touch" ? "touchmove" : "wheel",
-        );
-        const box = (await page.locator("#lift-gate").boundingBox())!;
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        // Start a fresh page so inertia from the preceding swipe cannot
+        // reposition the document while we set up this independent reversal.
+        await page.goto("/");
+        const atGate = await scrollChapter(page, 5, 0.41);
+        await expect(factory).toHaveAttribute("data-gate", "partial");
         await gestureUp();
-        await expect(page.locator("html")).toHaveAttribute("data-takeover", /\d/);
-        expect(Number(await page.locator("html").getAttribute("data-takeover"))).toBeLessThan(200);
         await expect(factory).toHaveAttribute("data-run", "scroll");
-        await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(atGate - 250);
-        await expect.poll(async () => (await pose(page)).position).toBeLessThan(5.55);
-        await expect(factory).toHaveAttribute("data-gate", "lifted");
+        await expect.poll(async () => (await pose(page)).scroll).toBeLessThan(atGate.scroll - 250);
+        await expect.poll(async () => (await pose(page)).position).toBeLessThan(5.2);
+        await expect(factory).toHaveAttribute("data-gate", "closed");
         await expect(page.locator('[data-overview="gate"]')).toHaveAttribute(
           "data-reached",
-          "true",
+          "false",
         );
         await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
       } finally {
@@ -1356,11 +1584,6 @@ test.describe("factory landing", () => {
         .locator("[data-track-stage]")
         .evaluateAll((scenes) => scenes.map((scene) => Number(getComputedStyle(scene).opacity)));
     for (const port of [1, 2, 3, 4, 5, 6]) {
-      if (port === 6) {
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-        await gateReached(page);
-        await liftAndFinish(page);
-      }
       for (const [i, fraction] of [
         [port - 1, 0.991],
         [port, 0.009],
@@ -1432,8 +1655,11 @@ test.describe("factory landing", () => {
     const page = await browser.newPage(samsung);
     try {
       await page.goto("/#chapter-finale");
-      await gateReached(page);
-      await liftAndFinish(page);
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-stage", "finale");
+      await expect(page.locator("#chapter-finale:target")).toBeInViewport();
+      await expect(page.locator("#factory-marble")).toHaveAttribute("data-position", "6.00000");
+      await page.keyboard.press("End");
+      await overviewFinished(page);
       const measured = await page.evaluate(() => {
         const rails = [...document.querySelectorAll<SVGPathElement>("[data-map-rail]")];
         const guide = document.querySelector<SVGPathElement>("#rail-finale")!;
@@ -1488,11 +1714,10 @@ test.describe("factory landing", () => {
       expect(measured.error).toBeLessThan(0.5);
       expect(measured.coverage).toBeGreaterThan(0.75);
       expect(measured.readable).toBe(true);
-      await expect(page.locator("#map-count")).toHaveText("2 / 7 reached");
+      await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
       for (const name of measured.order) {
-        const reached = String(name === "launch" || name === "gate");
         for (const key of ["data-map-stop", "data-map-rail", "data-overview"]) {
-          await expect(page.locator(`[${key}="${name}"]`)).toHaveAttribute("data-reached", reached);
+          await expect(page.locator(`[${key}="${name}"]`)).toHaveAttribute("data-reached", "false");
         }
       }
       await scrollChapter(page, 4, 0.8);
@@ -1505,9 +1730,9 @@ test.describe("factory landing", () => {
         "false",
       );
       await page.locator("#replay-sample").click();
-      await expect(page.locator("#map-count")).toHaveText("1 / 7 reached");
+      await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
       await expect(page.locator('[data-map-rail][data-reached="true"]')).toHaveCount(1);
-      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
     } finally {
       await page.close();
     }
@@ -1537,7 +1762,7 @@ test.describe("factory landing", () => {
         expect(sample.scroll).toBe(top);
       }
       await expect(button).toHaveText("Run the check loop");
-      await expect(page.locator("#factory-status")).toContainText("Pass 2 passed");
+      await expect(page.locator("#factory-status")).toContainText("Retry passed.");
     } finally {
       await page.close();
     }
@@ -1650,6 +1875,46 @@ test.describe("factory landing", () => {
     const ids = await page.locator("[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
     expect(new Set(ids).size).toBe(ids.length);
     await expect(page.locator("footer#contact:target")).toBeInViewport();
+    await overviewFinished(page);
+    await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
+  });
+
+  test("Back from the footer restores the launch diagram and Forward returns to Overview", async ({
+    page,
+  }) => {
+    await page.setViewportSize(samsung.viewport);
+    await page.goto("/");
+    await page.goto("/#contact");
+    await overviewFinished(page);
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.locator("#factory-marble")).toHaveAttribute("data-position", "0.00000");
+    await expect(page.locator("#run-sample")).toHaveText("Run walkthrough");
+    await page.goForward();
+    await overviewFinished(page);
+    await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+  });
+
+  test("tall screens leave room to scroll out of the final two previews", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 1366 });
+    for (const [hash, position] of [
+      ["job-resume", 5],
+      ["chapter-finale", 6],
+    ] as const) {
+      await page.goto("/#" + hash);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("#" + hash + ":target")).toBeInViewport();
+      expect((await clearMarble(page)).position).toBe(position);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY),
+      ).toBeGreaterThan(1);
+      await page.keyboard.press("End");
+      await overviewFinished(page);
+      await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+        "data-reached",
+        "false",
+      );
+    }
   });
 
   for (const profile of [
@@ -1715,7 +1980,9 @@ test.describe("factory landing", () => {
         const back = await scrollChapter(page, 1, 0.08);
         expect(Math.abs(back.x - a.x)).toBeLessThan(4);
         await expect(page.locator("[data-plan-branch][data-lit]")).toHaveCount(0);
-        await expect(page.locator("#chapter-plan")).toContainText("does not start parallel agents");
+        await expect(page.locator("#chapter-plan")).toContainText(
+          "evidence, checks, saved results and trace",
+        );
         await expect(page.locator('[data-overview="plan"]')).toHaveAttribute(
           "data-reached",
           "false",
@@ -1746,9 +2013,11 @@ test.describe("factory landing", () => {
           "data-reached",
           "true",
         );
+        await scrollChapter(page, 5, 0.3);
+        await scrollChapter(page, 5, 0.7);
+        await scrollChapter(page, 6, 0.2);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        await gateReached(page);
-        await liftAndFinish(page);
+        await overviewFinished(page);
         await expect(page.locator('[data-overview][data-reached="true"]')).toHaveCount(7);
       } finally {
         await page.close();
@@ -1762,7 +2031,8 @@ test.describe("factory landing", () => {
       await page.goto("/");
       await documentFits(page);
       await clearMarble(page);
-      await expect(page.getByText("Scripted sample. No live model was scored.")).toBeVisible();
+      await expect(page.getByText("Interactive walkthrough", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Run walkthrough" })).toBeVisible();
       for (const { id, heading } of factoryChapters) {
         await expect(page.locator("#" + id).getByRole("heading", { name: heading })).toBeVisible();
       }
@@ -1878,7 +2148,7 @@ test.describe("factory landing", () => {
     expect(await runLoop(true)).toBe(uninterrupted);
   });
 
-  test("a paused full sample reaches the hold and keeps the lifted gate after rewinding", async ({
+  test("a paused walkthrough continues through the barrier and closes it on rewind", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1886,16 +2156,20 @@ test.describe("factory landing", () => {
     await scrollChapter(page, 0, 0.18);
     await page.locator("#run-sample").click();
     await pauseAndContinueAtFail(page);
-    await gateReached(page);
-    await liftAndFinish(page);
+    await page.waitForFunction(
+      () => document.querySelector<HTMLElement>("[data-factory]")?.dataset.gate === "partial",
+      null,
+      { timeout: 10000 },
+    );
+    await overviewFinished(page);
     await expect(page.locator('[data-overview][data-reached="true"]')).toHaveCount(7);
-    await rewindLiftedGate(page);
+    await rewindFromOverview(page);
     await page.locator("#replay-sample").click();
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
     await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-state", "pending");
   });
 
-  test("keyboard can launch, retry, lift, and replay with arrival-only states", async ({
+  test("keyboard can launch, retry and replay without an extra release action", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1918,22 +2192,22 @@ test.describe("factory landing", () => {
       expect(Math.abs(stop!.x + stop!.width / 2 - sample.x)).toBeLessThan(1);
       expect(Math.abs(stop!.y + stop!.height / 2 - sample.y)).toBeLessThan(1);
     }
-    await gateReached(page);
-    await expect(page.locator("#lift-gate")).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-run", "finished");
-    await expect(page.locator("#finale-progress")).toHaveText(
-      "Marble reached the overview. A person still decides production.",
-    );
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-stage", "gate", {
+      timeout: 7500,
+    });
+    await expect(page.locator("#run-sample")).toBeFocused();
+    await expect(page.locator("#run-sample")).toHaveText("Pause");
+    await overviewFinished(page);
+    await expect(page.locator("#run-sample")).toBeFocused();
     await expect(page.locator('[data-overview][data-reached="true"]')).toHaveCount(7);
     await expect(page.locator('[data-map-stop][data-reached="true"]')).toHaveCount(7);
-    await expect(page.locator("#map-count")).toHaveText("7 / 7 reached");
+    await expect(page.locator("#map-count")).toHaveText("7 / 7 viewed");
     await page.keyboard.press("Enter");
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
     await expect(page.locator('[data-overview][data-reached="true"]')).toHaveCount(1);
-    await expect(page.locator("#finale-progress")).not.toContainText("reached the overview");
+    await expect(page.locator("#factory-status")).toHaveText("Rolling to Plan.");
   });
 
   for (const phase of ["fail", "retry"]) {
@@ -1946,25 +2220,24 @@ test.describe("factory landing", () => {
       await page.locator("#run-verify").click();
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", phase);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await gateReached(page);
-      await liftAndFinish(page);
+      await overviewFinished(page);
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "canceled");
       await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
         "data-state",
-        "unfinished",
+        "skipped",
       );
-      await expect(page.locator("#finale-progress")).toContainText("Unfinished:");
+      await expect(page.locator('[data-overview="verify"] span')).toHaveText("Skipped");
       await scrollChapter(page, 3, 0.12);
       await page.locator("#run-verify").focus();
       await page.keyboard.press("Enter");
-      await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "false");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
       await expect(page.locator('[data-overview="gate"]')).toHaveAttribute("data-state", "pending");
       await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
-      await expect(page.locator("#verify-status")).toContainText("Pass 2 passed", {
+      await expect(page.locator("#verify-status")).toContainText("Retry passed.", {
         timeout: 6000,
       });
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await gateReached(page);
+      await overviewFinished(page);
       await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
         "data-reached",
         "true",
@@ -1976,7 +2249,7 @@ test.describe("factory landing", () => {
         "data-reached",
         "false",
       );
-      await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "false");
+      await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
       await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "launch");
     });
   }
@@ -2003,43 +2276,39 @@ test.describe("factory landing", () => {
     await scrollChapter(page, 1, 0.4);
     await page.waitForTimeout(700);
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
     await expect(page.locator("#factory-marble")).toHaveAttribute("data-stage", "plan");
     await expect(page.locator('[data-overview="verify"]')).toHaveAttribute("data-reached", "false");
   });
 
-  test("jumping to the end and resizing never awards skipped stages or lifts the hold", async ({
+  test("jumping to the end and resizing keeps Overview without awarding skipped stages", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await gateReached(page);
+    await overviewFinished(page);
     for (const height of [740, 915, 800]) {
       await page.setViewportSize({ width: 412, height });
-      await gateReached(page);
+      await overviewFinished(page);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    await gateReached(page);
-    for (const key of ["plan", "review", "verify", "compare", "inspect"]) {
+    await overviewFinished(page);
+    for (const key of ["plan", "review", "verify", "compare", "inspect", "gate"]) {
       await expect(page.locator(`[data-overview="${key}"]`)).toHaveAttribute(
         "data-reached",
         "false",
       );
     }
-    await liftAndFinish(page);
-    await rewindLiftedGate(page);
-    await expect(page.locator("#finale-progress")).toContainText(
-      "Unfinished: plan, review, verify, compare, inspect.",
-    );
-    await expect(page.locator('[data-overview][data-state="unfinished"]')).toHaveCount(5);
+    await rewindFromOverview(page);
+    await expect(page.locator('[data-overview][data-state="skipped"]')).toHaveCount(6);
     await page.locator("#replay-sample").click();
     await page.setViewportSize({ width: 390, height: 844 });
     await clearMarble(page);
-    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "held");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
   });
 
-  test("reduced motion presents static diagrams and explicit single steps through the loop and hold", async ({
+  test("reduced motion presents static diagrams and explicit single steps through the loop and gate", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -2048,21 +2317,19 @@ test.describe("factory landing", () => {
     await page.evaluate(() => window.scrollTo(0, 100));
     await page.waitForTimeout(250);
     expect((await pose(page)).position).toBe(0);
-    for (const step of [1, 2, 3, 3.17, 3.51, 3.91, 4, 4.4, 4.71, 5, 5.55]) {
+    for (const step of [1, 2, 3, 3.17, 3.51, 3.91, 4, 4.4, 4.71, 5, 5.55, 6, 7]) {
       await page.locator("#run-sample").click();
       await page.waitForTimeout(80);
       expect((await clearMarble(page)).position).toBe(step);
     }
-    await gateReached(page);
-    await page.locator("#lift-gate").click();
-    await page.locator("#run-sample").click();
-    await expect(page.locator("#finale-progress")).toContainText("reached the overview");
-    await rewindLiftedGate(page, true);
+    await overviewFinished(page);
+    await expect(page.locator("#map-count")).toHaveText("7 / 7 viewed");
+    await rewindFromOverview(page);
     await expect(page.locator("#job-verify")).toContainText("Status: INCOMPLETE");
     await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
     await page.locator("#replay-sample").click();
     await expect(page.locator("[data-factory]")).toHaveAttribute("data-verify", "idle");
-    await expect(page.locator("#chapter-gate")).toHaveAttribute("data-open", "false");
+    await expect(page.locator("[data-factory]")).toHaveAttribute("data-gate", "closed");
     await documentFits(page);
   });
 

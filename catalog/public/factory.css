@@ -235,12 +235,6 @@
   color: var(--tint);
   font: 500 15px/1.4 var(--sans);
 }
-.factory .console .caption {
-  text-align: center;
-  color: var(--tint);
-  font-size: 13px;
-  padding-bottom: 15px;
-}
 .meter {
   margin: 0 24px;
   height: 3px;
@@ -354,21 +348,11 @@
 .lock .gate-bar {
   stroke: var(--light);
   stroke-width: 10;
-  transform-origin: 260px 90px;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-track-stage] {
     transition: opacity 140ms ease-out;
   }
-  .gate-bar {
-    transition: transform 0.28s ease-out;
-  }
-}
-[data-gate="lifted"] .gate-bar {
-  transform: rotate(-90deg);
-}
-[data-gate="lifted"] .lock {
-  --light: #77e1b5;
 }
 [data-track-stage="finale"] .guide {
   stroke: #445780;
@@ -474,9 +458,6 @@
   border: 0;
   border-radius: 16px;
   font-size: 16px;
-}
-.request .caption {
-  margin: 8px 0 0;
 }
 .sample-hero {
   border: 0;
@@ -659,8 +640,7 @@
 .factory .outcome strong {
   display: block;
 }
-.factory .check-loop,
-#gate-status {
+.factory .check-loop {
   margin-top: 18px;
   font-size: 16px;
   font-weight: 600;
@@ -755,18 +735,6 @@
     padding-inline: 3%;
     box-shadow: none;
   }
-  .factory .console .caption {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    width: 100%;
-    color: var(--soft);
-    padding: 0;
-  }
-  .console[data-docked] .caption {
-    clip-path: inset(50%);
-    pointer-events: none;
-  }
   .controls,
   .readout {
     padding: 7px 16px;
@@ -794,7 +762,7 @@
     margin-block: 4px;
   }
   .intake {
-    padding-block: 48px 36px;
+    padding-block: 24px 36px;
   }
   .chapters :is(.chapter, .job-preview, #inspect-anchor, h2, h3, a, button, summary, pre) {
     scroll-margin-top: calc(var(--factory-inset, 0px) + 12px);
@@ -803,9 +771,6 @@
 @media (width <= 370px), (height <= 735px) and (width <= 900px) {
   .console {
     margin-top: 14px;
-  }
-  .sample-label {
-    font-size: 13px;
   }
   .readout,
   .controls {
@@ -833,6 +798,17 @@
   }
   .factory h1 {
     font-size: 34px;
+  }
+}
+@media (width <= 390px) {
+  .readout {
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .sample-label {
+    gap: 4px;
+    font-size: 12px;
   }
 }
 @media (590px <= width <= 900px), (width <= 900px) and (height <= 520px) {
@@ -889,16 +865,16 @@
   .readout {
     padding-bottom: 4px;
   }
-  .factory .console .caption {
-    padding-bottom: 7px;
-  }
   #factory-track {
     max-height: min(45svh, max(130px, 100svh - 224px));
   }
 }
 /* Without scripting, keep the static illustration with the introduction. */
-.factory:has(#run-sample[hidden]):has(#lift-gate[hidden]) .console {
+.factory:has(#run-sample[hidden]) .console {
   position: relative;
+}
+.factory:has(#run-sample[hidden]) .sample-label {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .factory * {

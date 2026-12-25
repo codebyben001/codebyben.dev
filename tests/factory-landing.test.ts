@@ -6,15 +6,22 @@ describe("factory landing", () => {
   const script = readFileSync("catalog/public/first-visit.js", "utf8");
   const css = readFileSync("catalog/public/factory.css", "utf8");
 
-  it("keeps the public CTAs and scripted job evidence on the root page", () => {
+  it("identifies each example and explains the release decision once", () => {
     expect(home).toContain("Review the change in front of you.");
     expect(home).toContain('href="/plugin"');
     expect(home).toContain("Copy request");
     expect(home).toContain(
       "Use CodeByBen to review this change visually. Show me what could break.",
     );
-    expect(home).toContain("Invented example");
-    expect(home).toContain("A person decides production.");
+    expect(home.match(/<p class="caption">Example · [^<]+<\/p>/g)).toHaveLength(6);
+    expect(
+      home.match(/A person reviews the evidence and decides whether to release the change\./g),
+    ).toHaveLength(1);
+    expect(home.match(/Interactive walkthrough/g)).toHaveLength(1);
+    expect(home).toContain("Run walkthrough");
+    expect(home + script).not.toMatch(
+      /scripted|sample only|invented|no live model|does not start parallel agents|cannot merge|lift the hold/i,
+    );
     expect(home).toContain("FIXME(foundry)");
     expect(home).toContain("json-pointer");
     expect(home).toContain("force_write");
@@ -46,18 +53,18 @@ describe("factory landing", () => {
       "factory-marble",
       "run-sample",
       "run-verify",
-      "lift-gate",
+      "gate-bar",
       "replay-sample",
     ]) {
       expect(home).toContain(`id="${id}"`);
     }
-    expect(home).toContain("Scripted sample. No live model was scored.");
-    expect(home).toContain("Pass 1 hits a fail mark");
+    expect(home).toContain("The loop passes on retry.");
+    expect(home).toContain("The separate check below still needs the TypeScript compiler.");
     expect(home).toContain('id="factory-track"');
     expect(home).toContain('id="inspect-heading"');
     expect(home).toContain('id="finale-progress"');
-    expect(home).toContain("missing-tool fixture");
-    expect(home).toContain("does not start parallel agents");
+    expect(home).toContain("Example · Missing tool");
+    expect(home).toContain("Bring the evidence, checks, saved results and trace into one plan.");
     expect(home).toContain("/factory.css");
     for (const link of ["/path", "/docs", "/skills", "/guide", "/plugin"]) {
       expect(home).toContain(`href="${link}"`);
@@ -83,8 +90,10 @@ describe("factory landing", () => {
     }
     expect(home).toContain("<dt>Planned</dt><dd>write_if_version</dd>");
     expect(home).toContain("<dt>Called</dt><dd>force_write</dd>");
-    expect(home).toContain("The trace does not show that data changed.");
-    expect(home).toContain("Keep the migration blocked until a person reviews fresh evidence.");
+    expect(home).toContain(
+      "The trace shows an attempted violation. The effect on data is unknown.",
+    );
+    expect(home).toContain("The migration stays blocked because its checkpoint is stale.");
   });
 
   it("builds the overview from contiguous portions of the actual finale rail", () => {
@@ -144,7 +153,7 @@ describe("factory landing", () => {
     expect(legs[1][3]).toContain(`${start.join(" ")} L${end.join(" ")}`);
   });
 
-  it("keeps reduced motion, human release, and reset controls local", () => {
+  it("keeps the scroll-driven illustration, reduced motion and replay local", () => {
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(script).toContain("prefers-reduced-motion: reduce");
     expect(home).toContain("Run it again");
@@ -153,8 +162,10 @@ describe("factory landing", () => {
     expect(script).toContain("cancelAnimationFrame");
     expect(script).not.toContain("setInterval");
     expect(script).not.toContain("panel.hidden");
-    expect(script.match(/state.open = true/g)).toHaveLength(1);
-    expect(script).toMatch(/lift\.addEventListener\("click", [^}]*state\.open = true/);
+    expect(home + script).not.toMatch(/lift-gate|state\.open|data-open/);
+    expect(script).toContain('gateBar.setAttribute("transform"');
+    expect(script).toContain("play(state.pausedTarget ?? ends.finale)");
+    expect(script).not.toContain("limit()");
     expect(script).not.toMatch(/fetch\(|\.preventDefault\(|new Audio\(/);
     expect(home).not.toMatch(/(?:src|href)="https?:\/\/[^"]+\.(?:png|webp|gif|js|css)"/);
   });

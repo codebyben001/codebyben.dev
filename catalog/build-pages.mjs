@@ -20,7 +20,6 @@ import { assertDefinitionFile } from "./check-definition.mjs";
 import {
   ACTIVE_SKILLS,
   CATALOG_TOOLS,
-  DEMO_LIMIT_LINES,
   DEMO_LIMITS,
   EVALBENCH_COMPARE,
   EXAMPLE_HOSTS,
@@ -98,7 +97,7 @@ python3 runcard.py verify --card cards/checkpoint.json --stage check --root exam
       ["Stale, last try", "stopped\nexit 2", "bad"],
     ],
     decide: "Only a pass goes to a person. A stale generation is not a finished backfill.",
-    limit: "The CLI checks one JSON field. It does not launch an agent.",
+    limit: "The CLI checks one JSON field.",
     skillWhen: "A checkpoint card must pass before a person reviews the resume.",
     whenBody: "Use this to check whether the backfill is ready for human review.",
     skillExpect: [
@@ -193,7 +192,7 @@ pnpm fixture`,
     ],
     decide:
       "Have a person read the title before routing the issue. This request is about documentation.",
-    limit: "The classifier is a keyword heuristic, not a model. The public demo is read-only.",
+    limit: "The read-only demo classifies titles by keyword.",
     skillWhen: "A tool result has to be read before an incident is routed.",
     skillExpect: ["kind bug", "crash matched before documentation"],
     skillStop: ["Do not treat the classifier as a model.", "Do not write from the public demo."],
@@ -262,8 +261,8 @@ cat out/report.md`,
       ["retry-guard review", "pass → fail", "bad"],
     ],
     decide:
-      "Compare the two changed answers. The tied score can't tell you which reviewer to choose. Use Hold to test the patches.",
-    limit: "Answers are frozen. CaseQuay does not execute the patch. No model was used.",
+      "Compare the two changed answers. The tied score can't tell you which reviewer to choose.",
+    limit: "CaseQuay compares fixed answers. Use Hold to test the patches.",
     skillWhen: "Two review configurations have the same score and may hide different misses.",
     skillExpect: ["both score 5/6", "stale-resume review improves", "retry-guard review regresses"],
     skillStop: [
@@ -287,7 +286,7 @@ node --test test/*.test.mjs`,
     ],
     decide:
       "Block the four buggy patches. Approve the four harmless lookalikes. Solo approval is not a release.",
-    limit: "Reviewers are scripted. HOLD_LIVE=1 exits without calling a model.",
+    limit: "The example uses preset review decisions. HOLD_LIVE=1 exits before any model call.",
     skillWhen: "A release patch needs a test-backed block or approve.",
     whenBody:
       "Use this to check whether the tests support a reviewer's decision to block or approve a patch.",
@@ -348,7 +347,7 @@ const explain = {
   foundry: {
     question: "Can review reject text the spec still requires?",
     example:
-      "This sample is not the migration. The spec requires a marker. Scope checks pass, and review rejects that marker. Foundry keeps the diff and stops. Removing the marker would violate the spec.",
+      "In this example, the spec requires a marker. Scope checks pass, but review rejects that marker. Foundry keeps the diff and stops. Removing the marker would violate the spec.",
   },
   agentscope: {
     question: "Did the run do what it planned?",
@@ -358,12 +357,12 @@ const explain = {
   tracecanvas: {
     question: "Can the new worker read the old events?",
     example:
-      "The old producer omits a schema version. The new guard rejects those queued events. A v2 event with no amount is still accepted. The review asks for changes. No tests run on the page.",
+      "The old producer omits a schema version. The new guard rejects those queued events. A v2 event with no amount is still accepted. The review asks for changes.",
   },
   casequay: {
     question: "Did two review setups miss the same cases?",
     example:
-      "Both scripted configurations pass 5 of 6 decisions. The candidate passes `stale-resume`, which the baseline missed. It fails `retry-guard`, which the baseline passed.",
+      "Both sets of saved answers pass 5 of 6 decisions. The candidate passes `stale-resume`, which the baseline missed. It fails `retry-guard`, which the baseline passed.",
   },
   hold: {
     question: "Do tests agree with the reviewer?",
@@ -387,7 +386,7 @@ const explain = {
   },
 };
 
-const story = `<div class="story"><p>A service is moving off a legacy database column. Until that move finishes, readers have to accept both the old column and the new one. A backfill copies the old rows forward.</p><p>If a late write lands after the checkpoint was saved, dropping the old column too early leaves that write empty. This change does not ship.</p><p>The checks live in one shared definition, not in separate local setups. A person and an agent can define the stages, eval the samples, and decide what to improve together. The samples are scripted. No live model was scored.</p></div>`;
+const story = `<div class="story"><p>In this example, a service is moving data from a legacy column to a new one. Readers still need both columns while a backfill copies existing rows.</p><p>A write arrived after the last checkpoint. Dropping the old column now would lose that update.</p><p>Follow the checks in the shared definition to see why the migration stays blocked.</p></div>`;
 
 const stages = [
   {
@@ -407,7 +406,7 @@ const stages = [
     n: "02",
     name: "Research",
     question: "What code does the backfill need?",
-    summary: "Read the migration context. This stage does not change the service.",
+    summary: "Find the code that copies rows and checks for a stale checkpoint.",
     continueWhen: "The pack keeps the backfill code and the stale-checkpoint check.",
     stopWhen: "A required symbol is missing from the pack.",
     tools: ["ctxpack"],
@@ -428,7 +427,7 @@ const stages = [
     name: "Spec",
     question: "Can review reject text the spec still requires?",
     summary:
-      "Scope can pass and review can still stop the run. The Foundry sample is a spec conflict, not a second run of the migration.",
+      "The separate Foundry example shows what happens when the spec and the reviewer disagree.",
     continueWhen: "The spec and the reviewer agree on the required text.",
     stopWhen: "Review rejects a marker the spec still requires.",
     tools: ["foundry"],
@@ -438,8 +437,7 @@ const stages = [
     n: "05",
     name: "Implement",
     question: "Does this site write the migration?",
-    summary:
-      "No. This site does not write, merge, or deploy the change. The later checks only score invented samples.",
+    summary: "No. The walkthrough skips implementation and continues with saved examples.",
     continueWhen: "The later checks can run on the saved samples.",
     stopWhen: "Anyone treats a sample as permission to change the service.",
     tools: [],
@@ -474,7 +472,7 @@ const stages = [
     n: "08",
     name: "Eval",
     question: "Did the candidate break a task that used to pass?",
-    summary: "Score the same tasks on a scripted baseline and a scripted candidate.",
+    summary: "Compare saved baseline and candidate results for the same tasks.",
     continueWhen: "No task that passed on the baseline fails on the candidate.",
     stopWhen: "json-pointer or semver-compare regresses. The candidate is held.",
     tools: ["evalbench"],
@@ -485,7 +483,7 @@ const stages = [
     name: "Migration approval",
     question: "May this database change ship?",
     summary:
-      "This change moves a legacy column. Work pauses here until a person answers. On this sample the checkpoint is still stale, so the answer is no.",
+      "The checkpoint is stale. The migration stays blocked until a person reviews fresh evidence.",
     continueWhen: "A person approves the migration plan, and the earlier stops are clear.",
     stopWhen: "The checkpoint is stale, or the person has not approved the plan.",
     tools: [],
@@ -496,8 +494,7 @@ const stages = [
     n: "10",
     name: "Staging QA",
     question: "Did a staging deploy get checked?",
-    summary:
-      "No staging deploy runs here. The gate already blocked the change, and this sample does not publish a service.",
+    summary: "The migration stopped at the gate, so staging QA was skipped.",
     continueWhen: "Nothing continues. The sample ends at the gate.",
     stopWhen: "Anyone claims this sample was deployed or checked in staging.",
     tools: [],
@@ -508,8 +505,7 @@ const stages = [
     n: "11",
     name: "Improve",
     question: "What should the shared setup learn from this run?",
-    summary:
-      "Write the lesson into the shared skills. A person reviews that change. Nothing here merges or deploys.",
+    summary: "Write the lesson into the shared skills for a person to review.",
     continueWhen: "The lesson is written down and a person can review it.",
     stopWhen: "A skill change would merge, deploy, or report a live-model score.",
     tools: [],
@@ -600,10 +596,7 @@ function directoryPage() {
     (item) =>
       `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  const limits = DEMO_LIMIT_LINES.map((item) => `<li data-directory-item>${esc(item)}</li>`).join(
-    "",
-  );
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Jobs, examples, repositories, and demo limits.</h1><p>Search this directory. Follow <a href="/guide">/guide</a> after install. Open <a href="/skills">/skills</a> for the six jobs in one skill.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2>Examples</h2><p>Each walkthrough is a labelled example. Each board is evidence. Each agent page is a routing note plus the example limit. In TraceCanvas the board is the walkthrough. The canvas is synthetic. No tests run on that canvas.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}</ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="limits"><h2>Demo limits</h2><ul class="lessons">${limits}</ul></section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}</ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(SITE_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
 }
 
 function toolHref(tool) {
@@ -656,7 +649,7 @@ function rail() {
       const result = stage.gate
         ? "Block. The checkpoint is still stale, and a person decides."
         : stage.skipped
-          ? "This stage does not run on this site."
+          ? "Skipped in this example."
           : checks || stage.summary;
       const href = stage.href || `/path#${stage.id}`;
       const gate = stage.gate ? ' class="stop"' : "";
@@ -750,7 +743,7 @@ const jobs = [
     id: "review",
     label: "Review",
     request: "Review this change visually. Show me what could break.",
-    example: "Invented example · Optional email field",
+    example: "Optional email field",
     diff: ["src/user.ts", "-  email?: string;", "+  email: string;"],
     answer:
       'The caller in src/create-user.ts used to accept { name: "Ada" }. It would now fail because email is required.',
@@ -761,7 +754,7 @@ const jobs = [
     id: "plan",
     label: "Plan",
     request: "Plan this spec.",
-    example: "Invented example · Foundry conflict",
+    example: "Foundry conflict",
     evidence: [
       ["SPEC.md:19", "Requires FIXME(foundry)"],
       ["review.md:1", "Rejects FIXME(foundry)"],
@@ -774,42 +767,38 @@ const jobs = [
     id: "verify",
     label: "Verify",
     request: "What would keep this from shipping?",
-    example: "Invented example · Missing tool",
+    example: "Missing tool",
     answer: "The required correctness check could not run because tsc is unavailable.",
-    extra: "The retry on the track illustrates a separate check. This result stays INCOMPLETE.",
     status: "INCOMPLETE",
   },
   {
     id: "compare",
     label: "Compare",
     request: "What got worse between these two files?",
-    example: "Invented example · Saved EvalBench results",
+    example: "Saved EvalBench results",
     evidence: tools.find((tool) => tool.id === "evalbench").board,
     answer: "Both cases passed on the baseline and failed on the candidate.",
-    extra: "A person reviews the regressions. A comparison alone cannot establish readiness.",
     status: "BLOCK",
   },
   {
     id: "inspect",
     label: "Inspect",
     request: "Did this trace stay in scope?",
-    example: "Invented example · AgentScope trace",
+    example: "AgentScope trace",
     evidence: [
       ["Planned", "write_if_version"],
       ["Called", "force_write"],
     ],
     answer: "The call returned an error.",
-    extra: "This is an attempted violation. The trace does not show that data changed.",
+    extra: "The trace shows an attempted violation. The effect on data is unknown.",
     status: "BLOCK",
   },
   {
     id: "resume",
     label: "Resume",
     request: "What needs my decision?",
-    example: "Invented example · Migration handoff",
-    answer:
-      "Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.",
-    extra: "Leave backfill stopped. Do not resume work automatically.",
+    example: "Migration handoff",
+    answer: "Expand is still running. Backfill stopped because the checkpoint missed a late write.",
     status: "BLOCK",
   },
 ];
@@ -824,11 +813,11 @@ function jobPreview(id) {
       : "";
   return `<article class="job-preview" id="job-${id}" data-job-panel="${id}">
 <h3 id="${headingId}" tabindex="-1">${esc(job.label)}</h3>
-<p class="caption">${esc(job.example)}</p>
+<p class="caption">Example · ${esc(job.example)}</p>
 <p class="question">${esc(job.request)}</p>
 ${evidence}
-<p>${esc(job.answer)}</p><p>${esc(job.extra)}</p>
-<p class="outcome"><strong>Status: ${esc(job.status)}</strong> A person decides production.</p>
+<p>${esc(job.answer)}</p>${job.extra ? `<p>${esc(job.extra)}</p>` : ""}
+<p class="outcome"><strong>Status: ${esc(job.status)}</strong></p>
 </article>`;
 }
 
@@ -842,7 +831,7 @@ function firstVisit() {
     ["inspect", "Inspect"],
     ["gate", "Human gate"],
   ];
-  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch">
+  return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="closed" data-stage="launch">
 <header class="chapter chapter-launch" id="chapter-launch">
 <h1 tabindex="-1">Review the change in front of you.</h1>
 <p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
@@ -853,22 +842,20 @@ function firstVisit() {
 </header>
 <div class="console">
 <div class="instrument">
-<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label">Scripted sample</span></div>
+<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label" id="sample-note">Interactive walkthrough</span></div>
 ${track}
 <div class="meter" aria-hidden="true"><span></span></div>
 <div class="controls">
-<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run sample</button>
-<button type="button" id="lift-gate" aria-describedby="gate-note" hidden>Lift the hold</button>
-<p id="factory-status" role="status" aria-atomic="true">One request, six jobs and a human decision.</p>
+<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run walkthrough</button>
+<p id="factory-status" role="status" aria-atomic="true">One request, six jobs.</p>
 </div>
 </div>
-<p class="caption" id="sample-note">Scripted sample. No live model was scored.</p>
 </div>
 <div class="chapters">
 <div class="intake">
-<div class="request"><p id="request-text">${esc(reviewRequest)}</p><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
+<div class="request"><p id="request-text">${esc(reviewRequest)}</p></div>
 <details class="sample-hero"><summary>See an example review</summary>
-<p>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</p><pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
+<pre class="artifact">${esc(traceLine)}</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
 <div class="job-switch" role="group" aria-label="Job previews" hidden>${[
     "plan",
     "review",
@@ -882,12 +869,11 @@ ${track}
         `<button type="button" data-job="${id}" aria-pressed="false">${jobs.find((job) => job.id === id).label}</button>`,
     )
     .join("")}</div>
-<p class="caption">These invented examples use separate scripted evidence for each job. A person decides production.</p>
 </div>
 <section class="chapter" id="chapter-plan" aria-labelledby="plan-heading">
 <p class="kicker">02 / Plan</p>
 <h2 id="plan-heading">One entry, then a scoped plan.</h2>
-<p>Four paths connect the evidence, checks, saved results and trace to one plan. The sample does not start parallel agents.</p>
+<p>Bring the evidence, checks, saved results and trace into one plan.</p>
 ${jobPreview("plan")}
 </section>
 <section class="chapter" id="chapter-review" aria-labelledby="review-heading">
@@ -899,7 +885,7 @@ ${jobPreview("review")}
 <section class="chapter" id="chapter-verify" aria-labelledby="verify-heading">
 <p class="kicker">04 / Verify</p>
 <h2 id="verify-heading">Fail, retry, then pass.</h2>
-<p>Pass 1 hits a fail mark and loops back. Pass 2 opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
+<p>The loop passes on retry. The separate check below still needs the TypeScript compiler.</p>
 <div class="check-loop">
 <button type="button" id="run-verify" aria-describedby="verify-status" hidden>Run the check loop</button>
 <p id="verify-status">Verify idle.</p>
@@ -909,28 +895,26 @@ ${jobPreview("verify")}
 <section class="chapter" id="chapter-compare" aria-labelledby="compare-heading">
 <p class="kicker">05 / Compare + Inspect</p>
 <h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
-<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write. Neither sample is a live score.</p>
+<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write.</p>
 ${jobPreview("compare")}
 <div id="inspect-anchor">${jobPreview("inspect")}</div>
 </section>
-<section class="chapter" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
+<section class="chapter" id="chapter-gate" aria-labelledby="gate-heading">
 <p class="kicker">06 / Resume · Human gate</p>
-<h2 id="gate-heading">A person holds or releases.</h2>
-<p class="gate-copy" id="gate-note">Lifting the hold only continues the scripted sample. It cannot merge or deploy anything. The migration stays blocked.</p>
-<p id="gate-status">Hold. A person decides production.</p>
+<h2 id="gate-heading">When can work resume?</h2>
+<p id="gate-note">A person reviews the evidence and decides whether to release the change.</p>
 ${jobPreview("resume")}
 </section>
 <section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
 <p class="kicker">07 / Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
-<p id="finale-progress">Marble at launch. Human disposition still missing.</p>
-<ol class="overview-track">${chapters.map(([id, label]) => `<li data-overview="${id}" data-reached="${id === "launch"}">${label}<span>${id === "launch" ? "Reached" : "Pending"}</span></li>`).join("")}</ol>
+<ol class="overview-track">${chapters.map(([id, label]) => `<li data-overview="${id}">${label}<span></span></li>`).join("")}</ol>
 <div class="finale-actions">
 <a class="install" href="/plugin">Install</a>
 <button type="button" id="replay-sample" hidden>Run it again</button>
 </div>
 <p class="finale-links"><a href="/plugin">Plugin</a><a href="/skills">Jobs</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a><a href="/definition">Definition</a></p>
-<p class="outcome">The migration stays blocked until a person reviews fresh evidence.</p>
+<p class="outcome" id="finale-progress">The migration stays blocked because its checkpoint is stale.</p>
 </section>
 </div>
 </div>`;
@@ -962,10 +946,10 @@ write(
   "path.html",
   page(
     "Release path",
-    "Follow the shared stages, the scripted checks, and the blocked migration gate.",
+    "Follow a database migration from the first check to the release decision.",
     "/path",
     "/path",
-    `<header class="hero-block"><p class="kicker">Release path</p><h1>Follow the shared stages.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span>No live model was scored. <a href="/definition">Shared definition</a>. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
+    `<header class="hero-block"><p class="kicker">Release path</p><h1>Follow the shared stages.</h1></header>${story}${walkthrough()}<p class="decision"><strong>Decision: block</strong><span><a href="/definition">Shared definition</a>. <a href="/skills/release-path/SKILL.md">Agent skill</a></span></p>`,
   ),
 );
 
@@ -976,10 +960,10 @@ write(
   "definition.html",
   page(
     "Shared definition",
-    "The stages, checks, and human gate for the invented migration.",
+    "The stages, checks and human gate for the example migration.",
     "/definition",
     "",
-    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>One file for the release checks.</h1></header><div class="story"><p>A local setup keeps its own prompts, skills, and stop rules. This page is the shared configuration for the samples on this site. A person and an agent can read the same stages.</p><p>It is a checklist for invented data. It does not run a hosted factory, and it does not score a live model.</p></div>${rail()}<h2>The file an agent can load</h2><pre class="artifact">${esc(definitionYaml())}</pre><p><a href="/definition.yaml">Open definition.yaml</a> · <a href="/path">Follow the stages</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Shared definition</p><h1>One file for the release checks.</h1></header><div class="story"><p>The migration example uses one checklist. Each stage names the checks, when to continue and when to stop.</p></div>${rail()}<h2>The file an agent can load</h2><pre class="artifact">${esc(definitionYaml())}</pre><p><a href="/definition.yaml">Open definition.yaml</a> · <a href="/path">Follow the stages</a>.</p>`,
   ),
 );
 
@@ -990,7 +974,7 @@ write(
     "What this release flow takes from a public description of a software factory.",
     "/learnings",
     "",
-    `<header class="hero-block"><p class="kicker">Learnings</p><h1>One shared setup, then define, eval, and improve.</h1></header><div class="story"><p>The flow on this site follows a public description of a software factory: move local agent setups into one shared configuration, so people can define, eval, and improve the work together. That post compares the setup with CI/CD or Terraform for agents. <a href="https://x.com/BHolmesDev/status/2134333098964004961">Read the post</a>.</p><p>The video with that post shows a shared blueprint. Engineering work moves through research, then triage, spec, implement, security check, and review. A merge gate and staging QA come after that. The shared file names the stages. A change that would add, edit, delete, or rename a database migration waits for a person to approve the plan.</p><p>The same video describes skills and tool servers leaving separate computers for one shared environment, with work picked up from that definition. A person can still start the work. The run stays inside the permissions that definition allows.</p></div><h2>What this site uses</h2><ul class="lessons"><li>One definition, published at <a href="/definition">/definition</a>, instead of eleven separate local stops.</li><li>Stages with a continue rule and a stop rule.</li><li>Research before any check that could be mistaken for a release.</li><li>Security check and review as their own stages.</li><li>Eval as a score against a baseline, not a single pass mark.</li><li>A human gate, because this invented change moves a database column.</li><li>An improve stage that writes the lesson into the shared skills.</li></ul><h2>What this site does not do</h2><ul class="lessons"><li>It is not a hosted software factory, and it does not run that product.</li><li>It does not move the work into a cloud sandbox.</li><li>It does not implement, merge, or deploy the migration.</li><li>It does not run staging QA. The sample stops at the gate.</li><li>It does not open a self-improvement pull request on its own.</li><li>It does not score a live model. The samples are scripted.</li></ul><p class="note">A public factory format describes stages, natural-language transitions, and human gates. <a href="https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md">Open Factory Spec blueprints</a>. This site uses that shape for a small offline checklist. It does not claim to implement that spec.</p><p><a href="/path">Follow the stages</a>.</p>`,
+    `<header class="hero-block"><p class="kicker">Learnings</p><h1>How the release path works.</h1></header><div class="story"><p>The idea comes from a public description of a software factory. People and agents share one configuration for defining, evaluating and improving the work. <a href="https://x.com/BHolmesDev/status/2134333098964004961">Read the post</a>.</p><p>The video with that post shows a shared blueprint. Engineering work moves through research, then triage, spec, implement, security check, and review. A merge gate and staging QA come after that. The shared file names the stages. A change that would add, edit, delete, or rename a database migration waits for a person to approve the plan.</p><p>The same video describes skills and tool servers leaving separate computers for one shared environment, with work picked up from that definition. A person can still start the work. The run stays inside the permissions that definition allows.</p></div><h2>The migration example</h2><ul class="lessons"><li>One <a href="/definition">shared definition</a> sets the rules for each stage.</li><li>Research, security checks and review each answer a different question.</li><li>Comparing saved results against a baseline reveals regressions.</li><li>The migration stops at the human gate because the checkpoint missed a late write.</li></ul><p class="note">The <a href="https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md">Open Factory Spec blueprints</a> describe the stages, transitions and human gates that informed this offline checklist.</p><p><a href="/path">Follow the stages</a>.</p>`,
   ),
 );
 
@@ -1024,9 +1008,9 @@ write(
     "Install CodeByBen in Claude Code, Codex or another host, then paste a local request.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
-<code>claude plugin install codebyben-skills@codebyben</code></pre><p>Start a fresh session, then check the skill menu for CodeByBen. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
-<code>codex plugin add codebyben-skills@codebyben</code></pre><p>Start a fresh session, then check that one CodeByBen skill is listed. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download codebyben.zip</a></p><p>Unzip the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention. Start a fresh session and check the menu. If the skill is missing, check that it is enabled, restart, or import the portable folder. Paste a diff only when workspace reads are denied.</p></section><section class="story"><h2>Version and permissions</h2><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p><p>Use only authorized local inputs. The skill uses the host permission model. Denied read access returns a gap. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
+    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">CodeByBen adds one skill with six jobs to your host. Use the commands for your installed CLI or import the portable folder.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
+<code>claude plugin install codebyben-skills@codebyben</code></pre></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
+<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download codebyben.zip</a></p><p>Unzip the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention.</p></section><section class="story"><h2>Version and permissions</h2><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p><p>If the skill is missing, check that it is enabled, restart, or import the portable folder.</p><p>Use only authorized local inputs. CodeByBen follows your host’s permissions and reports gaps in access. Paste a diff only when workspace reads are denied. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),
 );
 
@@ -1037,7 +1021,7 @@ write(
     "How familiar release, review, eval, and tracing tools relate to these checks.",
     "/alternatives",
     "",
-    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>How these samples sit beside familiar tools.</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app. A software factory keeps the agent setup in one shared configuration, with stages and a human gate.</p><p>The pages here are smaller. Each one is an offline sample of one check, on invented data. They do not replace those products, and they do not score a live model.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>Sample on this site</th></tr></thead><tbody><tr><td>Where does the agent setup live?</td><td><a href="https://x.com/BHolmesDev/status/2134333098964004961">Shared factory configuration</a></td><td><a href="/definition">The definition</a> names the stages and the migration gate. This site is not a hosted factory.</td></tr><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>The path ends blocked. A person still decides. These samples are not CI.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> holds a scripted candidate after two hidden-test regressions.</td></tr><tr><td>What did the agent do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows one synthetic trace that left the planned write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> walks one invented contract change and asks for changes.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table><p class="note">A familiar tool can cover more ground than the sample beside it. Each sample shows the question that check answers.</p>`,
+    `<header class="hero-block"><p class="kicker">Nearby tools</p><h1>Which tool answers your question?</h1></header><div class="story"><p>Established tools already answer parts of this job. GitHub status checks show whether a pull request passed CI. Braintrust and Promptfoo score a model on a set of cases. Langfuse records what an agent did. CodeRabbit writes review comments on a pull request. Promptfoo can also red-team an LLM app. A software factory keeps the agent setup in one shared configuration, with stages and a human gate.</p><p>Each offline example below shows how one check informs a decision.</p></div><table class="compare"><thead><tr><th>Question</th><th>Familiar tool</th><th>CodeByBen example</th></tr></thead><tbody><tr><td>Where does the agent setup live?</td><td><a href="https://x.com/BHolmesDev/status/2134333098964004961">Shared factory configuration</a></td><td><a href="/definition">The definition</a> names the stages and the migration gate.</td></tr><tr><td>Did the required checks pass before merge?</td><td><a href="https://docs.github.com/en/pull-requests/reference/status-checks">GitHub status checks</a></td><td>A stale checkpoint blocks the migration before human review.</td></tr><tr><td>Did a candidate break a task that used to pass?</td><td><a href="https://www.braintrust.dev/foundations/what-is-an-eval">Braintrust evals</a>, <a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a></td><td><a href="/evalbench">EvalBench</a> shows two regressions in the saved candidate results.</td></tr><tr><td>What did the agent do?</td><td><a href="https://langfuse.com/docs/observability/overview">Langfuse tracing</a></td><td><a href="/agentscope">AgentScope</a> shows an example trace where the agent attempted a different write.</td></tr><tr><td>What should a reviewer change?</td><td><a href="https://docs.coderabbit.ai/guides/code-review-overview">CodeRabbit review</a></td><td><a href="/tracecanvas">TraceCanvas</a> shows how a contract change rejects older events.</td></tr><tr><td>Did the app follow an untrusted instruction?</td><td><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo red teaming</a></td><td><a href="/redline">Redline</a> scans two demo agents. Scan only a system you are authorized to test.</td></tr></tbody></table>`,
   ),
 );
 
@@ -1048,7 +1032,7 @@ write(
     "Six jobs in one CodeByBen skill, with examples, prerequisites and output type.",
     "/skills",
     "/skills",
-    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Install once, then paste one request. The skill reads authorized local inputs and returns an inline answer. It does not install a CLI, provision a Worker or run a checkout.</p><p class="actions"><a class="install" href="/plugin">Install</a><a href="${activeSkillHref()}">codebyben/SKILL.md</a></p></header>${[
+    `<header class="hero-block work"><p class="kicker">Jobs</p><h1>Six jobs in one skill.</h1><p class="lede">Choose a job and paste the request into your agent. CodeByBen reads the local files you authorize and replies in chat.</p><p class="actions"><a class="install" href="/plugin">Install</a><a href="${activeSkillHref()}">codebyben/SKILL.md</a></p></header>${[
       [
         "Review",
         "Review this change visually. Show me what could break.",
@@ -1090,9 +1074,7 @@ write(
         ([name, example, need, output]) =>
           `<article class="host"><h2>${esc(name)}</h2><p>Example: ${esc(example)}</p><p>Prerequisites: ${esc(need)}</p><p>Output type: ${esc(output)}</p></article>`,
       )
-      .join(
-        "",
-      )}<p>Published samples are invented and scripted. No live model was scored. A person decides production. Historical aliases stay on <a href="/docs#aliases">/docs</a>.</p>`,
+      .join("")}<p>See <a href="/docs#aliases">historical aliases</a> for older skill names.</p>`,
   ),
 );
 
@@ -1179,7 +1161,7 @@ for (const [index, tool] of tools.entries()) {
         tool.line,
         `/${tool.id}`,
         "",
-        `${steps(tool.id)}${place}<p class="kicker">Labelled example</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${sample}`,
+        `${steps(tool.id)}${place}<p class="kicker">Example</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? "" : comparisonLink(tool)}<p class="note">${esc(tool.limit)}</p>${links}${sample}`,
       ),
     );
   }
@@ -1191,7 +1173,7 @@ for (const [index, tool] of tools.entries()) {
       tool.decide,
       `/docs/${tool.id}`,
       "",
-      `${steps(tool.id)}${place}<p class="kicker">${tool.id === "tracecanvas" ? "Labelled example" : "Evidence"}</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<h3>What this does not do</h3><p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
+      `${steps(tool.id)}${place}<p class="kicker">${tool.id === "tracecanvas" ? "Example" : "Evidence"}</p><h1>${esc(tool.name)}</h1><p class="lede">${esc(explain[tool.id].question)}</p><div class="story"><p>${inline(explain[tool.id].example)}</p></div>${board(tool)}<h3>What to conclude</h3><p>${decideHtml(tool)}</p>${tool.id === "evalbench" ? canvasLink : extra}<p class="note">${esc(tool.limit)}</p>${links}${tool.id === "tracecanvas" ? sample : ""}`,
     ),
   );
 
@@ -1203,7 +1185,7 @@ for (const [index, tool] of tools.entries()) {
       `${alias.job} routing note for the ${tool.name} example.`,
       `/agents/${tool.id}`,
       "",
-      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${walkthroughHref(tool.id)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>Job</h2><p>${esc(alias.job)}</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS[tool.id])} ${esc(tool.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>${links}`,
+      `${steps(tool.id)}<p class="place"><span>${esc(stage.name)} · ${String(index + 1).padStart(2, "0")} / 11</span><a href="${walkthroughHref(tool.id)}">Walkthrough</a><a href="/docs/${tool.id}">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(tool.name)}</h1><div class="skill"><section><h2>Job</h2><p>${esc(alias.job)}</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS[tool.id])} ${esc(tool.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>${links}`,
     ),
   );
 
@@ -1216,7 +1198,7 @@ const docket = {
   job: "Rank the decisions that need a person.",
   question: "Which decisions still need a person?",
   example:
-    "Four invented threads keep one artifact each. The cart thread is still working, so it stays off the inbox. The ranked inbox is the production hold, then the missing-price choice, then the tax-label choice. Twelve chat turns on the migration still leave one production decision. The sample person holds production because the checkpoint is still stale. That choice is written back onto the migration artifact.",
+    "Four example threads each have a work item. The cart is still in progress. The inbox puts the production hold first, followed by two decisions about missing prices and tax labels. The reviewer records the hold on the migration because the checkpoint is stale.",
   repo: "https://github.com/codebyben001/docket",
   command: `git clone https://github.com/codebyben001/docket.git
 cd docket
@@ -1257,7 +1239,7 @@ write(
     docket.line,
     "/docket",
     "",
-    `${docketPlace}<p class="kicker">Labelled example</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
+    `${docketPlace}<p class="kicker">Example</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><p class="note">${esc(docket.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${docketSample}`,
   ),
 );
 
@@ -1268,7 +1250,7 @@ write(
     docket.decide,
     "/docs/docket",
     "",
-    `${docketPlace}<p class="kicker">Evidence</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><h3>What this does not do</h3><p class="note">${esc(docket.limit)}</p>`,
+    `${docketPlace}<p class="kicker">Evidence</p><h1>${esc(docket.name)}</h1><p class="lede">${esc(docket.question)}</p><div class="story"><p>${esc(docket.example)}</p></div>${docketBoard}<h3>What to conclude</h3><p>${esc(docket.decide)}</p><p class="note">${esc(docket.limit)}</p>`,
   ),
 );
 
@@ -1279,7 +1261,7 @@ write(
     "Resume routing note for the Docket example.",
     "/agents/docket",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.docket)} ${esc(docket.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/docket">Walkthrough</a><a href="/docs/docket">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(docket.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.docket)} ${esc(docket.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
@@ -1291,7 +1273,7 @@ const hitch = {
   job: "File the hitch an agent hit.",
   question: "What did the agent hit while working?",
   example:
-    "Eight invented reports cover a dropped staging deploy, a package mirror failure, a firewall limit, a Sentry miss, a flaky checkout test, an outdated skill, and Grafana config drift. The checkout flake is filed twice and collapses to one issue. The triage list groups the seven issues by priority. Hitch links the dropped deploy to an invented pull request and does not merge it.",
+    "Two of eight example reports describe the same flaky checkout test. Hitch groups the seven unique issues by priority and links the dropped staging deploy to a pull request. The example ends with the pull request unmerged.",
   command: `git clone https://github.com/codebyben001/hitch.git
 cd hitch
 node hitch.mjs demo
@@ -1331,7 +1313,7 @@ write(
     hitch.line,
     "/hitch",
     "",
-    `${hitchPlace}<p class="kicker">Labelled example</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
+    `${hitchPlace}<p class="kicker">Example</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><p class="note">${esc(hitch.limit)}</p><p class="next"><span><a href="/path">← Path</a></span><span><a href="/plugin">Plugin →</a></span></p>${hitchSample}`,
   ),
 );
 
@@ -1342,7 +1324,7 @@ write(
     hitch.decide,
     "/docs/hitch",
     "",
-    `${hitchPlace}<p class="kicker">Evidence</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><h3>What this does not do</h3><p class="note">${esc(hitch.limit)}</p>`,
+    `${hitchPlace}<p class="kicker">Evidence</p><h1>${esc(hitch.name)}</h1><p class="lede">${esc(hitch.question)}</p><div class="story"><p>${esc(hitch.example)}</p></div>${hitchBoard}<h3>What to conclude</h3><p>${esc(hitch.decide)}</p><p class="note">${esc(hitch.limit)}</p>`,
   ),
 );
 
@@ -1353,7 +1335,7 @@ write(
     "Resume routing note for the Hitch example.",
     "/agents/hitch",
     "",
-    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. This page is a historical routing note. It does not run a checkout.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.hitch)} ${esc(hitch.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>No live model was scored.</li><li>A person decides production.</li></ul></section></div>`,
+    `<p class="place"><span>Add-on · optional</span><a href="/hitch">Walkthrough</a><a href="/docs/hitch">Board</a><a href="${activeSkillHref()}">Current skill</a></p><p class="kicker">Routing note</p><h1>${esc(hitch.name)}</h1><div class="skill"><section><h2>Job</h2><p>Resume</p></section><section><h2>Current skill</h2><p>Use <a href="${activeSkillHref()}">codebyben/SKILL.md</a>.</p></section><section><h2>Example limit</h2><p class="note">${esc(DEMO_LIMITS.hitch)} ${esc(hitch.limit)}</p></section><section><h2>Stop</h2><ul><li>Do not merge or deploy.</li><li>A person decides production.</li></ul></section></div>`,
   ),
 );
 
@@ -1370,7 +1352,7 @@ write(
     "Walk one real local input through the answer, the optional JSON file and the next decision.",
     "/guide",
     "/guide",
-    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Take one real input through the answer.</h1><p class="lede">Install in your host, paste one request, inspect the answer, and hand the next decision back to a person.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Use the host commands or the portable archive on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat. A review cannot grant release permission. A person decides production.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>Take the remaining decision to a person. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it. The invented migration stays BLOCK because its checkpoint is stale.</p></section>`,
+    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Review your first change.</h1><p class="lede">Start with a local diff and follow the evidence to the next decision.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Use the host commands or the portable archive on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>A person decides production. In the migration example, the checkpoint is stale, so backfill stays blocked. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p></section>`,
   ),
 );
 
@@ -1381,7 +1363,7 @@ write(
     "Every stage on the shared release path, in order.",
     "/steps",
     "",
-    `<header class="hero-block"><p class="kicker">Steps</p><h1>Every stage, in order.</h1></header><div class="story"><p>Start reads these stages. A stage can stop the sample. Implement and staging QA are named because this site does not run them. The migration gate is where a person decides.</p></div><ol class="pack">${stages
+    `<header class="hero-block"><p class="kicker">Steps</p><h1>Every stage, in order.</h1></header><div class="story"><p>The example skips implementation and staging QA. The migration gate is where a person decides.</p></div><ol class="pack">${stages
       .map(
         (stage) =>
           `<li><span class="n">${stage.n}</span><div><b>${esc(stage.name)}</b><p>${esc(stage.question)} ${esc(stage.summary)}</p><p><strong>Continue when</strong> ${esc(stage.continueWhen)}</p><p><strong>Stop when</strong> ${esc(stage.stopWhen)}</p></div></li>`,
@@ -1394,13 +1376,13 @@ write(
   "benchmarks.html",
   page(
     "Benchmarks",
-    "See which scripted failures a single check misses and why the migration stays blocked.",
+    "See which failures a single check misses and why the migration stays blocked.",
     "/benchmarks",
     "",
-    `<header class="hero-block"><p class="kicker">Invented benchmark</p><h1>What can a passing check miss?</h1></header><div class="story"><p>A fresh checkpoint lets a person review the change. It doesn't authorize a merge. These invented, scripted cases show what goes wrong when you rely on a single result.</p><p>The shortcuts would have let ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failures through. The full checks caught ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases} and let all ${benchmarks.controlsHeld} of ${benchmarks.controlCases} controls through. The migration stays BLOCK because its checkpoint is stale. A person decides production.</p><p>These results measure the checks. No live model was scored.</p></div><table class="compare"><thead><tr><th>Case</th><th>What a shortcut suggests</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
+    `<header class="hero-block"><p class="kicker">Benchmarks</p><h1>What can a passing check miss?</h1></header><div class="story"><p>This offline benchmark measures how the release rules handle fixed examples. It excludes live model evaluation.</p><p>A single check would have missed ${benchmarks.naiveWouldShip} of ${benchmarks.failureCases} failures. The full set of checks caught ${benchmarks.pathStoppedFailures} of ${benchmarks.failureCases} and let all ${benchmarks.controlsHeld} of ${benchmarks.controlCases} controls through.</p><p>The migration stays blocked because its checkpoint is stale.</p></div><table class="compare"><thead><tr><th>Case</th><th>What a shortcut suggests</th><th>Shared path</th></tr></thead><tbody>${benchmarks.cases
       .map(
         (item) =>
-          `<tr><td>${esc(item.question)}</td><td>${esc(item.naive)}</td><td>${esc(item.path)}</td></tr>`,
+          `<tr><td>${esc(item.question)}</td><td>${esc(item.naive.replace("the scripted suite", "the example suite"))}</td><td>${esc(item.path)}</td></tr>`,
       )
       .join(
         "",

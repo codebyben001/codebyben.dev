@@ -8,7 +8,7 @@
   const spin = byId("spin");
   const lens = document.querySelector(".lens");
   const run = byId("run-sample");
-  const lift = byId("lift-gate");
+  const gateBar = byId("gate-bar");
   const check = byId("run-verify");
   const replay = byId("replay-sample");
   const copy = byId("copy-request");
@@ -91,7 +91,8 @@
     position: 0,
     target: 0,
     pausedTarget: null,
-    open: false,
+    // :target may not be resolved yet when the deferred script starts.
+    sawRequest: !location.hash,
     mode: "idle",
     dwell: 0,
     last: 0,
@@ -101,26 +102,23 @@
     origin: null,
     intentUntil: 0,
     fragment: "",
-    gateTab: false,
     dockAt: 0,
     controlUntil: 0,
     elevation: 68,
   };
-  const limit = () => (state.open ? ends.finale : ends.gate);
   const nextLeg = () => legs.find((leg) => leg.end > state.position);
   const steppingCheck = () =>
     reduced.matches && reached.has("fail") && state.position < ends.verified;
   const verifyLabels = {
     idle: "Verify idle.",
-    fail: "Pass 1 failed. Follow the return loop.",
-    retry: "Retrying the scripted check.",
-    pass: "Pass 2 passed. The missing-tool fixture stays INCOMPLETE.",
-    canceled: "Loop interrupted. The fixture stays INCOMPLETE.",
+    fail: "First attempt failed.",
+    retry: "Retrying the check.",
+    pass: "Retry passed. The missing tool still leaves the separate check INCOMPLETE.",
+    canceled: "Retry interrupted. The separate check stays INCOMPLETE.",
   };
 
   function updateReadout(scene) {
     const has = (id) => reached.has(id);
-    const held = state.position === ends.gate && !state.open;
     const complete = state.position === ends.finale;
     const verify = has("pass")
       ? "pass"
@@ -134,83 +132,57 @@
     const playing = state.mode === "playing";
     const hints = [
       reduced.matches
-        ? "Step through the sample."
+        ? "Step through the track."
         : playing
           ? "Rolling to Plan."
           : "Scroll to roll the marble.",
-      "One pass scopes four inputs.",
-      "Check the changed field.",
+      "Four inputs, one plan.",
+      "Check the field change.",
       verify === "idle"
-        ? "Approaching the first check."
+        ? "First check ahead."
         : verify === "pass"
-          ? "Pass 2 passed. Exit open."
-          : verifyLabels[verify],
+          ? "Retry passed."
+          : verify === "canceled"
+            ? "Retry interrupted."
+            : verifyLabels[verify],
       state.position === ends.verified && has("pass") && state.mode === "idle"
-        ? "Pass 2 passed. Loop complete."
+        ? "Retry passed."
         : has("inspect") && has("compare")
           ? "Both branches visited."
           : has("inspect")
-            ? "Inspect visited. Compare skipped."
+            ? "Inspect only."
             : has("compare")
-              ? "Inspect the attempted write."
+              ? "Inspect the write."
               : "Compare saved results.",
-      state.open
-        ? "Sample gate open."
-        : held
-          ? "Sample only. Migration stays blocked."
-          : "Approaching the hold.",
-      complete ? "End of sample. Migration blocked." : "Assembling the overview.",
+      "Review the handoff.",
+      complete ? "End of walkthrough." : "The whole track.",
     ];
     const label = scenes[scene].dataset.label;
     setText(byId("station-name"), "0" + (scene + 1) + " / " + label);
     setText(byId("factory-status"), hints[scene]);
     setText(byId("verify-status"), verifyLabels[verify]);
     setText(check, steppingCheck() ? "Next check step" : "Run the check loop");
-    setText(
-      byId("gate-status"),
-      state.open
-        ? "Sample hold lifted. A person still decides production."
-        : "Hold. A person decides production.",
-    );
-    const missing = [];
-    const visited = (key) => key === "launch" || has(key === "verify" ? "pass" : key);
+    let count = 0;
+    const visited = (key) =>
+      key === "launch" ? state.sawRequest : has(key === "verify" ? "pass" : key);
     for (const item of overview) {
       const key = item.dataset.overview;
       const done = visited(key);
       const status = done
-        ? "Reached"
-        : state.open || state.position > ends[key === "verify" ? "pass" : key]
-          ? "Unfinished"
+        ? "Viewed"
+        : state.position > ends[key === "verify" ? "pass" : key]
+          ? "Skipped"
           : "Pending";
       item.dataset.reached = String(done);
       item.dataset.state = status.toLowerCase();
       setText(item.querySelector("span"), status);
-      if (!done) missing.push(key);
+      if (done) count++;
     }
     for (const stop of mapStops)
       stop.dataset.reached = String(visited(stop.dataset.mapStop || stop.dataset.mapRail));
-    setText(
-      byId("map-count"),
-      overview.length - missing.length + " / " + overview.length + " reached",
-    );
-    const progress = !state.open
-      ? held
-        ? "Marble at the human gate. Lift the hold to finish the sample."
-        : state.position
-          ? "The sample still needs a human decision."
-          : "Marble at launch. Human disposition still missing."
-      : (complete ? "Marble reached the overview." : "Sample hold lifted.") +
-        (missing.length ? " Unfinished: " + missing.join(", ") + "." : "") +
-        " A person still decides production.";
-    setText(byId("finale-progress"), progress);
+    setText(byId("map-count"), count + " / " + overview.length + " viewed");
     factory.dataset.verify = verify;
-    factory.dataset.run = held ? "held" : complete ? "finished" : state.mode;
-    factory.dataset.gate = state.open ? "lifted" : "held";
-    byId("chapter-gate").dataset.open = String(state.open);
-    const transferFocus = document.activeElement === (held ? run : lift);
-    if (held && lift.hidden) state.gateTab = document.activeElement === document.body;
-    lift.hidden = !held;
-    run.hidden = held;
+    factory.dataset.run = complete ? "finished" : state.mode;
     setText(
       run,
       complete
@@ -221,9 +193,8 @@
             ? "Pause"
             : state.mode === "paused"
               ? "Continue"
-              : "Run sample",
+              : "Run walkthrough",
     );
-    if (transferFocus) (held ? lift : run).focus({ preventScroll: true });
   }
 
   let readoutKey = "";
@@ -261,16 +232,24 @@
     }
     if (index === 2)
       lens.setAttribute("transform", "translate(260 150) rotate(" + local * 180 + ")");
+    // Swing clear before the marble crosses the barrier. Its angle belongs
+    // to the drawing, so reverse travel retraces it without any saved decision.
+    const lift = clamp(1 - (ends.gate - p) / 0.35);
+    const gate = lift === 0 ? "closed" : lift === 1 ? "open" : "partial";
+    if (gate === "partial" || gate !== factory.dataset.gate) {
+      const angle = -90 * lift * lift * (3 - 2 * lift);
+      gateBar.setAttribute("transform", "rotate(" + angle + " 260 90)");
+      factory.dataset.gate = gate;
+    }
     const key = [
       index,
-      leg.name, // Also invalidates Pending/Unfinished when reversing over an unvisited stop.
+      leg.name, // Refresh Pending/Skipped when reversing over an unvisited stop.
       flow > 0,
       flow === 1,
       state.mode,
-      state.open,
+      state.sawRequest,
       reduced.matches,
       p === 0,
-      p === ends.gate,
       p === ends.finale,
       ...reached,
     ].join();
@@ -292,9 +271,8 @@
 
   function seek(position) {
     state.position = position;
+    if (position === 0) state.sawRequest = true;
     for (const name of reached) {
-      // The gate arrival belongs to the lifted hold until replay or recheck.
-      if (state.open && name === "gate") continue;
       if (ends[name] > position || (name === "canceled" && position <= 3)) reached.delete(name);
     }
     state.dwell = 0;
@@ -318,7 +296,7 @@
     if (name === "verified" && !reached.has("pass")) return;
     reached.add(name);
     if (["fail", "retry", "pass"].includes(name) && !reduced.matches)
-      state.dwell = state.mode === "playing" ? 500 : 90;
+      state.dwell = state.mode === "playing" ? 500 : state.target < ends.verified ? 90 : 0;
   }
 
   function frame(now) {
@@ -332,17 +310,23 @@
     }
     const delta = state.target - state.position;
     const playing = state.mode === "playing";
-    // The scripted run gains speed in the troughs. Manual travel instead
+    // Playback gains speed in the troughs. Manual travel instead
     // converges on the document position with a frame-rate independent lag.
     const speed = Math.sqrt(1 + (state.elevation - 150) / 300);
     let move = playing
       ? (dt * speed) / duration[Math.floor(state.position)]
-      : delta * (1 - Math.exp(-dt / 65));
+      : delta * (1 - Math.exp(-dt / 45));
     const leg = delta > 0 ? nextLeg() : legs.find((part) => part.end >= state.position);
-    // The page can travel a long way during a station hold. Limit catch-up
-    // by rail distance, so even the long return loop rolls out of the stop.
     if (!playing) {
-      const step = (Math.min(dt * 2, radius * 2) * (leg.end - leg.start)) / leg.length;
+      // Catch up on long rails after a fling, staying below half a rotation
+      // per frame so the marble never appears to roll the wrong way. Keep
+      // the check loop at one diameter and the barrier slow enough to read.
+      const scale = (leg.end - leg.start) / leg.length;
+      const inLoop = leg.start >= ends.review && leg.end <= ends.verified;
+      const boost =
+        inLoop || leg.name === "gate" ? 1 : clamp(Math.abs(delta) / (10 * radius * scale), 1, 1.5);
+      const rate = leg.name === "gate" ? 0.9 : 2.5;
+      const step = Math.min(dt * rate, radius * 2) * boost * scale;
       move = clamp(move, -step, step);
     }
     if (Math.abs(delta) < 0.0005 || reduced.matches) move = delta;
@@ -389,7 +373,6 @@
   function resetSample() {
     stop("idle");
     reached.clear();
-    state.open = false;
     seek(0);
     state.target = 0;
     for (const button of shortcuts) button.setAttribute("aria-pressed", "false");
@@ -433,16 +416,47 @@
         : start;
     });
     anchors[1] = Math.max(180, anchors[1]);
-    anchors.push(Math.max(anchors.at(-1) + 1, document.documentElement.scrollHeight - height));
+    // The visual viewport locates the reading line, but the layout viewport
+    // sets the scroll limit. They can differ while mobile browser bars move.
+    const root = document.documentElement;
+    const bottom = root.scrollHeight - root.clientHeight;
+    anchors.push(bottom);
+    // On tall screens the last job and the footer can fit together. Leave
+    // some scroll distance for the overview even then.
+    const minSpan = Math.min(80, bottom / scenes.length);
+    for (let i = anchors.length - 2; i > 0; i--)
+      anchors[i] = Math.min(anchors[i], anchors[i + 1] - minSpan);
+    // Keep a native scroll out of each preview on tall screens. Without
+    // this margin a Resume shortcut can already be at the document end.
+    for (const [panel, span] of [
+      [byId("job-resume"), 2],
+      [chapters.at(-1), 1],
+    ]) {
+      const margin = panel.getBoundingClientRect().top + scrollY + span * minSpan - bottom;
+      panel.style.scrollMarginTop = margin > inset + 12 ? margin + "px" : "";
+    }
     // At fractional scale Chrome can re-anchor a fragment on load without
     // changing any chapter height. The queued scroll still belongs to layout.
     const restored = event?.type === "pageshow" || event?.type === "loadingdone";
-    if (
+    const changed = anchors.some((y, i) => y !== state.anchors[i]);
+    state.anchors = anchors;
+    const atBottom = scrollY > 0 && scrollY >= bottom - 1;
+    // Expanding the viewport can expose the footer without changing scrollY
+    // or firing a final scroll event. Only finish a scroll-driven walkthrough.
+    if (atBottom && changed && state.mode === "scroll") {
+      syncScroll();
+      scrubTo(ends.finale, state.target);
+    } else if (
+      state.scroll !== scrollY &&
+      (atBottom || (!state.scroll && !state.position && !location.hash))
+    ) {
+      // The first or last scroll of a fling may share a frame with resize.
+      followScroll();
+    } else if (
       performance.now() >= state.intentUntil &&
-      ((restored && state.scroll !== scrollY) || anchors.some((y, i) => y !== state.anchors[i]))
+      ((restored && state.scroll !== scrollY) || changed)
     )
       syncScroll();
-    state.anchors = anchors;
   }
 
   function skipTo(position) {
@@ -453,18 +467,20 @@
     }
     seek(position);
     state.target = position;
-    // The closed gate is a hard stop, even on a direct link to the finale.
-    if (position === ends.gate && !state.open) arrive("gate");
   }
 
   // Native fragments and job shortcuts are previews. Keep their heading
   // and rail together without playing or crediting the skipped stations.
   function preview(panel) {
     const chapter = panel?.closest(".chapter");
-    if (!chapter) return;
-    const index = scenes.findIndex((scene) => "chapter-" + scene.dataset.trackStage === chapter.id);
+    let index = chapters.indexOf(chapter);
+    // Back can restore a URL without a fragment at any document position.
+    if (!panel) index = positionAt(scrollY);
+    else if (panel.closest("footer")) index = ends.finale;
+    else if (panel.id === "main") index = 0;
+    if (index < 0) return;
     stop("idle");
-    skipTo(Math.min(index, limit()));
+    skipTo(index);
     paint();
   }
 
@@ -480,6 +496,8 @@
 
   function positionAt(y) {
     const anchors = state.anchors;
+    if (y <= 0) return 0;
+    if (y >= anchors.at(-1) - 1) return ends.finale;
     const i = clamp(
       anchors.findLastIndex((anchor) => anchor <= y),
       0,
@@ -491,6 +509,10 @@
   function scrollTarget(from, current, intended) {
     const start = positionAt(from);
     const at = positionAt(scrollY);
+    if (at === 0 || (at === ends.finale && scrollY > from)) {
+      state.origin = null;
+      return at;
+    }
     const sameChapter = Math.floor(start) === Math.floor(at);
     if (reduced.matches) {
       // Within a chapter keep the explicit step. A focus jump may have
@@ -508,13 +530,11 @@
     // move smaller than the offset can even cross a chapter in the page
     // while the marble is still on the other side of that boundary.
     const relative = intended || sameChapter || Math.abs(at - start) < Math.abs(current - start);
-    if (relative && !state.origin && current !== Math.min(limit(), start))
+    if (relative && !state.origin && current !== start)
       state.origin = { start, offset: current - start };
     if (!state.origin) return at;
     const { start: origin, offset } = state.origin;
     const span = Math.min(1 + Math.abs(offset), at < origin ? origin : ends.finale - origin);
-    // At the bottom the remaining span is zero. Returning to the exact
-    // point where focus landed must restore the full preview offset.
     const blend = span ? clamp(Math.abs(at - origin) / span) : 0;
     if (blend === 1) state.origin = null;
     return at + offset * (1 - blend);
@@ -534,15 +554,28 @@
       return;
     }
     state.intentUntil = state.controlUntil = 0;
-    const current = state.mode === "scroll" ? state.target : state.position;
-    const target = Math.min(limit(), scrollTarget(from, current, intended));
+    // Run finishes in place. Resume from the page before this gesture so
+    // the finale cannot pin the whole scroll range to the last rail.
+    if (state.mode === "idle" && reached.has("finale") && !reduced.matches)
+      skipTo(positionAt(from));
+    // Reverse from the visible marble, even while it is catching up to a
+    // fling. Otherwise it can keep moving forward against the new gesture.
+    const reversing = intended && (scrollY - from) * (state.target - state.position) < 0;
+    if (reversing) state.origin = null;
+    const current = state.mode === "scroll" && !reversing ? state.target : state.position;
+    scrubTo(scrollTarget(from, current, intended), current);
+  }
+
+  function scrubTo(target, current) {
+    // A blended offset can round a fraction beyond the last rail.
+    target = clamp(target, 0, ends.finale);
     if (target === state.target && state.mode !== "playing") return;
     const jumped = Math.abs(target - current) > 1;
     if (state.mode !== "scroll" || jumped) stop("scroll");
     // A deep link, scrollbar jump or a shortcut skips unvisited chapters.
     // Never award a check or an overview tick just because it is above the fold.
     if (jumped || reduced.matches) skipTo(target);
-    if (target < state.position) state.dwell = 0;
+    if (target < state.position || target >= ends.verified) state.dwell = 0;
     state.target = target;
     queue();
   }
@@ -555,32 +588,22 @@
     }
     if (state.position === ends.finale || (!reduced.matches && state.mode !== "paused"))
       resetSample();
-    play(state.pausedTarget ?? limit());
+    play(state.pausedTarget ?? ends.finale);
   });
   check.addEventListener("click", () => {
     if (!steppingCheck()) {
       stop("idle");
-      state.open = false;
       seek(3);
     }
     play(ends.verified);
     run.focus({ preventScroll: true });
-  });
-  lift.addEventListener("click", () => {
-    if (state.position !== ends.gate || state.open) return;
-    state.open = true;
-    play(ends.finale);
-    // Replacing the focused sticky gate button can scroll the document on
-    // mobile. Ignore that short settling scroll, not a new user gesture.
-    state.controlUntil = performance.now() + settleMs;
-    if (!reduced.matches) state.dwell = 280;
   });
   replay.addEventListener("click", () => {
     resetSample();
     window.scrollTo({ top: 0, behavior: "instant" });
     state.scroll = scrollY;
     run.focus({ preventScroll: true });
-    play(limit());
+    play(ends.finale);
   });
   for (const button of shortcuts) {
     button.addEventListener("click", () => {
@@ -626,7 +649,6 @@
     state.intentUntil = blocked ? 0 : now + 180;
   };
   addEventListener("focusin", () => {
-    state.gateTab = false;
     state.intentUntil = 0;
     if (state.scroll !== scrollY) syncScroll();
   });
@@ -656,8 +678,14 @@
   );
   addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key === "Tab" && !event.shiftKey && state.gateTab && !lift.hidden) {
-      // Start native forward navigation at the pinned controls just once.
+    if (
+      event.key === "Tab" &&
+      !event.shiftKey &&
+      document.activeElement === document.body &&
+      state.mode === "scroll" &&
+      state.position >= ends.joined
+    ) {
+      // Start native forward navigation at the pinned control after PageDown.
       // Do not move focus on scroll, intercept Tab or change the tab order.
       consolePanel.tabIndex = -1;
       consolePanel.focus({ preventScroll: true });

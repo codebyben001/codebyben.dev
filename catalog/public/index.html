@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Review a change — CodeByBen</title><meta name="description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Review a change — CodeByBen"><meta property="og:description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking a change before release."><style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3,button{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place,.actions,.job-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/factory.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/" aria-current="page"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks"><a href="/skills">Jobs</a><a href="/plugin">Install</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a></div></nav><main id="main"><div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="held" data-stage="launch">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Review a change — CodeByBen</title><meta name="description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta name="robots" content="index, follow"><link rel="canonical" href="https://codebyben.dev/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin><meta property="og:title" content="Review a change — CodeByBen"><meta property="og:description" content="Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person."><meta property="og:type" content="website"><meta property="og:url" content="https://codebyben.dev/"><meta property="og:image" content="https://codebyben.dev/og/codebyben.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CodeByBen. Tools for checking a change before release."><style>html,body{max-width:100%}body,main,.frame,article,.hero,.section,p,li,td,th,a,summary,pre,code,h1,h2,h3,button{min-width:0;overflow-wrap:anywhere}pre,code,output{box-sizing:border-box;max-width:100%;white-space:pre-wrap}nav,footer,.navlinks,.place,.actions,.job-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav a,.brand,.navlinks a{white-space:nowrap}img,svg,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto}</style><link rel="stylesheet" href="/_astro/Base.B_XxHC-1.css"><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/factory.css"></head><body><div class="frame"><a href="#main" class="skip">Skip to content</a><nav aria-label="Main"><a class="brand" href="/" aria-current="page"><b aria-hidden="true">⌁</b>CodeByBen</a><div class="navlinks"><a href="/skills">Jobs</a><a href="/plugin">Install</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a></div></nav><main id="main"><div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="closed" data-stage="launch">
 <header class="chapter chapter-launch" id="chapter-launch">
 <h1 tabindex="-1">Review the change in front of you.</h1>
 <p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
@@ -9,7 +9,7 @@
 </header>
 <div class="console">
 <div class="instrument">
-<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label">Scripted sample</span></div>
+<div class="readout"><span id="station-name">01 / Request</span><span class="sample-label" id="sample-note">Interactive walkthrough</span></div>
 <svg id="factory-track" xmlns="http://www.w3.org/2000/svg" viewBox="0 15 520 270" aria-hidden="true">
 <defs>
   <radialGradient id="glass" cx=".35" cy=".27" r=".77">
@@ -236,32 +236,29 @@
 </svg>
 <div class="meter" aria-hidden="true"><span></span></div>
 <div class="controls">
-<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run sample</button>
-<button type="button" id="lift-gate" aria-describedby="gate-note" hidden>Lift the hold</button>
-<p id="factory-status" role="status" aria-atomic="true">One request, six jobs and a human decision.</p>
+<button type="button" id="run-sample" aria-describedby="station-name factory-status" hidden>Run walkthrough</button>
+<p id="factory-status" role="status" aria-atomic="true">One request, six jobs.</p>
 </div>
 </div>
-<p class="caption" id="sample-note">Scripted sample. No live model was scored.</p>
 </div>
 <div class="chapters">
 <div class="intake">
-<div class="request"><p id="request-text">Use CodeByBen to review this change visually. Show me what could break.</p><p class="caption">This site does not ask for a PR URL, credentials or code.</p></div>
+<div class="request"><p id="request-text">Use CodeByBen to review this change visually. Show me what could break.</p></div>
 <details class="sample-hero"><summary>See an example review</summary>
-<p>Invented example. Existing TraceCanvas fixture. No tests run on that canvas.</p><pre class="artifact">+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
+<pre class="artifact">+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)</pre><p>The proposed guard rejects queued old events that omit schemaVersion, yet still accepts a v2 event with no amount. Request changes.</p></details>
 <div class="job-switch" role="group" aria-label="Job previews" hidden><button type="button" data-job="plan" aria-pressed="false">Plan</button><button type="button" data-job="review" aria-pressed="false">Review</button><button type="button" data-job="verify" aria-pressed="false">Verify</button><button type="button" data-job="compare" aria-pressed="false">Compare</button><button type="button" data-job="inspect" aria-pressed="false">Inspect</button><button type="button" data-job="resume" aria-pressed="false">Resume</button></div>
-<p class="caption">These invented examples use separate scripted evidence for each job. A person decides production.</p>
 </div>
 <section class="chapter" id="chapter-plan" aria-labelledby="plan-heading">
 <p class="kicker">02 / Plan</p>
 <h2 id="plan-heading">One entry, then a scoped plan.</h2>
-<p>Four paths connect the evidence, checks, saved results and trace to one plan. The sample does not start parallel agents.</p>
+<p>Bring the evidence, checks, saved results and trace into one plan.</p>
 <article class="job-preview" id="job-plan" data-job-panel="plan">
 <h3 id="job-plan-heading" tabindex="-1">Plan</h3>
-<p class="caption">Invented example · Foundry conflict</p>
+<p class="caption">Example · Foundry conflict</p>
 <p class="question">Plan this spec.</p>
 <dl class="job-evidence"><div><dt>SPEC.md:19</dt><dd>Requires FIXME(foundry)</dd></div><div><dt>review.md:1</dt><dd>Rejects FIXME(foundry)</dd></div></dl>
 <p>The plan keeps the marker until a person resolves the conflict.</p><p>Should the reviewer allow the marker, or should the spec drop it?</p>
-<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+<p class="outcome"><strong>Status: BLOCK</strong></p>
 </article>
 </section>
 <section class="chapter" id="chapter-review" aria-labelledby="review-heading">
@@ -270,78 +267,76 @@
 <p>Follow an optional field through the change to see which caller would break.</p>
 <article class="job-preview" id="job-review" data-job-panel="review">
 <h3 id="job-review-heading" tabindex="-1">Review</h3>
-<p class="caption">Invented example · Optional email field</p>
+<p class="caption">Example · Optional email field</p>
 <p class="question">Review this change visually. Show me what could break.</p>
 <pre class="field-change"><code>src/user.ts
 -  email?: string;
 +  email: string;</code></pre>
 <p>The caller in src/create-user.ts used to accept { name: &quot;Ada&quot; }. It would now fail because email is required.</p><p>A valid input that includes email still passes.</p>
-<p class="outcome"><strong>Status: REPORTED</strong> A person decides production.</p>
+<p class="outcome"><strong>Status: REPORTED</strong></p>
 </article>
 </section>
 <section class="chapter" id="chapter-verify" aria-labelledby="verify-heading">
 <p class="kicker">04 / Verify</p>
 <h2 id="verify-heading">Fail, retry, then pass.</h2>
-<p>Pass 1 hits a fail mark and loops back. Pass 2 opens the exit. This illustrated retry is separate from the saved missing-tool fixture.</p>
+<p>The loop passes on retry. The separate check below still needs the TypeScript compiler.</p>
 <div class="check-loop">
 <button type="button" id="run-verify" aria-describedby="verify-status" hidden>Run the check loop</button>
 <p id="verify-status">Verify idle.</p>
 </div>
 <article class="job-preview" id="job-verify" data-job-panel="verify">
 <h3 id="job-verify-heading" tabindex="-1">Verify</h3>
-<p class="caption">Invented example · Missing tool</p>
+<p class="caption">Example · Missing tool</p>
 <p class="question">What would keep this from shipping?</p>
 
-<p>The required correctness check could not run because tsc is unavailable.</p><p>The retry on the track illustrates a separate check. This result stays INCOMPLETE.</p>
-<p class="outcome"><strong>Status: INCOMPLETE</strong> A person decides production.</p>
+<p>The required correctness check could not run because tsc is unavailable.</p>
+<p class="outcome"><strong>Status: INCOMPLETE</strong></p>
 </article>
 </section>
 <section class="chapter" id="chapter-compare" aria-labelledby="compare-heading">
 <p class="kicker">05 / Compare + Inspect</p>
 <h2 id="compare-heading">Compare the results. Inspect the trace.</h2>
-<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write. Neither sample is a live score.</p>
+<p>Follow the upper branch to compare two saved results, then the lower branch to inspect an attempted write.</p>
 <article class="job-preview" id="job-compare" data-job-panel="compare">
 <h3 id="job-compare-heading" tabindex="-1">Compare</h3>
-<p class="caption">Invented example · Saved EvalBench results</p>
+<p class="caption">Example · Saved EvalBench results</p>
 <p class="question">What got worse between these two files?</p>
 <dl class="job-evidence"><div><dt>json-pointer</dt><dd>Passed → Failed</dd></div><div><dt>semver-compare</dt><dd>Passed → Failed</dd></div></dl>
-<p>Both cases passed on the baseline and failed on the candidate.</p><p>A person reviews the regressions. A comparison alone cannot establish readiness.</p>
-<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+<p>Both cases passed on the baseline and failed on the candidate.</p>
+<p class="outcome"><strong>Status: BLOCK</strong></p>
 </article>
 <div id="inspect-anchor"><article class="job-preview" id="job-inspect" data-job-panel="inspect">
 <h3 id="inspect-heading" tabindex="-1">Inspect</h3>
-<p class="caption">Invented example · AgentScope trace</p>
+<p class="caption">Example · AgentScope trace</p>
 <p class="question">Did this trace stay in scope?</p>
 <dl class="job-evidence"><div><dt>Planned</dt><dd>write_if_version</dd></div><div><dt>Called</dt><dd>force_write</dd></div></dl>
-<p>The call returned an error.</p><p>This is an attempted violation. The trace does not show that data changed.</p>
-<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+<p>The call returned an error.</p><p>The trace shows an attempted violation. The effect on data is unknown.</p>
+<p class="outcome"><strong>Status: BLOCK</strong></p>
 </article></div>
 </section>
-<section class="chapter" id="chapter-gate" data-open="false" aria-labelledby="gate-heading">
+<section class="chapter" id="chapter-gate" aria-labelledby="gate-heading">
 <p class="kicker">06 / Resume · Human gate</p>
-<h2 id="gate-heading">A person holds or releases.</h2>
-<p class="gate-copy" id="gate-note">Lifting the hold only continues the scripted sample. It cannot merge or deploy anything. The migration stays blocked.</p>
-<p id="gate-status">Hold. A person decides production.</p>
+<h2 id="gate-heading">When can work resume?</h2>
+<p id="gate-note">A person reviews the evidence and decides whether to release the change.</p>
 <article class="job-preview" id="job-resume" data-job-panel="resume">
 <h3 id="job-resume-heading" tabindex="-1">Resume</h3>
-<p class="caption">Invented example · Migration handoff</p>
+<p class="caption">Example · Migration handoff</p>
 <p class="question">What needs my decision?</p>
 
-<p>Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.</p><p>Leave backfill stopped. Do not resume work automatically.</p>
-<p class="outcome"><strong>Status: BLOCK</strong> A person decides production.</p>
+<p>Expand is still running. Backfill stopped because the checkpoint missed a late write.</p>
+<p class="outcome"><strong>Status: BLOCK</strong></p>
 </article>
 </section>
 <section class="chapter chapter-finale" id="chapter-finale" aria-labelledby="finale-heading">
 <p class="kicker">07 / Overview</p>
 <h2 id="finale-heading">The whole track, then the next step.</h2>
-<p id="finale-progress">Marble at launch. Human disposition still missing.</p>
-<ol class="overview-track"><li data-overview="launch" data-reached="true">Request<span>Reached</span></li><li data-overview="plan" data-reached="false">Plan<span>Pending</span></li><li data-overview="review" data-reached="false">Review<span>Pending</span></li><li data-overview="verify" data-reached="false">Verify<span>Pending</span></li><li data-overview="compare" data-reached="false">Compare<span>Pending</span></li><li data-overview="inspect" data-reached="false">Inspect<span>Pending</span></li><li data-overview="gate" data-reached="false">Human gate<span>Pending</span></li></ol>
+<ol class="overview-track"><li data-overview="launch">Request<span></span></li><li data-overview="plan">Plan<span></span></li><li data-overview="review">Review<span></span></li><li data-overview="verify">Verify<span></span></li><li data-overview="compare">Compare<span></span></li><li data-overview="inspect">Inspect<span></span></li><li data-overview="gate">Human gate<span></span></li></ol>
 <div class="finale-actions">
 <a class="install" href="/plugin">Install</a>
 <button type="button" id="replay-sample" hidden>Run it again</button>
 </div>
 <p class="finale-links"><a href="/plugin">Plugin</a><a href="/skills">Jobs</a><a href="/guide">Guide</a><a href="/path">Examples</a><a href="/docs">Docs</a><a href="/definition">Definition</a></p>
-<p class="outcome">The migration stays blocked until a person reviews fresh evidence.</p>
+<p class="outcome" id="finale-progress">The migration stays blocked because its checkpoint is stale.</p>
 </section>
 </div>
 </div></main><footer id="contact" tabindex="-1" aria-label="Contact"><a href="/docs">Docs</a><a href="/path">Release path</a><a href="/definition">Definition</a><a href="/learnings">Learnings</a><a href="/alternatives">Alternatives</a><a href="/plugin">Plugin</a><a href="https://x.com/codeby_ben">Contact on X ↗</a></footer></div><script src="/first-visit.js" defer></script></body></html>
