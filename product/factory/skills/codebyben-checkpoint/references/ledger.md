@@ -1,0 +1,70 @@
+# Portable ledger
+
+Use one JSON object per generation. Every object must have exactly the keys shown for its type, each once. In this invented chat example the lead inspected a file alone. An operator reported a separate interrupted review. Only the review has a worker attempt.
+
+```json
+{
+  "version": 1,
+  "group": "orders-1",
+  "generation": 1,
+  "target": "orders",
+  "snapshot": "unknown",
+  "tasks": [
+    {
+      "label": "orders-1-t1-inspect",
+      "after": [],
+      "owner": "lead",
+      "scope": ["src/orders.js"],
+      "accept": "Identify the repeat-request branch.",
+      "status": "done",
+      "attempts": []
+    },
+    {
+      "label": "orders-1-t2-review",
+      "after": ["orders-1-t1-inspect"],
+      "owner": "lead",
+      "scope": ["src/orders.js"],
+      "accept": "Repeated requests issue one order. Distinct requests issue two.",
+      "status": "blocked",
+      "attempts": [
+        {
+          "host": null,
+          "tool": null,
+          "id": null,
+          "title": null,
+          "nativeGroup": null,
+          "input": "unknown",
+          "status": "unknown"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "task": "orders-1-t1-inspect",
+      "kind": "observed",
+      "snapshot": "unknown",
+      "check": "Read src/orders.js",
+      "result": "An earlier read here showed a repeat check. Runtime behavior is untested."
+    },
+    {
+      "task": "orders-1-t2-review",
+      "kind": "reported",
+      "snapshot": "unknown",
+      "check": "Independent review",
+      "result": "The operator reported a lost launch response."
+    }
+  ],
+  "gaps": ["Chat only. No verified save.", "Unconfirmed launch and input revision"],
+  "next": "Lead checks the originating session before assigning another reviewer. A human decides release."
+}
+```
+
+- Use version 1. Start at generation 1 and increment once per saved change. A number in chat is no proof of a save. Keep the group, project alias and task labels stable. Use observed content identities or `unknown`.
+- Give each task a unique group-prefixed label, earlier prerequisite labels, one owner, relative file scope, acceptance and status (`planned`, `working`, `blocked`, `review` or `done`).
+- Keep worker attempts in order. With no worker operation use `"attempts": []`, including a blocked review when no reviewer was available. Record the observed host, tool, confirmed native title and group, input snapshot and status. Use `id` for the nonsecret handle returned by the host, including a canonical task name when used as a handle. Use null for unavailable properties.
+- Each attempt's `status` is one word. Use `reserved` before dispatch, `unknown` after an uncertain call and otherwise the observed state (`rejected`, `denied`, `active`, `paused`, `complete`, `failed` or `stopped`). Put findings in `evidence`. Use `complete` only when the host confirms terminal success for the matching worker. A message or wait notification alone is insufficient. If termination is unconfirmed, keep the last observed state or `unknown` and hold the slot until ownership is clear.
+- Put each check once in top-level `evidence`. Link it to an existing task label and its input snapshot. Use `observed` for a direct result and `reported` for an outside account. Keep the command, terminal result and counts for a run here. Name an outside source by role. Keep distinct runs even when counts match.
+- Give the next action an owner. In a chat-only transfer include the lack of a verified save in `gaps`.
+
+For transfer outside the original host, redact host-specific identifiers. Keep unresolved attempts visible. Recheck the target and evidence on arrival.

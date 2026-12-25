@@ -8,6 +8,7 @@ import {
   ORIGINAL_SITEMAP_PATHS,
   OWNER_REPOS,
   PROTOCOL_ENDPOINTS,
+  SITE_FILES,
   SITEMAP_PATHS,
   TASKS,
   checkInventory,
@@ -35,13 +36,27 @@ describe("catalog inventory", () => {
     expect(EXAMPLE_HOSTS).toHaveLength(6);
     expect(PROTOCOL_ENDPOINTS).toHaveLength(2);
     expect(ORIGINAL_SITEMAP_PATHS).toHaveLength(51);
-    expect(SITEMAP_PATHS).toHaveLength(52);
+    expect(SITEMAP_PATHS).toEqual([...ORIGINAL_SITEMAP_PATHS, "/docs", "/factory-kit"]);
+    expect(load().llms).toContain("https://codebyben.dev/factory-kit");
     expect(routes.htmlRoutes).toHaveLength(52);
     expect(routes.aliases).toHaveLength(18);
     expect(routes.oldManifest.skills).toHaveLength(18);
     expect(routes.oldManifest.start).toBe("https://codebyben.dev/skills/start/SKILL.md");
     expect(checkInventory(load())).toEqual([]);
     expect(JSON.parse(load().pluginJson)).toEqual(pluginManifest());
+  });
+
+  it("distinguishes the legacy Factory CLI installer from the skills ZIP in the directory", () => {
+    const page = load().docsHtml;
+    for (const [file, label] of [
+      ["install.sh", "Legacy Factory CLI installer"],
+      ["codebyben-factory-0.1.0-preview.11.zip", "Factory skills 0.1.0-preview.11 (ZIP)"],
+    ]) {
+      const href = `/${file}`;
+      expect(SITE_FILES.filter((item) => item.href === href)).toEqual([{ href, file, label }]);
+      expect(page.split(`href="${href}"`)).toHaveLength(2);
+      expect(page).toContain(`<a href="${href}">${label}</a>`);
+    }
   });
 
   it("maps every alias, pins 18 sources, and keeps helper files reachable", () => {

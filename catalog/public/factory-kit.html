@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Factory — Three skills for coding agents · CodeByBen</title>
+    <meta name="description" content="Guide a code change, ask for a second reviewer and check the handoff. Download three Markdown skills for Codex CLI and OpenCode, then replay a duplicate-order fix.">
+    <link rel="canonical" href="https://codebyben.dev/factory-kit">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin>
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://codebyben.dev/factory-kit">
+    <meta property="og:title" content="Factory — Three skills for coding agents">
+    <meta property="og:description" content="Take a bug through a fix, a second review and a handoff you can check. You decide what ships.">
+    <meta property="og:image" content="https://codebyben.dev/og/factory-kit.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="CodeByBen Factory. Three amber marbles on curved brass rails.">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+      body { overflow-wrap: anywhere }
+      img, svg { max-width: 100%; height: auto }
+      pre, code { white-space: pre-wrap }
+      table { width: 100%; table-layout: fixed }
+    </style>
+    <link rel="stylesheet" href="/factory-kit.css">
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="brand" href="/"><span aria-hidden="true">⌁</span>CodeByBen</a>
+        <a href="#install">Install</a>
+        <a href="#evidence">Results</a>
+        <a href="https://github.com/codebyben001/factory">GitHub<span aria-hidden="true"> ↗</span></a>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="wrap">
+        <section class="intro" aria-labelledby="name">
+          <div>
+            <p class="label edition">Agent skills <span>0.1.0-preview.11</span></p>
+            <h1 id="name">Factory</h1>
+            <p class="lead">Three Markdown skills to guide a code change, ask for an independent review and show you which checks ran.</p>
+            <p class="actions">
+              <a class="button" href="/codebyben-factory-0.1.0-preview.11.zip" download>
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                Download ZIP
+              </a>
+              <a href="#example">Try the example <span aria-hidden="true">↓</span></a>
+            </p>
+            <p class="meta">33,565 bytes · MIT · <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Skill source <span aria-hidden="true">↗</span></a></p>
+          </div>
+          <img class="rails" src="/factory-kit.svg" width="640" height="534" alt="" fetchpriority="high">
+        </section>
+
+        <section aria-label="Skills in the ZIP" class="skills">
+          <div>
+            <h2><span class="label">01</span>Factory</h2>
+            <p>Give the agent a bug and a way to test the fix. Ask for a plan or let it make the change locally.</p>
+          </div>
+          <div>
+            <h2><span class="label">02</span>Threads</h2>
+            <p>Ask for a separate, read-only reviewer. If your host can’t launch one, the review stays pending.</p>
+          </div>
+          <div>
+            <h2><span class="label">03</span>Checkpoint</h2>
+            <p>Keep a handoff in chat. When you return, compare it with the current files before picking up the work.</p>
+          </div>
+        </section>
+      </div>
+
+      <section id="install" class="paper">
+        <div class="wrap columns">
+          <div>
+            <p class="label">Install</p>
+            <h2>One project. <br>Three folders.</h2>
+            <p>Your agent supplies the tools and permissions. Its model may run remotely. There’s no Factory CLI to install.</p>
+          </div>
+          <div class="instructions">
+            <ol>
+              <li><strong>Unzip the <a href="/codebyben-factory-0.1.0-preview.11.zip" download>preview.11 archive</a></strong> into an empty folder. Inspect the contents of <code>skills/</code>.</li>
+              <li><strong>Copy all three folders</strong> into your project’s <code>.agents/skills/</code>. Create it if needed. Keep the references beside each <code>SKILL.md</code>. Compare any existing copies first.
+                <ul class="folders">
+                  <li><code>codebyben-factory</code></li>
+                  <li><code>codebyben-threads</code></li>
+                  <li><code>codebyben-checkpoint</code></li>
+                </ul>
+              </li>
+              <li><strong>Reopen your project</strong> and select the local copy.
+                <dl>
+                  <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
+                  <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
+                </dl>
+              </li>
+            </ol>
+            <details>
+              <summary>Check the ZIP’s SHA-256</summary>
+              <p>Compare the checksum of <code>codebyben-factory-0.1.0-preview.11.zip</code> with the value below before copying the folders.</p>
+              <code class="digest">39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d</code>
+            </details>
+            <details>
+              <summary>Can’t find the skill?</summary>
+              <p>Check that your host allows project skills. Without a skill picker, open <code>.agents/skills/codebyben-factory/SKILL.md</code> and give the agent access to the two sibling folders and their references.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="example" class="wrap columns">
+        <div>
+          <p class="label">Try it</p>
+          <h2>Two clicks. <br>One order.</h2>
+          <p>A customer retries an order while waiting for a receipt. The parcel counter prints a second pickup slip.</p>
+          <p>Open a copy of the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter">four starter files</a> as a fresh project. Add the skills and try this request.</p>
+        </div>
+        <div>
+          <blockquote>Use codebyben-factory. In this local test app, a double click creates two orders. Find the cause, fix it locally and test both a repeat submission and a distinct order. If allowed, spawn one independent read-only subagent to review the change. Wait for its findings. Show me the evidence and stop before release.</blockquote>
+          <p>Check the receipts. A retry should return the first one. A different order should get its own.</p>
+        </div>
+      </section>
+
+      <section id="evidence" class="results">
+        <div class="wrap columns">
+          <div>
+            <p class="label">Test results · 25 Dec 2026</p>
+            <h2>Did the fix hold?</h2>
+            <p>We gave three coding agents the same synthetic orders project. An outside evaluator tested each fix over HTTP, held six requests open together and checked that two shops kept separate receipts.</p>
+            <a class="receipt" href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders">Read the test report <span aria-hidden="true">↗</span></a>
+          </div>
+          <div>
+            <table>
+              <caption>Checks passed by each implementation</caption>
+              <thead>
+                <tr><th scope="col">Source</th><th scope="col">HTTP</th><th scope="col">Forced overlap</th><th scope="col">Shop pair</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Starter</th><td>3/7</td><td>0/2</td><td>0/1</td></tr>
+                <tr><th scope="row">Control</th><td>7/7</td><td>2/2</td><td>1/1</td></tr>
+                <tr><th scope="row">Luna <small>preview.10</small></th><td>7/7</td><td>2/2</td><td>1/1</td></tr>
+                <tr><th scope="row">DeepSeek <small>preview.10</small></th><td>7/7</td><td>2/2</td><td>1/1</td></tr>
+                <tr><th scope="row">Kimi <small>preview.11</small></th><td>7/7</td><td>2/2</td><td>1/1</td></tr>
+              </tbody>
+            </table>
+            <p>All three had independent reviewers. Luna needed a follow-up to launch one. Some handoffs still needed correction.</p>
+            <details>
+              <summary>What the reviewers caught</summary>
+              <p><strong>Codex CLI · Luna</strong> had a fresh reviewer who flagged thin test coverage. A suspected cleanup bug didn’t reproduce.</p>
+              <p><strong>OpenCode · DeepSeek</strong> had nine passing tests. Its reviewer spotted a fixed delay that could miss an overlap. The lead switched to waiting for the request body.</p>
+              <p><strong>OpenCode · Kimi</strong> started with nine of ten tests passing. The reviewer spotted a trailing space that HTTP stripped from a header. Kimi fixed the test. Both OpenCode leads reused their reviewer. Fresh context was unconfirmed.</p>
+            </details>
+            <details>
+              <summary>What still needs a person</summary>
+              <p>Check the handoff against the work. Luna and Kimi initially claimed a save without proof. DeepSeek missed a review attempt and Kimi misstated who owned the review. Durable saves and reconnecting a worker across hosts remain unverified.</p>
+              <p>These three runs cover one in-memory service. When we simulated a lost reply after writing a slip, the retry wrote a second one. The checks give no exactly-once guarantee for printing or payment.</p>
+            </details>
+            <details>
+              <summary>Replay the checks without a model</summary>
+              <p>Inspect the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders">saved code and checks</a>. From the website repository root, use Node.js 22.22+ with local HTTP allowed.</p>
+              <pre><code>node examples/factory-orders/replay.mjs</code></pre>
+              <p>The replay checks the starter’s expected failures, the control and the three fixes. It does not rerun agent sessions.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <div class="wrap ending">
+        <p>You decide what ships.</p>
+        <a class="button" href="/codebyben-factory-0.1.0-preview.11.zip" download>Download preview.11 <span aria-hidden="true">↓</span></a>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="/"><span aria-hidden="true">⌁</span>CodeByBen</a>
+        <a href="/docs">Directory</a>
+        <a href="/plugin">CodeByBen 2.0.0</a>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      </div>
+    </footer>
+  </body>
+</html>

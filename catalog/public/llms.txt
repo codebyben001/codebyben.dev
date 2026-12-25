@@ -27,6 +27,12 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 - https://codebyben.dev/docs
 - https://codebyben.dev/llms.txt
 
+## Factory preview
+
+Factory is a separate download with three Markdown skills for making a change, requesting an independent review and handing off work. The install guide includes results from the synthetic orders project.
+
+- https://codebyben.dev/factory-kit
+
 ## Samples
 
 - https://codebyben.dev/

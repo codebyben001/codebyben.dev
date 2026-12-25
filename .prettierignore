@@ -10,6 +10,8 @@ worker-configuration.d.ts
 public/og
 public/apple-touch-icon.png
 catalog/public
+# Byte-exact inputs and outputs for the published orders replay.
+examples/factory-orders/fixtures
 product/codebyben/assets/review.html
 skills/codebyben/assets/review.html
 plugins/codebyben-skills/skills/codebyben/assets/review.html

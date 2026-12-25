@@ -1,0 +1,320 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/_astro/ibm-plex-mono-latin-400-normal.B6RhGwqP.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #f3ead6;
+  --sheet: #fcf7ed;
+  --ink: #211a14;
+  --soft: #584c3f;
+  --accent: #914011;
+  --rule: #c8bba4;
+  --gold: #f6be57;
+  --night: #1c1814;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "IBM Plex Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #251f19;
+    --sheet: #1b1815;
+    --ink: #fff3da;
+    --soft: #d3c7b6;
+    --accent: #ffc372;
+    --rule: #5a4f43;
+  }
+}
+
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.53 "Instrument Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { width: min(91%, 72rem); margin-inline: auto }
+.wrap > * { min-width: 0 }
+h1, h2, p, ul, ol, dl, dd, blockquote, pre { margin: 0 }
+h1, h2, .ending p {
+  font: 400 clamp(3rem, 5.3vw, 4.65rem)/.99 var(--serif);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: .23em;
+  text-decoration-thickness: .075em;
+}
+a:hover, summary:hover { color: var(--accent) }
+:where(a, summary):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+:target { scroll-margin-block: 1.25rem }
+main:focus { outline: none }
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  padding: .6rem 1rem;
+  background: var(--paper);
+  transform: translateY(-180%);
+}
+.skip:focus { transform: none }
+header, footer {
+  background: var(--night);
+  color: #fff5e3;
+  --accent: var(--gold);
+}
+nav, footer .wrap, .actions, .ending {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem clamp(1.4rem, 3.2vw, 2.8rem);
+}
+nav, footer .wrap { padding-block: .82rem; font-size: .96rem }
+nav a, footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.8rem;
+  text-decoration: none;
+  gap: .26em;
+  font-weight: 500;
+}
+.brand {
+  margin-inline-end: auto;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.brand span { color: var(--gold); font: 400 1.4em/1 system-ui }
+.label, .meta, code, td, small, caption {
+  font: 400 .86rem/1.55 var(--mono);
+}
+.label {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .085em;
+  font-size: .8rem;
+}
+.edition { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem }
+.edition span { display: inline-flex; align-items: center; gap: inherit; text-transform: none; letter-spacing: .02em }
+.edition span::before { content: ""; width: 2.7rem; border-top: 1px solid }
+
+.intro, .columns, .skills { display: grid; align-items: start }
+.intro {
+  grid-template-columns: 47% 53%;
+  align-items: center;
+  padding-block: clamp(2.4rem, 4vw, 4rem);
+}
+h1 { margin: .06em 0 .17em -.025em; font-size: clamp(7rem, 14.8vw, 12.5rem); line-height: .96; letter-spacing: -.05em }
+.lead {
+  max-width: 33ch;
+  font-size: clamp(1.25rem, 1.85vw, 1.56rem);
+  line-height: 1.33;
+  letter-spacing: -.022em;
+  text-wrap: pretty;
+}
+.rails { display: block; width: 100%; pointer-events: none }
+.actions { margin: 2rem 0 1rem; gap: .75rem 1.7rem; font-size: 1rem }
+.actions > a { display: inline-flex; align-items: center; gap: .5em; min-height: 2.8rem }
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  color: #221506;
+  background: var(--gold);
+  border: 1.5px solid #342311;
+  border-radius: .35rem;
+  box-shadow: 0 3px 0 #342311;
+  padding: .92rem 1.35rem;
+  font: 650 1.06rem/1.3 "Instrument Sans", system-ui, sans-serif;
+  letter-spacing: -.01em;
+  text-decoration: none;
+}
+.button:hover { color: #221506; background: #ffcf77 }
+.button:active { transform: translateY(2px); box-shadow: 0 1px 0 #342311 }
+.button:focus-visible { outline-color: var(--ink) }
+.meta { color: var(--soft); font-size: .79rem }
+.meta a { font-weight: 400 }
+
+.skills {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--ink);
+  padding-block: 2.35rem 3.5rem;
+  gap: clamp(1.25rem, 4vw, 4rem);
+}
+.skills h2 {
+  display: flex;
+  align-items: baseline;
+  gap: .85rem;
+  font-size: clamp(2.3rem, 3.6vw, 3rem);
+  letter-spacing: -.025em;
+}
+.skills p { max-width: 36ch; margin-top: .9rem; color: var(--soft); font-size: 1.04rem }
+.paper { background: var(--sheet) }
+.columns {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2.5rem, 7vw, 7rem);
+  padding-block: clamp(4rem, 7vw, 6.7rem);
+}
+.columns h2 { margin: .28em 0 .35em }
+.columns p:not(.label) { color: var(--soft); max-width: 56ch }
+.columns p + p { margin-top: 1em }
+.columns > :first-child p { max-width: 35ch }
+.columns p a, .instructions a, .receipt { color: var(--ink) }
+.columns a:hover { color: var(--accent) }
+ol { padding-left: 1.65rem }
+ol > li { padding-left: .4rem; margin-bottom: 1.5rem }
+ol > li::marker { font: 400 1rem/1.6 var(--mono); color: var(--accent) }
+strong { font-weight: 650 }
+code { font-size: .91rem }
+.folders {
+  list-style: none;
+  margin-top: .8rem;
+  padding: .18rem 0 .18rem 1.25rem;
+  border-left: 2px solid var(--accent);
+}
+dl { margin-top: 1rem; font-size: 1rem }
+dl div { display: flex; gap: 0 1rem; flex-wrap: wrap; padding: .3rem 0 }
+dt { width: 6rem; font-weight: 600 }
+dd { min-width: 0 }
+details { border-top: 1px solid var(--rule) }
+details:last-child { border-bottom: 1px solid var(--rule) }
+summary { cursor: pointer; font-weight: 600; padding-block: 1.02rem; font-size: 1.04rem }
+summary::marker { color: var(--accent) }
+details[open] { padding-bottom: 1.3rem }
+details p { font-size: 1.01rem }
+.digest, pre {
+  display: block;
+  background: var(--paper);
+  margin: .9rem 0 0;
+  padding: .85rem 1rem;
+  user-select: all;
+}
+blockquote {
+  font: 400 clamp(1.8rem, 2.45vw, 2.28rem)/1.2 var(--serif);
+  letter-spacing: -.01em;
+  border-left: .2rem solid var(--accent);
+  padding-left: 1.45rem;
+  margin-bottom: 1.5rem;
+  text-wrap: pretty;
+}
+.results {
+  background: #193329;
+  color: #fff4dc;
+  --ink: #fff4dc;
+  --accent: #ffcb71;
+  --soft: #e2e6d7;
+  --rule: #647669;
+  --paper: #0e241c;
+}
+.receipt { display: inline-block; margin-top: 1rem; padding-block: .5rem }
+table { border-collapse: collapse; margin-bottom: 1.8rem }
+caption { color: var(--accent); margin-bottom: .7rem; text-align: left }
+th, td { padding: .85rem .25rem; text-align: center; border-bottom: 1px solid var(--rule) }
+th { font-weight: 600; font-size: 1rem; line-height: 1.3 }
+th:first-child { width: 39%; padding-left: 0; text-align: left }
+td { font-size: 1rem }
+small { color: var(--soft); font-size: .78rem; display: inline-block }
+.results details:first-of-type { margin-top: 1.5rem }
+.results pre { margin-bottom: 1rem; line-height: 1.1 }
+.ending { padding-block: clamp(3.2rem, 6vw, 5rem); justify-content: space-between; gap: 1.8rem }
+footer .wrap { padding-block: 1.75rem }
+
+@media (max-width: 58rem) {
+  body { font-size: 1.05rem }
+  .columns { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2rem }
+  .skills h2 { gap: .55rem }
+  .skills p { font-size: 1rem }
+  .actions { gap: .75rem 1.15rem }
+  .actions a { font-size: .96rem }
+  .button { padding: .85rem 1.1rem }
+  .meta { font-size: .75rem }
+  .intro { grid-template-columns: 51% 49% }
+  .label { font-size: .77rem }
+  th, td { font-size: .94rem }
+  small { display: block }
+}
+@media (max-width: 46rem) {
+  .wrap { width: min(89%, 34rem) }
+  nav.wrap, footer .wrap { width: 91%; font-size: .91rem; gap: 0 1.15rem }
+  nav { padding-block: .48rem }
+  .brand { font-size: 1.24rem }
+  .intro, .columns, .skills { grid-template-columns: minmax(0, 1fr) }
+  .intro { padding-block: 2.6rem .8rem }
+  h1 { font-size: min(34vw, 9.5rem); margin-block: .1em .2em }
+  .lead { max-width: 35ch; font-size: clamp(1.18rem, 4.6vw, 1.4rem) }
+  .actions { margin: 1.55rem 0 .92rem; gap: .4rem 1.1rem }
+  .rails { width: min(95%, 23rem); margin: .45rem auto 0 }
+  .skills { padding-block: 1.9rem 2.7rem; gap: 1.75rem }
+  .skills h2 { font-size: 2.4rem; gap: .85rem }
+  .skills p { margin-top: .65rem; max-width: 45ch }
+  .columns { padding-block: 3.3rem; gap: 1.85rem }
+  .columns h2 { font-size: 3.25rem; margin: .35em 0 }
+  .columns > :first-child p { max-width: 49ch }
+  .columns h2 br { display: none }
+  blockquote { padding-left: 1rem }
+  ol { padding-left: 1.3rem }
+  ol > li { padding-left: .2rem }
+  dl div { gap: 0 .5rem }
+  dt { width: 5.7rem }
+  .results .columns { gap: 1rem }
+  .ending p { font-size: clamp(2.6rem, 10.6vw, 3.55rem) }
+  .ending { gap: 1.4rem }
+  footer .wrap { padding-block: 1.35rem; gap: 0 1rem }
+  footer .brand { width: 100% }
+}
+@media (max-width: 26rem) {
+  nav.wrap, footer .wrap { font-size: .84rem; column-gap: .85rem }
+  nav .brand { font-size: 1.08rem; gap: .14rem }
+  .actions a { font-size: .92rem }
+  .actions .button { padding: .86rem .94rem }
+  .actions { column-gap: .95rem }
+  .meta { font-size: .74rem }
+  .label { font-size: .73rem }
+  .edition { gap: .65rem }
+  .edition span::before { width: 2rem }
+  th, td { font-size: .87rem; padding-inline: .12rem }
+  small { font-size: .72rem }
+  th:first-child { width: 34% }
+  .digest, pre { padding-inline: .65rem }
+  .columns h2 { font-size: 2.9rem }
+}
+@media (max-width: 22rem) {
+  nav.wrap, footer .wrap { column-gap: .7rem; font-size: .82rem }
+  nav .brand span { display: none }
+  .actions .button { padding-inline: .75rem }
+  .actions { column-gap: .75rem }
+  .actions a { font-size: .875rem }
+  .meta { font-size: .69rem }
+  .edition { gap: .56rem }
+  .edition span::before { width: 1.6rem }
+  .label { font-size: .71rem }
+  .columns h2 { font-size: 2.7rem }
+  dt { width: 100% }
+  th, td { font-size: .8rem }
+  .results summary { font-size: .97rem }
+}
+@media (forced-colors: active) {
+  .button { border: 2px solid LinkText; box-shadow: none }
+  .rails { opacity: .8 }
+}

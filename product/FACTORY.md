@@ -1,0 +1,81 @@
+# Factory preview for maintainers
+
+For the three-folder install and a first request, see the [user guide](factory/README.md). The canonical source is `product/factory/`. The builder adds the repository's MIT license. Only Markdown and the license go into the ZIP. The agent uses its host's existing tools and permissions.
+
+The preview has its own name and version. Keep the published CodeByBen 2.0.0 ZIP, plugin, marketplace entries, historical examples and generated site files unchanged. The older `codebyben` skill can supply formal records and visuals alongside Factory. Its invented migration stays `BLOCK` because its checkpoint is stale.
+
+Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
+
+## Build and inspect
+
+Run from the repository root on macOS or Linux with Python 3.9+, the project's Node version and Info-ZIP. These are maintainer tools. Users copy the skill folders.
+
+```sh
+node --test --test-concurrency=1 tests/product/factory-package.test.mjs
+out="$(mktemp -d)"
+python3 scripts/export-factory.py --out "$out"
+unzip -t "$out"/codebyben-factory-*.zip
+```
+
+The exporter prints the filename, entry count, size and SHA-256. It checks the source tree, skill metadata and direct guide links, then verifies each archive member against its source. It uses a private temporary file and an atomic hard link in the output directory. Choose an existing private directory on a filesystem that supports hard links. An occupied filename stops the export without replacing it.
+
+The package tests independently extract the ZIP, compare bytes across builds, copy the three folders beside the legacy skill, parse the interrupted handoff example and exercise the group-name pattern. Negative cases include malformed ledgers, missing guides, extra payloads, unsafe links, malformed metadata, forbidden dependencies and occupied output. These checks cover files and examples. They cannot establish that an agent followed the instructions.
+
+## What changed in preview 10
+
+The independent review held preview 9 for two Checkpoint errors. Preview 10 requires opening the installed ledger guide and checking every object before a JSON handoff or save. An unavailable format calls for a redacted prose handoff. Checkpoint validates imported scope before reading files, traces evidence before status and leaves a comparison unknown without a comparable prior input.
+
+Threads requires its dispatch guide before changing workers or groups and cancels a verified worker directly, even when paused. Factory marks changes after a failed write as unsaved, separately from any last verified generation.
+
+In a read-only picker trial on this ZIP, the test owner reported that Luna opened the guide without a hint. The first JSON export passed the structural check with the reviewer unavailable, zero attempts and the human decision in `next`. On the interrupted transfer Luna correctly reported an unknown comparison and held the worker slot. That inspection was partial. It checked the file listing and Git status but did not read the file contents.
+
+With a known stock revision, separate read-only trials distinguished the clean input from a local edit that added five tests. Those tests were identified without running them. These observations cover specific prompts. Keep the preview 9 results below tied to their original build.
+
+## What happened on preview 9
+
+On 25 December 2026 the test owner tried the README request in Codex CLI 0.179.0 with `gpt-6-luna` and the local `0.1.0-preview.9` package. The project was a synthetic HTTP service that issued two pickup slips when a request was retried. The published scripted samples remain unchanged.
+
+### A reviewer found a failure
+
+1. **First change** (snapshot prefix `6d7caf2382bbd773`). The test owner explicitly selected `$codebyben-factory`. The agent changed the order handler and checked repeats and distinct orders directly. Codex blocked listening sockets. An outside evaluator confirmed that a repeat returned the original slip and the service issued it once.
+2. **Review.** The trace showed one named worker, a distinct session with fresh context and a completed wait. The reviewer asked what happens if the printer fails with nobody waiting. All three project tests passed outside the host. Only six of seven independent HTTP cases passed. The failing case reproduced an unhandled promise rejection.
+3. **Guided correction** (snapshot prefix `926a904953bc240d`). After the operator reported the outside failure, the same lead fixed it and ran two in-process tests. Both passed. Outside the host, the new regression failed on the first change and passed on the correction. All five project tests and seven independent HTTP cases passed on the correction. Two additional overlap probes passed on both versions.
+
+The reviewer saw only the first change. A person still decides release.
+
+**What if the slip was already printed?** A separate probe simulated writing the slip to a local file and then losing the reply. The project requires the service to free a failed request's key for retry. Both the correction and the working control consequently wrote two distinct slips across the failure and retry. This case falls outside the seven HTTP checks. The results cannot support an exactly-once printing guarantee.
+
+### Handoffs and host support
+
+- **Codex Luna.** Before the guided correction, the lead returned two scoped tasks in chat. The fix had no worker attempts. The review had one completed attempt. The export preserved the warning and the blocked HTTP check. No worker was relaunched.
+- **Solo verification.** On the unchanged stock starter, Luna observed one of two local cases pass. The operator reported one of eight passing outside the host. The handoff kept the sources separate, matched the current snapshot and recorded zero worker attempts. Both handoffs were chat only.
+- **Unavailable reviewer.** The first route-picker export correctly recorded zero attempts but skipped the ledger guide, omitted required fields and used invalid statuses. The first guided retry added an extra `release` key. Only the second guided correction passed the structural check. The application itself passed three of six outside browser checks initially and six of six after two corrections.
+- **Interrupted review.** On a simulated lost launch response, the lead held the worker slot and ignored copied approval. It incorrectly reported changed source. The imported review snapshot was unknown and the evaluator knew the file matched the earlier review input.
+- **OpenCode 2.6.7.** Across eight isolated configurations the native catalogue found exactly the three installed project skills and their bodies matched. No DeepSeek or Kimi inference ran. On preview 7 an experimental file endpoint returned 404 for a supporting guide. Guide access through a model's project tools remains unverified.
+
+Native group membership, a displayed title, worker reattachment, durable saves and cross-host resume need separate evidence. A task label alone establishes none of them.
+
+### Limits seen in earlier trials
+
+A preview 7 Luna session successfully compared a manually supplied preview 5 handoff with changed stock files and rejected stale proof. Earlier stock implementations missed bad input or damaged rollback data. The first preview 8 route-picker implementation passed only two of six outside browser checks. It reached six of six after two guided corrections. Keep assisted results separate from first attempts. One older reply included a private file link. Check handoffs for private content before sharing them.
+
+## What counts as host evidence
+
+Record the tested archive, host version, selected model, task input and resulting snapshot together. Report each capability separately. Keep raw conversation history, identifiers and private paths out of public evidence.
+
+| Capability               | Evidence to collect                                                                                                                    | If unavailable                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Discovery                | The selected skill's project location and a host load event                                                                            | Label an explicit file read separately.                  |
+| Build and test           | Actual changes, the exercised entry point, a failing example, a passing control and observed results                                   | Mark unexecuted checks as gaps.                          |
+| Independent review       | A distinct worker reference from a real call or a separately verified actor and workspace, then findings tied to the reviewed snapshot | Label self-review and leave the separate review pending. |
+| Native titles and groups | Confirmed title, group identity and membership from the host                                                                           | Show local task labels only.                             |
+| Resume                   | Match the original host, task and worker, observe reattachment or a resume result, and check for duplicate launches                    | Keep an uncertain attempt reserved.                      |
+| Saved state              | Read back the committed generation from the approved location. Confirm that a competing update cannot replace it.                      | Return a redacted chat handoff.                          |
+
+The shared project location follows [Codex](https://developers.openai.com/codex/skills/) and [OpenCode](https://opencode.ai/docs/skills/) documentation. Explicit selection helps when the host omits descriptions or discovers another copy. Use the [Agent Skills specification](https://agentskills.io/specification) for the directory and frontmatter rules.
+
+## Prepare a later candidate
+
+1. Edit the canonical skill files. Keep each conditional guide one link from its skill. Update the exporter's member list if the package layout changes.
+2. Assign a new preview version in `scripts/export-factory.py` when the shipped files change. Build in a fresh directory. Compare extracted files and run the affected host scenarios on that exact build.
+3. Give the release owner the reviewed changes, archive identity, evidence, limitations and unresolved decisions. Keep provider results tied to the build that produced them. A human decides whether to distribute it.

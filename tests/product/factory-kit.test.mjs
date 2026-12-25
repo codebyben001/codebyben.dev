@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { ACTIVE_SKILLS, SITE_FILES, SITEMAP_PATHS } from "../../catalog/inventory.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const read = (file) => readFileSync(join(root, file));
+const sha = (data) => createHash("sha256").update(data).digest("hex");
+const page = read("catalog/public/factory-kit.html").toString();
+const archive = "codebyben-factory-0.1.0-preview.11.zip";
+const digest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
+
+test("the public Factory download is the audited export, separate from CodeByBen 2.0.0", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-download-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  execFileSync("python3", ["scripts/export-factory.py", "--out", out], { cwd: root });
+  const published = read(`catalog/public/${archive}`);
+  assert.equal(sha(published), digest);
+  assert.deepEqual(published, readFileSync(join(out, archive)));
+  assert.deepEqual(
+    readdirSync(join(root, "catalog/public"), { recursive: true })
+      .filter((f) => f.endsWith(".zip"))
+      .sort(),
+    [archive, "codebyben.zip"],
+  );
+  assert.ok(SITE_FILES.some((item) => item.file === archive && item.href === `/${archive}`));
+  assert.equal(
+    sha(read("catalog/public/codebyben.zip")),
+    "154b9bb9ab37d94b66c1488038378c72379a49dafbb0ad79950c556a98408d1b",
+  );
+  assert.deepEqual(
+    ACTIVE_SKILLS.map((skill) => skill.name),
+    ["codebyben"],
+  );
+  assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
+});
+
+test("the static kit page uses the packaged install, request and versioned links", () => {
+  assert.ok(SITEMAP_PATHS.includes("/factory-kit"));
+  assert.match(page, /rel="canonical" href="https:\/\/codebyben\.dev\/factory-kit"/);
+  assert.doesNotMatch(
+    page,
+    /<script\b|first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i,
+  );
+  const links = [...page.matchAll(/href="([^"]+\.zip)"/g)].map((match) => match[1]);
+  assert.ok(links.length);
+  assert.deepEqual([...new Set(links)], [`/${archive}`]);
+  assert.ok(page.includes(digest));
+  const readme = read("product/factory/README.md").toString();
+  const request = readme.match(/^> (Use codebyben-factory\..+)$/m)[1];
+  assert.ok(page.replace(/\s+/g, " ").includes(request));
+  for (const token of ["$codebyben-factory", "@codebyben-factory", ".agents/skills/"]) {
+    assert.ok(readme.includes(token) && page.includes(token), token);
+  }
+  for (const dir of readdirSync(join(root, "product/factory/skills"))) {
+    assert.ok(page.includes(`<code>${dir}</code>`));
+  }
+  assert.ok(page.includes("codebyben001/codebyben.dev/tree/main/product/factory"));
+  const image = read("catalog/public/og/factory-kit.png");
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+});
+
+test("the matrix keeps the two preview.10 runs distinct from preview.11", () => {
+  const rows = [...page.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1);
+  assert.deepEqual(
+    rows.map((row) =>
+      row[1]
+        .replace(/<[^>]*>/g, " ")
+        .trim()
+        .replace(/\s+/g, " "),
+    ),
+    [
+      "Starter 3/7 0/2 0/1",
+      "Control 7/7 2/2 1/1",
+      "Luna preview.10 7/7 2/2 1/1",
+      "DeepSeek preview.10 7/7 2/2 1/1",
+      "Kimi preview.11 7/7 2/2 1/1",
+    ],
+  );
+  assert.ok(page.includes("node examples/factory-orders/replay.mjs"));
+  assert.ok(page.includes("You decide what ships."));
+});
+
+test("the public replay runs the original implementations and independent checks", () => {
+  // The evaluator identified software by hashing its sorted filename-to-SHA-256 mapping.
+  const hash = (file) => sha(read(`examples/factory-orders/fixtures/${file}`));
+  const expected = {
+    starter: "b8c5f6fb5f4cfa8ec533ea0fe3f277be134e75e948fc96a7771c670f5a9df508",
+    control: "b24ee720969e25ad52527e025163f75345cb82b293e4f68c07b7f293bc4973f1",
+    luna: "55cfaeba52d34a58302663481abda342462c31584ccecf685fbafeda21d8f029",
+    deepseek: "b172c1a79389ecfb44fe31a2d9ad230ab78fff94a38b1e427082370e5a6fc673",
+    kimi: "7d129152d05de5bd8526247b369affb01af7b93aeccf8e08fed56127aed22910",
+  };
+  for (const [name, identity] of Object.entries(expected)) {
+    const files = {
+      "orders.mjs": hash(`${name}/orders.mjs`),
+      "orders.test.mjs": hash(`${name === "control" ? "starter" : name}/orders.test.mjs`),
+      "server.mjs": hash("starter/server.mjs"),
+    };
+    assert.equal(sha(JSON.stringify(files)), identity, name);
+  }
+  const checks = {
+    http: "78554272fac9eda4def3fa34b79b4b19dcd2b1e96de887b521f9e845b9ba19ae",
+    overlap: "83179ded68056cd5e533ba7d29941f45bbdc7853412890e030b670f59afd2b94",
+    "shop-pair": "54f9c97a3ed4b97e6a3dca2caafe0290a2eb2856e1ac91b92607c4902d6cb04b",
+    "lost-reply": "f7a3d664d6fa5814337411b549837865aef498789a396b3231dcd79b0dc5dbf5",
+  };
+  for (const [name, digest] of Object.entries(checks)) {
+    assert.equal(hash(`checks/${name}.mjs`), digest, name);
+  }
+  const result = execFileSync(process.execPath, ["examples/factory-orders/replay.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 90000,
+  });
+  for (const name of ["Luna .10", "DeepSeek .10", "Kimi .11"]) {
+    const row = result.split("\n").find((line) => line.includes(name));
+    assert.match(row, /7\/7.*2\/2.*1\/1.*2 slips/);
+  }
+});

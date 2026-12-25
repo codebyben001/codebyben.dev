@@ -145,7 +145,7 @@ export const ORIGINAL_SITEMAP_PATHS = [
   "/agents/hitch",
 ];
 
-export const SITEMAP_PATHS = [...ORIGINAL_SITEMAP_PATHS, "/docs"];
+export const SITEMAP_PATHS = [...ORIGINAL_SITEMAP_PATHS, "/docs", "/factory-kit"];
 
 export const PATH_TOOLS = [
   "ctxpack",
@@ -263,10 +263,15 @@ export const DEMO_LIMIT_LINES = [
 ];
 
 export const SITE_FILES = [
+  {
+    label: "Factory skills 0.1.0-preview.11 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.11.zip",
+    file: "codebyben-factory-0.1.0-preview.11.zip",
+  },
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
   { label: "Benchmark results", href: "/benchmarks.json", file: "benchmarks.json" },
   { label: "Checkout script", href: "/setup-checkouts.sh", file: "setup-checkouts.sh" },
-  { label: "Factory install script", href: "/install.sh", file: "install.sh" },
+  { label: "Legacy Factory CLI installer", href: "/install.sh", file: "install.sh" },
   { label: "Agent index", href: "/llms.txt", file: "llms.txt" },
   { label: "Element names", href: "/elements.txt", file: "elements.txt" },
   { label: "Sitemap index", href: "/sitemap-index.xml", file: "sitemap-index.xml" },
@@ -640,9 +645,9 @@ export function llmsText(origin = siteOrigin()) {
     (item) =>
       `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}. Source: ${item.github}`,
   ).join("\n");
-  const samples = SITEMAP_PATHS.filter((path) => path !== "/docs")
-    .map((path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`)
-    .join("\n");
+  const samples = ORIGINAL_SITEMAP_PATHS.map(
+    (path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`,
+  ).join("\n");
   const repos = OWNER_REPOS.map((item) => `- ${item.href}\n- ${item.readme}`).join("\n");
   const hosts = EXAMPLE_HOSTS.map((item) => `- ${item.href}`).join("\n");
   const limits = DEMO_LIMIT_LINES.map((item) => `- ${item}`).join("\n");
@@ -669,6 +674,12 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 - ${siteUrl("/docs", origin)}
 - ${siteUrl("/llms.txt", origin)}
+
+## Factory preview
+
+Factory is a separate download with three Markdown skills for making a change, requesting an independent review and handing off work. The install guide includes results from the synthetic orders project.
+
+- ${siteUrl("/factory-kit", origin)}
 
 ## Samples
 

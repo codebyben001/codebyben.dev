@@ -146,7 +146,8 @@ test.describe("catalog layout", () => {
   const routes = catalogRoutes();
 
   test("sitemap lists the catalog routes", () => {
-    expect(routes).toHaveLength(52);
+    expect(routes).toHaveLength(53);
+    expect(routes).toContain("/factory-kit");
     expect(routes).toContain("/docs");
     expect(routes).toContain("/hitch");
     expect(routes).toContain("/tracecanvas");

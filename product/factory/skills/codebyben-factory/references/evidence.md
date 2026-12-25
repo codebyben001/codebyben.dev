@@ -1,0 +1,18 @@
+# Evidence jobs
+
+Use the installed `codebyben` skill for an explicitly requested CodeByBen record, visual or formal readiness decision when available. Apply its contract to the selected snapshot. Its evidence jobs stop at their own boundaries. Keep implementation and thread actions separate.
+
+For an inline answer without that skill, use the relevant rows below. Keep observed facts, worker reports, inferences and proposals distinct.
+
+| Request           | What to return                                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Plan a spec       | Map each requirement to a source, task, dependency and acceptance example. Cite both sides of any conflict.                 |
+| Review a change   | Trace changed behavior to an affected caller. Give a relative location, consequence and reproduction for each finding.      |
+| Verify readiness  | Account for review, retained cases, correctness, checkpoint and proof on the same snapshot. Explain any inapplicable check. |
+| Compare results   | Match cases by stable identity. Show regressions, improvements and missing cases even when totals tie.                      |
+| Inspect actions   | Compare authorized actions with observed attempts and effects. Flag unexpected access and unknown effects.                  |
+| Resume a decision | Group repeated blockers by cause, carry forward answered decisions and name the next decision owner.                        |
+
+An observed stop, required failure or stale required checkpoint is `BLOCK`. Missing, stale or reported-only proof is `INCOMPLETE`. Otherwise describe the observed result. Reserve `READY_FOR_REVIEW` for the installed Verify job with complete current evidence. If a requested formal record or visual is unavailable, state that gap and give the inline evidence.
+
+The published migration example is invented and scripted. Its stale checkpoint keeps the decision `BLOCK` even if the checker passes. No live model was scored on that sample.
