@@ -268,6 +268,11 @@ export const SITE_FILES = [
     href: "/codebyben-factory-0.1.0-preview.11.zip",
     file: "codebyben-factory-0.1.0-preview.11.zip",
   },
+  {
+    label: "Factory skill discovery index",
+    href: "/.well-known/skills/index.json",
+    file: ".well-known/skills/index.json",
+  },
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
   { label: "Benchmark results", href: "/benchmarks.json", file: "benchmarks.json" },
   { label: "Checkout script", href: "/setup-checkouts.sh", file: "setup-checkouts.sh" },

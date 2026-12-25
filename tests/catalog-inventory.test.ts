@@ -51,6 +51,7 @@ describe("catalog inventory", () => {
     for (const [file, label] of [
       ["install.sh", "Legacy Factory CLI installer"],
       ["codebyben-factory-0.1.0-preview.11.zip", "Factory skills 0.1.0-preview.11 (ZIP)"],
+      [".well-known/skills/index.json", "Factory skill discovery index"],
     ]) {
       const href = `/${file}`;
       expect(SITE_FILES.filter((item) => item.href === href)).toEqual([{ href, file, label }]);

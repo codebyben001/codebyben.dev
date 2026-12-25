@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -145,16 +146,118 @@ def write_archive(folder, data):
         os.unlink(temporary, dir_fd=folder)
 
 
+
+def discovery_members(members):
+    """The Vercel well-known index exposes exactly the reviewed skill files."""
+    output = {}
+    entries = []
+    for skill, guides in sorted(SKILLS.items()):
+        files = sorted(guides | {"SKILL.md"})
+        prefix = f"skills/{skill}/"
+        # sources() has already validated this exact frontmatter and all
+        # guide links. Do not copy the packaged README, license or other files.
+        description = members[prefix + "SKILL.md"].decode().splitlines()[2][len("description: ") :]
+        entries.append({"name": skill, "description": description, "files": files})
+        for name in files:
+            output[f"{skill}/{name}"] = members[prefix + name]
+    output["index.json"] = (json.dumps({"skills": entries}, indent=2) + "\n").encode()
+    return output
+
+
+def ensure_directory(folder, name):
+    try:
+        os.mkdir(name, dir_fd=folder)
+    except FileExistsError:
+        pass
+
+
+def check_discovery_tree(folder, prefix, members):
+    # A previous generation may be incomplete but never contain extra or
+    # nonregular entries. Refuse unreviewed output rather than publishing it.
+    expected = {name[len(prefix) :].split("/")[0] for name in members if name.startswith(prefix)}
+    actual = set(os.listdir(folder))
+    if actual - expected:
+        raise ValueError(f"unexpected Factory discovery file in {prefix or 'skills'}")
+    for item in sorted(actual):
+        path = prefix + item
+        if path in members:
+            info = os.stat(item, dir_fd=folder, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError(f"invalid Factory discovery output: {path}")
+        else:
+            with directory(item, folder) as child:
+                check_discovery_tree(child, path + "/", members)
+
+
+def replace_discovery_file(folder, name, data):
+    temporary = f".factory-{secrets.token_hex(12)}.tmp"
+    fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o644, dir_fd=folder)
+    try:
+        with os.fdopen(fd, "w+b") as output:
+            output.write(data)
+            output.seek(0)
+            if output.read() != data:
+                raise ValueError("incomplete discovery write")
+        os.replace(temporary, name, src_dir_fd=folder, dst_dir_fd=folder)
+    finally:
+        try:
+            os.unlink(temporary, dir_fd=folder)
+        except FileNotFoundError:
+            pass
+
+
+def write_discovery_tree(folder, prefix, members):
+    expected = {name[len(prefix) :].split("/")[0] for name in members if name.startswith(prefix)}
+    # Publish the index last, after all listed files are in place.
+    for item in sorted(expected, key=lambda name: (name == "index.json", name)):
+        path = prefix + item
+        if path in members:
+            replace_discovery_file(folder, item, members[path])
+        else:
+            ensure_directory(folder, item)
+            with directory(item, folder) as child:
+                write_discovery_tree(child, path + "/", members)
+
+
+def write_discovery(public_folder, members, archive_bytes):
+    # The static discovery provider and manual package are one release.
+    # A source change without a matching versioned archive fails closed.
+    fd = os.open(ARCHIVE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=public_folder)
+    with os.fdopen(fd, "rb") as published:
+        info = os.fstat(published.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("expected regular versioned Factory archive")
+        if published.read(len(archive_bytes) + 1) != archive_bytes:
+            raise ValueError("versioned Factory archive does not match discovery inputs")
+    output = discovery_members(members)
+    ensure_directory(public_folder, ".well-known")
+    with directory(".well-known", public_folder) as well_known:
+        ensure_directory(well_known, "skills")
+        with directory("skills", well_known) as folder:
+            check_discovery_tree(folder, "", output)
+            write_discovery_tree(folder, "", output)
+    return len(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True, help="existing output directory")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path, help="existing output directory")
+    mode.add_argument(
+        "--well-known-public", type=Path, help="existing catalog public directory"
+    )
     args = parser.parse_args()
     members = sources()
     data = build(members)
-    with directory(args.out) as folder:
-        write_archive(folder, data)
-    print(f"{args.out / ARCHIVE}  {len(members)} files  {len(data)} bytes")
-    print(f"SHA256 {hashlib.sha256(data).hexdigest()}")
+    if args.well_known_public:
+        with directory(args.well_known_public) as folder:
+            count = write_discovery(folder, members, data)
+        print(f"Factory discovery: {count} files match {ARCHIVE}")
+    else:
+        with directory(args.out) as folder:
+            write_archive(folder, data)
+        print(f"{args.out / ARCHIVE}  {len(members)} files  {len(data)} bytes")
+        print(f"SHA256 {hashlib.sha256(data).hexdigest()}")
 
 
 if __name__ == "__main__":

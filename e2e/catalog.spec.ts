@@ -186,6 +186,54 @@ test.describe("catalog layout", () => {
     }
   }
 
+  test("Factory installer command is selectable and discovery matches the reviewed files", async ({
+    page,
+    request,
+  }) => {
+    const prefix = "/.well-known/skills/";
+    const index = await request.get(prefix + "index.json");
+    expect(index.ok()).toBe(true);
+    expect(await index.body()).toEqual(readFileSync("catalog/public" + prefix + "index.json"));
+    const entries = (await index.json()).skills as { name: string; files: string[] }[];
+    expect(entries).toHaveLength(3);
+    const paths = entries.flatMap((entry) =>
+      entry.files.map((file) => prefix + entry.name + "/" + file),
+    );
+    expect(paths).toHaveLength(9);
+    for (const path of paths) {
+      const response = await request.get(path);
+      expect(response.ok()).toBe(true);
+      expect(await response.body()).toEqual(readFileSync("catalog/public" + path));
+      expect((await request.head(path)).ok()).toBe(true);
+    }
+    const command = "npx skills add codebyben.dev";
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const colorScheme of schemes) {
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/factory-kit");
+        await page.getByRole("link", { name: "Install Factory" }).click();
+        const code = page.locator("#install .install-command");
+        await expect(code).toBeVisible();
+        await expect(code).toHaveText(command);
+        await documentFits(page);
+        await commandsStayIntact(page);
+        const manual = page.getByText("Manual ZIP install", { exact: true });
+        await manual.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("link", { name: "preview.11 archive" })).toBeVisible();
+        await expect(
+          page.locator("#install").getByRole("link", { name: "preview.11 archive" }),
+        ).toHaveAttribute("href", "/codebyben-factory-0.1.0-preview.11.zip");
+        const checksum = page.getByText("Check the ZIP’s SHA-256", { exact: true });
+        await checksum.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#install .digest")).toBeVisible();
+        await documentFits(page);
+      }
+    }
+  });
+
   test("Jobs, Docs and Install keep touch targets and copyable command pairs on phones", async ({
     page,
   }) => {

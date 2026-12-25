@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,6 +20,8 @@ const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
 const archive = "codebyben-factory-0.1.0-preview.11.zip";
+const discovery = ".well-known/skills";
+const install = "npx skills add codebyben.dev";
 const digest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
 
 test("the public Factory download is the audited export, separate from CodeByBen 2.0.0", (t) => {
@@ -26,9 +35,17 @@ test("the public Factory download is the audited export, separate from CodeByBen
     readdirSync(join(root, "catalog/public"), { recursive: true })
       .filter((f) => f.endsWith(".zip"))
       .sort(),
-    [archive, "codebyben.zip"],
+    [archive, "codebyben.zip"].sort(),
   );
   assert.ok(SITE_FILES.some((item) => item.file === archive && item.href === `/${archive}`));
+  assert.ok(
+    SITE_FILES.some(
+      (item) => item.file === `${discovery}/index.json` && item.href === `/${discovery}/index.json`,
+    ),
+  );
+  assert.ok(
+    read("catalog/public/docs/index.html").toString().includes(`href="/${discovery}/index.json"`),
+  );
   assert.equal(
     sha(read("catalog/public/codebyben.zip")),
     "154b9bb9ab37d94b66c1488038378c72379a49dafbb0ad79950c556a98408d1b",
@@ -38,6 +55,97 @@ test("the public Factory download is the audited export, separate from CodeByBen
     ["codebyben"],
   );
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
+});
+
+function discoveryFiles(publicDir) {
+  const dir = join(publicDir, discovery);
+  const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  assert.ok(entries.every((entry) => entry.isFile() || entry.isDirectory()));
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1))
+    .sort();
+}
+
+test("well-known discovery is exactly the tested index and nine audited ZIP members", () => {
+  const index = read(`catalog/public/${discovery}/index.json`);
+  assert.equal(sha(index), "0bde5d8863b90f0832c807250f3ec8131d366b2b29abdadb7740726f32ef5844");
+  const parsed = JSON.parse(index);
+  const zip = join(root, "catalog/public", archive);
+  const members = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .filter((name) => name.startsWith("skills/"));
+  const names = ["codebyben-checkpoint", "codebyben-factory", "codebyben-threads"];
+  const expected = names.map((name) => {
+    const prefix = `skills/${name}/`;
+    const files = members
+      .filter((member) => member.startsWith(prefix))
+      .map((member) => member.slice(prefix.length))
+      .sort();
+    const description = execFileSync("unzip", ["-p", zip, prefix + "SKILL.md"], {
+      encoding: "utf8",
+    })
+      .split("\n")[2]
+      .slice("description: ".length);
+    return { name, description, files };
+  });
+  assert.deepEqual(parsed, { skills: expected });
+  const explicit = [
+    "index.json",
+    ...members.map((member) => member.slice("skills/".length)),
+  ].sort();
+  assert.equal(explicit.length, 10);
+  assert.deepEqual(discoveryFiles(join(root, "catalog/public")), explicit);
+  for (const member of members) {
+    const file = member.slice("skills/".length);
+    assert.deepEqual(
+      read(`catalog/public/${discovery}/${file}`),
+      execFileSync("unzip", ["-p", zip, member]),
+      member,
+    );
+  }
+});
+
+test("discovery generator replaces only reviewed files and refuses drift or unlisted outputs", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-discovery-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const versioned = join(out, archive);
+  const zip = read(`catalog/public/${archive}`);
+  const original = Buffer.from("synthetic previous download");
+  const index = join(out, discovery, "index.json");
+  const extra = join(out, discovery, ".unlisted.txt");
+  const command = () =>
+    execFileSync("python3", ["scripts/export-factory.py", "--well-known-public", out], {
+      cwd: root,
+      stdio: "pipe",
+    });
+  writeFileSync(versioned, zip);
+  command();
+  assert.deepEqual(discoveryFiles(out), discoveryFiles(join(root, "catalog/public")));
+  for (const file of discoveryFiles(out)) {
+    assert.deepEqual(
+      readFileSync(join(out, discovery, file)),
+      read(`catalog/public/${discovery}/${file}`),
+    );
+  }
+  writeFileSync(index, original);
+  command();
+  const expected = readFileSync(index);
+  assert.deepEqual(expected, read(`catalog/public/${discovery}/index.json`));
+  writeFileSync(versioned, original);
+  assert.throws(command, /versioned Factory archive does not match discovery inputs/);
+  assert.deepEqual(readFileSync(index), expected);
+  writeFileSync(versioned, zip);
+  writeFileSync(extra, original);
+  assert.throws(command, /unexpected Factory discovery file/);
+  assert.deepEqual(readFileSync(extra), original);
+  assert.deepEqual(readFileSync(index), expected);
+  rmSync(extra);
+  rmSync(index);
+  symlinkSync(versioned, index);
+  assert.throws(command, /invalid Factory discovery output/);
+  assert.deepEqual(readFileSync(versioned), zip);
 });
 
 test("the static kit page uses the packaged install, request and versioned links", () => {
@@ -50,7 +158,16 @@ test("the static kit page uses the packaged install, request and versioned links
   const links = [...page.matchAll(/href="([^"]+\.zip)"/g)].map((match) => match[1]);
   assert.ok(links.length);
   assert.deepEqual([...new Set(links)], [`/${archive}`]);
+  assert.ok(page.includes(`href="/${discovery}/index.json"`));
+  assert.ok(page.includes(`<pre class="install-command"><code>${install}</code></pre>`));
   assert.ok(page.includes(digest));
+  assert.match(page, /Node\.js 22\.20\.0 or newer/);
+  assert.match(page, /Vercel/);
+  assert.match(page, /project scope/);
+  assert.match(page, /Manual ZIP install/);
+  for (const doc of ["README.md", "catalog/README.md", "product/FACTORY.md"]) {
+    assert.ok(read(doc).toString().includes(install), doc);
+  }
   const readme = read("product/factory/README.md").toString();
   const request = readme.match(/^> (Use codebyben-factory\..+)$/m)[1];
   assert.ok(page.replace(/\s+/g, " ").includes(request));

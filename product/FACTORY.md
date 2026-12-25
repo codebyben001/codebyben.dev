@@ -4,11 +4,21 @@ For the three-folder install and a first request, see the [user guide](factory/R
 
 The preview has its own name and version. Keep the published CodeByBen 2.0.0 ZIP, plugin, marketplace entries, historical examples and generated site files unchanged. The older `codebyben` skill can supply formal records and visuals alongside Factory. Its invented migration stays `BLOCK` because its checkpoint is stale.
 
+## Factory preview
+
+[Factory](https://codebyben.dev/factory-kit) is a separate three-skill kit for coding agents. With Node.js 22.20.0 or newer, the optional Vercel skills CLI installs it into your project:
+
+```sh
+npx skills add codebyben.dev
+```
+
+Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. You can also [download and inspect the versioned ZIP](https://codebyben.dev/codebyben-factory-0.1.0-preview.11.zip) and copy its three skill folders manually. No Factory runtime is installed.
+
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
 ## Build and inspect
 
-Run from the repository root on macOS or Linux with Python 3.9+, the project's Node version and Info-ZIP. These are maintainer tools. Users copy the skill folders.
+Run from the repository root on macOS or Linux with Python 3.9+, the project's Node version and Info-ZIP. These are maintainer tools. Users may copy the skill folders or use the optional installer above.
 
 ```sh
 node --test --test-concurrency=1 tests/product/factory-package.test.mjs
@@ -18,6 +28,8 @@ unzip -t "$out"/codebyben-factory-*.zip
 ```
 
 The exporter prints the filename, entry count, size and SHA-256. It checks the source tree, skill metadata and direct guide links, then verifies each archive member against its source. It uses a private temporary file and an atomic hard link in the output directory. Choose an existing private directory on a filesystem that supports hard links. An occupied filename stops the export without replacing it.
+
+The catalog builder generates the well-known skills index and its nine Markdown files from the same validated inputs as the pinned ZIP. The tests compare the discovery files with that audited ZIP and retain the separate CodeByBen 2.0.0 ZIP.
 
 The package tests independently extract the ZIP, compare bytes across builds, copy the three folders beside the legacy skill, parse the interrupted handoff example and exercise the group-name pattern. Negative cases include malformed ledgers, missing guides, extra payloads, unsafe links, malformed metadata, forbidden dependencies and occupied output. These checks cover files and examples. They cannot establish that an agent followed the instructions.
 

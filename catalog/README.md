@@ -18,6 +18,16 @@ Serve `catalog/public` locally. Pretty URLs such as `/hold` need a server that m
 
 `/docs` lists instructions, source, samples and demo limits. Use `/guide` after install. Use `/skills` for the six jobs in one skill.
 
+## Factory preview
+
+[Factory](https://codebyben.dev/factory-kit) is a separate three-skill kit for coding agents. With Node.js 22.20.0 or newer, the optional Vercel skills CLI installs it into your project:
+
+```sh
+npx skills add codebyben.dev
+```
+
+Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. You can also [download and inspect the versioned ZIP](https://codebyben.dev/codebyben-factory-0.1.0-preview.11.zip) and copy its three skill folders manually. No Factory runtime is installed.
+
 ## Maintainer
 
 Each listed tool has a walkthrough at `/<tool>`, a board at `/docs/<tool>`, and a skill at `/agents/<tool>` and `/skills/<tool>/SKILL.md`. TraceCanvas walkthrough is `/docs/tracecanvas`, with the canvas at `/tracecanvas`. Historical v1 skill files remain reachable until the later site map. CtxPack is precomputed only. Foundry is mock, without test execution. AgentScope is synthetic, with mock model-step replay only. PlugKit is read-only, with a keyword classifier. Redline uses bundled demo agents only. EvalBench is mock. TraceCanvas runs no tests. The other tools are local. GET `https://ctxpack.codebyben.dev/api/pack` and GET `https://plugkit.codebyben.dev/mcp` return 405 because those are protocol endpoints. Hosts are not invented from tool names. Live URL checks stay separate from `node catalog/build-pages.mjs`.

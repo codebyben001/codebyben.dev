@@ -54,6 +54,14 @@ const origin = siteOrigin();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const discovery = spawnSync("python3", ["scripts/export-factory.py", "--well-known-public", root], {
+  cwd: repoRoot,
+  encoding: "utf8",
+});
+if (discovery.status !== 0) {
+  throw new Error(discovery.stderr || discovery.stdout || "Factory discovery generation failed");
+}
+
 const benchmarks = JSON.parse(readFileSync(join(root, "benchmarks.json"), "utf8"));
 
 const tools = [

@@ -14,6 +14,16 @@ The published samples are invented and scripted. No live model was scored. The i
 
 The repository root also builds a private preview. That preview is a separate Astro page. It is not the public catalog.
 
+## Factory preview
+
+[Factory](https://codebyben.dev/factory-kit) is a separate three-skill kit for coding agents. With Node.js 22.20.0 or newer, the optional Vercel skills CLI installs it into your project:
+
+```sh
+npx skills add codebyben.dev
+```
+
+Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. You can also [download and inspect the versioned ZIP](https://codebyben.dev/codebyben-factory-0.1.0-preview.11.zip) and copy its three skill folders manually. No Factory runtime is installed.
+
 ## Run locally
 
 ```sh

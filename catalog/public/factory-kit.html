@@ -46,10 +46,8 @@
             <h1 id="name">Factory</h1>
             <p class="lead">Three Markdown skills to guide a code change, ask for an independent review and show you which checks ran.</p>
             <p class="actions">
-              <a class="button" href="/codebyben-factory-0.1.0-preview.11.zip" download>
-                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-                Download ZIP
-              </a>
+              <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
+              <a href="/codebyben-factory-0.1.0-preview.11.zip" download>Download ZIP</a>
               <a href="#example">Try the example <span aria-hidden="true">↓</span></a>
             </p>
             <p class="meta">33,565 bytes · MIT · <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Skill source <span aria-hidden="true">↗</span></a></p>
@@ -77,34 +75,39 @@
         <div class="wrap columns">
           <div>
             <p class="label">Install</p>
-            <h2>One project. <br>Three folders.</h2>
-            <p>Your agent supplies the tools and permissions. Its model may run remotely. There’s no Factory CLI to install.</p>
+            <h2>One command. <br>Three skills.</h2>
+            <p>Use Vercel’s optional skills CLI, or install the ZIP manually. Factory adds Markdown instructions, not a new runtime or permissions.</p>
           </div>
           <div class="instructions">
-            <ol>
-              <li><strong>Unzip the <a href="/codebyben-factory-0.1.0-preview.11.zip" download>preview.11 archive</a></strong> into an empty folder. Inspect the contents of <code>skills/</code>.</li>
-              <li><strong>Copy all three folders</strong> into your project’s <code>.agents/skills/</code>. Create it if needed. Keep the references beside each <code>SKILL.md</code>. Compare any existing copies first.
-                <ul class="folders">
-                  <li><code>codebyben-factory</code></li>
-                  <li><code>codebyben-threads</code></li>
-                  <li><code>codebyben-checkpoint</code></li>
-                </ul>
-              </li>
-              <li><strong>Reopen your project</strong> and select the local copy.
-                <dl>
-                  <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
-                  <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
-                </dl>
-              </li>
-            </ol>
+            <p>With Node.js 22.20.0 or newer, run this from your project:</p>
+            <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
+            <p>Review the prompts. Select all three Factory skills, your supported agent host and project scope. Confirm the local skill locations before reopening the project. The <a href="/.well-known/skills/index.json">skill discovery index</a> lists the same three skills and references as the versioned download below.</p>
+            <details>
+              <summary>Manual ZIP install</summary>
+              <ol>
+                <li><strong>Unzip the <a href="/codebyben-factory-0.1.0-preview.11.zip" download>preview.11 archive</a></strong> into an empty folder. Inspect the contents of <code>skills/</code>.</li>
+                <li><strong>Copy all three folders</strong> into your project’s <code>.agents/skills/</code>. Create it if needed. Keep the references beside each <code>SKILL.md</code>. Compare any existing copies first.
+                  <ul class="folders">
+                    <li><code>codebyben-factory</code></li>
+                    <li><code>codebyben-threads</code></li>
+                    <li><code>codebyben-checkpoint</code></li>
+                  </ul>
+                </li>
+              </ol>
+            </details>
+            <p><strong>Reopen your project</strong> and select the local copy.</p>
+            <dl>
+              <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
+              <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
+            </dl>
             <details>
               <summary>Check the ZIP’s SHA-256</summary>
-              <p>Compare the checksum of <code>codebyben-factory-0.1.0-preview.11.zip</code> with the value below before copying the folders.</p>
+              <p>Compare the checksum of <code>codebyben-factory-0.1.0-preview.11.zip</code> with the value below before copying the folders. The discovery files match this versioned archive.</p>
               <code class="digest">39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d</code>
             </details>
             <details>
               <summary>Can’t find the skill?</summary>
-              <p>Check that your host allows project skills. Without a skill picker, open <code>.agents/skills/codebyben-factory/SKILL.md</code> and give the agent access to the two sibling folders and their references.</p>
+              <p>Check that your host allows project skills. For a manual install without a skill picker, open <code>.agents/skills/codebyben-factory/SKILL.md</code> and give the agent access to the two sibling folders and their references.</p>
             </details>
           </div>
         </div>

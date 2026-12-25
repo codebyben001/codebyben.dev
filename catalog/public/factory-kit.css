@@ -182,6 +182,18 @@ h1 { margin: .06em 0 .17em -.025em; font-size: clamp(7rem, 14.8vw, 12.5rem); lin
 .columns > :first-child p { max-width: 35ch }
 .columns p a, .instructions a, .receipt { color: var(--ink) }
 .columns a:hover { color: var(--accent) }
+.install-command {
+  margin-block: 1.15rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--night);
+  color: #fff5e3;
+  border-radius: .35rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.install-command code { font-size: clamp(.85rem, 1.3vw, 1.05rem) }
+.instructions details ol { margin-top: 1rem }
+.instructions dl { margin-block: .8rem 1.4rem }
 ol { padding-left: 1.65rem }
 ol > li { padding-left: .4rem; margin-bottom: 1.5rem }
 ol > li::marker { font: 400 1rem/1.6 var(--mono); color: var(--accent) }

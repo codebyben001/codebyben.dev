@@ -1,0 +1,31 @@
+{
+  "skills": [
+    {
+      "name": "codebyben-checkpoint",
+      "description": "Save or resume a factory group, reconcile worker IDs after interruption, report status or hand work to another host. Use for task memory across sessions. Skip for unrelated personal memory.",
+      "files": [
+        "SKILL.md",
+        "references/ledger.md",
+        "references/reconcile.md",
+        "references/storage.md"
+      ]
+    },
+    {
+      "name": "codebyben-factory",
+      "description": "Guide a software change through planning, implementation, tests and review. Use for a factory run, grouped engineering tasks or continuing a handoff. Skip for a single question or isolated diff.",
+      "files": [
+        "SKILL.md",
+        "references/change.md",
+        "references/evidence.md"
+      ]
+    },
+    {
+      "name": "codebyben-threads",
+      "description": "Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.",
+      "files": [
+        "SKILL.md",
+        "references/dispatch.md"
+      ]
+    }
+  ]
+}
