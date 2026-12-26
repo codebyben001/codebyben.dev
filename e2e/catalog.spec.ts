@@ -1016,6 +1016,123 @@ async function scrollChapter(page: Page, index: number, fraction: number) {
   return clearMarble(page);
 }
 
+// Native keyboard turns can coalesce while the renderer is busy. Wait for the
+// browser's actual scrollend and the visible playhead, not a guessed delay.
+async function keyboardTurn(page: Page, key: "PageDown" | "ArrowDown", count = 1) {
+  const before = (await pose(page)).scroll;
+  const turn = await page.evaluateHandle(
+    ({ key, count }) => {
+      const result = { keys: 0, end: false, y: 0 };
+      function onKey(event: KeyboardEvent) {
+        if (event.isTrusted && event.key === key) {
+          result.keys++;
+          result.end = false;
+        }
+      }
+      function onEnd() {
+        if (result.keys !== count || scrollY <= 0) return;
+        result.end = true;
+        result.y = scrollY;
+        removeEventListener("keydown", onKey, true);
+        removeEventListener("scrollend", onEnd);
+      }
+      addEventListener("keydown", onKey, true);
+      addEventListener("scrollend", onEnd);
+      return result;
+    },
+    { key, count },
+  );
+  for (let i = 0; i < count; i++) await page.keyboard.press(key);
+  await expect.poll(async () => (await turn.jsonValue()).end).toBe(true);
+  const end = await turn.jsonValue();
+  await turn.dispose();
+  expect(end.keys).toBe(count);
+  expect(end.y).toBeGreaterThan(before);
+  await expect.poll(async () => (await pose(page)).scroll).toBe(end.y);
+  return end.y;
+}
+
+async function keyboardAnchors(page: Page) {
+  return Promise.all([
+    ...Array.from({ length: 7 }, (_, index) => chapterPosition(page, index, 0)),
+    chapterPosition(page, 6, 1),
+  ]);
+}
+
+function keyboardPosition(stops: number[], y: number) {
+  if (y >= stops.at(-1)! - 1) return 7;
+  const i = Math.max(0, stops.findIndex((stop) => stop > y) - 1);
+  return i + (y - stops[i]) / (stops[i + 1] - stops[i]);
+}
+
+async function settleKeyboardPosition(page: Page, y: number) {
+  const stops = await keyboardAnchors(page);
+  const expected = keyboardPosition(stops, y);
+  await expect
+    .poll(async () => Math.abs((await pose(page)).position - expected))
+    .toBeLessThan(0.012);
+  return expected;
+}
+
+async function observeKeyboardArrivals(page: Page) {
+  return page.locator("#factory-marble").evaluateHandle((node) => {
+    const positions = [Number(node.dataset.position)];
+    const observer = new MutationObserver(() => positions.push(Number(node.dataset.position)));
+    observer.observe(node, { attributeFilter: ["data-position"] });
+    return positions;
+  });
+}
+
+function observedKeyboardVisits(positions: number[]) {
+  // Credits describe stations the marble actually painted, not merely areas
+  // the document crossed. A large seek can land on or beyond a station.
+  const arrived = (stop: number) =>
+    positions.some(
+      (position, i) =>
+        i > 0 &&
+        position === stop &&
+        position > positions[i - 1] &&
+        position - positions[i - 1] < 1,
+    );
+  return [
+    true,
+    arrived(2),
+    arrived(3),
+    arrived(3.17) && arrived(3.51) && arrived(3.91),
+    arrived(4.4),
+    arrived(4.71),
+    arrived(5.55),
+  ];
+}
+
+async function boundedKeyboardFinish(page: Page) {
+  // A native PageDown can cross more than one short chapter. Use smaller
+  // real keyboard turns when necessary, then verify every actual arrival.
+  // An ArrowDown is conventionally 40 CSS px in Chromium; the 64 px bound
+  // leaves margin, and the actual measured displacement is asserted below.
+  for (let turn = 0; turn < 200; turn++) {
+    const before = await pose(page);
+    const { bottom, height } = await page.evaluate(() => ({
+      bottom: document.documentElement.scrollHeight - innerHeight,
+      height: innerHeight,
+    }));
+    if (before.scroll >= bottom - 1) break;
+    const stops = await keyboardAnchors(page);
+    const minimum = Math.min(...stops.slice(1).map((stop, i) => stop - stops[i]));
+    const from = keyboardPosition(stops, before.scroll);
+    const next = keyboardPosition(stops, Math.min(bottom, before.scroll + height));
+    const pageTurn = next - from < 0.95;
+    const count = pageTurn ? 1 : Math.max(1, Math.floor(minimum / 64));
+    const y = await keyboardTurn(page, pageTurn ? "PageDown" : "ArrowDown", count);
+    const expected = await settleKeyboardPosition(page, y);
+    expect(expected - from).toBeLessThan(0.99);
+  }
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY))
+    .toBeLessThanOrEqual(1);
+  await overviewFinished(page);
+}
+
 async function pauseAndContinueAtFail(page: Page) {
   const factory = page.locator("[data-factory]");
   const run = page.locator("#run-sample");
@@ -1680,11 +1797,12 @@ test.describe("factory landing", () => {
         const page = await browser.newPage({ ...profile, reducedMotion });
         try {
           await page.goto("/");
+          await page.evaluate(() => document.fonts.ready);
           const run = page.locator("#run-sample");
+          const arrivals = await observeKeyboardArrivals(page);
           for (let i = 0; i < 8; i++) {
-            await page.keyboard.press("PageDown");
-            // Let the browser finish the page turn and the check stations settle.
-            await page.waitForTimeout(1120);
+            const y = await keyboardTurn(page, "PageDown");
+            if (reducedMotion === "no-preference") await settleKeyboardPosition(page, y);
             if (
               await page.evaluate(
                 () => scrollY + innerHeight >= document.documentElement.scrollHeight - 1,
@@ -1693,7 +1811,19 @@ test.describe("factory landing", () => {
               break;
           }
           await overviewFinished(page);
-          const count = reducedMotion === "reduce" ? "1 / 7 viewed" : "7 / 7 viewed";
+          const visits =
+            reducedMotion === "reduce"
+              ? [true, false, false, false, false, false, false]
+              : observedKeyboardVisits(await arrivals.jsonValue());
+          await arrivals.dispose();
+          expect(
+            await page
+              .locator("[data-overview]")
+              .evaluateAll((nodes) =>
+                nodes.map((node) => node.getAttribute("data-reached") === "true"),
+              ),
+          ).toEqual(visits);
+          const count = `${visits.filter(Boolean).length} / 7 viewed`;
           await expect(page.locator("#map-count")).toHaveText(count);
           expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
           const bottom = await pose(page);
@@ -1717,6 +1847,84 @@ test.describe("factory landing", () => {
       });
     }
   }
+
+  for (const profile of [samsung, { viewport: { width: 1440, height: 900 } }]) {
+    test(`bounded native keyboard travel observes all seven stations at ${profile.viewport.width}`, async ({
+      browser,
+    }) => {
+      const page = await browser.newPage({ ...profile, reducedMotion: "no-preference" });
+      try {
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready);
+        const arrivals = await observeKeyboardArrivals(page);
+        await boundedKeyboardFinish(page);
+        expect(observedKeyboardVisits(await arrivals.jsonValue())).toEqual(Array(7).fill(true));
+        await arrivals.dispose();
+        await expect(page.locator("[data-overview][data-reached=true]")).toHaveCount(7);
+        await expect(page.locator("#map-count")).toHaveText("7 / 7 viewed");
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  test("a coalesced native PageDown does not award a skipped Plan or stop the endpoint", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Deliver a genuine native scroll after >1 chapter, but drop the
+    // intermediate notifications. This reproduces the observed renderer
+    // stall's coalescing deterministically without relying on CPU timing.
+    await page.addInitScript(() => {
+      addEventListener(
+        "scroll",
+        (event) => {
+          const data = document.documentElement.dataset;
+          if (!event.isTrusted || !data.coalesceUntil) return;
+          if (scrollY < Number(data.coalesceUntil)) event.stopImmediatePropagation();
+          else {
+            data.coalescedFrom = document.getElementById("factory-marble")!.dataset.position;
+            data.coalescedAt = String(scrollY);
+            delete data.coalesceUntil;
+          }
+        },
+        { capture: true, passive: true },
+      );
+    });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const arrivals = await observeKeyboardArrivals(page);
+    const from = await settleKeyboardPosition(page, await keyboardTurn(page, "PageDown"));
+    expect(from).toBeGreaterThan(1);
+    expect(from).toBeLessThan(2);
+    const target = from + 1.05;
+    const threshold = await chapterPosition(page, Math.floor(target), target % 1);
+    await page.evaluate((y) => {
+      document.documentElement.dataset.coalesceUntil = String(y);
+    }, threshold);
+    const to = await settleKeyboardPosition(page, await keyboardTurn(page, "PageDown"));
+    expect(to - from).toBeGreaterThan(1);
+    const released = await page.locator("html").evaluate((node) => ({
+      from: Number(node.dataset.coalescedFrom),
+      at: Number(node.dataset.coalescedAt),
+    }));
+    expect(released.from).toBeCloseTo(from, 2);
+    expect(released.at).toBeGreaterThanOrEqual(threshold);
+    await expect(page.locator('[data-overview="plan"]')).toHaveAttribute("data-reached", "false");
+    await boundedKeyboardFinish(page);
+    expect(observedKeyboardVisits(await arrivals.jsonValue())).toEqual([
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    await arrivals.dispose();
+    await expect(page.locator("#map-count")).toHaveText("6 / 7 viewed");
+    await expect(page.locator('[data-overview="plan"]')).toHaveAttribute("data-state", "skipped");
+  });
 
   test("a direct jump keeps focus and only credits the starting point", async ({ page }) => {
     for (const focused of [null, "#run-sample", "#copy-request"]) {
