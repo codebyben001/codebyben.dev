@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_SKILLS,
+  DIRECTORY_FILES,
   EXAMPLE_HOSTS,
   HISTORICAL_ALIASES,
   KEEP_REACHABLE,
@@ -47,11 +48,19 @@ describe("catalog inventory", () => {
     expect(JSON.parse(load().pluginJson)).toEqual(pluginManifest());
   });
 
-  it("distinguishes the legacy Factory CLI installer from the skills ZIP in the directory", () => {
+  it("keeps historical archives reachable without promoting a second Factory install path", () => {
     const page = load().docsHtml;
+    const archive = "/codebyben-factory-0.1.0-preview.11.zip";
+    expect(SITE_FILES.find((item) => item.href === archive)).toMatchObject({
+      file: archive.slice(1),
+      directory: false,
+    });
+    expect(DIRECTORY_FILES.some((item) => item.href === archive)).toBe(false);
+    expect(page).not.toContain(`href="${archive}"`);
+    expect(page).toContain('href="https://factory.codebyben.dev/"');
+    expect(existsSync(`catalog/public${archive}`)).toBe(true);
     for (const [file, label] of [
       ["install.sh", "Legacy Factory CLI installer"],
-      ["codebyben-factory-0.1.0-preview.11.zip", "Factory skills 0.1.0-preview.11 (ZIP)"],
       [".well-known/skills/index.json", "Factory skill discovery index"],
       ["factory-line.js", "Factory assembly line animation"],
     ]) {

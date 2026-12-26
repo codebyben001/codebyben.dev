@@ -268,6 +268,7 @@ export const SITE_FILES = [
     label: "Factory skills 0.1.0-preview.11 (ZIP)",
     href: "/codebyben-factory-0.1.0-preview.11.zip",
     file: "codebyben-factory-0.1.0-preview.11.zip",
+    directory: false,
   },
   {
     label: "Factory skill discovery index",
@@ -288,6 +289,10 @@ export const SITE_FILES = [
   { label: "Sitemap index", href: "/sitemap-index.xml", file: "sitemap-index.xml" },
   { label: "Sitemap", href: "/sitemap-0.xml", file: "sitemap-0.xml" },
 ];
+
+// Preserve historical files in SITE_FILES even when the public directory
+// no longer promotes them as an installation path.
+export const DIRECTORY_FILES = SITE_FILES.filter((item) => item.directory !== false);
 
 export const SITE_SCRIPTS = [
   {
@@ -744,7 +749,7 @@ export function directoryHrefs() {
     ...SITEMAP_PATHS,
     activeSkillHref(),
     ...HISTORICAL_ALIASES.map((item) => item.path),
-    ...SITE_FILES.map((item) => item.href),
+    ...DIRECTORY_FILES.map((item) => item.href),
     "/guide",
     "/skills",
   ]);
@@ -857,6 +862,12 @@ export function checkInventory(input) {
   const agentText = `${input.docsHtml}\n${input.llms}\n${input.skillsHtml}\n${input.pluginJson ?? ""}`;
   for (const host of hostsIn(agentText)) {
     if (!ALLOWED_HOSTS.includes(host)) failures.push(`invented host ${host}`);
+  }
+  for (const item of SITE_FILES) {
+    const linked = input.docsHtml.includes(`href="${item.href}"`);
+    if (item.directory === false && linked)
+      failures.push(`directory promotes historical file ${item.file}`);
+    else if (item.directory !== false && !linked) failures.push(`directory omitted ${item.file}`);
   }
   for (const endpoint of PROTOCOL_ENDPOINTS) {
     if (!input.docsHtml.includes(endpoint.href))

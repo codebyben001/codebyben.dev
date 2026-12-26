@@ -989,7 +989,17 @@ async function chapterPosition(page: Page, index: number, fraction: number) {
       });
       stops[0] = Math.max(180, stops[0]);
       stops.unshift(0);
-      stops.push(document.documentElement.scrollHeight - innerHeight);
+      const bottom = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const minSpan = Math.min(80, bottom / stops.length);
+      const visibleBottom =
+        (visualViewport?.height || innerHeight) + (visualViewport?.offsetTop || 0);
+      const outcomeEnd =
+        document.getElementById("finale-progress")!.getBoundingClientRect().bottom +
+        scrollY -
+        visibleBottom;
+      stops.push(Math.min(bottom, Math.max(minSpan * stops.length, outcomeEnd)));
+      for (let i = stops.length - 2; i > 0; i--)
+        stops[i] = Math.min(stops[i], stops[i + 1] - minSpan);
       return Math.round(stops[index] + fraction * (stops[index + 1] - stops[index]));
     },
     { index, fraction },
@@ -1024,7 +1034,18 @@ async function overviewFinished(page: Page) {
   await expect(factory).toHaveAttribute("data-run", "finished", { timeout: 20000 });
   await expect(factory).toHaveAttribute("data-stage", "finale");
   await expect(page.locator("#station-name")).toHaveText("07 / Overview");
-  expect((await clearMarble(page)).position).toBe(7);
+  const ball = await clearMarble(page);
+  expect(ball.position).toBe(7);
+  const end = await page.locator('[data-track-stage="finale"] .map-end').evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  });
+  expect(Math.hypot(ball.x - end.x, ball.y - end.y)).toBeLessThan(1.5);
+  await expect(page.locator('[data-track-stage="finale"] .trail')).toHaveAttribute(
+    "stroke-dashoffset",
+    "0",
+  );
+  await expect(page.locator("#factory-status")).toHaveText("End of walkthrough.");
   await expect(page.locator("#lift-gate")).toHaveCount(0);
   await expect(page.locator("#run-sample")).toHaveText("Replay");
   await expect(page.locator("#job-resume")).toContainText("Status: BLOCK");
@@ -1049,6 +1070,132 @@ async function rewindFromOverview(page: Page) {
 }
 
 test.describe("factory landing", () => {
+  for (const profile of [samsung, { viewport: { width: 1440, height: 900 } }]) {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      test(`the final outcome reaches the marble's actual endpoint before the footer at ${profile.viewport.width} with motion ${reducedMotion}`, async ({
+        browser,
+      }) => {
+        const page = await browser.newPage({ ...profile, reducedMotion });
+        try {
+          await page.goto("/");
+          await page.evaluate(() => document.fonts.ready);
+          const meaningfulEnd = await page
+            .locator("#finale-progress")
+            .evaluate((node) =>
+              Math.ceil(node.getBoundingClientRect().bottom + scrollY - innerHeight + 8),
+            );
+          await page.evaluate((y) => scrollTo(0, y), meaningfulEnd);
+          await expect(page.locator("#finale-progress")).toBeInViewport({ ratio: 1 });
+          // The reader can see the entire outcome while the passive footer is still below them.
+          const remaining = () =>
+            page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+          expect(await remaining()).toBeGreaterThan(1);
+          await overviewFinished(page);
+          await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+          // Going farther through footer copy must not restart or falsely complete skipped stages.
+          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          await overviewFinished(page);
+          await page.evaluate((y) => scrollTo(0, y - 100), meaningfulEnd);
+          await expect.poll(async () => (await pose(page)).position).toBeLessThan(7);
+          await page.evaluate((y) => scrollTo(0, y), meaningfulEnd);
+          await overviewFinished(page);
+          await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  }
+
+  for (const method of ["keyboard", "touch"] as const) {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      test(`real forward ${method} input at the bottom finishes an untouched Resume preview without credit with motion ${reducedMotion}`, async ({
+        browser,
+      }) => {
+        const page = await browser.newPage({ ...samsung, reducedMotion });
+        try {
+          await page.goto("/#job-resume");
+          await page.evaluate(() => document.fonts.ready);
+          await expect(page.locator("[data-factory]")).toHaveAttribute("data-stage", "gate");
+          const preview = (await pose(page)).position;
+          expect(preview).toBe(5);
+          await page.locator("footer a").last().focus();
+          await expect
+            .poll(() =>
+              page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY),
+            )
+            .toBeLessThanOrEqual(1);
+          expect((await pose(page)).position).toBe(preview);
+          if (method === "keyboard") await page.keyboard.press("End");
+          else {
+            const input = await page.context().newCDPSession(page);
+            await input.send("Input.dispatchTouchEvent", {
+              type: "touchStart",
+              touchPoints: [{ x: 200, y: 730 }],
+            });
+            for (const y of [710, 680, 640, 590]) {
+              await input.send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: [{ x: 200, y }],
+              });
+            }
+            await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          }
+          await overviewFinished(page);
+          await expect(page.locator("#map-count")).toHaveText("0 / 7 viewed");
+          if (method === "keyboard") await expect(page.locator("footer a").last()).toBeFocused();
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  }
+
+  test("final actions keep install and replay while avoiding duplicate navigation", async ({
+    browser,
+  }) => {
+    for (const javascriptEnabled of [true, false]) {
+      const page = await browser.newPage({ ...samsung, javaScriptEnabled: javascriptEnabled });
+      try {
+        await page.goto("/");
+        await expect(page.locator("#chapter-finale .finale-links")).toHaveCount(0);
+        await expect(
+          page.locator("#chapter-finale .finale-actions a[href='/plugin']"),
+        ).toBeVisible();
+        if (javascriptEnabled) await expect(page.locator("#replay-sample")).toBeVisible();
+        else await expect(page.locator("#replay-sample")).toBeHidden();
+        for (const path of ["/plugin", "/skills", "/guide", "/path", "/docs", "/definition"]) {
+          expect(
+            await page.locator(`nav a[href="${path}"], footer a[href="${path}"]`).count(),
+          ).toBeGreaterThan(0);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  test("public install and directory copy preserve archive compatibility without advertising ZIPs", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/docs");
+    await expect(page.locator("main")).not.toContainText(/\bZIP\b/i);
+    await expect(page.locator('a[href="/codebyben-factory-0.1.0-preview.11.zip"]')).toHaveCount(0);
+    await expect(page.locator('a[href="https://factory.codebyben.dev/"]')).toBeVisible();
+    await page.goto("/plugin");
+    await expect(page.locator("main")).not.toContainText(/\b(zip|unzip)\b/i);
+    await expect(page.locator('#other a[href="/codebyben.zip"]')).toHaveText(
+      "Download portable skill",
+    );
+    await expect(page.locator("#other")).toContainText("Extract the archive");
+    for (const file of ["/codebyben.zip", "/codebyben-factory-0.1.0-preview.11.zip"]) {
+      const response = await request.get(file);
+      expect(response.ok()).toBe(true);
+      expect((await response.body()).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    }
+  });
+
   for (const [width, height, fling] of [
     [412, 915, false],
     [393, 760, true],
@@ -1193,24 +1340,27 @@ test.describe("factory landing", () => {
   });
 
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    test(`a taller viewport can reach the footer without another scroll event with motion ${reducedMotion}`, async ({
+    test(`a taller viewport can reveal the last outcome without another scroll event with motion ${reducedMotion}`, async ({
       browser,
     }) => {
       const page = await browser.newPage({ ...samsung, reducedMotion });
       try {
         await page.goto("/");
         await page.evaluate(() => document.fonts.ready);
-        const remaining = () =>
-          page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
-        const bottom = await remaining();
+        const outcome = page.locator("#finale-progress");
+        const end = await outcome.evaluate((node) =>
+          Math.ceil(node.getBoundingClientRect().bottom + scrollY - innerHeight + 8),
+        );
         await page.setViewportSize({ width: 412, height: 760 });
-        await page.evaluate((y) => scrollTo(0, y), bottom);
+        await page.evaluate((y) => scrollTo(0, y), end);
         await expect.poll(async () => (await pose(page)).position).toBeGreaterThanOrEqual(6);
         expect((await pose(page)).position).toBeLessThan(7);
-        expect(await remaining()).toBeGreaterThan(1);
+        expect(
+          await outcome.evaluate((node) => node.getBoundingClientRect().bottom > innerHeight),
+        ).toBe(true);
         await page.setViewportSize(samsung.viewport);
-        await expect.poll(remaining).toBeLessThanOrEqual(1);
-        expect((await pose(page)).scroll).toBe(bottom);
+        await expect(outcome).toBeInViewport({ ratio: 1 });
+        expect((await pose(page)).scroll).toBe(end);
         await expect.poll(async () => (await pose(page)).position).toBe(7);
         await overviewFinished(page);
         await expect(page.locator("#map-count")).toHaveText("1 / 7 viewed");
