@@ -358,13 +358,13 @@
 
   function play(to) {
     const now = performance.now();
-    const settling =
-      state.mode === "paused" && (now < state.controlUntil || state.scroll !== scrollY);
+    const continuing = state.mode === "paused";
     stop("playing");
-    // A scroll already in flight while paused can continue for several
-    // frames after the control receives focus. A new gesture wins immediately.
+    // Focus can synchronously rebase the viewport before Continue receives
+    // its click, then keep scrolling for a few frames. Always allow the
+    // existing settling interval on resume. A new trusted gesture still wins.
     state.scroll = scrollY;
-    if (settling) state.controlUntil = now + settleMs;
+    if (continuing) state.controlUntil = now + settleMs;
     state.target = reduced.matches ? nextLeg().end : to;
     paint();
     queue();
@@ -420,10 +420,16 @@
     // sets the scroll limit. They can differ while mobile browser bars move.
     const root = document.documentElement;
     const bottom = root.scrollHeight - root.clientHeight;
-    anchors.push(bottom);
-    // On tall screens the last job and the footer can fit together. Leave
-    // some scroll distance for the overview even then.
     const minSpan = Math.min(80, bottom / scenes.length);
+    // Finish when the last meaningful content is readable, not after
+    // scrolling through the passive footer. Physical document bottom
+    // remains an upper bound even when mobile browser bars are moving.
+    const visibleBottom = height + (window.visualViewport?.offsetTop || 0);
+    const storyEnd = byId("finale-progress").getBoundingClientRect().bottom + scrollY - visibleBottom;
+    const finish = Math.min(bottom, Math.max(minSpan * scenes.length, storyEnd));
+    anchors.push(finish);
+    // On tall screens several chapters can fit together. Leave each
+    // scene a scroll span even when the outcome is visible early.
     for (let i = anchors.length - 2; i > 0; i--)
       anchors[i] = Math.min(anchors[i], anchors[i + 1] - minSpan);
     // Keep a native scroll out of each preview on tall screens. Without
@@ -432,7 +438,7 @@
       [byId("job-resume"), 2],
       [chapters.at(-1), 1],
     ]) {
-      const margin = panel.getBoundingClientRect().top + scrollY + span * minSpan - bottom;
+      const margin = panel.getBoundingClientRect().top + scrollY + span * minSpan - finish;
       panel.style.scrollMarginTop = margin > inset + 12 ? margin + "px" : "";
     }
     // At fractional scale Chrome can re-anchor a fragment on load without
@@ -441,14 +447,17 @@
     const changed = anchors.some((y, i) => y !== state.anchors[i]);
     state.anchors = anchors;
     const atBottom = scrollY > 0 && scrollY >= bottom - 1;
-    // Expanding the viewport can expose the footer without changing scrollY
-    // or firing a final scroll event. Only finish a scroll-driven walkthrough.
-    if (atBottom && changed && state.mode === "scroll") {
+    const atStoryEnd = scrollY > 0 && scrollY >= finish - 1;
+    // A taller visual viewport can reveal the last outcome without changing
+    // scrollY. Only finish a scroll-driven walkthrough on reflow.
+    if (atStoryEnd && changed && state.mode === "scroll") {
       syncScroll();
       scrubTo(ends.finale, state.target);
     } else if (
       state.scroll !== scrollY &&
-      (atBottom || (!state.scroll && !state.position && !location.hash))
+      (atBottom ||
+        (atStoryEnd && performance.now() < state.intentUntil) ||
+        (!state.scroll && !state.position && !location.hash))
     ) {
       // The first or last scroll of a fling may share a frame with resize.
       followScroll();
@@ -520,6 +529,15 @@
       if (sameChapter && at > 0) return current;
       const chapter = Math.min(Math.floor(at), scenes.length - 1);
       return at < start ? Math.min(current, chapter) : Math.max(current, chapter);
+    }
+    // Both positions can map to the semantic end while the reader is still
+    // in the passive footer. A reverse gesture from a focus/fragment
+    // preview should rewind the displayed preview immediately, but a
+    // completed walkthrough stays complete until crossing the story end.
+    if (start === ends.finale && at === ends.finale && scrollY < from && current < ends.finale) {
+      const span = Math.max(1, state.anchors.at(-1) - state.anchors.at(-2));
+      state.origin = null;
+      return clamp(current + (scrollY - from) / span, 0, ends.finale);
     }
     // A direct seek during Run selects the requested document position.
     if (state.mode === "playing" && !intended) return at;
@@ -639,8 +657,24 @@
   followFragment();
   // A real gesture may immediately take over explicit playback, including
   // during the brief focus/scroll-anchoring settling interval.
-  const scrollIntent = (dy = 0) => {
+  const scrollIntent = (dy = 0, trusted = false) => {
     const now = performance.now();
+    // An untouched preview or focus jump can already be at the end of
+    // the document. A genuine forward gesture must work there even if
+    // the browser cannot emit another scroll event. Do not finish merely
+    // because focus moved, or interrupt an explicitly paused/playing run.
+    if (
+      trusted &&
+      dy > 0 &&
+      scrollY > 0 &&
+      scrollY >= state.anchors.at(-1) - 1 &&
+      state.mode !== "paused" &&
+      state.mode !== "playing" &&
+      now >= state.controlUntil
+    ) {
+      state.origin = null;
+      scrubTo(ends.finale, state.position);
+    }
     // At a document edge a wheel tick or key can arrive without any scroll.
     // Do not mistake a later scrollIntoView for the result of that input.
     const blocked =
@@ -655,7 +689,7 @@
   addEventListener(
     "wheel",
     (event) => {
-      if (event.deltaY && !event.ctrlKey) scrollIntent(event.deltaY);
+      if (event.deltaY && !event.ctrlKey) scrollIntent(event.deltaY, event.isTrusted);
     },
     { passive: true },
   );
@@ -671,7 +705,7 @@
     "touchmove",
     (event) => {
       const next = event.touches[0]?.clientY;
-      if (event.touches.length === 1 && touchY !== next) scrollIntent(touchY - next);
+      if (event.touches.length === 1 && touchY !== next) scrollIntent(touchY - next, event.isTrusted);
       touchY = next;
     },
     { passive: true },
@@ -692,9 +726,9 @@
       consolePanel.removeAttribute("tabindex");
     }
     if (event.key === " " && event.target.closest("button, summary")) return;
-    if (event.key === " ") scrollIntent(event.shiftKey ? -1 : 1);
-    if (["ArrowDown", "PageDown", "End"].includes(event.key)) scrollIntent(1);
-    if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrollIntent(-1);
+    if (event.key === " ") scrollIntent(event.shiftKey ? -1 : 1, event.isTrusted);
+    if (["ArrowDown", "PageDown", "End"].includes(event.key)) scrollIntent(1, event.isTrusted);
+    if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrollIntent(-1, event.isTrusted);
   });
   addEventListener("pointerdown", (event) => {
     if (event.clientX >= document.documentElement.clientWidth || event.button === 1) scrollIntent();

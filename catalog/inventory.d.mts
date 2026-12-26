@@ -31,7 +31,8 @@ export const PROTOCOL_ENDPOINTS: { label: string; href: string; note: string }[]
 export const EVALBENCH_COMPARE: string;
 export const DEMO_LIMITS: Record<string, string>;
 export const DEMO_LIMIT_LINES: string[];
-export const SITE_FILES: { label: string; href: string; file: string }[];
+export const SITE_FILES: { label: string; href: string; file: string; directory?: boolean }[];
+export const DIRECTORY_FILES: typeof SITE_FILES;
 export const SITE_SCRIPTS: { label: string; href: string }[];
 export const KEEP_REACHABLE: string[];
 export const OWNER_REPOS: {
