@@ -206,6 +206,11 @@ test.describe("catalog layout", () => {
       expect(await response.body()).toEqual(readFileSync("catalog/public" + path));
       expect((await request.head(path)).ok()).toBe(true);
     }
+    for (const archive of ["/codebyben-factory-0.1.0-preview.11.zip", "/codebyben.zip"]) {
+      const response = await request.get(archive);
+      expect(response.ok()).toBe(true);
+      expect(await response.body()).toEqual(readFileSync("catalog/public" + archive));
+    }
     const command = "npx skills add codebyben.dev";
     for (const viewport of viewports) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -218,17 +223,27 @@ test.describe("catalog layout", () => {
         await expect(code).toHaveText(command);
         await documentFits(page);
         await commandsStayIntact(page);
-        const manual = page.getByText("Manual ZIP install", { exact: true });
-        await manual.focus();
+        await expect(page.locator("a[href$='.zip'], a[download]")).toHaveCount(0);
+        await expect(page.getByText(/\b(?:ZIP|checksum|manual install)\b/i)).toHaveCount(0);
+        const skills = page.getByRole("region", { name: "Factory skills" });
+        for (const name of ["Factory", "Threads", "Checkpoint"]) {
+          await expect(skills.getByRole("heading", { name, exact: true })).toBeVisible();
+        }
+        const source = page.getByRole("link", { name: "Read the skill source." });
+        await expect(source).toHaveAttribute(
+          "href",
+          "https://github.com/codebyben001/codebyben.dev/tree/main/product/factory",
+        );
+        await expect(page.getByRole("link", { name: "skill discovery index" })).toHaveAttribute(
+          "href",
+          "/.well-known/skills/index.json",
+        );
+        const help = page.getByText("Can’t find the skill?", { exact: true });
+        await help.focus();
         await page.keyboard.press("Enter");
-        await expect(page.getByRole("link", { name: "preview.11 archive" })).toBeVisible();
-        await expect(
-          page.locator("#install").getByRole("link", { name: "preview.11 archive" }),
-        ).toHaveAttribute("href", "/codebyben-factory-0.1.0-preview.11.zip");
-        const checksum = page.getByText("Check the ZIP’s SHA-256", { exact: true });
-        await checksum.focus();
-        await page.keyboard.press("Enter");
-        await expect(page.locator("#install .digest")).toBeVisible();
+        await expect(page.locator("#install details").getByText(/project skills/)).toBeVisible();
+        await page.locator(".ending").getByRole("link", { name: "Install Factory" }).click();
+        await expect(page).toHaveURL(/#install$/);
         await documentFits(page);
       }
     }

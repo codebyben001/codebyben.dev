@@ -24,7 +24,7 @@ const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
 const digest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
 
-test("the public Factory download is the audited export, separate from CodeByBen 2.0.0", (t) => {
+test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   execFileSync("python3", ["scripts/export-factory.py", "--out", out], { cwd: root });
@@ -198,21 +198,20 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
   );
 });
 
-test("the static kit page uses the packaged install, request and versioned links", () => {
+test("the static kit page advertises only the hosted install while retaining source and request links", () => {
   assert.ok(!SITEMAP_PATHS.includes("/factory-kit"));
   assert.match(page, /rel="canonical" href="https:\/\/factory\.codebyben\.dev\/"/);
   assertFactoryPageScripts(page);
   assert.doesNotMatch(page, /first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i);
-  const links = [...page.matchAll(/href="([^"]+\.zip)"/g)].map((match) => match[1]);
-  assert.ok(links.length);
-  assert.deepEqual([...new Set(links)], [`/${archive}`]);
+  assert.doesNotMatch(page, /\.zip\b|\bZIP\b|\bchecksum\b|\bdownload\b|Manual install/i);
+  assert.ok(!page.includes(digest));
+  assert.match(page, /aria-label="Factory skills"/);
+  assert.match(page, /class="wrap ending"[\s\S]*?href="#install">Install Factory/);
   assert.ok(page.includes(`href="/${discovery}/index.json"`));
   assert.equal(page.split(`<pre class="install-command"><code>${install}</code></pre>`).length, 3);
-  assert.ok(page.includes(digest));
   assert.match(page, /Node\.js 22\.20\.0 or newer/);
   assert.match(page, /Vercel/);
   assert.match(page, /project scope/);
-  assert.match(page, /Manual ZIP install/);
   for (const doc of ["README.md", "catalog/README.md", "product/FACTORY.md"]) {
     assert.ok(read(doc).toString().includes(install), doc);
   }
@@ -222,8 +221,13 @@ test("the static kit page uses the packaged install, request and versioned links
   for (const token of ["$codebyben-factory", "@codebyben-factory", ".agents/skills/"]) {
     assert.ok(readme.includes(token) && page.includes(token), token);
   }
-  for (const dir of readdirSync(join(root, "product/factory/skills"))) {
-    assert.ok(page.includes(`<code>${dir}</code>`));
+  for (const skill of ["Factory", "Threads", "Checkpoint"]) {
+    assert.match(
+      page,
+      new RegExp(
+        `<h2><span class="skill-mark mark-[a-z]+" aria-hidden="true"></span>${skill}</h2>`,
+      ),
+    );
   }
   assert.ok(page.includes("codebyben001/codebyben.dev/tree/main/product/factory"));
   const image = read("catalog/public/og/factory-kit.png");
