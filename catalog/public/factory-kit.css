@@ -239,6 +239,7 @@ blockquote {
   --rule: #647669;
   --paper: #0e241c;
 }
+.results .label { margin-block: 1.65rem .6rem }
 .receipt { display: inline-block; margin-top: 1rem; padding-block: .5rem }
 table { border-collapse: collapse; margin-bottom: 1.8rem }
 caption { color: var(--accent); margin-bottom: .7rem; text-align: left }

@@ -19,10 +19,12 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.11.zip";
+const archive = "codebyben-factory-0.1.0-preview.12.zip";
+const legacyArchive = "codebyben-factory-0.1.0-preview.11.zip";
+const legacyDigest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
+const digest = "a3a5209218378c741b77a68b5aeddc17ecdc68e00f3581c855d5660082ee5755";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -35,9 +37,16 @@ test("the public Factory archive stays the audited export, separate from CodeByB
     readdirSync(join(root, "catalog/public"), { recursive: true })
       .filter((f) => f.endsWith(".zip"))
       .sort(),
-    [archive, "codebyben.zip"].sort(),
+    [archive, legacyArchive, "codebyben.zip"].sort(),
   );
-  assert.ok(SITE_FILES.some((item) => item.file === archive && item.href === `/${archive}`));
+  assert.equal(sha(read(`catalog/public/${legacyArchive}`)), legacyDigest);
+  for (const name of [archive, legacyArchive]) {
+    assert.ok(
+      SITE_FILES.some(
+        (item) => item.file === name && item.href === `/${name}` && item.directory === false,
+      ),
+    );
+  }
   assert.ok(
     SITE_FILES.some(
       (item) => item.file === `${discovery}/index.json` && item.href === `/${discovery}/index.json`,
@@ -69,7 +78,7 @@ function discoveryFiles(publicDir) {
 
 test("well-known discovery is exactly the tested index and nine audited ZIP members", () => {
   const index = read(`catalog/public/${discovery}/index.json`);
-  assert.equal(sha(index), "0bde5d8863b90f0832c807250f3ec8131d366b2b29abdadb7740726f32ef5844");
+  assert.equal(sha(index), "316413f4c8076b2b330f91d63f6dc4852b25e19e77913084bbca68eacd6afb42");
   const parsed = JSON.parse(index);
   const zip = join(root, "catalog/public", archive);
   const members = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
@@ -183,7 +192,8 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
     assert.ok(page.includes(`id="line-${stage}"`), "existing bookmark retained");
   }
   assert.doesNotMatch(page, /line-jumps|data-factory-jump|data-factory-workpiece|01 — 07/);
-  assert.match(art, /Fix duplicate/);
+  assert.match(art, />Make checkout<\/text>/);
+  assert.match(art, />reliable\.<\/text>/);
   assert.match(art, /keys\.set\(key, entry\)/);
   assert.match(art, /Hold six requests open\./);
   assert.match(art, /A-042/);
@@ -204,7 +214,7 @@ test("the static kit page advertises only the hosted install while retaining sou
   assertFactoryPageScripts(page);
   assert.doesNotMatch(page, /first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i);
   assert.doesNotMatch(page, /\.zip\b|\bZIP\b|\bchecksum\b|\bdownload\b|Manual install/i);
-  assert.ok(!page.includes(digest));
+  assert.ok(!page.includes(digest) && !page.includes(legacyDigest));
   assert.match(page, /aria-label="Factory skills"/);
   assert.match(page, /class="wrap ending"[\s\S]*?href="#install">Install Factory/);
   assert.ok(page.includes(`href="/${discovery}/index.json"`));
@@ -216,8 +226,24 @@ test("the static kit page advertises only the hosted install while retaining sou
     assert.ok(read(doc).toString().includes(install), doc);
   }
   const readme = read("product/factory/README.md").toString();
-  const request = readme.match(/^> (Use codebyben-factory\..+)$/m)[1];
-  assert.ok(page.replace(/\s+/g, " ").includes(request));
+  const request = "Make checkout reliable.";
+  assert.match(readme, /^> Make checkout reliable\.$/m);
+  const example = page.match(/<section id="example"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(example?.includes(`<blockquote>${request}</blockquote>`));
+  assert.doesNotMatch(
+    example,
+    /Use codebyben-factory|find the cause|spawn|wait for|stop before release/i,
+  );
+  assert.match(page, /Earlier guided trials · 25 Dec 2026/);
+  assert.match(page, /Both fixes passed all 10 independent checks/);
+  assert.match(page, /separate read-only reviewer, improved its tests/);
+  assert.match(page, /110\.7 seconds; Factory took 211\.4 seconds and used more tokens/);
+  assert.match(page, /not evidence that Factory is faster or produces better code/);
+  assert.match(page, /examples\/factory-orders\/natural-prompt-pair/);
+  const defaultInstruction =
+    "For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.";
+  assert.ok(readme.includes(defaultInstruction));
+  assert.ok(page.includes(defaultInstruction));
   for (const token of ["$codebyben-factory", "@codebyben-factory", ".agents/skills/"]) {
     assert.ok(readme.includes(token) && page.includes(token), token);
   }

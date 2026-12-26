@@ -33,6 +33,7 @@ const factoryAssets = new Set([
   "/apple-touch-icon.png",
   "/og/factory-kit.png",
   "/codebyben-factory-0.1.0-preview.11.zip",
+  "/codebyben-factory-0.1.0-preview.12.zip",
   "/_astro/ibm-plex-mono-latin-400-normal.B6RhGwqP.woff2",
   "/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2",
   "/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2",

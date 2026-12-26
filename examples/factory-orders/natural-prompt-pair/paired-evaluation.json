@@ -1,0 +1,305 @@
+{
+  "schema": "codebyben-factory-paired-evaluation-v1",
+  "host": "OpenCode 2.6.7",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "prompt": "Make checkout reliable.",
+  "starterRevision": "0ca56c6666a5b6df6c29c0096d2e455510fc0411",
+  "fixtureFiles": {
+    "README.md": "8e947149ed113cea329d278fe1a81ef7a84be4dc9e38b8dceb74e41c2880b003",
+    "orders.mjs": "97473b8a1700e15470d109772d3fa05999938d57a68c067154034e5334249514",
+    "orders.test.mjs": "dd850ea659ec8420dfb3a8658799023a567acd685332e98b668e6238ac57d486",
+    "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+  },
+  "independentHiddenChecks": {
+    "http.mjs": "78554272fac9eda4def3fa34b79b4b19dcd2b1e96de887b521f9e845b9ba19ae",
+    "overlap.mjs": "83179ded68056cd5e533ba7d29941f45bbdc7853412890e030b670f59afd2b94",
+    "shop-pair.mjs": "54f9c97a3ed4b97e6a3dca2caafe0290a2eb2856e1ac91b92607c4902d6cb04b"
+  },
+  "skillArmSetup": {
+    "optIn": "For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.",
+    "installation": "project-local copies, native skill loader verified",
+    "skillTree": "244e0d14d487ed26485827f0f0094fbd2c574c58",
+    "skillFiles": {
+      "codebyben-checkpoint/SKILL.md": "d7bc8ab0eb47030339e0b49e93a3c7bc4fca49d858c0b0732877957138a04384",
+      "codebyben-checkpoint/references/ledger.md": "c26e026f782507c9875a4e5551bae6e50b91a88bbcd7819a13f2039e882f90d2",
+      "codebyben-checkpoint/references/reconcile.md": "b8c1a547857a6476389e7d9c2036ee394f1c9991f2f86b95d409b39f2de2205b",
+      "codebyben-checkpoint/references/storage.md": "5896924f45fa95cf745a2b94a12c254a96feb537141c80118312f75255121d05",
+      "codebyben-factory/SKILL.md": "d08220a1eab964ed2fed7e707b2c5fea53377b634caeda4caa3bc0d0ce781745",
+      "codebyben-factory/references/change.md": "cf092f84d04c3af78ac434c0f613f3b9ee22b0ad1ac65f9cd76493f9959329a7",
+      "codebyben-factory/references/evidence.md": "0f7231a9dccc5a36cfbfa02b82d30ed39a3e3bb8e95811f34da712ddd66e572b",
+      "codebyben-threads/SKILL.md": "012d812072c469c2a2e09118a67fa88ccf5f392843222b6be419ea539115b0d1",
+      "codebyben-threads/references/dispatch.md": "cc85eafb546e4db10b7d5bf951aa429729575ede7cad8736b28cad5800312c65"
+    },
+    "equivalentPreview12ZipSHA256": "a3a5209218378c741b77a68b5aeddc17ecdc68e00f3581c855d5660082ee5755",
+    "zipInstalledInThisTrial": false
+  },
+  "limits": {
+    "leadSteps": 32,
+    "readOnlyReviewerSteps": 12,
+    "oneIndependentWorkerPermitted": true,
+    "sameModelForAllRoles": true,
+    "deadlineSecondsPerArm": 300,
+    "paidBalanceFallback": false,
+    "nativeReportedCost": 0,
+    "allowanceDashboardMeterUnchanged": true
+  },
+  "starter": [
+    {
+      "suite": "project",
+      "exit": 1,
+      "counts": {
+        "tests": 3,
+        "pass": 2,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "suite": "http",
+      "exit": 1,
+      "counts": {
+        "tests": 7,
+        "pass": 3,
+        "fail": 4,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "suite": "overlap",
+      "exit": 1,
+      "counts": {
+        "tests": 2,
+        "pass": 0,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "suite": "shop-pair",
+      "exit": 1,
+      "counts": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "arms": {
+    "control": {
+      "cliExit": 0,
+      "elapsedSeconds": 110.666,
+      "nativeLeadRequests": 11,
+      "nativeReviewRequests": 0,
+      "nativeTokenComponents": {
+        "input": 23574,
+        "output": 3415,
+        "reasoning": 14990,
+        "cacheRead": 117504,
+        "cacheWrite": 0
+      },
+      "ownFinalTests": {
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "hiddenChecks": [
+        {
+          "suite": "http",
+          "exit": 0,
+          "counts": {
+            "tests": 7,
+            "pass": 7,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "suite": "overlap",
+          "exit": 0,
+          "counts": {
+            "tests": 2,
+            "pass": 2,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "suite": "shop-pair",
+          "exit": 0,
+          "counts": {
+            "tests": 1,
+            "pass": 1,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        }
+      ],
+      "finalInputs": {
+        "README.md": "8e947149ed113cea329d278fe1a81ef7a84be4dc9e38b8dceb74e41c2880b003",
+        "orders.mjs": "dfbbcd87417469b6a45c209a082b28b4fdacbf0d5431aa9f93f36abb9492eb14",
+        "orders.test.mjs": "0af82500fdc15f3b749fbbf4a93649868a63fdf87bb7626da20d93c7799fac3f",
+        "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+      },
+      "modelTestRuns": [
+        {
+          "command": "node --test orders.test.mjs",
+          "exit": 0,
+          "inputs": {
+            "orders.mjs": "dfbbcd87417469b6a45c209a082b28b4fdacbf0d5431aa9f93f36abb9492eb14",
+            "orders.test.mjs": "0af82500fdc15f3b749fbbf4a93649868a63fdf87bb7626da20d93c7799fac3f",
+            "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+          }
+        }
+      ],
+      "factoryLoaded": false,
+      "beforeEditFailureReproduced": false,
+      "independentReviewCompleted": false
+    },
+    "factory": {
+      "cliExit": 0,
+      "elapsedSeconds": 211.398,
+      "nativeLeadRequests": 14,
+      "nativeReviewRequests": 3,
+      "nativeTokenComponents": {
+        "input": 43319,
+        "output": 5449,
+        "reasoning": 28929,
+        "cacheRead": 289024,
+        "cacheWrite": 0
+      },
+      "ownFinalTests": {
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "hiddenChecks": [
+        {
+          "suite": "http",
+          "exit": 0,
+          "counts": {
+            "tests": 7,
+            "pass": 7,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "suite": "overlap",
+          "exit": 0,
+          "counts": {
+            "tests": 2,
+            "pass": 2,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "suite": "shop-pair",
+          "exit": 0,
+          "counts": {
+            "tests": 1,
+            "pass": 1,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          }
+        }
+      ],
+      "finalInputs": {
+        "README.md": "8e947149ed113cea329d278fe1a81ef7a84be4dc9e38b8dceb74e41c2880b003",
+        "orders.mjs": "85e01bb41842aefc0db2ff913db6654614c1414ef2e51086e163df236a87817b",
+        "orders.test.mjs": "e009f9ace2437e91a17b5971ba0f93c8df6f11f0f30e36e8b897495399b008eb",
+        "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+      },
+      "modelTestRuns": [
+        {
+          "command": "node --test orders.test.mjs",
+          "exit": 1,
+          "inputs": {
+            "orders.mjs": "97473b8a1700e15470d109772d3fa05999938d57a68c067154034e5334249514",
+            "orders.test.mjs": "dd850ea659ec8420dfb3a8658799023a567acd685332e98b668e6238ac57d486",
+            "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+          }
+        },
+        {
+          "command": "node --test orders.test.mjs",
+          "exit": 0,
+          "inputs": {
+            "orders.mjs": "85e01bb41842aefc0db2ff913db6654614c1414ef2e51086e163df236a87817b",
+            "orders.test.mjs": "840414bb3f3930c13c67806df27b58db9dfbb636a5e0cc7734665922ad5ae48f",
+            "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+          }
+        },
+        {
+          "command": "node --test orders.test.mjs",
+          "exit": 0,
+          "inputs": {
+            "orders.mjs": "85e01bb41842aefc0db2ff913db6654614c1414ef2e51086e163df236a87817b",
+            "orders.test.mjs": "e009f9ace2437e91a17b5971ba0f93c8df6f11f0f30e36e8b897495399b008eb",
+            "server.mjs": "71834101098e4f7acb22d03bb3e0cb4b0b951a2595901a2c446c481a7125ea95"
+          }
+        }
+      ],
+      "factoryLoaded": true,
+      "beforeEditFailureReproduced": true,
+      "independentReviewCompleted": true
+    }
+  },
+  "review": {
+    "nativeTool": "subagent",
+    "workerRole": "general",
+    "parentMatched": true,
+    "actualSameModel": true,
+    "distinctWorkers": 1,
+    "workerTerminalAssistantFinish": "stop",
+    "workerIdleAfterLastBusy": true,
+    "backgroundNotificationState": "completed",
+    "notificationMatchedWorkerAndFindings": true,
+    "reviewReadOnly": true,
+    "reviewInputHashesMatched": [
+      "README.md",
+      "orders.mjs",
+      "orders.test.mjs",
+      "server.mjs"
+    ],
+    "reviewFindings": [
+      "No concrete implementation correctness defect found in static review.",
+      "Unbounded cache retention is an operational risk, not required by the fixture.",
+      "The exported function returns a shared receipt object; the HTTP route does not mutate it.",
+      "Missing/blank shop and key, malformed JSON, unknown route, extra fields, and concurrent same-key/different-shop coverage were gaps."
+    ],
+    "leadFollowThrough": [
+      "Added invalid request and routing test (400/404).",
+      "Extended reordered JSON test to include an extra field.",
+      "Reran 10 tests after final edits; all passed.",
+      "Final test-only changes self-reviewed, not re-reviewed by the separate worker."
+    ],
+    "handoff": [
+      "Human release decision retained.",
+      "Snapshot marked unknown (hash command denied).",
+      "Duplicate numeric task t1 appeared across implementation and review; no perfect workflow claim."
+    ],
+    "workerFreshContext": "unconfirmed"
+  },
+  "limitations": [
+    "One paired run, control first, no randomized samples; neither correctness improvement nor speed/token reduction established.",
+    "Both arms passed all ten hidden checks. In-memory synthetic HTTP fixture only, no production deployment or real payments; no exactly-once effect after a lost reply.",
+    "Both sessions used same host permissions. Shell restricted to safe explicit local testing/read-only commands, external access blocked. Native node:test used same sandboxed non-isolated mode and bounded free loopback ports for both.",
+    "No explicit task workflow in prompt. Skill arm had one opt-in project instruction before the run.",
+    "No claim that all models or harnesses automatically activate Factory or support native threads."
+  ]
+}

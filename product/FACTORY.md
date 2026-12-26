@@ -12,7 +12,7 @@ The preview has its own name and version. Keep the published CodeByBen 2.0.0 ZIP
 npx skills add codebyben.dev
 ```
 
-Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. You can also [download and inspect the versioned ZIP](https://codebyben.dev/codebyben-factory-0.1.0-preview.11.zip) and copy its three skill folders manually. No Factory runtime is installed.
+Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. No Factory runtime is installed.
 
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
@@ -33,6 +33,12 @@ The catalog builder generates the well-known skills index and its nine Markdown 
 
 The package tests independently extract the ZIP, compare bytes across builds, copy the three folders beside the legacy skill, parse the interrupted handoff example and exercise the group-name pattern. Negative cases include malformed ledgers, missing guides, extra payloads, unsafe links, malformed metadata, forbidden dependencies and occupied output. These checks cover files and examples. They cannot establish that an agent followed the instructions.
 
+## What changed in preview 12
+
+Factory now derives the plan, proportionate checks and, where warranted, supported and authorized, one independent review from a goal instead of requiring a detailed procedural request. The optional project preference applies it to ordinary code changes without repeating the skill name.
+
+The [natural-prompt paired trial](../examples/factory-orders/natural-prompt-pair/README.md) records the exact preview.12 skill bytes and retained synthetic outputs. Both runs passed all ten independent checks; Factory additionally reproduced the failure, performed a native read-only review and added regression cases before handing off. This single paired result does not establish a correctness, speed or token-efficiency advantage. The trial copied the nine source files, not the ZIP; hosted install and archive parity are separate checks.
+
 ## What changed in preview 10
 
 The independent review held preview 9 for two Checkpoint errors. Preview 10 requires opening the installed ledger guide and checking every object before a JSON handoff or save. An unavailable format calls for a redacted prose handoff. Checkpoint validates imported scope before reading files, traces evidence before status and leaves a comparison unknown without a comparable prior input.
@@ -45,7 +51,7 @@ With a known stock revision, separate read-only trials distinguished the clean i
 
 ## What happened on preview 9
 
-On 25 December 2026 the test owner tried the README request in Codex CLI 0.179.0 with `gpt-6-luna` and the local `0.1.0-preview.9` package. The project was a synthetic HTTP service that issued two pickup slips when a request was retried. The published scripted samples remain unchanged.
+On 25 December 2026 the test owner tried the earlier, explicit guided request in Codex CLI 0.179.0 with `gpt-6-luna` and the local `0.1.0-preview.9` package. The project was a synthetic HTTP service that issued two pickup slips when a request was retried. The published scripted samples remain unchanged.
 
 ### A reviewer found a failure
 

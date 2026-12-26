@@ -12,7 +12,7 @@
     },
     {
       "name": "codebyben-factory",
-      "description": "Guide a software change through planning, implementation, tests and review. Use for a factory run, grouped engineering tasks or continuing a handoff. Skip for a single question or isolated diff.",
+      "description": "Fix bugs, implement features and improve software from a plain-language goal. Derive a plan, regression checks and review for a code change, grouped task or Factory handoff. Skip informational questions and trivial mechanical edits.",
       "files": [
         "SKILL.md",
         "references/change.md",

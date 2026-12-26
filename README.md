@@ -22,7 +22,7 @@ The repository root also builds a private preview. That preview is a separate As
 npx skills add codebyben.dev
 ```
 
-Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. You can also [download and inspect the versioned ZIP](https://codebyben.dev/codebyben-factory-0.1.0-preview.11.zip) and copy its three skill folders manually. No Factory runtime is installed.
+Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. No Factory runtime is installed.
 
 ## Run locally
 

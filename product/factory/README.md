@@ -1,18 +1,30 @@
 # CodeByBen Factory
 
-Give your coding agent a change to make and a way to tell whether it worked. Keep the work in one conversation or ask for an independent reviewer. The agent reports what the host actually did and hands the decision back to you.
+Give your coding agent a goal in your own words. Factory guides the work from request to evidence, using the tools the host actually provides. You decide whether to release.
 
 ## Try it in one project
 
-1. Unzip the candidate into an empty folder. Inspect the three folders in `skills/`.
-2. Copy those three folders together into your project's `.agents/skills/`. Create the destination if needed. Keep the references beside each `SKILL.md`. If a name already exists, compare the copies before replacing anything.
-3. Open the project in your host. Select `$codebyben-factory` in Codex CLI or `@codebyben-factory` in OpenCode. Check that the selected skill comes from this project. If the picker is empty, reopen the host and check local skill permissions.
+Open your project first, or copy the [four checkout starter files](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter) into a fresh project. With Node.js 22.20.0 or newer, run this from that project directory:
 
-> Use codebyben-factory. In this local test app, a double click creates two orders. Find the cause, fix it locally and test both a repeat submission and a distinct order. If allowed, spawn one independent read-only subagent to review the change. Wait for its findings. Show me the evidence and stop before release.
+```sh
+npx skills add codebyben.dev
+```
 
-If you only want a plan, say “plan only”. Say “work solo” to keep everything in this conversation. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in the unzipped folder or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Give the agent access to the adjacent skills and references. Tool availability and model behavior vary.
+Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
-Your agent should tell you which checks ran after the last edit, which still need a run, and whether a separate reviewer returned findings.
+If you want Factory to guide ordinary requests, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):
+
+> For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.
+
+In the checkout project, ask in your own words:
+
+> Make checkout reliable.
+
+Let the agent work it out from the project. If you only want a plan, say “plan only”. Say “work solo” to keep everything in this conversation.
+
+If your host doesn't pick up Factory, select the local `$codebyben-factory` in Codex CLI, `/codebyben-factory` in Claude Code or `@codebyben-factory` in OpenCode. In T3 Code, skill access depends on the connected agent. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in this kit or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Keep the adjacent skills and references accessible. Tool availability and model behavior vary.
+
+Check which work and tests actually ran, which still need a run, and whether a separate reviewer returned findings.
 
 ## Pick up the same work
 
@@ -23,6 +35,6 @@ Your agent should tell you which checks ran after the last edit, which still nee
 
 A label like `orders-1-t2-review` means the second task in the local orders group. A native thread needs separate confirmation from the host. A second look by the same agent is self-review. If a requested worker is unavailable, the agent should leave that review pending. Keep the handoff for a new session. Durable storage requires your request and safe local storage or a private host note.
 
-This preview contains Markdown instructions. It runs inside your existing host, which may use a remote model. It adds no service, installer or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
+Factory contains Markdown instructions. It runs inside your existing host, which may use a remote model. It adds no service, runtime or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
 
 [Agent Skills format](https://agentskills.io/specification) · [Codex skills](https://developers.openai.com/codex/skills/) · [OpenCode skills](https://opencode.ai/docs/skills/)

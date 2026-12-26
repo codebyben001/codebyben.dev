@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Factory — Three skills for coding agents · CodeByBen</title>
-    <meta name="description" content="Guide a code change, ask for a second reviewer and check the handoff. Install three Markdown skills for Codex CLI and OpenCode, then replay a duplicate-order fix.">
+    <meta name="description" content="Give your coding agent a goal. Factory guides the change, checks and handoff. Install three Markdown skills in your existing agent.">
     <link rel="canonical" href="https://factory.codebyben.dev/">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -18,7 +18,7 @@
     <meta property="og:image" content="https://codebyben.dev/og/factory-kit.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="CodeByBen Factory: fix duplicate orders, review the change and decide what ships.">
+    <meta property="og:image:alt" content="CodeByBen Factory: make checkout reliable, review the change and decide what ships.">
     <meta name="twitter:card" content="summary_large_image">
     <style>
       body { overflow-wrap: anywhere }
@@ -54,9 +54,9 @@
   <g data-story-part="prompt" opacity="1">
     <g data-story-motion="" transform="translate(0 0)" font-family="Arial, sans-serif">
       <text x="54" y="188" fill="#ffb053" font-size="52" font-weight="700">&gt;_</text>
-      <text x="53" y="286" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">Fix duplicate</text>
-      <text x="53" y="364" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">orders.</text>
-      <path d="M288 309H300V370H288Z" fill="#ffb053"/>
+      <text x="53" y="286" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">Make checkout</text>
+      <text x="53" y="364" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">reliable.</text>
+      <path d="M290 309H302V370H290Z" fill="#ffb053"/>
     </g>
   </g>
   <g data-story-part="plan" opacity="0">
@@ -174,7 +174,7 @@
             <article id="line-request" class="line-chapter line-opening" data-factory-stage="request">
               <p class="label edition">Three skills for coding agents</p>
               <h1 id="name">Factory.</h1>
-              <p class="lead">Give your agent a job. Follow the work, get another opinion and decide what ships.</p>
+              <p class="lead">Give your agent a goal. Factory guides the work from request to evidence. You decide what ships.</p>
               <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
               <p class="actions">
                 <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
@@ -182,16 +182,16 @@
               <p class="line-scroll"><a href="#line-plan">See it in action <span aria-hidden="true">↓</span></a></p>
             </article>
             <article id="line-plan" class="line-chapter" data-factory-stage="plan">
-              <h2>Make it specific.</h2>
-              <p>Two clicks create two orders. Decide exactly what the fix must do.</p>
+              <h2>Find what matters.</h2>
+              <p>The agent reads the project, finds the problem and works out how to prove a fix.</p>
             </article>
             <article id="line-work" class="line-chapter" data-factory-stage="work">
               <h2>Let it work.</h2>
-              <p>Use the coding tools you already have. Inspect the actual change.</p>
+              <p>Use the coding tools you already have and check the actual change.</p>
             </article>
             <article id="line-review" class="line-chapter" data-factory-stage="review">
               <h2>Get another opinion.</h2>
-              <p>Get an independent, read-only review when your host supports it.</p>
+              <p>Get an independent, read-only review when it adds value and your host permits it.</p>
             </article>
             <article id="line-checkpoint" class="line-chapter" data-factory-stage="checkpoint">
               <h2>Pick up where you left off.</h2>
@@ -213,11 +213,11 @@
         <section aria-label="Factory skills" class="skills">
           <div>
             <h2><span class="skill-mark mark-factory" aria-hidden="true"></span>Factory</h2>
-            <p>Give the agent a bug and a way to test the fix. Ask for a plan or let it make the change locally.</p>
+            <p>Give your agent a goal in your own words. Factory works out the scope, steps and checks.</p>
           </div>
           <div>
             <h2><span class="skill-mark mark-threads" aria-hidden="true"></span>Threads</h2>
-            <p>Ask for a separate, read-only reviewer. If your host can’t launch one, the review stays pending.</p>
+            <p>Use separate, read-only review when it adds value. If your host can’t launch one, the review stays pending.</p>
           </div>
           <div>
             <h2><span class="skill-mark mark-checkpoint" aria-hidden="true"></span>Checkpoint</h2>
@@ -234,17 +234,24 @@
             <p>Vercel’s skills CLI adds Markdown instructions to the tools you already use. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Read the skill source.</a></p>
           </div>
           <div class="instructions">
-            <p>With Node.js 22.20.0 or newer, run this from your project:</p>
+            <p>Open your project first. With Node.js 22.20.0 or newer, run this from that project directory:</p>
             <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
             <p>Select all three skills, your supported agent host and project scope. Confirm the local paths shown by the installer. View the <a href="/.well-known/skills/index.json">skill discovery index</a>.</p>
-            <p><strong>Reopen your project</strong> and select the local copy. <a href="#example">Try the example.</a></p>
-            <dl>
-              <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
-              <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
-            </dl>
+            <p><strong>Reopen your project</strong> and ask in your own words. <a href="#example">Try the example.</a></p>
+            <details>
+              <summary>Use Factory by default</summary>
+              <p>Add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
+              <pre id="factory-default"><code>For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.</code></pre>
+            </details>
             <details>
               <summary>Can’t find the skill?</summary>
-              <p>Check that your host allows project skills. Compare the installed locations with those shown by the installer. If your host uses <code>.agents/skills/</code>, check that all three skill folders and their references are there.</p>
+              <p>If your host doesn’t pick it up, select the local Factory skill:</p>
+              <dl>
+                <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
+                <div><dt>Claude Code</dt><dd><code>/codebyben-factory</code></dd></div>
+                <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
+              </dl>
+              <p>In T3 Code, skill access depends on the connected agent. Check that your host allows project skills. If it uses <code>.agents/skills/</code>, check that all three skill folders and their references are there.</p>
             </details>
           </div>
         </div>
@@ -253,27 +260,34 @@
       <section id="example" class="wrap columns">
         <div>
           <p class="label">Try it</p>
-          <h2>Two clicks. <br>One order.</h2>
-          <p>A customer retries an order while waiting for a receipt. The parcel counter prints a second pickup slip.</p>
-          <p>Open a copy of the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter">four starter files</a> as a fresh project. Add the skills and try this request.</p>
+          <h2>Start with a goal.</h2>
+          <p>A small checkout service. A real bug.</p>
+          <p>Open a copy of the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter">four starter files</a> as a fresh project before installing Factory.</p>
         </div>
         <div>
-          <blockquote>Use codebyben-factory. In this local test app, a double click creates two orders. Find the cause, fix it locally and test both a repeat submission and a distinct order. If allowed, spawn one independent read-only subagent to review the change. Wait for its findings. Show me the evidence and stop before release.</blockquote>
-          <p>Check the receipts. A retry should return the first one. A different order should get its own.</p>
+          <blockquote>Make checkout reliable.</blockquote>
+          <p>Let the agent work it out from the project.</p>
         </div>
       </section>
 
       <section id="evidence" class="results">
         <div class="wrap columns">
           <div>
-            <p class="label">Test results · 25 Dec 2026</p>
-            <h2>Did the fix hold?</h2>
-            <p>We gave three coding agents the same synthetic orders project. An outside evaluator tested each fix over HTTP, held six requests open together and checked that two shops kept separate receipts.</p>
-            <a class="receipt" href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders">Read the test report <span aria-hidden="true">↗</span></a>
+            <h2>One goal. Two runs.</h2>
+            <p>We gave the same coding agent the same project and request, with and without Factory. Both fixes passed all 10 independent checks.</p>
+            <p>With Factory, the agent reproduced the failure, brought in a separate read-only reviewer, improved its tests, ran them again and handed the release decision back to us.</p>
+            <a class="receipt" href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/natural-prompt-pair">Read the paired trial <span aria-hidden="true">↗</span></a>
           </div>
           <div>
+            <details>
+              <summary>What the comparison shows</summary>
+              <p>One paired trial on 26 Dec 2026 using OpenCode and DeepSeek V4.1 Flash. Both implementations passed the independent HTTP, overlap and shop-pair checks. The Factory reviewer found missing test cases, not a confirmed implementation defect.</p>
+              <p>The control finished in 110.7 seconds; Factory took 211.4 seconds and used more tokens. This is evidence of a reviewed workflow, not evidence that Factory is faster or produces better code. The handoff still needed task identifier correction; a durable checkpoint was not verified.</p>
+            </details>
+            <p class="label">Earlier guided trials · 25 Dec 2026</p>
             <details class="evidence-matrix">
               <summary>Test results and versions</summary>
+              <p>Three coding agents received a more detailed request on this same project. An outside evaluator tested each fix over HTTP, overlapping requests and two shops with separate receipts. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders">Read the historical test report.</a></p>
             <table>
               <caption>Checks passed by each implementation</caption>
               <thead>

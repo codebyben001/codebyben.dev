@@ -2,7 +2,17 @@
 
 A customer retries an order before the first receipt appears. The [starter](fixtures/starter) issues two pickup slips. For the same shop, key and order, the second request should get the first receipt. Changing the quantity under that key should return a conflict. A different shop can reuse the key.
 
-[Factory install guide](https://factory.codebyben.dev/#install) · [Three skill folders](../../product/factory/skills) · [Original request](../../product/factory/README.md)
+[Factory install guide](https://factory.codebyben.dev/#install) · [Three skill folders](../../product/factory/skills) · [Try it](../../product/factory/README.md)
+
+For the later preview.12 natural-prompt comparison, see [One natural-prompt comparison](natural-prompt-pair/README.md). Both the control and Factory passed all 10 independent checks; the single pair shows workflow evidence, not a correctness, speed or token-efficiency improvement.
+
+Replay the new pair independently without a model from the repository root:
+
+```sh
+node --test tests/product/factory-natural-pair.test.mjs
+```
+
+The later replay checks the frozen code and recorded input hashes, not the original agent sessions, timings or token counts. The historical replay below is unchanged.
 
 ## Reproduce the results
 
@@ -14,11 +24,17 @@ node examples/factory-orders/replay.mjs
 
 The runner uses temporary folders and local HTTP listeners. It needs no package install, API key or model. It replays the saved code and assertions. The observations about the agents and their reviewers come from the original sessions.
 
-To try the task yourself, copy just the [four starter files](fixtures/starter) to a fresh project. Run `node --test orders.test.mjs` there. The double-click test should fail. Add the three skill folders to that project and use the request in the [Factory guide](../../product/factory/README.md). Keep the other solutions and checks outside the project.
+## Try it with your agent
 
-## Test results · 25 December 2026
+Copy just the [four starter files](fixtures/starter) to a fresh project. Install Factory as described in the [Factory guide](../../product/factory/README.md) and ask:
 
-Each agent received a fresh copy of the same synthetic project with the three skills. Only `orders.mjs` and `orders.test.mjs` changed. An outside evaluator ran the tests on the resulting code. The last column shows how many of each agent’s tests passed when paired with the original broken handler. Failures there show which tests could detect a regression.
+> Make checkout reliable.
+
+Keep the other solutions and checks outside the project. The replay above verifies the saved historical implementations, not new runs of this request.
+
+## Earlier guided trials · 25 December 2026
+
+Each agent received a fresh copy of the same synthetic project with the three skills and the more detailed request below. Only `orders.mjs` and `orders.test.mjs` changed. An outside evaluator ran the tests on the resulting code. The last column shows how many of each agent’s tests passed when paired with the original broken handler. Failures there show which tests could detect a regression.
 
 | Source                                     | Project tests | HTTP | Forced overlap | Shop pair | Tests on starter |
 | ------------------------------------------ | ------------: | ---: | -------------: | --------: | ---------------: |
@@ -49,6 +65,13 @@ Each OpenCode lead used a distinct read-only reviewer twice. The host did not co
 Luna and Kimi initially claimed a save without proof. Later handoffs correctly said the work stayed in chat. DeepSeek omitted a review attempt. Kimi misstated the reviewer’s title and ownership. A person still needs to check the record and decide on release.
 
 These are three cases on one task. Native grouping, durable saves and worker reattachment across hosts remain unverified. The separate scripted migration on the site stays **BLOCK** because its checkpoint is stale.
+
+<details>
+<summary>Original guided request</summary>
+
+> Use codebyben-factory. In this local test app, a double click creates two orders. Find the cause, fix it locally and test both a repeat submission and a distinct order. If allowed, spawn one independent read-only subagent to review the change. Wait for its findings. Show me the evidence and stop before release.
+
+</details>
 
 <details>
 <summary>Identify the tested inputs</summary>

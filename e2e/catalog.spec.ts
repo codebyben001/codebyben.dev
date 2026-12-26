@@ -206,7 +206,11 @@ test.describe("catalog layout", () => {
       expect(await response.body()).toEqual(readFileSync("catalog/public" + path));
       expect((await request.head(path)).ok()).toBe(true);
     }
-    for (const archive of ["/codebyben-factory-0.1.0-preview.11.zip", "/codebyben.zip"]) {
+    for (const archive of [
+      "/codebyben-factory-0.1.0-preview.11.zip",
+      "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben.zip",
+    ]) {
       const response = await request.get(archive);
       expect(response.ok()).toBe(true);
       expect(await response.body()).toEqual(readFileSync("catalog/public" + archive));
@@ -238,10 +242,55 @@ test.describe("catalog layout", () => {
           "href",
           "/.well-known/skills/index.json",
         );
+        const defaults = page.getByText("Use Factory by default", { exact: true });
+        await defaults.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#factory-default")).toBeVisible();
+        await expect(page.locator("#factory-default")).toHaveText(
+          "For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.",
+        );
+        await documentFits(page);
+        await commandsStayIntact(page);
+        await page.getByRole("link", { name: "Try the example." }).click();
+        await expect(page).toHaveURL(/#example$/);
+        await expect(page.locator("#example blockquote")).toHaveText("Make checkout reliable.");
+        await expect(
+          page.locator("#example").getByRole("link", { name: "four starter files" }),
+        ).toHaveAttribute(
+          "href",
+          "https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter",
+        );
+        await expect(page.locator("#evidence .label")).toHaveText(
+          "Earlier guided trials · 25 Dec 2026",
+        );
+        await page.getByRole("link", { name: "Results", exact: true }).click();
+        await expect(page).toHaveURL(/#evidence$/);
+        await expect(page.locator("#evidence h2")).toHaveText("One goal. Two runs.");
+        await expect(page.locator("#evidence")).toContainText(
+          "Both fixes passed all 10 independent checks",
+        );
+        const comparison = page.getByText("What the comparison shows", { exact: true });
+        await comparison.focus();
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByText(/Factory took 211.4 seconds and used more tokens/),
+        ).toBeVisible();
+        await documentFits(page);
+        await comparison.focus();
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByText(/Factory took 211.4 seconds and used more tokens/),
+        ).not.toBeVisible();
+        await page.getByRole("link", { name: "Install", exact: true }).click();
         const help = page.getByText("Can’t find the skill?", { exact: true });
         await help.focus();
         await page.keyboard.press("Enter");
-        await expect(page.locator("#install details").getByText(/project skills/)).toBeVisible();
+        await expect(
+          page
+            .locator("#install details")
+            .filter({ hasText: "Can’t find the skill?" })
+            .getByText(/project skills/),
+        ).toBeVisible();
         await page.locator(".ending").getByRole("link", { name: "Install Factory" }).click();
         await expect(page).toHaveURL(/#install$/);
         await documentFits(page);
@@ -1298,7 +1347,7 @@ test.describe("factory landing", () => {
   }) => {
     await page.goto("/docs");
     await expect(page.locator("main")).not.toContainText(/\bZIP\b/i);
-    await expect(page.locator('a[href="/codebyben-factory-0.1.0-preview.11.zip"]')).toHaveCount(0);
+    await expect(page.locator('a[href^="/codebyben-factory-"][href$=".zip"]')).toHaveCount(0);
     await expect(page.locator('a[href="https://factory.codebyben.dev/"]')).toBeVisible();
     await page.goto("/plugin");
     await expect(page.locator("main")).not.toContainText(/\b(zip|unzip)\b/i);
@@ -1306,10 +1355,16 @@ test.describe("factory landing", () => {
       "Download portable skill",
     );
     await expect(page.locator("#other")).toContainText("Extract the archive");
-    for (const file of ["/codebyben.zip", "/codebyben-factory-0.1.0-preview.11.zip"]) {
+    for (const file of [
+      "/codebyben.zip",
+      "/codebyben-factory-0.1.0-preview.11.zip",
+      "/codebyben-factory-0.1.0-preview.12.zip",
+    ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);
-      expect((await response.body()).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+      const body = await response.body();
+      expect(body.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+      expect(body).toEqual(readFileSync("catalog/public" + file));
     }
   });
 

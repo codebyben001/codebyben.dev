@@ -8,9 +8,9 @@
   <g data-story-part="prompt" opacity="1">
     <g data-story-motion="" transform="translate(0 0)" font-family="Arial, sans-serif">
       <text x="54" y="188" fill="#ffb053" font-size="52" font-weight="700">&gt;_</text>
-      <text x="53" y="286" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">Fix duplicate</text>
-      <text x="53" y="364" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">orders.</text>
-      <path d="M288 309H300V370H288Z" fill="#ffb053"/>
+      <text x="53" y="286" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">Make checkout</text>
+      <text x="53" y="364" fill="#fff9ef" font-size="70" font-weight="700" letter-spacing="-4">reliable.</text>
+      <path d="M290 309H302V370H290Z" fill="#ffb053"/>
     </g>
   </g>
   <g data-story-part="plan" opacity="0">

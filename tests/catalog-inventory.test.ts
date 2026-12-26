@@ -50,15 +50,19 @@ describe("catalog inventory", () => {
 
   it("keeps historical archives reachable without promoting a second Factory install path", () => {
     const page = load().docsHtml;
-    const archive = "/codebyben-factory-0.1.0-preview.11.zip";
-    expect(SITE_FILES.find((item) => item.href === archive)).toMatchObject({
-      file: archive.slice(1),
-      directory: false,
-    });
-    expect(DIRECTORY_FILES.some((item) => item.href === archive)).toBe(false);
-    expect(page).not.toContain(`href="${archive}"`);
+    for (const archive of [
+      "/codebyben-factory-0.1.0-preview.11.zip",
+      "/codebyben-factory-0.1.0-preview.12.zip",
+    ]) {
+      expect(SITE_FILES.find((item) => item.href === archive)).toMatchObject({
+        file: archive.slice(1),
+        directory: false,
+      });
+      expect(DIRECTORY_FILES.some((item) => item.href === archive)).toBe(false);
+      expect(page).not.toContain(`href="${archive}"`);
+      expect(existsSync(`catalog/public${archive}`)).toBe(true);
+    }
     expect(page).toContain('href="https://factory.codebyben.dev/"');
-    expect(existsSync(`catalog/public${archive}`)).toBe(true);
     for (const [file, label] of [
       ["install.sh", "Legacy Factory CLI installer"],
       [".well-known/skills/index.json", "Factory skill discovery index"],
