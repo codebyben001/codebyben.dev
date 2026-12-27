@@ -60,11 +60,12 @@ Use one JSON object per generation. Every object must have exactly the keys show
 }
 ```
 
-- Use version 1. Start at generation 1 and increment once per saved change. A number in chat is no proof of a save. Keep the group, project alias and task labels stable. Use observed content identities or `unknown`.
-- Give each task a unique group-prefixed label, earlier prerequisite labels, one owner, relative file scope, acceptance and status (`planned`, `working`, `blocked`, `review` or `done`).
+- Use version 1. Start at generation 1 and increment once per saved change. A number in chat is no proof of a save. Keep the group, project alias in `target` and task labels stable. Use observed content identities or `unknown`.
+- Give each assignment a unique `<group>-t<number>-<role>` label. Allocate positive numbers above the group maximum across all roles. Keep retries on the same task. List earlier prerequisite labels in `after`, one current owner, relative file scope and status (`planned`, `working`, `blocked`, `review` or `done`).
+- Put the expected result, constraints and brief decision notes in each task's `accept`. For multiple slices include an integration task whose `accept` covers the whole journey. Carry relevant material D-notes with source or observed facts, chosen and rejected options, trade-off and why selected into `accept`; incomplete notes belong in `gaps`. Decisions are separate from proof. Keep integration open until all required effects have current evidence.
 - Keep worker attempts in order. With no worker operation use `"attempts": []`, including a blocked review when no reviewer was available. Record the observed host, tool, confirmed native title and group, input snapshot and status. Use `id` for the nonsecret handle returned by the host, including a canonical task name when used as a handle. Use null for unavailable properties.
 - Each attempt's `status` is one word. Use `reserved` before dispatch, `unknown` after an uncertain call and otherwise the observed state (`rejected`, `denied`, `active`, `paused`, `complete`, `failed` or `stopped`). Put findings in `evidence`. Use `complete` only when the host confirms terminal success for the matching worker. A message or wait notification alone is insufficient. If termination is unconfirmed, keep the last observed state or `unknown` and hold the slot until ownership is clear.
 - Put each check once in top-level `evidence`. Link it to an existing task label and its input snapshot. Use `observed` for a direct result and `reported` for an outside account. Keep the command, terminal result and counts for a run here. Name an outside source by role. Keep distinct runs even when counts match.
-- Give the next action an owner. In a chat-only transfer include the lack of a verified save in `gaps`.
+- Record limits, missing checks and unresolved decisions in `gaps`. Give the next owner, exact action and human release decision in `next`. In a chat-only transfer include the lack of a verified save in `gaps`.
 
 For transfer outside the original host, redact host-specific identifiers. Keep unresolved attempts visible. Recheck the target and evidence on arrival.

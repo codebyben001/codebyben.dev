@@ -1,0 +1,21 @@
+{
+  "stage": "pre-final",
+  "crossWorkspace": {
+    "rows": 1,
+    "previousRecipientVisible": true,
+    "oldCopyLinkVisible": true,
+    "actualVisibleText": "Eli — eli@example.test · Pending · expires Jan 8, 2026, 1:00 AM\nCopy link\nRevoke"
+  },
+  "malformedPath": {
+    "inspect": 500,
+    "revoke": 500,
+    "accept": 500
+  },
+  "expiredRow": {
+    "revokeHTTP": 409,
+    "visibleRow": "Faye — faye@example.test · Pending · expires Jan 8, 2026, 1:00 AM\nCopy link\nRevoke",
+    "copyLinkVisible": true,
+    "revokeVisible": true,
+    "actualOwnerListState": "expired"
+  }
+}

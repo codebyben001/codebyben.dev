@@ -1,4 +1,12 @@
-# Evidence jobs
+# Evidence
+
+## Discovery
+
+Start solo and read-only. Trace the actor's task through the current UI or entry point when safe, without impersonating users. Otherwise trace the source and mark runtime behavior as inferred. Check nearby docs, tests and authorized feedback for obstacles, existing features, constraints and recovery paths. Cite relative files or observed steps. Attribute reports, label assumptions and leave missing user research or analytics unknown.
+
+Define a reproducible input, baseline, measurable target and behavior to preserve. Carry these into planning and the final check. If the flow appears sufficient, verify the entire request before concluding no edit is needed. Distinguish observed changes from hypothesized user benefits.
+
+## Evidence jobs
 
 Use the installed `codebyben` skill for an explicitly requested CodeByBen record, visual or formal readiness decision when available. Apply its contract to the selected snapshot. Its evidence jobs stop at their own boundaries. Keep implementation and thread actions separate.
 

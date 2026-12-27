@@ -19,12 +19,16 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.12.zip";
-const legacyArchive = "codebyben-factory-0.1.0-preview.11.zip";
-const legacyDigest = "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d";
+const archive = "codebyben-factory-0.1.0-preview.13.zip";
+const historicalArchives = {
+  "codebyben-factory-0.1.0-preview.11.zip":
+    "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
+  "codebyben-factory-0.1.0-preview.12.zip":
+    "a3a5209218378c741b77a68b5aeddc17ecdc68e00f3581c855d5660082ee5755",
+};
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "a3a5209218378c741b77a68b5aeddc17ecdc68e00f3581c855d5660082ee5755";
+const digest = "73745bcfa882ecc576798b0c167d7d4d47396fb852140f64403dfd4a1b0325ed";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -37,10 +41,12 @@ test("the public Factory archive stays the audited export, separate from CodeByB
     readdirSync(join(root, "catalog/public"), { recursive: true })
       .filter((f) => f.endsWith(".zip"))
       .sort(),
-    [archive, legacyArchive, "codebyben.zip"].sort(),
+    [archive, ...Object.keys(historicalArchives), "codebyben.zip"].sort(),
   );
-  assert.equal(sha(read(`catalog/public/${legacyArchive}`)), legacyDigest);
-  for (const name of [archive, legacyArchive]) {
+  for (const [name, hash] of Object.entries(historicalArchives)) {
+    assert.equal(sha(read(`catalog/public/${name}`)), hash, name);
+  }
+  for (const name of [archive, ...Object.keys(historicalArchives)]) {
     assert.ok(
       SITE_FILES.some(
         (item) => item.file === name && item.href === `/${name}` && item.directory === false,
@@ -78,7 +84,7 @@ function discoveryFiles(publicDir) {
 
 test("well-known discovery is exactly the tested index and nine audited ZIP members", () => {
   const index = read(`catalog/public/${discovery}/index.json`);
-  assert.equal(sha(index), "316413f4c8076b2b330f91d63f6dc4852b25e19e77913084bbca68eacd6afb42");
+  assert.equal(sha(index), "8792814ed254ada08c3d6faed87f89f49b9437adeb12c29a055560756ea3eac0");
   const parsed = JSON.parse(index);
   const zip = join(root, "catalog/public", archive);
   const members = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
@@ -192,12 +198,17 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
     assert.ok(page.includes(`id="line-${stage}"`), "existing bookmark retained");
   }
   assert.doesNotMatch(page, /line-jumps|data-factory-jump|data-factory-workpiece|01 — 07/);
-  assert.match(art, />Make checkout<\/text>/);
-  assert.match(art, />reliable\.<\/text>/);
-  assert.match(art, /keys\.set\(key, entry\)/);
-  assert.match(art, /Hold six requests open\./);
-  assert.match(art, /A-042/);
-  assert.match(art, /A-043/);
+  assert.match(art, />Make team<\/text>/);
+  assert.match(art, />onboarding<\/text>/);
+  assert.match(art, />self-serve\.<\/text>/);
+  for (const source of ["GitHub", "Slack", "GitLab"]) assert.ok(art.includes(`>${source}<`));
+  assert.match(art, /Recipient-bound · 24h · single use/);
+  assert.match(art, /One complete journey/);
+  assert.match(art, /Clock rollback revives an invite\./);
+  assert.match(art, /Decision notes\./);
+  assert.match(art, /Expiry regression/);
+  assert.match(art, /Access stays separate\./);
+  assert.match(art, /Member joined\./);
   assert.match(art, /Release\?/);
   const enhancer = read("catalog/public/factory-line.js").toString();
   assert.match(enhancer, /data-story-part/);
@@ -214,7 +225,10 @@ test("the static kit page advertises only the hosted install while retaining sou
   assertFactoryPageScripts(page);
   assert.doesNotMatch(page, /first-visit\.js|href="\/factory\.css"|href="\/codebyben\.zip"/i);
   assert.doesNotMatch(page, /\.zip\b|\bZIP\b|\bchecksum\b|\bdownload\b|Manual install/i);
-  assert.ok(!page.includes(digest) && !page.includes(legacyDigest));
+  assert.ok(
+    !page.includes(digest) &&
+      Object.values(historicalArchives).every((hash) => !page.includes(hash)),
+  );
   assert.match(page, /aria-label="Factory skills"/);
   assert.match(page, /class="wrap ending"[\s\S]*?href="#install">Install Factory/);
   assert.ok(page.includes(`href="/${discovery}/index.json"`));
@@ -226,8 +240,9 @@ test("the static kit page advertises only the hosted install while retaining sou
     assert.ok(read(doc).toString().includes(install), doc);
   }
   const readme = read("product/factory/README.md").toString();
-  const request = "Make checkout reliable.";
-  assert.match(readme, /^> Make checkout reliable\.$/m);
+  const request = "Make team onboarding self-serve.";
+  assert.match(readme, /^> Make team onboarding self-serve\.$/m);
+  assert.ok(readme.includes("Make checkout reliable."));
   const example = page.match(/<section id="example"[\s\S]*?<\/section>/)?.[0];
   assert.ok(example?.includes(`<blockquote>${request}</blockquote>`));
   assert.doesNotMatch(
@@ -235,6 +250,24 @@ test("the static kit page advertises only the hosted install while retaining sou
     /Use codebyben-factory|find the cause|spawn|wait for|stop before release/i,
   );
   assert.match(page, /Earlier guided trials · 25 Dec 2026/);
+  assert.match(page, /One onboarding goal\./);
+  assert.match(page, /recorded source-linked alternatives before its first dependent edit/);
+  assert.match(page, /initial run timed out at its 600-second bound/);
+  assert.match(page, /separate 112-second continuation in the same native session/);
+  assert.match(page, /No post-fix model re-review or browser interaction was observed/);
+  assert.match(page, /separate host-assisted fix.*no additional measured model calls/);
+  assert.match(page, /final fixture passed 16\/16 local tests/);
+  assert.match(page, /not a one-shot model result or production security certification/);
+  assert.match(page, /examples\/factory-onboarding\/round3-host-assisted/);
+  assert.match(page, /intended recipient could join/);
+  assert.match(page, /15\/15 authored tests/);
+  assert.match(page, /11\/11 new HTTP checks, 3\/3 browser checks/);
+  assert.match(page, /wrong-account privacy probe also passed/);
+  assert.match(page, /not a production security certification or proof of universal behavior/);
+  assert.match(page, /first trial.*harness denied source discovery/);
+  assert.match(page, /invitation preview revealed target email and workspace metadata/);
+  assert.match(page, /Earlier checkout pair · preview\.12/);
+  assert.match(page, /examples\/factory-onboarding\/round2\/synthetic-starter/);
   assert.match(page, /Both fixes passed all 10 independent checks/);
   assert.match(page, /separate read-only reviewer, improved its tests/);
   assert.match(page, /110\.7 seconds; Factory took 211\.4 seconds and used more tokens/);

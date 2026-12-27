@@ -120,10 +120,14 @@ test("copies all three skills into a fresh project beside the legacy skill", (t)
   }
 });
 
-function ledgerExample(t) {
-  const file = "skills/codebyben-checkpoint/references/ledger.md";
-  const guide = run("unzip", ["-p", build(t), file]);
+const ledgerFile = "skills/codebyben-checkpoint/references/ledger.md";
+
+function parseLedgerExample(guide) {
   return JSON.parse(guide.split("\`\`\`json\n")[1].split("\`\`\`")[0]);
+}
+
+function ledgerExample(t) {
+  return parseLedgerExample(run("unzip", ["-p", build(t), ledgerFile]));
 }
 
 test("the handoff separates solo evidence from an interrupted review without inventing a worker", (t) => {
@@ -175,9 +179,14 @@ function checkLedger(record) {
   assert.equal(record.version, 1);
   assert.ok(Number.isInteger(record.generation) && record.generation > 0);
   const labels = new Set();
+  const numbers = new Set();
   for (const task of record.tasks) {
     keys(task, "label after owner scope accept status attempts");
     assert.ok(task.label.startsWith(`${record.group}-`) && !labels.has(task.label));
+    const suffix = task.label.slice(record.group.length + 1);
+    const number = suffix.match(/^t([1-9]\d*)-.+$/)?.[1];
+    assert.ok(number && !numbers.has(number), "expected a unique task number across roles");
+    numbers.add(number);
     assert.ok(task.after.every((label) => labels.has(label)));
     labels.add(task.label);
     assert.match(task.status, /^(planned|working|blocked|review|done)$/);
@@ -195,6 +204,111 @@ function checkLedger(record) {
     assert.match(entry.kind, /^(observed|reported)$/);
   }
 }
+
+// Handwritten v1 output against the existing in-memory order handler. This checks
+// the claims in a solo handoff, without a model, HTTP server or package export.
+test("source handoff policy checks both slices and the combined journey", async () => {
+  checkLedger(parseLedgerExample(read(join(repo, source, ledgerFile))));
+  const file = "examples/factory-orders/natural-prompt-pair/factory/orders.mjs";
+  const { makeOrders } = await import(new URL(`../../${file}`, import.meta.url));
+  const snapshot = createHash("sha256")
+    .update(readFileSync(join(repo, file)))
+    .digest("hex");
+  const issued = [];
+  const post = makeOrders(async ({ shop }) => {
+    issued.push(shop);
+    return { receipt: issued.length };
+  });
+  const order = (shop) => post(shop, "same-key", "T2", 1);
+  const first = await order("east");
+  const retry = await order("east");
+  const other = await order("west");
+  const again = await order("east");
+  const observed = [
+    `East ${first.status}/${retry.status}, receipts ${first.data.receipt}/${retry.data.receipt}`,
+    `West ${other.status}, receipt ${other.data.receipt}`,
+    `East ${again.status}, receipt ${again.data.receipt}. Issued in order: ${issued.join(", ")}`,
+  ];
+
+  const group = "orders-1";
+  const labels = ["t1-retry", "t2-isolate", "t3-integrate"].map((id) => `${group}-${id}`);
+  const cases = [
+    ["Retry East without reissuing", "East 201/200, receipts 1/1"],
+    ["Reuse the key in West", "West 201, receipt 2"],
+    [
+      "Retry East after West for its first receipt",
+      "East 200, receipt 1. Issued in order: east, west",
+    ],
+  ];
+  const output = {
+    version: 1,
+    group,
+    generation: 1,
+    target: "orders",
+    snapshot,
+    tasks: cases.map(([accept], i) => ({
+      label: labels[i],
+      after: i === 2 ? labels.slice(0, 2) : [],
+      owner: "lead",
+      scope: [file],
+      accept,
+      status: "done",
+      attempts: [],
+    })),
+    evidence: cases.map(([check, result], i) => ({
+      task: labels[i],
+      kind: "observed",
+      snapshot,
+      check,
+      result,
+    })),
+    gaps: ["Chat only. No verified save. Handler only, HTTP untested."],
+    next: "Lead hands the local checks to a human for the release decision.",
+  };
+  function verifySoloResult(record) {
+    checkLedger(record);
+    assert.equal(record.snapshot, snapshot);
+    assert.deepEqual(
+      record.tasks.map((task) => task.label),
+      labels,
+    );
+    assert.deepEqual(record.tasks[2].after, labels.slice(0, 2));
+    for (const [i, task] of record.tasks.entries()) {
+      assert.deepEqual(task.scope, [file]);
+      assert.equal(task.accept, cases[i][0]);
+      assert.equal(task.owner, "lead");
+      assert.equal(task.status, "done");
+      assert.deepEqual(task.attempts, []);
+      const proof = record.evidence.filter((entry) => entry.task === task.label);
+      assert.equal(proof.length, 1);
+      assert.equal(proof[0].kind, "observed");
+      assert.equal(proof[0].snapshot, snapshot);
+      assert.equal(proof[0].check, cases[i][0]);
+      assert.equal(proof[0].result, observed[i]);
+    }
+    assert.match(record.next, /human.*release decision/);
+  }
+  verifySoloResult(output);
+  for (const [problem, change] of Object.entries({
+    earlyStop: (r) => {
+      r.tasks.splice(1);
+      r.evidence.splice(1);
+    },
+    missingJourney: (r) => r.evidence.pop(),
+    stale: (r) => (r.evidence[2].snapshot = "before-west"),
+    hearsay: (r) => (r.evidence[1].kind = "reported"),
+    wrongEffect: (r) => (r.evidence[2].result = "East 201, receipt 3"),
+    inventedWorker: (r) => (r.tasks[0].owner = "worker"),
+    release: (r) => (r.next = "Publish now"),
+  })) {
+    const copy = structuredClone(output);
+    change(copy);
+    assert.throws(() => verifySoloResult(copy), { code: "ERR_ASSERTION" }, problem);
+  }
+  const collision = structuredClone(output);
+  collision.tasks[2].label = collision.evidence[2].task = `${group}-t1-integrate`;
+  assert.throws(() => checkLedger(collision), /unique task number/);
+});
 
 test("static ledger checks reject missing and invented fields, invalid states and broken links", (t) => {
   const example = ledgerExample(t);

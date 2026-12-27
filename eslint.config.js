@@ -40,4 +40,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Frozen model output is evidence, not product code. Retain the exact source
+    // and surface its unused binding as a warning rather than rewriting the trial.
+    files: ["examples/factory-onboarding/round2/synthetic-output/public/app.js"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+    },
+  },
 );

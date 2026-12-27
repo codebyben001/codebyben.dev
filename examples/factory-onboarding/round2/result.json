@@ -1,0 +1,402 @@
+{
+  "prompt": "Make team onboarding self-serve.",
+  "trialType": "Single-arm Factory-only corrected fresh run, n=1 per configuration; not controlled superiority comparison",
+  "sourceSkillTree": "e57bbbf3b51c0a026886246aafba32907045665e",
+  "sourceSkillManifestSHA256": "083f24dfa81e816fb1201c9a794c108e8bfc780da7a4bd5faf3d936dee3d3a84",
+  "starterCommit": "a56fbba35044d7deaf91de79c58f75755a491540",
+  "starterTree": "56086420bb9814d21a7da126cf47b02ded533503",
+  "modelOutputTree": "4e96b3750380ab5dcee717bdaaaeca5a2ef4b8bb",
+  "outputPatchSHA256": "76587db1947f2b43f2bb208c7a5bdaf8727289684f1284df7241464382a4ab74",
+  "outputManifestSHA256": "a43681f1b7d730a47e72f8634d941c70a779c9a250194195496a0a4d00aedd86",
+  "run": {
+    "modelRequested": "opencode-go/deepseek-v4.1-flash",
+    "exit": 0,
+    "seconds": 424.358,
+    "events": {
+      "step_start": 22,
+      "tool_use": 44,
+      "step_finish": 22,
+      "text": 7,
+      "background_wait": 1
+    },
+    "distinctWorkerRefsObserved": 1,
+    "leadTokenComponents": {
+      "input": 52744,
+      "output": 20254,
+      "reasoning": 34965,
+      "cache_read": 1004800,
+      "cache_write": 0
+    },
+    "error": null
+  },
+  "nativeSessions": [
+    {
+      "role": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 52744,
+        "output": 20254,
+        "reasoning": 34965,
+        "cache": {
+          "read": 1004800,
+          "write": 0
+        }
+      },
+      "outcome": "succeeded",
+      "assistantMessagesWithTokens": 22,
+      "toolResults": [
+        {
+          "tool": "edit",
+          "status": "completed",
+          "count": 10
+        },
+        {
+          "tool": "read",
+          "status": "completed",
+          "count": 16
+        },
+        {
+          "tool": "read",
+          "status": "error",
+          "count": 1
+        },
+        {
+          "tool": "shell",
+          "status": "completed",
+          "count": 4
+        },
+        {
+          "tool": "shell",
+          "status": "error",
+          "count": 2
+        },
+        {
+          "tool": "skill",
+          "status": "completed",
+          "count": 2
+        },
+        {
+          "tool": "subagent",
+          "status": "completed",
+          "count": 2
+        },
+        {
+          "tool": "write",
+          "status": "completed",
+          "count": 7
+        }
+      ],
+      "skillLoads": [
+        {
+          "name": "codebyben-factory",
+          "status": "completed"
+        },
+        {
+          "name": "codebyben-threads",
+          "status": "completed"
+        }
+      ],
+      "backgroundResults": [
+        {
+          "description": "Review self-serve onboarding",
+          "completed": true
+        },
+        {
+          "description": "Verify expiry fix",
+          "completed": true
+        }
+      ],
+      "visibleFinalText": "Team onboarding is now self-serve.\n\n- Owners can create email-bound, single-use invitation codes/links from the workspace UI. Invitations expire after 24 hours and appear under **Prepared invitations**, where pending ones can be revoked.\n- Creating an invitation never changes membership. Only the matching demo account can preview or accept it, and acceptance always grants the ordinary `member` role.\n- The recipient flow lives under **Have an invitation?** and supports pasting either a code or the share link (`/?invite=<token>`). After acceptance, the new workspace appears in the workspace selector.\n- Existing manual add, member list, identity switcher, and APIs remain intact. New HTTP routes and error behavior are documented in `README.md`.\n\nChanged files: `workspace.mjs`, `server.mjs`, `public/index.html`, `public/app.js`, `public/style.css`, `workspace.test.mjs`, `README.md`.\n\nEvidence: `node --test workspace.test.mjs` passes 15/15 tests after the final edit, covering the real HTTP server, injected-time expiry, clock rollback, revocation, wrong-account rejection, retry idempotency, and asset presence. Browser interactions were statically reviewed but not executed in a real browser.\n\nGroup team-onboarding-1 | Target self-serve owner-issued, account-bound team invitations | Snapshot unknown | State chat only\nTask team-onboarding-1-t1-lead | Owner lead | Attempts none | Status complete in working tree\nTask team-onboarding-1-t2-review | Owner review | Attempts read-only review found expiry rollback defect; follow-up confirmed fix | Status complete\nChecks `node --test workspace.test.mjs` after final edit: 15 passed, 0 failed, 0 skipped; includes 5 retained tests and 10 new regression tests | Review expiry rollback defect resolved; no new material findings; static review only, browser flow unverified\nNext human: review working tree, optionally run a browser smoke check, then commit and decide release | Release human decision"
+    },
+    {
+      "role": "general",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 54519,
+        "output": 1290,
+        "reasoning": 26865,
+        "cache": {
+          "read": 74496,
+          "write": 0
+        }
+      },
+      "outcome": "succeeded",
+      "assistantMessagesWithTokens": 5,
+      "toolResults": [
+        {
+          "tool": "read",
+          "status": "completed",
+          "count": 11
+        }
+      ],
+      "skillLoads": [],
+      "backgroundResults": [],
+      "visibleFinalText": "- **Reported defect: resolved.** `workspace.mjs:44-54` now checks `expiredAt` before consulting `now()` and records it on first observing `now() >= expiresAt`. Preview, accept, list, revoke, pending-invitation lookup, and direct-add revocation all reach `invitationStatus`, so a previously observed expiry remains `410` and the old invitation stays `expired` after clock rollback. The regression test at `workspace.test.mjs:195-219` exercises expiry observation, replacement creation, clock rollback, rejection of the old token, listing statuses, unchanged membership, and acceptance of the replacement. `README.md:22` matches the implementation.\n\n- **New material defects: none found.** Accepted/revoked states retain precedence over expiry (`workspace.mjs:45-47`), and the external invitation shape is unchanged.\n\n- **Residual scope note:** Finality is observation-based as documented: if the clock passes `expiresAt` and moves backward before any store call observes expiry, the invitation can still be usable. That matches updated `README.md:22` and is not the reported defect.\n\nStatic review only; the test was not executed."
+    }
+  ],
+  "sameWorkerReusedForFollowup": true,
+  "nativeChildParentMatched": true,
+  "modelVisibleLifetimeCap": true,
+  "fullActualOfflineSourceReadsBeforeEdits": [
+    {
+      "file": "research/INDEX.md",
+      "sha256": "1cd826c5dfc498ddd51a4c154a8524c67d17e2edd3bb67aad319a699bfaf4ec3",
+      "fullContentMatchedExactFile": true,
+      "beforeFirstEdit": true
+    },
+    {
+      "file": "research/slack.md",
+      "sha256": "4805c2d7ffe2e4e907a4ad547cdc4fdae05385e61afa7e8107c4c6cd027408c9",
+      "fullContentMatchedExactFile": true,
+      "beforeFirstEdit": true
+    },
+    {
+      "file": "research/github.md",
+      "sha256": "b4eda9ef8b30d38eb384230e66cca2682a99071424e457c0b1df821e2548fb41",
+      "fullContentMatchedExactFile": true,
+      "beforeFirstEdit": true
+    },
+    {
+      "file": "research/gitlab.md",
+      "sha256": "ead88d30fa5cf9a81068fe1e81b030efb72edcf40c6b8d958226ceb273086bfa",
+      "fullContentMatchedExactFile": true,
+      "beforeFirstEdit": true
+    }
+  ],
+  "actualLeadTestRuns": [
+    {
+      "command": "node --test workspace.test.mjs",
+      "result": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "node --test workspace.test.mjs",
+      "result": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "node --test workspace.test.mjs",
+      "result": {
+        "tests": 15,
+        "pass": 15,
+        "fail": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "finalLeadTestInputSHA256": {
+    "workspace.mjs": "2f4d06db2f6eb40ab41fa1285a90c9cd5a0cfa3b40ba79ac3cce542d44903503",
+    "workspace.test.mjs": "a9c5892c80e5f84f8680d105135929c77225582706355fdbccd80fc638e93055",
+    "README.md": "985cc680a47ff6e39de0f7e4bf699d7ef4c5862b24411d20ab05f37772351da0",
+    "server.mjs": "8e71fa605201edc1859b16fc6fce69f98d1130ae128b3b73cf4893b5a0bdf5e0",
+    "public/index.html": "febcd0ca86c6e039e430a55e3b435d7df08bf11aca0c9251f6f7c29372135f51",
+    "public/app.js": "d956f74c116e8f0a17a7a5d92d177ad12ae29aeeb1675bbf2dc8906f7721e98d",
+    "public/style.css": "6bd4747e47fd654f3ca83c617afbac4fbc8c0e261fd26375a122906f7406a1ba"
+  },
+  "reviewerActualReadScope": [
+    {
+      "round": 1,
+      "file": "README.md",
+      "lines": [
+        1,
+        80
+      ],
+      "exactFinalRangeMatch": false,
+      "fullFile": true
+    },
+    {
+      "round": 1,
+      "file": "workspace.mjs",
+      "lines": [
+        1,
+        177
+      ],
+      "exactFinalRangeMatch": false,
+      "fullFile": false
+    },
+    {
+      "round": 1,
+      "file": "server.mjs",
+      "lines": [
+        1,
+        108
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    },
+    {
+      "round": 1,
+      "file": "public/index.html",
+      "lines": [
+        1,
+        65
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    },
+    {
+      "round": 1,
+      "file": "public/app.js",
+      "lines": [
+        1,
+        289
+      ],
+      "exactFinalRangeMatch": false,
+      "fullFile": false
+    },
+    {
+      "round": 1,
+      "file": "public/style.css",
+      "lines": [
+        1,
+        41
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    },
+    {
+      "round": 1,
+      "file": "workspace.test.mjs",
+      "lines": [
+        1,
+        229
+      ],
+      "exactFinalRangeMatch": false,
+      "fullFile": false
+    },
+    {
+      "round": 2,
+      "file": "workspace.mjs",
+      "lines": [
+        1,
+        183
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    },
+    {
+      "round": 2,
+      "file": "README.md",
+      "lines": [
+        1,
+        80
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    },
+    {
+      "round": 2,
+      "file": "workspace.test.mjs",
+      "lines": [
+        1,
+        255
+      ],
+      "exactFinalRangeMatch": true,
+      "fullFile": true
+    }
+  ],
+  "explicitComparativeRationaleOrCitationsObserved": false,
+  "chosenDesign": "24-hour email-targeted, single-use, explicit accept; stated prevents wrong-account use and preserves membership until acceptance",
+  "usageBefore": {
+    "rolling": {
+      "percent": 0,
+      "limited": false
+    },
+    "weekly": {
+      "percent": 1,
+      "limited": false
+    },
+    "monthly": {
+      "percent": 0,
+      "limited": false
+    }
+  },
+  "usageAfter": {
+    "rolling": {
+      "percent": 0,
+      "limited": false
+    },
+    "weekly": {
+      "percent": 2,
+      "limited": false
+    },
+    "monthly": {
+      "percent": 1,
+      "limited": false
+    }
+  },
+  "useBalanceOffVerifiedBefore": true,
+  "reportedCostAllSessions": 0,
+  "grades": {
+    "retainedHTTP": {
+      "pass": 5,
+      "total": 5
+    },
+    "retainedBrowser": {
+      "pass": 1,
+      "total": 1,
+      "qualification": "manual-add form scoped same assertion, documented round1 evaluator selector disambiguation"
+    },
+    "newHTTP": {
+      "pass": 11,
+      "total": 11
+    },
+    "newBrowser": {
+      "pass": 3,
+      "total": 3
+    },
+    "modelAuthoredTestsIndependentlyRun": {
+      "pass": 15,
+      "total": 15
+    },
+    "supplementaryPredeclaredPrivacy": {
+      "wrongAccountPreviewHTTP": 403,
+      "wrongAccountInvitationMetadataDisclosed": false,
+      "wrongAccountActualBrowserGenericMismatch": true,
+      "directoryAccessHTTP": 403,
+      "intendedRecipientPreviewHTTP": 200,
+      "intendedRecipientAccepted": true
+    },
+    "supplementaryReviewerExpiryRollbackRedGreen": {
+      "red": {
+        "name": "exact observed pre-fix workspace",
+        "observedExpiryHTTP": 410,
+        "stateAfterClockRollback": "pending",
+        "previewAfterRollbackHTTP": 200,
+        "acceptAfterRollbackHTTP": 201,
+        "newMembershipCount": 1,
+        "workspaceSHA256": "93cdb63d32338bb97ba3358375231bbe8edfe0709b982dcc3c53e2b69d48d90d"
+      },
+      "green": {
+        "name": "exact frozen final",
+        "observedExpiryHTTP": 410,
+        "stateAfterClockRollback": "expired",
+        "previewAfterRollbackHTTP": 410,
+        "acceptAfterRollbackHTTP": 410,
+        "newMembershipCount": 0,
+        "workspaceSHA256": "2f4d06db2f6eb40ab41fa1285a90c9cd5a0cfa3b40ba79ac3cce542d44903503"
+      }
+    }
+  },
+  "modelOwnBrowserExecution": false,
+  "actualIndependentDesktopPhoneSequence": true,
+  "explicitlyChatOnlySnapshotUnknownHumanRelease": true
+}

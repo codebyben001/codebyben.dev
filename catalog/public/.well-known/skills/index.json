@@ -12,7 +12,7 @@
     },
     {
       "name": "codebyben-factory",
-      "description": "Fix bugs, implement features and improve software from a plain-language goal. Derive a plan, regression checks and review for a code change, grouped task or Factory handoff. Skip informational questions and trivial mechanical edits.",
+      "description": "Fix bugs, implement features and improve software from a plain-language goal. Research or plan a change, derive regression checks or review grouped work for a Factory handoff. Skip informational questions and trivial mechanical edits.",
       "files": [
         "SKILL.md",
         "references/change.md",
@@ -21,7 +21,7 @@
     },
     {
       "name": "codebyben-threads",
-      "description": "Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.",
+      "description": "Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, parallel research, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.",
       "files": [
         "SKILL.md",
         "references/dispatch.md"

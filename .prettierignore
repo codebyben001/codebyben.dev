@@ -14,9 +14,16 @@ catalog/public
 examples/factory-orders/fixtures
 # Byte-exact frozen natural-prompt comparison outputs and receipt.
 examples/factory-orders/natural-prompt-pair
+# Byte-exact synthetic onboarding trial artifacts; never format their raw evidence.
+examples/factory-onboarding/round1
+examples/factory-onboarding/round2
 product/codebyben/assets/review.html
 skills/codebyben/assets/review.html
 plugins/codebyben-skills/skills/codebyben/assets/review.html
 vendor
 .cache
 scripts/ai-slop-lint.sha256
+# Byte-exact synthetic R3 initial and same-session recovery evidence.
+examples/factory-onboarding/round3-initial
+examples/factory-onboarding/round3-recovery
+examples/factory-onboarding/round3-host-assisted

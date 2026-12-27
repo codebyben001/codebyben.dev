@@ -1,0 +1,10 @@
+# Preserve exact forensic patch bytes; diff context spaces are required syntax.
+# Emit binary outer patches so strict git apply cannot rewrite historical evidence.
+examples/factory-onboarding/round1/model-output.patch -diff -whitespace
+examples/factory-onboarding/source-r1/source.patch -diff -whitespace
+examples/factory-onboarding/round2/model-output.patch -diff -whitespace
+examples/factory-onboarding/source-r2/source.patch -diff -whitespace
+examples/factory-onboarding/round3-initial/model-output.patch -diff -whitespace
+examples/factory-onboarding/round3-recovery/model-output.patch -diff -whitespace
+
+examples/factory-onboarding/round3-host-assisted/host-assisted-expiry.patch -diff -whitespace

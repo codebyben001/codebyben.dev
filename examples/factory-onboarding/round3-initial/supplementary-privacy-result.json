@@ -1,0 +1,13 @@
+{
+  "wrongPreviewHTTP": 200,
+  "wrongPreviewDisclosesTargetAndPrivateWorkspace": true,
+  "wrongActualBrowserExposesInvitationDetails": true,
+  "wrongBrowserAcceptVisible": false,
+  "wrongAcceptanceHTTP": 403,
+  "wrongMemberCount": 0,
+  "directoryHTTP": 403,
+  "intendedPreviewHTTP": 200,
+  "intendedAcceptHTTP": 201,
+  "intendedOrdinaryMemberCount": 1,
+  "actualSyntheticWrongAccountVisibleSummary": "Invitation for Eli\n\nThis invitation is for eli@example.test, but you're using faye@example.test. Switch to the matching demo account to accept it.\n\nThis invitation expires Jan 8, 2026, 1:00 AM.\n\nDismiss"
+}

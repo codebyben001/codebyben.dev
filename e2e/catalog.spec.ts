@@ -209,6 +209,7 @@ test.describe("catalog layout", () => {
     for (const archive of [
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben-factory-0.1.0-preview.13.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -253,23 +254,43 @@ test.describe("catalog layout", () => {
         await commandsStayIntact(page);
         await page.getByRole("link", { name: "Try the example." }).click();
         await expect(page).toHaveURL(/#example$/);
-        await expect(page.locator("#example blockquote")).toHaveText("Make checkout reliable.");
+        await expect(page.locator("#example blockquote")).toHaveText(
+          "Make team onboarding self-serve.",
+        );
         await expect(
-          page.locator("#example").getByRole("link", { name: "four starter files" }),
+          page.locator("#example").getByRole("link", { name: "Team Desk starter" }),
         ).toHaveAttribute(
           "href",
-          "https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter",
+          "https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter",
         );
         await expect(page.locator("#evidence .label")).toHaveText(
           "Earlier guided trials · 25 Dec 2026",
         );
         await page.getByRole("link", { name: "Results", exact: true }).click();
         await expect(page).toHaveURL(/#evidence$/);
-        await expect(page.locator("#evidence h2")).toHaveText("One goal. Two runs.");
-        await expect(page.locator("#evidence")).toContainText(
-          "Both fixes passed all 10 independent checks",
-        );
-        const comparison = page.getByText("What the comparison shows", { exact: true });
+        await expect(page.locator("#evidence h2")).toHaveText("One onboarding goal.");
+        await expect(page.locator("#evidence")).toContainText("its intended recipient could join");
+        const onboarding = page.getByText("What the onboarding trial showed", { exact: true });
+        await onboarding.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByText(/15\/15 authored tests/)).toBeVisible();
+        await expect(page.getByText(/wrong-account privacy probe also passed/)).toBeVisible();
+        await documentFits(page);
+        await onboarding.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByText(/15\/15 authored tests/)).not.toBeVisible();
+        const interrupted = page.getByText("Why the first attempt was interrupted", {
+          exact: true,
+        });
+        await interrupted.focus();
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByText(/invitation preview revealed target email and workspace metadata/),
+        ).toBeVisible();
+        await documentFits(page);
+        await interrupted.focus();
+        await page.keyboard.press("Enter");
+        const comparison = page.getByText("Earlier checkout pair · preview.12", { exact: true });
         await comparison.focus();
         await page.keyboard.press("Enter");
         await expect(
@@ -1359,6 +1380,7 @@ test.describe("factory landing", () => {
       "/codebyben.zip",
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben-factory-0.1.0-preview.13.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);

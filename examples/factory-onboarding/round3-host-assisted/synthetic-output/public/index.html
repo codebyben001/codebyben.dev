@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">TD</span><strong>Team Desk</strong><span>Local demo</span></header>
+  <main>
+    <h1>People &amp; teams</h1>
+    <p>Manage the people in your workspaces.</p>
+    <div class="selectors">
+      <label for="identity">Demo account<select id="identity"></select></label>
+      <label for="workspace">Workspace<select id="workspace"></select></label>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <section id="invite-panel" hidden aria-labelledby="invite-title">
+      <h2 id="invite-title">Workspace invitation</h2>
+      <p id="invite-summary"></p>
+      <p id="invite-expiry" class="muted"></p>
+      <div class="actions">
+        <button id="accept-invite" type="button" hidden>Join workspace</button>
+        <button id="dismiss-invite" type="button" class="secondary">Dismiss</button>
+      </div>
+    </section>
+
+    <section id="team" hidden>
+      <h2 id="workspace-name"></h2>
+      <h3>Members</h3>
+      <ul id="members"></ul>
+      <div id="owner-tools" hidden>
+        <form id="manual-add">
+          <h3>Manually add a teammate</h3>
+          <p>Owners enter an existing coworker's email to add them directly.</p>
+          <label for="member-email">Teammate email<input id="member-email" type="email" autocomplete="off" required></label>
+          <button type="submit">Add member</button>
+        </form>
+        <div id="invite-tools">
+          <h3>Invite a teammate</h3>
+          <p>Create a private link for an existing coworker. They join only after accepting it with the matching account. Links expire after 7 days.</p>
+          <form id="create-invite">
+            <label for="invite-email">Teammate email<input id="invite-email" type="email" autocomplete="off" required></label>
+            <button type="submit">Create invite link</button>
+          </form>
+          <div id="invite-link-result" hidden>
+            <label for="invite-link-value">Share privately with <span id="invite-link-for"></span></label>
+            <div class="copy-row">
+              <input id="invite-link-value" type="text" readonly>
+              <button id="copy-invite-link" type="button" class="secondary">Copy link</button>
+            </div>
+          </div>
+          <h4>Prepared invitations</h4>
+          <p id="no-invitations">No invitations yet.</p>
+          <ul id="invitations-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <p id="empty" hidden>You haven't joined a workspace yet.</p>
+
+    <section id="join-card" aria-labelledby="join-title">
+      <h2 id="join-title">Join with an invite</h2>
+      <p>Have a link or code from a workspace owner? Paste it here to review the invitation before joining.</p>
+      <form id="join-form">
+        <label for="invite-code">Invite link or code<input id="invite-code" type="text" autocomplete="off" placeholder="Paste a full link or the code" required></label>
+        <button type="submit">Review invitation</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

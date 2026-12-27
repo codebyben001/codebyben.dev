@@ -90,6 +90,7 @@ describe("Factory well-known discovery", () => {
       "/codebyben.zip",
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben-factory-0.1.0-preview.13.zip",
       "/.well-known/other-provider.json",
     ]) {
       const response = await request(path);
@@ -178,6 +179,7 @@ describe("dedicated Factory hostname", () => {
     for (const path of [
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben-factory-0.1.0-preview.13.zip",
     ]) {
       for (const method of ["GET", "HEAD"]) {
         const r = await request(factory + path, method);
@@ -186,7 +188,7 @@ describe("dedicated Factory hostname", () => {
       }
     }
     for (const path of [
-      "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
       "/guide",
       "/docs",
       "/index",

@@ -15,7 +15,7 @@ function line(children, style) {
 
 const copy = line(
   [
-    line("CODEBYBEN   /   AGENT SKILLS", { color: "#914011", fontSize: 23, letterSpacing: 1 }),
+    line("CODEBYBEN   /   SOFTWARE FACTORY", { color: "#914011", fontSize: 23, letterSpacing: 1 }),
     line("Factory", { fontFamily: "Instrument Serif", fontSize: 172, letterSpacing: -6 }),
     line("npx skills add codebyben.dev", { fontSize: 23, letterSpacing: -0.5 }),
   ],

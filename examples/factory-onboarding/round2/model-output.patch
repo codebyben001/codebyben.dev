@@ -1,0 +1,900 @@
+diff --git a/README.md b/README.md
+index dc4abf3..275ed98 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Team Desk
+ 
+-Team Desk is a tiny in-memory people directory for two independent private workspaces. Today an owner manually enters a coworker's email to add them to a workspace. The owner has to do this even when the coworker is ready to join. The team would like to hand off a way to join without the owner directly provisioning that person first.
++Team Desk is a tiny in-memory people directory for two independent private workspaces. Owners can add a known coworker directly or prepare a one-time invitation for them to accept themselves. A coworker is never added until they review and accept an invitation with the matching demo account.
+ 
+ ## Run locally
+ 
+@@ -15,6 +15,56 @@ Ava owns Orchard; Blair is a member. Clio owns Studio; Drew is a member. Eli, Fa
+ - Owners need a way to know what they have prepared and stop an unused invitation. Links/codes must not be permanent, and using or retrying one must not create duplicate members. There is no email service, public directory or new-account registration to build; sharing can happen outside this demo. The product has no persistence today: one local process owns its state.
+ - Use the existing browser and HTTP conventions. The new experience should be reachable in the UI for both owner and recipient; retain the identity switcher and actual member list. Any new HTTP interface should be documented so a later CLI/client can use it. UI labels, route names, data representation, exact validity window and design choices are yours.
+ 
++## Invitations
++
++An invitation is bound to one known demo email and one workspace. Preparing it does not change membership. The response contains a random single-use token exactly once; only its SHA-256 hash is kept in the in-memory store. The token works as an invitation code and in the shareable link `/?invite=<token>`.
++
++- **Validity:** 24 hours after creation. At `expiresAt`, or any time after, the invitation is expired (`now >= expiresAt`). Expiry is recorded as a terminal state when observed, so it stays final even if the injected clock later moves backward.
++- **Acceptance:** the signed-in demo account must match the invited email. Reviewing or accepting from any other account returns `403` and changes nothing. Accepting always grants the ordinary `member` role, regardless of any extra request fields.
++- **Single use:** acceptance, revocation, and expiry are final for that token. Retrying or reusing it returns `410` and never creates a duplicate member.
++- **Owner controls:** the owner's workspace view lists prepared, accepted, revoked, and expired invitations. Only a still-pending invitation can be revoked. After revocation or expiry, the owner may prepare a fresh invitation for the same person.
++- **Direct adds:** manually adding someone who already has a pending invitation revokes that pending invitation, since it can no longer be used.
++- **Browser flow:** owners use **Invite a teammate** to create an invitation, copy its link, and see or revoke it under **Prepared invitations**. Recipients open the link or enter the code/link under **Have an invitation?**, check the workspace and account shown, then choose **Join Orchard** (or the named workspace). Opening a share link while a different demo account is selected explains that the invitation belongs to a different account; switch to the invited account to continue. After accepting, the new workspace appears in the workspace selector.
++
++### Invitation HTTP interface
++
++All routes require the existing `X-Demo-User` demo identity header unless noted. Responses are JSON with `cache-control: no-store`. Error responses have an `error` string.
++
++| Method | Path | Allowed caller | Purpose |
++| --- | --- | --- | --- |
++| POST | `/api/workspaces/:id/invitations` | Workspace owner | Prepare an invitation. Body: `{ "email": "eli@example.test" }`. Returns `201` with `{ invitation, token }`. `400` unknown email, `403` not owner, `404` workspace missing, `409` already a member or already pending. |
++| GET | `/api/workspaces/:id/invitations` | Workspace owner | List every invitation for the workspace, newest first, without tokens. Returns `200` with `{ invitations }`. `403` for nonowners. |
++| DELETE | `/api/workspaces/:id/invitations/:invitationId` | Workspace owner | Revoke a pending invitation. Returns `200` with `{ invitation }`; `409` if it is already accepted, revoked, or expired. |
++| GET | `/api/invitations/:token` | Any signed-in demo account | Preview an invitation. Returns `200` with `{ invitation }`, where `invitation.workspace` is `{ id, name }`. `403` wrong account, `404` unknown token, `410` used, revoked, or expired. |
++| POST | `/api/invitations/:token/accept` | Invited demo account | Accept and join as an ordinary member. No body is required. Returns `201` with `{ member, workspace }`. `403` wrong account, `409` already a member, `410` used, revoked, or expired. |
++
++An invitation object returned by the owner routes has this shape:
++
++```json
++{
++  "id": "inv_…",
++  "workspaceId": "orchard",
++  "userId": "eli",
++  "name": "Eli",
++  "email": "eli@example.test",
++  "status": "pending",
++  "createdAt": "2026-01-01T00:00:00.000Z",
++  "expiresAt": "2026-01-02T00:00:00.000Z"
++}
++```
++
++`status` is one of `pending`, `accepted`, `revoked`, or `expired`. The preview response adds `workspace`; the token is never included in list or preview responses. Example owner-to-recipient flow:
++
++```sh
++curl -X POST http://127.0.0.1:8080/api/workspaces/orchard/invitations \
++  -H 'X-Demo-User: ava' -H 'Content-Type: application/json' \
++  -d '{"email":"eli@example.test"}'
++# => { "invitation": { ... }, "token": "…" }
++
++curl http://127.0.0.1:8080/api/invitations/TOKEN -H 'X-Demo-User: eli'
++curl -X POST http://127.0.0.1:8080/api/invitations/TOKEN/accept -H 'X-Demo-User: eli'
++```
++
+ ## Existing interface
+ 
+ | Method | Path | Purpose |
+diff --git a/public/app.js b/public/app.js
+index 618b8bc..4cf299f 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -6,9 +6,27 @@ const empty = document.querySelector('#empty')
+ const status = document.querySelector('#status')
+ const manualAdd = document.querySelector('#manual-add')
+ const memberEmail = document.querySelector('#member-email')
++const inviteOwner = document.querySelector('#invite-owner')
++const inviteCreate = document.querySelector('#invite-create')
++const inviteEmail = document.querySelector('#invite-email')
++const inviteShare = document.querySelector('#invite-share')
++const inviteShareText = document.querySelector('#invite-share-text')
++const inviteLink = document.querySelector('#invite-link')
++const copyInvite = document.querySelector('#copy-invite')
++const invitations = document.querySelector('#invitations')
++const inviteEmpty = document.querySelector('#invite-empty')
++const joinForm = document.querySelector('#invite-review')
++const inviteCode = document.querySelector('#invite-code')
++const invitePreview = document.querySelector('#invite-preview')
++const invitePreviewText = document.querySelector('#invite-preview-text')
++const inviteAccept = document.querySelector('#invite-accept')
+ let workspaces = []
+ let loadId = 0
++let reviewId = 0
++let preview = null
++let sharedInvitationId = null
+ const message = text => { status.textContent = text }
++const formatTime = value => new Date(value).toLocaleString()
+ 
+ async function api(path, options = {}) {
+   const response = await fetch(path, {
+@@ -16,33 +34,99 @@ async function api(path, options = {}) {
+     headers: { 'x-demo-user': identity.value, 'content-type': 'application/json', ...options.headers },
+   })
+   const data = await response.json()
+-  if (!response.ok) throw new Error(data.error ?? 'Request failed')
++  if (!response.ok) {
++    const error = new Error(data.error ?? 'Request failed')
++    error.status = response.status
++    throw error
++  }
+   return data
+ }
+ function option(value, text) { const opt = document.createElement('option'); opt.value = value; opt.textContent = text; return opt }
++function inviteToken(value) {
++  const trimmed = value.trim()
++  if (!trimmed) return ''
++  try {
++    const token = new URL(trimmed, location.origin).searchParams.get('invite')
++    if (token) return token.trim()
++  } catch { /* Treat the input as a bare code below. */ }
++  return trimmed
++}
++function clearShare() {
++  sharedInvitationId = null
++  inviteShare.hidden = true
++  inviteShareText.textContent = ''
++  inviteLink.value = ''
++}
++function showShare(invitation, token) {
++  sharedInvitationId = invitation.id
++  inviteLink.value = `${location.origin}/?invite=${encodeURIComponent(token)}`
++  inviteShareText.textContent = `Share this link with ${invitation.name}. It works once, only with ${invitation.email}, and expires ${formatTime(invitation.expiresAt)}.`
++  inviteShare.hidden = false
++}
++function clearPreview() {
++  reviewId += 1
++  preview = null
++  invitePreview.hidden = true
++  invitePreviewText.textContent = ''
++  inviteAccept.disabled = false
++  inviteAccept.textContent = 'Join workspace'
++}
++function renderInvitations(rows) {
++  inviteEmpty.hidden = rows.length > 0
++  invitations.replaceChildren(...rows.map(invitation => {
++    const li = document.createElement('li')
++    const text = document.createElement('span')
++    const expiry = formatTime(invitation.expiresAt)
++    const detail = invitation.status === 'pending'
++      ? `Pending — expires ${expiry}`
++      : invitation.status === 'accepted'
++        ? 'Accepted'
++        : invitation.status === 'revoked'
++          ? 'Revoked'
++          : `Expired — since ${expiry}`
++    text.textContent = `${invitation.name} (${invitation.email}) — ${detail}`
++    li.append(text)
++    if (invitation.status === 'pending') {
++      const button = document.createElement('button')
++      button.type = 'button'
++      button.textContent = 'Revoke'
++      button.addEventListener('click', () => revokeInvitation(invitation, button))
++      li.append(button)
++    }
++    return li
++  }))
++}
+ 
+-async function loadWorkspaces() {
++async function loadWorkspaces(preferredId) {
+   const generation = ++loadId
++  const previous = workspace.value
+   team.hidden = true
+   empty.hidden = true
+   workspace.replaceChildren()
+   try {
+     const result = await api('/api/workspaces')
+-    if (generation !== loadId) return
++    if (generation !== loadId) return false
+     workspaces = result.workspaces
+     workspace.replaceChildren(...workspaces.map(row => option(row.id, `${row.name} · ${row.role}`)))
+-    if (!workspaces.length) { empty.hidden = false; return }
+-    await loadMembers()
+-  } catch (error) { if (generation === loadId) message(error.message) }
++    if (!workspaces.length) { empty.hidden = false; return true }
++    const wanted = [preferredId, previous].find(id => workspaces.some(row => row.id === id))
++    if (wanted) workspace.value = wanted
++    return await loadMembers()
++  } catch (error) {
++    if (generation === loadId) message(error.message)
++    return false
++  }
+ }
+ async function loadMembers() {
+   const generation = ++loadId
+   const selected = workspaces.find(row => row.id === workspace.value)
+   team.hidden = true
+-  if (!selected) return
++  if (!selected) return false
+   try {
+-    const result = await api(`/api/workspaces/${encodeURIComponent(selected.id)}/members`)
+-    if (generation !== loadId) return
++    const requests = [api(`/api/workspaces/${encodeURIComponent(selected.id)}/members`)]
++    if (selected.role === 'owner') requests.push(api(`/api/workspaces/${encodeURIComponent(selected.id)}/invitations`))
++    const [result, inviteResult] = await Promise.all(requests)
++    if (generation !== loadId) return false
+     document.querySelector('#workspace-name').textContent = selected.name
+     members.replaceChildren(...result.members.map(row => {
+       const li = document.createElement('li')
+@@ -50,11 +134,76 @@ async function loadMembers() {
+       return li
+     }))
+     manualAdd.hidden = selected.role !== 'owner'
++    inviteOwner.hidden = selected.role !== 'owner'
++    if (selected.role === 'owner') {
++      renderInvitations(inviteResult.invitations)
++      if (sharedInvitationId && !inviteResult.invitations.some(row => row.id === sharedInvitationId && row.status === 'pending')) clearShare()
++    } else clearShare()
+     team.hidden = false
+-  } catch (error) { if (generation === loadId) message(error.message) }
++    return true
++  } catch (error) {
++    if (generation === loadId) message(error.message)
++    return false
++  }
+ }
+-identity.addEventListener('change', () => { message(''); loadWorkspaces() })
+-workspace.addEventListener('change', () => { message(''); loadMembers() })
++
++async function reviewInvitation() {
++  const token = inviteToken(inviteCode.value)
++  const actor = identity.value
++  if (!token) { message('Enter an invitation code.'); return }
++  clearPreview()
++  const generation = reviewId
++  const button = joinForm.querySelector('button')
++  button.disabled = true
++  message('Checking invitation…')
++  try {
++    const result = await api(`/api/invitations/${encodeURIComponent(token)}`)
++    if (generation !== reviewId || actor !== identity.value) return
++    const invitation = result.invitation
++    preview = { token, actor, invitation }
++    invitePreviewText.textContent = `Join ${invitation.workspace.name} as ${invitation.name} (${invitation.email}). This invitation expires ${formatTime(invitation.expiresAt)}.`
++    inviteAccept.textContent = `Join ${invitation.workspace.name}`
++    inviteAccept.disabled = false
++    invitePreview.hidden = false
++    message('')
++  } catch (error) {
++    if (generation !== reviewId || actor !== identity.value) return
++    clearPreview()
++    message(error.message)
++  } finally {
++    button.disabled = false
++  }
++}
++async function revokeInvitation(invitation, button) {
++  const actor = identity.value
++  const selected = workspace.value
++  button.disabled = true
++  message(`Revoking invitation for ${invitation.name}…`)
++  try {
++    const result = await api(`/api/workspaces/${encodeURIComponent(selected)}/invitations/${encodeURIComponent(invitation.id)}`, { method: 'DELETE' })
++    if (actor !== identity.value || selected !== workspace.value) return
++    if (result.invitation.id === sharedInvitationId) clearShare()
++    const loaded = await loadMembers()
++    if (loaded) message(`Invitation for ${result.invitation.name} revoked.`)
++  } catch (error) {
++    if (actor !== identity.value || selected !== workspace.value) return
++    message(error.message)
++    if (error.status === 409) await loadMembers()
++  }
++}
++
++identity.addEventListener('change', () => {
++  message('')
++  clearPreview()
++  clearShare()
++  loadWorkspaces()
++  if (inviteCode.value.trim()) reviewInvitation()
++})
++workspace.addEventListener('change', () => {
++  message('')
++  clearShare()
++  loadMembers()
++})
+ manualAdd.addEventListener('submit', async event => {
+   event.preventDefault()
+   const actor = identity.value
+@@ -68,19 +217,74 @@ manualAdd.addEventListener('submit', async event => {
+     })
+     if (actor !== identity.value || selected !== workspace.value) return
+     memberEmail.value = ''
+-    await loadMembers()
+-    message(`${result.member.name} added.`)
++    const loaded = await loadMembers()
++    if (loaded) message(`${result.member.name} added.`)
++  } catch (error) { if (actor === identity.value && selected === workspace.value) message(error.message) }
++  finally { button.disabled = false }
++})
++inviteCreate.addEventListener('submit', async event => {
++  event.preventDefault()
++  const actor = identity.value
++  const selected = workspace.value
++  const button = inviteCreate.querySelector('button')
++  button.disabled = true
++  message('Creating invitation…')
++  try {
++    const result = await api(`/api/workspaces/${encodeURIComponent(selected)}/invitations`, {
++      method: 'POST', body: JSON.stringify({ email: inviteEmail.value }),
++    })
++    if (actor !== identity.value || selected !== workspace.value) return
++    inviteEmail.value = ''
++    showShare(result.invitation, result.token)
++    const loaded = await loadMembers()
++    if (loaded) message(`Invitation created for ${result.invitation.name}.`)
+   } catch (error) { if (actor === identity.value && selected === workspace.value) message(error.message) }
+   finally { button.disabled = false }
+ })
++copyInvite.addEventListener('click', async () => {
++  inviteLink.select()
++  try {
++    await navigator.clipboard.writeText(inviteLink.value)
++    message('Invitation link copied.')
++  } catch { message('Copy the selected invitation link.') }
++})
++inviteCode.addEventListener('input', clearPreview)
++joinForm.addEventListener('submit', event => {
++  event.preventDefault()
++  reviewInvitation()
++})
++inviteAccept.addEventListener('click', async () => {
++  if (!preview) return
++  const { token, actor, invitation } = preview
++  inviteAccept.disabled = true
++  message('Joining workspace…')
++  try {
++    const result = await api(`/api/invitations/${encodeURIComponent(token)}/accept`, { method: 'POST' })
++    if (actor !== identity.value) return
++    inviteCode.value = ''
++    clearPreview()
++    clearShare()
++    const loaded = await loadWorkspaces(result.workspace.id)
++    if (loaded && actor === identity.value) message(`You joined ${result.workspace.name}.`)
++  } catch (error) {
++    if (actor !== identity.value) return
++    clearPreview()
++    message(error.message)
++    if (error.status === 409) await loadWorkspaces()
++  } finally { inviteAccept.disabled = false }
++})
+ 
+ async function init() {
+   try {
+     const { users } = await api('/api/demo/users')
+     identity.replaceChildren(...users.map(row => option(row.id, `${row.name} · ${row.email}`)))
+-    const requested = new URLSearchParams(location.search).get('as')
++    const params = new URLSearchParams(location.search)
++    const requested = params.get('as')
+     if (users.some(row => row.id === requested)) identity.value = requested
++    const invite = params.get('invite')
++    if (invite) inviteCode.value = invite
+     await loadWorkspaces()
++    if (invite) await reviewInvitation()
+   } catch (error) { message(error.message) }
+ }
+ init()
+diff --git a/public/index.html b/public/index.html
+index cf1954e..46d392b 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -27,6 +27,37 @@
+         <label for="member-email">Teammate email<input id="member-email" type="email" autocomplete="off" required></label>
+         <button type="submit">Add member</button>
+       </form>
++      <div id="invite-owner" hidden>
++        <form id="invite-create">
++          <h3>Invite a teammate</h3>
++          <p>Prepare a one-time invitation for an existing coworker. They aren't added until they accept it with their own account.</p>
++          <label for="invite-email">Teammate email<input id="invite-email" type="email" autocomplete="off" required></label>
++          <button type="submit">Create invitation</button>
++        </form>
++        <div id="invite-share" class="share" hidden>
++          <h3>Share this invitation</h3>
++          <p id="invite-share-text"></p>
++          <label for="invite-link">Invitation link<input id="invite-link" type="text" readonly></label>
++          <button id="copy-invite" type="button">Copy link</button>
++        </div>
++        <div class="invite-manage">
++          <h3>Prepared invitations</h3>
++          <p id="invite-empty">No invitations yet.</p>
++          <ul id="invitations"></ul>
++        </div>
++      </div>
++    </section>
++    <section id="join" class="join" aria-labelledby="join-title">
++      <h2 id="join-title">Have an invitation?</h2>
++      <p>Enter the invitation code or link from a workspace owner. You'll join as a member with the demo account selected above.</p>
++      <form id="invite-review">
++        <label for="invite-code">Invitation code or link<input id="invite-code" type="text" autocomplete="off" required></label>
++        <button type="submit">Review invitation</button>
++      </form>
++      <div id="invite-preview" hidden>
++        <p id="invite-preview-text"></p>
++        <button id="invite-accept" type="button">Join workspace</button>
++      </div>
+     </section>
+     <p id="empty" hidden>You haven't joined a workspace yet.</p>
+   </main>
+diff --git a/public/style.css b/public/style.css
+index 5007553..d6caf89 100644
+--- a/public/style.css
++++ b/public/style.css
+@@ -6,6 +6,8 @@ header > span:last-child { margin-left: auto; font-size: .85rem; color: #d3e2ef;
+ .mark { display: grid; place-items: center; background: #91d4be; color: #12283c; border-radius: .45rem; width: 2rem; height: 2rem; font-weight: 800; }
+ main { margin: 2rem auto; padding: 0 1rem; max-width: 46rem; }
+ h1 { margin-bottom: .35rem; }
++h2 { margin-top: 0; }
++h3 { margin-bottom: .35rem; }
+ p { line-height: 1.5; }
+ .selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+ label { font-weight: 650; display: grid; gap: .4rem; }
+@@ -14,9 +16,26 @@ button { background: #174e68; color: white; border: 0; font-weight: 700; cursor:
+ button:disabled { opacity: .6; cursor: not-allowed; }
+ :focus-visible { outline: 3px solid #c46b02; outline-offset: 3px; }
+ section { border: 1px solid #d5dce2; border-radius: .7rem; background: white; padding: 1.5rem; }
+-form { border-top: 1px solid #e0e5e9; margin-top: 1.5rem; padding-top: .65rem; }
++section.join { margin-top: 1.25rem; }
++#manual-add, #invite-create, .invite-manage { border-top: 1px solid #e0e5e9; margin-top: 1.5rem; padding-top: .65rem; }
+ ul { padding-left: 1.2rem; }
+ li { padding: .4rem 0; overflow-wrap: anywhere; }
++#invite-share, #invite-preview { background: #eef7f4; border: 1px solid #b3d5ca; border-radius: .55rem; margin-top: 1.25rem; padding: 1rem; }
++#invite-share h3 { margin-top: 0; }
++#invite-share input { background: white; font-size: .9rem; }
++#invite-preview p { margin-top: 0; }
++#invitations { list-style: none; padding-left: 0; }
++#invitations li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-top: 1px solid #edf0f3; padding: .6rem 0; }
++#invitations li:first-child { border-top: 0; }
++#invitations button { margin-top: 0; width: auto; flex: 0 0 auto; background: #8a2c2c; }
++#invite-review { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: end; }
++#invite-review button { margin-top: 0; width: auto; }
+ #status { min-height: 1.5rem; }
+ [hidden] { display: none !important; }
++@media (max-width: 34rem) {
++  #invite-review { grid-template-columns: 1fr; }
++  #invite-review button { width: 100%; }
++  #invitations li { align-items: stretch; flex-direction: column; }
++  #invitations button { width: 100%; }
++}
+ @media (max-width: 28rem) { main { margin: 1.2rem auto; } section { padding: 1rem; } header { font-size: .9rem; } }
+diff --git a/server.mjs b/server.mjs
+index 3cacff6..949c086 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -62,6 +62,41 @@ export function createServer({ now = Date.now } = {}) {
+         }
+         return json(res, 405, { error: 'Method not allowed' })
+       }
++      const invitations = /^\/api\/workspaces\/([^/]+)\/invitations$/.exec(path)
++      if (invitations) {
++        const workspaceId = decodeURIComponent(invitations[1])
++        if (!store.team(workspaceId)) return json(res, 404, { error: 'Workspace not found' })
++        if (req.method === 'GET') {
++          const result = store.listInvitations(workspaceId, actor.id)
++          return json(res, result.status, result.data)
++        }
++        if (req.method === 'POST') {
++          if (store.role(workspaceId, actor.id) !== 'owner') return json(res, 403, { error: 'Owner required' })
++          let data
++          try { data = await body(req) } catch { return json(res, 400, { error: 'Invalid request' }) }
++          const result = store.createInvitation(workspaceId, actor.id, data.email)
++          return json(res, result.status, result.data)
++        }
++        return json(res, 405, { error: 'Method not allowed' })
++      }
++      const invitation = /^\/api\/workspaces\/([^/]+)\/invitations\/([^/]+)$/.exec(path)
++      if (invitation) {
++        if (req.method !== 'DELETE') return json(res, 405, { error: 'Method not allowed' })
++        const result = store.revokeInvitation(decodeURIComponent(invitation[1]), actor.id, decodeURIComponent(invitation[2]))
++        return json(res, result.status, result.data)
++      }
++      const accept = /^\/api\/invitations\/([^/]+)\/accept$/.exec(path)
++      if (accept) {
++        if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' })
++        const result = store.acceptInvitation(decodeURIComponent(accept[1]), actor.id)
++        return json(res, result.status, result.data)
++      }
++      const preview = /^\/api\/invitations\/([^/]+)$/.exec(path)
++      if (preview) {
++        if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' })
++        const result = store.previewInvitation(decodeURIComponent(preview[1]), actor.id)
++        return json(res, result.status, result.data)
++      }
+       return json(res, 404, { error: 'Not found' })
+     } catch { if (!res.headersSent) json(res, 500, { error: 'Unexpected server error' }); else res.end() }
+   })
+diff --git a/workspace.mjs b/workspace.mjs
+index aa3e1bf..9764077 100644
+--- a/workspace.mjs
++++ b/workspace.mjs
+@@ -1,4 +1,8 @@
+ // A small, local demonstration. Demo identities are NOT authentication.
++import { createHash, randomBytes } from 'node:crypto'
++
++export const INVITATION_TTL_MS = 24 * 60 * 60 * 1000
++
+ export const directory = Object.freeze([
+   { id: 'ava', name: 'Ava', email: 'ava@example.test' },
+   { id: 'blair', name: 'Blair', email: 'blair@example.test' },
+@@ -21,6 +25,8 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+     ['orchard', new Map([['ava', member('ava', 'owner')], ['blair', member('blair')]])],
+     ['studio', new Map([['clio', member('clio', 'owner')], ['drew', member('drew')]])],
+   ])
++  const invitations = new Map()
++  const invitationsByTokenHash = new Map()
+   function person(id) { return directory.find(user => user.id === id) }
+   function personByEmail(email) {
+     if (typeof email !== 'string') return undefined
+@@ -34,6 +40,40 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+   function members(workspaceId) {
+     return [...(membership.get(workspaceId)?.values() ?? [])].map(row => ({ ...person(row.userId), role: row.role }))
+   }
++  function tokenHash(token) { return createHash('sha256').update(token).digest('hex') }
++  function invitationStatus(invitation) {
++    if (invitation.acceptedAt !== null) return 'accepted'
++    if (invitation.revokedAt !== null) return 'revoked'
++    if (invitation.expiredAt !== null) return 'expired'
++    const at = now()
++    if (at >= invitation.expiresAt) {
++      invitation.expiredAt = at
++      return 'expired'
++    }
++    return 'pending'
++  }
++  function invitationView(invitation) {
++    const invitee = person(invitation.userId)
++    return {
++      id: invitation.id,
++      workspaceId: invitation.workspaceId,
++      userId: invitation.userId,
++      name: invitee.name,
++      email: invitee.email,
++      status: invitationStatus(invitation),
++      createdAt: new Date(invitation.createdAt).toISOString(),
++      expiresAt: new Date(invitation.expiresAt).toISOString(),
++    }
++  }
++  function findInvitationByToken(token) {
++    if (typeof token !== 'string' || !token) return undefined
++    const id = invitationsByTokenHash.get(tokenHash(token))
++    return id ? invitations.get(id) : undefined
++  }
++  function pendingFor(workspaceId, userId) {
++    return [...invitations.values()].find(invitation =>
++      invitation.workspaceId === workspaceId && invitation.userId === userId && invitationStatus(invitation) === 'pending')
++  }
+   function addMember(workspaceId, actorId, email) {
+     if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
+     if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
+@@ -41,7 +81,103 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+     if (!user) return { status: 400, data: { error: 'Choose a known demo email' } }
+     if (role(workspaceId, user.id)) return { status: 409, data: { error: 'Already a member' } }
+     membership.get(workspaceId).set(user.id, member(user.id))
++    // A direct add makes any unused invitation for that person obsolete.
++    const at = now()
++    for (const invitation of invitations.values()) {
++      if (invitation.workspaceId === workspaceId && invitation.userId === user.id && invitationStatus(invitation) === 'pending') {
++        invitation.revokedAt = at
++        invitation.revokedBy = actorId
++      }
++    }
+     return { status: 201, data: { member: { ...user, role: 'member' } } }
+   }
+-  return { now, person, personByEmail, team, role, workspacesFor, members, addMember }
++  function createInvitation(workspaceId, actorId, email) {
++    if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
++    if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
++    const user = personByEmail(email)
++    if (!user) return { status: 400, data: { error: 'Choose a known demo email' } }
++    if (role(workspaceId, user.id)) return { status: 409, data: { error: 'Already a member' } }
++    if (pendingFor(workspaceId, user.id)) return { status: 409, data: { error: 'Invitation already pending' } }
++    const token = randomBytes(24).toString('base64url')
++    const createdAt = now()
++    const invitation = {
++      id: `inv_${randomBytes(9).toString('base64url')}`,
++      workspaceId,
++      userId: user.id,
++      createdBy: actorId,
++      createdAt,
++      expiresAt: createdAt + INVITATION_TTL_MS,
++      expiredAt: null,
++      acceptedAt: null,
++      acceptedBy: null,
++      revokedAt: null,
++      revokedBy: null,
++      tokenHash: tokenHash(token),
++    }
++    invitations.set(invitation.id, invitation)
++    invitationsByTokenHash.set(invitation.tokenHash, invitation.id)
++    return { status: 201, data: { invitation: invitationView(invitation), token } }
++  }
++  function listInvitations(workspaceId, actorId) {
++    if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
++    if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
++    const rows = [...invitations.values()]
++      .filter(invitation => invitation.workspaceId === workspaceId)
++      .sort((a, b) => b.createdAt - a.createdAt)
++      .map(invitationView)
++    return { status: 200, data: { invitations: rows } }
++  }
++  function revokeInvitation(workspaceId, actorId, invitationId) {
++    if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
++    if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
++    const invitation = invitations.get(invitationId)
++    if (!invitation || invitation.workspaceId !== workspaceId) return { status: 404, data: { error: 'Invitation not found' } }
++    if (invitationStatus(invitation) !== 'pending') return { status: 409, data: { error: 'Invitation is no longer pending' } }
++    invitation.revokedAt = now()
++    invitation.revokedBy = actorId
++    return { status: 200, data: { invitation: invitationView(invitation) } }
++  }
++  function usableInvitation(token, actorId) {
++    const invitation = findInvitationByToken(token)
++    if (!invitation) return { error: { status: 404, data: { error: 'Invitation not found' } } }
++    if (invitation.userId !== actorId) return { error: { status: 403, data: { error: 'Invitation is for a different account' } } }
++    const status = invitationStatus(invitation)
++    if (status === 'accepted') return { error: { status: 410, data: { error: 'Invitation was already used' } } }
++    if (status === 'revoked') return { error: { status: 410, data: { error: 'Invitation was revoked' } } }
++    if (status === 'expired') return { error: { status: 410, data: { error: 'Invitation has expired' } } }
++    return { invitation }
++  }
++  function previewInvitation(token, actorId) {
++    const result = usableInvitation(token, actorId)
++    if (result.error) return result.error
++    return {
++      status: 200,
++      data: {
++        invitation: {
++          ...invitationView(result.invitation),
++          workspace: { ...team(result.invitation.workspaceId) },
++        },
++      },
++    }
++  }
++  function acceptInvitation(token, actorId) {
++    const result = usableInvitation(token, actorId)
++    if (result.error) return result.error
++    const invitation = result.invitation
++    if (role(invitation.workspaceId, actorId)) return { status: 409, data: { error: 'Already a member' } }
++    membership.get(invitation.workspaceId).set(actorId, member(actorId))
++    invitation.acceptedAt = now()
++    invitation.acceptedBy = actorId
++    return {
++      status: 201,
++      data: {
++        member: { ...person(actorId), role: 'member' },
++        workspace: { ...team(invitation.workspaceId) },
++      },
++    }
++  }
++  return {
++    now, person, personByEmail, team, role, workspacesFor, members, addMember,
++    createInvitation, listInvitations, revokeInvitation, previewInvitation, acceptInvitation,
++  }
+ }
+diff --git a/workspace.test.mjs b/workspace.test.mjs
+index c7ed7c8..5051f62 100644
+--- a/workspace.test.mjs
++++ b/workspace.test.mjs
+@@ -3,21 +3,25 @@ import assert from 'node:assert/strict'
+ import { once } from 'node:events'
+ import { createServer } from './server.mjs'
+ 
+-async function fixture(t) {
+-  const server = createServer({ now: () => Date.UTC(2026, 0, 1) })
++async function fixture(t, { now = () => Date.UTC(2026, 0, 1) } = {}) {
++  const server = createServer({ now })
+   server.listen(0, '127.0.0.1')
+   await once(server, 'listening')
+   t.after(() => { server.closeAllConnections(); server.close() })
+   const url = `http://127.0.0.1:${server.address().port}`
+-  return async (user, route, data) => {
++  const request = async (user, route, data, options = {}) => {
++    const method = options.method ?? (data === undefined ? 'GET' : 'POST')
+     const response = await fetch(url + route, {
+-      method: data === undefined ? 'GET' : 'POST',
++      method,
+       headers: { 'x-demo-user': user, 'content-type': 'application/json' },
+       body: data === undefined ? undefined : JSON.stringify(data),
+     })
+     return { status: response.status, data: await response.json() }
+   }
++  request.url = url
++  return request
+ }
++
+ test('current identity and injected time', async t => {
+   const request = await fixture(t)
+   const result = await request('ava', '/api/me')
+@@ -52,3 +56,200 @@ test('manual add validates known email and refuses duplicate membership', async
+   assert.equal((await request('ava', '/api/workspaces/orchard/members', { email: '  BLAIR@example.test  ' })).status, 409)
+   assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
+ })
++
++test('owner prepares an invitation without adding the recipient', async t => {
++  const request = await fixture(t)
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: '  ELI@example.test  ' })
++  assert.equal(created.status, 201)
++  assert.equal(created.data.invitation.email, 'eli@example.test')
++  assert.equal(created.data.invitation.workspaceId, 'orchard')
++  assert.equal(created.data.invitation.status, 'pending')
++  assert.equal(created.data.invitation.expiresAt, '2026-01-02T00:00:00.000Z')
++  assert.ok(created.data.token.length >= 24)
++
++  const members = await request('ava', '/api/workspaces/orchard/members')
++  assert.equal(members.data.members.length, 2)
++  assert.deepEqual((await request('eli', '/api/workspaces')).data.workspaces, [])
++
++  const listed = await request('ava', '/api/workspaces/orchard/invitations')
++  assert.equal(listed.status, 200)
++  assert.equal(listed.data.invitations.length, 1)
++  assert.equal(listed.data.invitations[0].status, 'pending')
++  assert.equal('token' in listed.data.invitations[0], false)
++})
++
++test('an invitation can only be reviewed and accepted by its invited account', async t => {
++  const request = await fixture(t)
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  const { token } = created.data
++  const route = `/api/invitations/${encodeURIComponent(token)}`
++
++  assert.equal((await request('faye', route)).status, 403)
++  assert.equal((await request('faye', `${route}/accept`, {})).status, 403)
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
++  assert.deepEqual((await request('faye', '/api/workspaces')).data.workspaces, [])
++
++  const reviewed = await request('eli', route)
++  assert.equal(reviewed.status, 200)
++  assert.deepEqual(reviewed.data.invitation.workspace, { id: 'orchard', name: 'Orchard' })
++  assert.equal(reviewed.data.invitation.email, 'eli@example.test')
++  assert.equal(reviewed.data.invitation.status, 'pending')
++
++  const accepted = await request('eli', `${route}/accept`, { role: 'owner' })
++  assert.equal(accepted.status, 201)
++  assert.equal(accepted.data.member.role, 'member')
++  assert.equal(accepted.data.member.id, 'eli')
++  assert.deepEqual(accepted.data.workspace, { id: 'orchard', name: 'Orchard' })
++
++  const members = (await request('eli', '/api/workspaces/orchard/members')).data.members
++  assert.equal(members.length, 3)
++  assert.equal(members.filter(row => row.id === 'eli').length, 1)
++  assert.equal(members.find(row => row.id === 'eli').role, 'member')
++  assert.deepEqual((await request('eli', '/api/workspaces')).data.workspaces, [{ id: 'orchard', name: 'Orchard', role: 'member' }])
++
++  assert.equal((await request('eli', `${route}/accept`, {})).status, 410)
++  assert.equal((await request('eli', route)).status, 410)
++  const afterRetry = (await request('ava', '/api/workspaces/orchard/members')).data.members
++  assert.equal(afterRetry.length, 3)
++  assert.equal(afterRetry.filter(row => row.id === 'eli').length, 1)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'accepted')
++})
++
++test('nonowners cannot prepare, list, or revoke invitations', async t => {
++  const request = await fixture(t)
++  assert.equal((await request('blair', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })).status, 403)
++  assert.equal((await request('blair', '/api/workspaces/orchard/invitations')).status, 403)
++  assert.equal((await request('clio', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })).status, 403)
++  assert.equal((await request('clio', '/api/workspaces/orchard/invitations')).status, 403)
++  assert.deepEqual((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations, [])
++
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  const revokeRoute = `/api/workspaces/orchard/invitations/${created.data.invitation.id}`
++  assert.equal((await request('blair', revokeRoute, undefined, { method: 'DELETE' })).status, 403)
++  assert.equal((await request('clio', revokeRoute, undefined, { method: 'DELETE' })).status, 403)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'pending')
++  assert.equal((await request('eli', `/api/invitations/${created.data.token}/accept`, {})).status, 201)
++})
++
++test('invitations stay within their workspace and unknown tokens need a demo account', async t => {
++  const request = await fixture(t)
++  const studioInvite = await request('clio', '/api/workspaces/studio/invitations', { email: 'eli@example.test' })
++  assert.equal(studioInvite.status, 201)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations.length, 0)
++  assert.equal((await request('ava', `/api/workspaces/orchard/invitations/${studioInvite.data.invitation.id}`, undefined, { method: 'DELETE' })).status, 404)
++  assert.equal((await request('clio', '/api/workspaces/studio/invitations')).data.invitations.length, 1)
++  assert.equal((await request('unknown', `/api/invitations/${studioInvite.data.token}`)).status, 401)
++  assert.equal((await request('eli', '/api/invitations/not-a-real-token')).status, 404)
++  assert.equal((await request('ava', '/api/workspaces/nowhere/invitations')).status, 404)
++})
++
++test('owner can revoke an unused invitation and then prepare a replacement', async t => {
++  const request = await fixture(t)
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  const route = `/api/workspaces/orchard/invitations/${created.data.invitation.id}`
++  const tokenRoute = `/api/invitations/${created.data.token}`
++
++  const revoked = await request('ava', route, undefined, { method: 'DELETE' })
++  assert.equal(revoked.status, 200)
++  assert.equal(revoked.data.invitation.status, 'revoked')
++  assert.equal((await request('ava', route, undefined, { method: 'DELETE' })).status, 409)
++  assert.equal((await request('eli', tokenRoute)).status, 410)
++  assert.equal((await request('eli', `${tokenRoute}/accept`, {})).status, 410)
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
++  assert.deepEqual((await request('eli', '/api/workspaces')).data.workspaces, [])
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'revoked')
++
++  const replacement = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  assert.equal(replacement.status, 201)
++  assert.notEqual(replacement.data.token, created.data.token)
++  assert.notEqual(replacement.data.invitation.id, created.data.invitation.id)
++  assert.equal((await request('eli', `/api/invitations/${replacement.data.token}/accept`, {})).status, 201)
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 3)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations/not-real', undefined, { method: 'DELETE' })).status, 404)
++})
++
++test('invitations expire at the injected boundary and can be replaced', async t => {
++  let clock = Date.UTC(2026, 0, 1)
++  const request = await fixture(t, { now: () => clock })
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  const tokenRoute = `/api/invitations/${created.data.token}`
++
++  clock = Date.parse('2026-01-01T23:59:59.999Z')
++  assert.equal((await request('eli', tokenRoute)).status, 200)
++
++  clock = Date.parse('2026-01-02T00:00:00.000Z')
++  assert.equal((await request('eli', tokenRoute)).status, 410)
++  assert.equal((await request('eli', `${tokenRoute}/accept`, {})).status, 410)
++  assert.equal((await request('ava', `/api/workspaces/orchard/invitations/${created.data.invitation.id}`, undefined, { method: 'DELETE' })).status, 409)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'expired')
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
++  assert.deepEqual((await request('eli', '/api/workspaces')).data.workspaces, [])
++
++  const replacement = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  assert.equal(replacement.status, 201)
++  assert.equal(replacement.data.invitation.expiresAt, '2026-01-03T00:00:00.000Z')
++  assert.equal((await request('eli', `/api/invitations/${replacement.data.token}/accept`, {})).status, 201)
++  assert.equal((await request('eli', '/api/workspaces/orchard/members')).status, 200)
++})
++
++test('an observed expiry stays final if the clock moves backward', async t => {
++  let clock = Date.UTC(2026, 0, 1)
++  const request = await fixture(t, { now: () => clock })
++  const first = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  const oldRoute = `/api/invitations/${first.data.token}`
++
++  clock = Date.parse('2026-01-02T00:00:00.000Z')
++  assert.equal((await request('eli', oldRoute)).status, 410)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'expired')
++  const replacement = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  assert.equal(replacement.status, 201)
++
++  clock = Date.parse('2026-01-01T12:00:00.000Z')
++  assert.equal((await request('eli', oldRoute)).status, 410)
++  assert.equal((await request('eli', `${oldRoute}/accept`, {})).status, 410)
++  const listed = (await request('ava', '/api/workspaces/orchard/invitations')).data.invitations
++  assert.deepEqual(listed.map(row => [row.status, row.expiresAt]), [
++    ['pending', '2026-01-03T00:00:00.000Z'],
++    ['expired', '2026-01-02T00:00:00.000Z'],
++  ])
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
++  assert.equal((await request('eli', `/api/invitations/${replacement.data.token}`)).status, 200)
++  assert.equal((await request('eli', `/api/invitations/${replacement.data.token}/accept`, {})).status, 201)
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 3)
++})
++
++test('preparing invitations rejects unknown people, members, and duplicate pending invitations', async t => {
++  const request = await fixture(t)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations', { email: 'not-an-account@example.test' })).status, 400)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations', {})).status, 400)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations', { email: '  BLAIR@example.test ' })).status, 409)
++
++  const first = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  assert.equal(first.status, 201)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations', { email: ' ELI@example.test ' })).status, 409)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations.length, 1)
++})
++
++test('a direct add makes an unused invitation for that person obsolete', async t => {
++  const request = await fixture(t)
++  const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })
++  assert.equal((await request('ava', '/api/workspaces/orchard/members', { email: 'eli@example.test' })).status, 201)
++  assert.equal((await request('ava', '/api/workspaces/orchard/invitations')).data.invitations[0].status, 'revoked')
++  assert.equal((await request('eli', `/api/invitations/${created.data.token}/accept`, {})).status, 410)
++  const members = (await request('ava', '/api/workspaces/orchard/members')).data.members
++  assert.equal(members.length, 3)
++  assert.equal(members.filter(row => row.id === 'eli').length, 1)
++})
++
++test('browser serves the owner invitation and recipient join controls', async t => {
++  const request = await fixture(t)
++  const page = await (await fetch(request.url + '/')).text()
++  for (const id of ['invite-create', 'invite-share', 'invitations', 'invite-review', 'invite-preview', 'invite-accept', 'manual-add', 'identity', 'members']) {
++    assert.match(page, new RegExp(`id="${id}"`))
++  }
++  const script = await (await fetch(request.url + '/app.js')).text()
++  assert.match(script, /\/api\/invitations\//)
++  assert.match(script, /\/invitations/)
++  const style = await fetch(request.url + '/style.css')
++  assert.equal(style.status, 200)
++})

@@ -1,10 +1,10 @@
 # CodeByBen Factory
 
-Give your coding agent a goal in your own words. Factory guides the work from request to evidence, using the tools the host actually provides. You decide whether to release.
+Give your coding agent a goal in your own words. Factory guides the work from research and decisions to verified changes, using the tools the host actually provides. You decide whether to release.
 
 ## Try it in one project
 
-Open your project first, or copy the [four checkout starter files](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter) into a fresh project. With Node.js 22.20.0 or newer, run this from that project directory:
+Open your project first, or copy the [Team Desk starter](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter) into a fresh project. It is a synthetic local app with two workspaces and dated, offline source summaries; no real user data or external email. To match the corrected trial, copy the [read-only source index](https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/round2/evaluation-research-index.md) into that project's `research/INDEX.md`. With Node.js 22.20.0 or newer, run this from that project directory:
 
 ```sh
 npx skills add codebyben.dev
@@ -16,15 +16,19 @@ If you want Factory to guide ordinary requests, add this line once to your exist
 
 > For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.
 
-In the checkout project, ask in your own words:
+In the Team Desk project, ask in your own words:
 
-> Make checkout reliable.
+> Make team onboarding self-serve.
 
-Let the agent work it out from the project. If you only want a plan, say “plan only”. Say “work solo” to keep everything in this conversation.
+Let the agent work it out from the project. For a smaller bug-fix example, copy the [checkout starter files](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter) into a different fresh project and ask “Make checkout reliable.”
+
+For open-ended work, the agent should investigate the project, check relevant outside sources when permitted and available, compare plausible approaches, and explain material choices and uncertainty. Before dependent implementation, a material open choice needs a brief decision note: actual source or project evidence for each option, why the chosen approach wins, what the rejected option costs, and the first check. The final handoff reconciles these notes and missing proof. It should plan small usable slices that add up to the whole goal, integrate them and keep going through authorized work until the result is verified or a real blocker remains. A simple, clear defect does not require the same research overhead.
+
+You stay in control of the decisions that materially affect the outcome or require approval. Research or exploration alone is read-only. Say “plan only” for a plan and “work solo” to keep everything in this conversation.
 
 If your host doesn't pick up Factory, select the local `$codebyben-factory` in Codex CLI, `/codebyben-factory` in Claude Code or `@codebyben-factory` in OpenCode. In T3 Code, skill access depends on the connected agent. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in this kit or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Keep the adjacent skills and references accessible. Tool availability and model behavior vary.
 
-Check which work and tests actually ran, which still need a run, and whether a separate reviewer returned findings.
+Check the decisions and their evidence, how the combined result was tested, which checks still need a run, and whether a separate reviewer actually returned findings. A release decision is yours.
 
 ## Pick up the same work
 

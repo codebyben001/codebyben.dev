@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const example = join(root, "examples/factory-orders");
 const pair = join(example, "natural-prompt-pair");
 const fixtures = join(example, "fixtures");
-const digest = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const digest = (file) => sha256(readFileSync(file));
 
 const reportFile = join(pair, "paired-evaluation.json");
 const report = JSON.parse(readFileSync(reportFile, "utf8"));
@@ -79,14 +80,21 @@ test("natural-prompt pair retains exact evidence and inputs", () => {
     report.arms.factory.modelTestRuns[1].inputs["orders.mjs"],
     report.arms.factory.finalInputs["orders.mjs"],
   );
-  for (const [file, hash] of Object.entries(report.skillArmSetup.skillFiles)) {
-    assert.equal(digest(join(root, "product/factory/skills", file)), hash, file);
+  // The trial installed source copies. Their frozen byte equivalent is preview.12.
+  const zip = join(root, "catalog/public/codebyben-factory-0.1.0-preview.12.zip");
+  const setup = report.skillArmSetup;
+  assert.equal(setup.zipInstalledInThisTrial, false);
+  assert.equal(digest(zip), setup.equivalentPreview12ZipSHA256);
+  const members = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+    .split("\n")
+    .filter((name) => name.startsWith("skills/"))
+    .sort();
+  assert.equal(members.length, 9);
+  const expected = Object.keys(setup.skillFiles).map((file) => `skills/${file}`);
+  assert.deepEqual(members, expected.sort());
+  for (const [file, hash] of Object.entries(setup.skillFiles)) {
+    assert.equal(sha256(execFileSync("unzip", ["-p", zip, `skills/${file}`])), hash, file);
   }
-  assert.equal(
-    digest(join(root, "catalog/public/codebyben-factory-0.1.0-preview.12.zip")),
-    report.skillArmSetup.equivalentPreview12ZipSHA256,
-  );
-  assert.equal(report.skillArmSetup.zipInstalledInThisTrial, false);
 });
 
 for (const arm of ["starter", "control", "factory"]) {

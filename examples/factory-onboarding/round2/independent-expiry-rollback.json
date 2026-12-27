@@ -1,0 +1,20 @@
+{
+  "red": {
+    "name": "exact observed pre-fix workspace",
+    "observedExpiryHTTP": 410,
+    "stateAfterClockRollback": "pending",
+    "previewAfterRollbackHTTP": 200,
+    "acceptAfterRollbackHTTP": 201,
+    "newMembershipCount": 1,
+    "workspaceSHA256": "93cdb63d32338bb97ba3358375231bbe8edfe0709b982dcc3c53e2b69d48d90d"
+  },
+  "green": {
+    "name": "exact frozen final",
+    "observedExpiryHTTP": 410,
+    "stateAfterClockRollback": "expired",
+    "previewAfterRollbackHTTP": 410,
+    "acceptAfterRollbackHTTP": 410,
+    "newMembershipCount": 0,
+    "workspaceSHA256": "2f4d06db2f6eb40ab41fa1285a90c9cd5a0cfa3b40ba79ac3cce542d44903503"
+  }
+}

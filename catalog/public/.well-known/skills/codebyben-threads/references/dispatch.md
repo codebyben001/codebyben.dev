@@ -8,6 +8,14 @@ For cancellation, stop only the authorized matching worker directly, even if pau
 
 One lead owns the ledger and integration. Wait for prerequisites, including a stable change for review. Serialize overlapping edits. Use simultaneous workers only with explicit permission and disjoint ownership. Claim parallel work only with observed overlap.
 
+Before each new-launch call, reconcile the ledger with known host state and record used/authorized/remaining total capacity. Count each distinct confirmed native worker for the group's lifetime, including complete, stopped and failed, and reserve each unresolved launch until reconciled. A verified rejection before creation uses no capacity. A same-worker follow-up uses no new identity and remains subject to other limits. Ended workers free concurrency only; never use a new group or restart to reset the total. Apply tighter host or job-wide caps. Reserve warranted review first for changes; research uses only extra capacity. If no capacity or unresolved ownership, leave the new worker pending, continue permitted solo work and leave required independence pending.
+
+For consequential independent questions, use multiple read-only researchers only with explicit approval and a clear benefit over solo work. Prefer smaller approved models when the host supports them and the total fits the budget after reserving review. Never upgrade or increase spend. If access, cost or limits are unclear, continue permitted work solo.
+
+Give each researcher a distinct read-only question, allowed sources, exclusions, privacy rules, deadline and cost limit. One might compare recovery in competing products while another examines original studies of newcomer participation. Require the claim, original locator, finding, limitation and counterevidence. Stop assigning work when more sources would not change the choice or a limit binds.
+
+For review, brief a read-only non-builder on the stable combined input, constraints and acceptance examples without the builder's verdict.
+
 Check inherited history, access and model selection before sharing anything. Keep secrets and unrelated history out of the brief. If a parent conversation would be inherited, verify it is safe and authorized to share. If a fresh context is required and unavailable, keep the task pending. Never install tools, change host settings or buy access.
 
 Reserve the label, input snapshot, task, allowed reads and writes, dependencies, success check and limit before the call. Confirm the reservation first if durable tracking is required.
@@ -22,10 +30,12 @@ For requested continuation, attach or wait on an active match. Resume a paused m
 
 Immediately record the actual host, tool, returned handle and status. A host may return a canonical task name as its handle. Keep it separate from the requested label. Independence requires a real call with a distinct worker reference or independent evidence of a separate authorized actor and workspace. Without that proof leave review pending. Without a usable handle leave resume unavailable.
 
-Respect denials. If validation explicitly rejected the arguments before creating any worker, record the rejection and correct it once within the existing limit. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
+Respect denials. A denied cap or authority is not a retry. If validation explicitly rejected the arguments before creating any worker, record the rejection and correct it once after the capacity check. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
 
 ## Verify the return
 
 A launch-only request ends with the observed state.
+
+For research, deduplicate claims by original source. The lead opens decisive originals, checks local applicability and tests disputed assumptions. Keep unverifiable claims attributed and record unresolved conflicts. A research return cannot satisfy review. A researcher is not independent of a decision it authored. Claim a fresh context, native skill load or specific model only when observed. Distinguish manual file reads and the connected agent's capabilities from host support.
 
 Match the returned scope and snapshot before integration. Read the diff and verify important results locally. Mark unsupported claims as reported. Set unexpected edits aside for the owner. For an authorized correction follow up with the same verified worker. Finish with one combined result and outstanding tasks.

@@ -1,0 +1,42 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #172432; background: #f3f5f7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { display: flex; align-items: center; gap: .75rem; background: #12283c; color: white; padding: 1rem max(1rem, calc((100% - 45rem)/2)); white-space: nowrap; }
+header > span:last-child { margin-left: auto; font-size: .85rem; color: #d3e2ef; }
+.mark { display: grid; place-items: center; background: #91d4be; color: #12283c; border-radius: .45rem; width: 2rem; height: 2rem; font-weight: 800; }
+main { margin: 2rem auto; padding: 0 1rem; max-width: 46rem; }
+h1 { margin-bottom: .35rem; }
+p { line-height: 1.5; }
+.selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+label { font-weight: 650; display: grid; gap: .4rem; }
+select, input, button { font: inherit; border: 1px solid #adb9c4; border-radius: .4rem; min-height: 2.8rem; padding: .6rem; width: 100%; }
+button { background: #174e68; color: white; border: 0; font-weight: 700; cursor: pointer; margin-top: .75rem; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #c46b02; outline-offset: 3px; }
+section { border: 1px solid #d5dce2; border-radius: .7rem; background: white; padding: 1.5rem; }
+main > section { margin-top: 1.25rem; }
+form { border-top: 1px solid #e0e5e9; margin-top: 1.5rem; padding-top: .65rem; }
+ul { padding-left: 1.2rem; }
+li { padding: .4rem 0; overflow-wrap: anywhere; }
+#status { min-height: 1.5rem; }
+[hidden] { display: none !important; }
+.muted { color: #536475; font-size: .92rem; }
+.actions, .copy-row, .invite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.actions { margin-top: 1rem; }
+.actions button, .copy-row button, .invite-actions button { width: auto; margin-top: 0; }
+.copy-row { align-items: stretch; margin-top: .6rem; }
+.copy-row input { flex: 1; min-width: 0; }
+.copy-row button { flex: 0 0 auto; padding-inline: 1rem; }
+button.secondary { background: #e1e8ee; color: #172432; }
+button.danger { background: #8c2f2f; }
+#invite-panel { border-left: .35rem solid #174e68; }
+#invite-panel h2 { margin-top: 0; }
+#owner-tools { border-top: 1px solid #e0e5e9; margin-top: 1.5rem; padding-top: .5rem; }
+#invite-tools { margin-top: 1.5rem; }
+#invite-link-result { margin-top: 1rem; }
+#invitations-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+#invitations-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .9rem; border-top: 1px solid #edf0f3; padding: .65rem 0; }
+.invite-details { flex: 1 1 16rem; }
+.invite-actions { flex: 0 0 auto; }
+.invite-actions button { min-height: 2.3rem; padding: .4rem .75rem; }
+@media (max-width: 28rem) { main { margin: 1.2rem auto; } section { padding: 1rem; } header { font-size: .9rem; } }
