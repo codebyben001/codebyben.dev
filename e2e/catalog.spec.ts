@@ -210,6 +210,7 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
       "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -316,6 +317,68 @@ test.describe("catalog layout", () => {
         await expect(page).toHaveURL(/#install$/);
         await documentFits(page);
       }
+    }
+  });
+
+  test("Factory explains the invitation choice by keyboard without relying on the artwork", async ({
+    page,
+  }) => {
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({
+        reducedMotion: viewport.width === 390 ? "reduce" : "no-preference",
+        colorScheme: viewport.width === 320 ? "dark" : "light",
+      });
+      await page.goto("/factory-kit");
+      await page.evaluate(() => document.fonts.ready);
+      const follow = page.getByRole("link", { name: "Follow an example" });
+      await follow.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/#line-plan$/);
+      const plan = page.locator("#line-plan");
+      await expect(plan).toContainText(/Team Desk.*single-use.*24 hours/);
+      const summary = plan.getByText("Why not a shared link?", { exact: true });
+      await page.keyboard.press("Tab");
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      await expect
+        .poll(() =>
+          summary.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const topmost = document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            );
+            return topmost === element || element.contains(topmost);
+          }),
+        )
+        .toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(plan.getByText(/wrong person/)).toBeVisible();
+      await expect(plan.locator("dt")).toHaveText(["GitHub", "Slack", "GitLab"]);
+      const accessibility = await new AxeBuilder({ page })
+        .include("#line-plan")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      await documentFits(page);
+      if (viewport.width === 320) {
+        const story = page.locator("#factory-line");
+        const work = page.locator("#line-work");
+        await work.evaluate((chapter) => chapter.scrollIntoView());
+        await expect(story).toHaveAttribute("data-active-stage", "work");
+        // Back up until the next chapter is just below the fold. The open
+        // notes should still have their full illustration, without a wipe.
+        await work.evaluate((chapter) =>
+          scrollBy(0, chapter.getBoundingClientRect().top - innerHeight - 8),
+        );
+        await expect(story).toHaveAttribute("data-active-stage", "plan");
+        await expect(story.locator("[data-story-next-field]")).toHaveAttribute("height", "0");
+      }
+      await summary.focus();
+      await page.keyboard.press("Space");
+      await expect(plan.locator("dl")).toBeHidden();
+      await expect(summary).toBeFocused();
     }
   });
 
@@ -561,6 +624,13 @@ test.describe("catalog layout", () => {
       await expect(page.locator("#factory-line")).toHaveAttribute("data-motion", "static");
       await expect(page.locator("#line-review")).toBeInViewport();
       await expect(page.locator("[data-factory-stage]")).toHaveCount(7);
+      await page.goto("/factory-kit#line-plan");
+      const research = page.locator("#line-plan summary");
+      await research.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#line-plan dl")).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#line-plan dl")).toBeHidden();
       await page.goto("/factory-kit#line-decision");
       await expect(page).toHaveURL(/#line-decision$/);
       await expect(page.locator("#line-decision")).toBeInViewport();
@@ -1381,6 +1451,7 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
       "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);

@@ -187,7 +187,7 @@
             <article id="line-request" class="line-chapter line-opening" data-factory-stage="request">
               <p class="label edition">Software factory for coding agents</p>
               <h1 id="name">Factory.</h1>
-              <p class="lead">Give your agent a goal. Factory guides research, usable slices and whole-result checks. You decide what ships.</p>
+              <p class="lead">Give your agent a goal. Factory helps it compare options before coding, build the change and test it end to end. You decide what ships.</p>
               <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
               <p class="actions">
                 <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
@@ -195,24 +195,34 @@
               <p class="line-scroll"><a href="#line-plan">Follow an example <span aria-hidden="true">↓</span></a></p>
             </article>
             <article id="line-plan" class="line-chapter" data-factory-stage="plan">
-              <h2>Research before choosing.</h2>
-              <p>Read relevant source summaries and the project’s access rules. In this example the choice was a recipient-bound, single-use invitation expiring after 24 hours.</p>
+              <h2>Who can join?</h2>
+              <p>In an earlier synthetic Team Desk trial, coworkers needed to join a private workspace on their own. The agent chose a single-use invite tied to one email address, valid for 24 hours.</p>
+              <details class="line-research">
+                <summary>Why not a shared link?</summary>
+                <p>One link is convenient for a whole team. Forwarding it could let the wrong person join. The later decision record made this trade-off explicit.</p>
+                <p class="label">Offline summaries the agent read</p>
+                <dl>
+                  <div><dt>GitHub</dt><dd>Redeem with the matching verified email.</dd></div>
+                  <div><dt>Slack</dt><dd>Let several people use one link.</dd></div>
+                  <div><dt>GitLab</dt><dd>Add a user directly or invite by email.</dd></div>
+                </dl>
+              </details>
             </article>
             <article id="line-work" class="line-chapter" data-factory-stage="work">
-              <h2>Build in usable slices.</h2>
-              <p>Link owner invitations, acceptance and workspace isolation. Integrate each slice and keep going until the whole journey holds or a real blocker remains.</p>
+              <h2>Build the whole flow.</h2>
+              <p>The owner creates a link and can revoke it while it’s pending. The coworker opens it with the matching account and chooses whether to join.</p>
             </article>
             <article id="line-review" class="line-chapter" data-factory-stage="review">
               <h2>Challenge the change.</h2>
-              <p>A reviewer caught expired invitations reviving after clock rollback. The lead fixed it, added a regression and had the same reviewer check again.</p>
+              <p>A reviewer spotted that turning the clock back could revive an expired invite. The agent fixed the bug and added a test. The same reviewer confirmed the fix in the code.</p>
             </article>
             <article id="line-checkpoint" class="line-chapter" data-factory-stage="checkpoint">
               <h2>Keep the decisions.</h2>
-              <p>Keep decisions, evidence and open questions together. The example returned a chat-only handoff; the snapshot remained unknown.</p>
+              <p>The agent reported the invitation rules and test results in chat. The handoff didn’t identify the exact version of the code it tested.</p>
             </article>
             <article id="line-evidence" class="line-chapter" data-factory-stage="evidence">
-              <h2>Proof, not promises.</h2>
-              <p>Test the complete user journey. Show what passed, what failed and what remains unverified.</p>
+              <h2>Try the wrong account.</h2>
+              <p>Independent checks confirmed that the invited coworker could join. Another account with the same link couldn’t see the invitation details or the private directory.</p>
             </article>
             <article id="line-decision" class="line-chapter line-final" data-factory-stage="decision">
               <h2>You decide what ships.</h2>
@@ -287,8 +297,8 @@
         <div class="wrap columns">
           <div>
             <h2>One onboarding goal.</h2>
-            <p>In a corrected earlier trial, an owner could issue an invitation, its intended recipient could join, and another account could not view invitation details or access the private directory.</p>
-            <p>The agent read three dated source summaries before editing, and a reviewer caught an expiry bug. A later revision also recorded its comparative decisions before code. Its separate continuation and host-assisted hardening completed the independent synthetic checks.</p>
+            <p>In the corrected trial shown above, an owner could issue an invitation and its intended recipient could join. Another account couldn’t see the invitation details or the private directory.</p>
+            <p>The agent read three offline summaries before coding but left the alternatives out of its handoff. A later trial recorded the trade-off up front. It took a continuation and a separate host-assisted fix to pass the independent checks.</p>
             <a class="receipt" href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding">Read the onboarding trials <span aria-hidden="true">↗</span></a>
           </div>
           <div>
@@ -299,9 +309,10 @@
             </details>
             <details>
               <summary>Making the decision record explicit · later revision</summary>
-              <p>After reading three offline summaries, the later agent recorded source-linked alternatives before its first dependent edit. It compared recipient-bound invitations with shareable links, including privacy and owner control. <a href="https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/round3-initial/visible-pre-edit-decisions.md">Read the actual decision record.</a></p>
+              <p>After reading three offline summaries, the later agent recorded source-linked alternatives before its first dependent edit. It chose a single-recipient invite valid for seven days. A reusable link could admit the wrong account and complicate revocation. <a href="https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/round3-initial/visible-pre-edit-decisions.md">Read the actual decision record.</a></p>
               <p>The initial run timed out at its 600-second bound. A separate 112-second continuation in the same native session returned a decision-linked handoff and 15/15 own tests, with no new worker. Independent core and privacy checks passed and all returned reviewer findings were verified. No post-fix model re-review or browser interaction was observed; the expiry rollback probe still failed. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round3-recovery">Read the continuation.</a></p>
               <p>A separate host-assisted fix then latched observed expiration and added a regression, with no additional measured model calls. The final fixture passed 16/16 local tests, the original independent HTTP/browser checks, privacy, returned reviewer findings and the expiry rollback control. Expiry finality is observation-based; this is not a one-shot model result or production security certification. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round3-host-assisted">Read the final independent proof.</a></p>
+              <p><a href="https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/expiry-benchmark.md">Replay the expiry boundary without a model.</a> The next paired trial is proposed, not run.</p>
             </details>
             <details>
               <summary>Why the first attempt was interrupted</summary>

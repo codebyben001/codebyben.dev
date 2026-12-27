@@ -30,6 +30,8 @@ If your host doesn't pick up Factory, select the local `$codebyben-factory` in C
 
 Check the decisions and their evidence, how the combined result was tested, which checks still need a run, and whether a separate reviewer actually returned findings. A release decision is yours.
 
+The preview.14 instructions keep a denied or uncertain worker attempt visible across continuation, reopen decisions or checks when their assumptions change, and check stateful outcomes before and after a relevant condition changes. These source-policy changes have deterministic contract tests; no new model trial has been run on preview.14.
+
 ## Pick up the same work
 
 - “Use codebyben-threads to check whether you can start and name an independent thread. Check only.”

@@ -18,17 +18,23 @@ State the product, design and security principles that matter. Compare two or mo
 
 Share the approach, trade-off and first check up front. At verified milestones and changes of direction, report progress, what remains adjustable and the next check. Apply steering to affected decisions and tasks. Flag material uncertainty about scope, privacy, authority or irreversible effects before acting.
 
+For each material assumption, name the observation that would overturn it. If that happens mid-task, reopen the choice and its dependents at the Decision gate even if the files stayed the same.
+
 > Synthetic D1 (inferred, export task) · Criteria: importer compatibility and legibility. `src/import.js`: every CSV row is a shipment; `src/summary.js`: screen already calculates totals. Keep CSV unchanged and show the total on screen. Reject a CSV summary row: convenient for printing, but imports as a shipment. First check: import the exported CSV and inspect the screen total (export task). Revisit if the importer supports summaries.
 
 ## Build
 
 Inspect the target and existing changes. Identify the revision and any uncommitted inputs. A commit alone cannot identify a dirty tree. Use an observed content snapshot or mark identity unknown. Preserve other owners' edits. On a concurrent edit to the same area pause that write and reconcile the diff.
 
+Before a change that invalidates a check, mark that check open in the chat ledger. Keep the prior result with its input. Record the intended effect and first check so a restart can distinguish a missing edit from a missing test run.
+
 For each slice name the actor, action and expected effect. Reproduce the defect or missing behavior alongside a passing control when possible. For an authorized implementation change only the assigned files. Preserve existing checks and derive a regression for the defect or new behavior even if the runner is unavailable. Drive the real input and let the product produce the outcome. A test that performs the expected action itself can pass with broken code. Confirm the regression catches the original defect when possible. Review-only work leaves the product untouched.
 
 ## Trace the outcome
 
 For each acceptance condition, follow a real input through the layer that decides the result. Probe a boundary where a plausible fix could still fail. When execution is unavailable, inspect the path and label the result an inference.
+
+For stateful journeys, identify what must stay true across steps. Observe the transition, vary a relevant condition such as the active account or test clock, then retry the original action. Check both what the actor can see and what changed in storage. Include a control where the action should still work.
 
 - For interfaces, follow a real input through handlers, styles and markup. Check what is visible, named and reachable once the interaction settles. A DOM flag alone cannot establish that.
 - For data changes, test competing interpretations of a boundary, including values that change under normalization. Check file contents, permissions and what survives a failure or damaged input.

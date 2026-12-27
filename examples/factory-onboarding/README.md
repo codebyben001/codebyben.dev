@@ -30,6 +30,10 @@ Do not put the recorded solutions or evaluator in the working project. The mock 
 
 These are differently configured trials of one synthetic task, not a controlled comparison, proof of superiority, production security certification or assurance of universal host support. See each exact report for timing, usage, scope and limitations. The [R2 source provenance](source-r2/README.md) reconstructs the nine historical files from the immutable preview.12 archive and the historical source patch. The [R3 source manifest](source-r3-manifest.sha256) identifies the later decision-gate source. All trials installed source copies, not a released package. Read the [earlier checkout comparison](../factory-orders/natural-prompt-pair/README.md) separately; it tested preview.12 and does not establish a result for preview.13.
 
+## Preview.14 replay and next trial
+
+The [expiry regression replay and proposed paired pilot](expiry-benchmark.md) add five independent HTTP transition controls against the retained synthetic outputs without a model call. The original reports and grades are unchanged. The proposed paired model pilot has not been run.
+
 ## Replay the retained output without a model
 
 From the repository root, with Node.js 22.22+ and permission to listen on local loopback:
