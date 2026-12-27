@@ -30,6 +30,8 @@ If your host doesn't pick up Factory, select the local `$codebyben-factory` in C
 
 Check the decisions and their evidence, how the combined result was tested, which checks still need a run, and whether a separate reviewer actually returned findings. A release decision is yours.
 
+For rendered UI changes, Factory asks the agent to inspect the actual result, record before-and-after evidence, and polish material visual or interaction issues. Missing required views, comparisons or interaction evidence leave the affected visual handoff on HOLD; a claimed saved generation needs actual save proof. A preview.15 trial improved a synthetic UI but omitted required states and an explicit hold. Preview.16 tightens these instructions with deterministic contract tests; no model trial has been run on this version.
+
 ## Pick up the same work
 
 - “Use codebyben-threads to check whether you can start and name an independent thread. Check only.”

@@ -19,16 +19,22 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.13.zip";
+const archive = "codebyben-factory-0.1.0-preview.16.zip";
 const historicalArchives = {
   "codebyben-factory-0.1.0-preview.11.zip":
     "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
   "codebyben-factory-0.1.0-preview.12.zip":
     "a3a5209218378c741b77a68b5aeddc17ecdc68e00f3581c855d5660082ee5755",
+  "codebyben-factory-0.1.0-preview.13.zip":
+    "73745bcfa882ecc576798b0c167d7d4d47396fb852140f64403dfd4a1b0325ed",
+  "codebyben-factory-0.1.0-preview.14.zip":
+    "955618ca7caad12d3b0ce92ff9121c9087a222e6c306cd712359acdebec197bb",
+  "codebyben-factory-0.1.0-preview.15.zip":
+    "a15a3950a6685de4cdaec90c17cb6f58d4415a00221a01762e7fca5424e2caac",
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "73745bcfa882ecc576798b0c167d7d4d47396fb852140f64403dfd4a1b0325ed";
+const digest = "6cfb38eddb500c3accfc6a5021fc784b1c35319cb493024d1c68a4f7341f9e53";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -70,6 +76,67 @@ test("the public Factory archive stays the audited export, separate from CodeByB
     ["codebyben"],
   );
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
+});
+
+test("preview.16 manifest pins the nine canonical, archived and hosted skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview16-manifest.sha256");
+  assert.equal(sha(manifest), "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348");
+  const zip = join(root, "catalog/public", archive);
+  const members = manifest
+    .toString("utf8")
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const match = /^([a-f0-9]{64})  product\/factory\/(skills\/[a-zA-Z0-9_/.-]+)$/.exec(line);
+      assert.ok(match, line);
+      const [, hash, member] = match;
+      assert.ok(member.split("/").every((part) => part && part !== "." && part !== ".."));
+      const canonical = read(`product/factory/${member}`);
+      assert.equal(sha(canonical), hash, member);
+      assert.deepEqual(execFileSync("unzip", ["-p", zip, member]), canonical, member);
+      assert.deepEqual(
+        read(`catalog/public/${discovery}/${member.slice("skills/".length)}`),
+        canonical,
+        member,
+      );
+      return member;
+    });
+  assert.equal(members.length, 9);
+  assert.deepEqual(
+    execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+      .trim()
+      .split("\n")
+      .filter((member) => member.startsWith("skills/"))
+      .sort(),
+    members.sort(),
+  );
+});
+
+test("preview.15 manifest retains the exact nine historic archived skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview15-manifest.sha256");
+  assert.equal(sha(manifest), "a9aa892a75d5d737eedcacf82db6d997a29b206ea88c8a72e21fd0b08f2573ec");
+  const zip = join(root, "catalog/public", "codebyben-factory-0.1.0-preview.15.zip");
+  const members = manifest
+    .toString("utf8")
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const match = /^([a-f0-9]{64})  product\/factory\/(skills\/[a-zA-Z0-9_/.-]+)$/.exec(line);
+      assert.ok(match, line);
+      const [, hash, member] = match;
+      assert.ok(member.split("/").every((part) => part && part !== "." && part !== ".."));
+      assert.equal(sha(execFileSync("unzip", ["-p", zip, member])), hash, member);
+      return member;
+    });
+  assert.equal(members.length, 9);
+  assert.deepEqual(
+    execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+      .trim()
+      .split("\n")
+      .filter((member) => member.startsWith("skills/"))
+      .sort(),
+    members.sort(),
+  );
 });
 
 function discoveryFiles(publicDir) {

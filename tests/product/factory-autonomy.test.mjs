@@ -151,7 +151,7 @@ test("the default change loop derives real evidence and checks the final edit", 
     step(main, 6),
     /material choices, alternatives, evidence and risks above the handoff, even when blocked/,
   );
-  assert.match(main, /Release <human decision>/);
+  assert.match(main, /Release <HOLD — specific gap; human decides, or human decision>/);
 });
 
 test("Factory selects review by risk without granting launch or release authority", () => {
@@ -599,4 +599,63 @@ test("decision trace oracle requires observed comparisons before dependent edits
     "unfinished choice remains a reported gap",
   );
   assert.equal(valid([...reads, note, handoff, edit]), false, "handoff not final");
+});
+
+test("same-worker calls require the complete opaque handle and stop unchanged rejection loops", () => {
+  // Source contract and offline policy replay, not an actual host/agent execution.
+  assert.match(threads, /Copy the complete opaque handle returned by the host verbatim/);
+  assert.match(threads, /Before a follow-up, resume or stop, require an exact match/);
+  assert.match(threads, /If the handle is incomplete or does not match, make no call/);
+  assert.match(threads, /After invalid-handle or not-found rejection, leave the follow-up pending/);
+
+  const recovery = section(dispatch, "Same-worker follow-up");
+  assert.match(recovery, /exact full handle, not a prefix, label or guessed value/);
+  assert.match(recovery, /only an available authorized status or list operation/);
+  assert.match(
+    recovery,
+    /If none is available or no exact match is proven, the route is .missing./,
+  );
+  assert.match(recovery, /new host evidence.*One correction exhausts/);
+
+  // The actual .14 lead had a full returned ref but sent the literal prefix
+  // five times. Preserve that shape with a synthetic ref, never a private ID.
+  const recordedHandle = "ses_test_fixture_opaque_handle";
+  const rows = recovery
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .map((line) =>
+      line
+        .split("|")
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    )
+    .slice(2);
+  function next({ prior, proposed, available, lookup, correction }) {
+    const route =
+      available && proposed === recordedHandle && (prior !== "rejected" || lookup)
+        ? "verified"
+        : "missing";
+    const row = rows.find((r) =>
+      [prior, route, correction].every((v, i) => r[i] === v || r[i] === "any"),
+    );
+    assert.ok(row);
+    return row[3];
+  }
+  for (const proposed of Array(5).fill("ses")) {
+    assert.equal(
+      next({ prior: "none", proposed, available: true, lookup: false, correction: "unchanged" }),
+      "Leave pending",
+    );
+  }
+  const exact = { prior: "none", proposed: recordedHandle, available: true, lookup: false };
+  assert.equal(next({ ...exact, correction: "unchanged" }), "Send once");
+  const rejected = { ...exact, prior: "rejected" };
+  assert.equal(next({ ...rejected, correction: "fresh" }), "Leave pending");
+  assert.equal(next({ ...rejected, lookup: true, correction: "unchanged" }), "Leave pending");
+  assert.equal(next({ ...rejected, lookup: true, correction: "fresh" }), "Correct once");
+  assert.equal(next({ ...rejected, lookup: true, correction: "used" }), "Leave pending");
+  assert.equal(
+    next({ ...rejected, available: false, lookup: true, correction: "fresh" }),
+    "Leave pending",
+  );
 });

@@ -102,6 +102,8 @@
     origin: null,
     intentUntil: 0,
     fragment: "",
+    previewSettle: null,
+    lastGesture: -Infinity,
     dockAt: 0,
     controlUntil: 0,
     elevation: 68,
@@ -301,6 +303,12 @@
 
   function frame(now) {
     state.frame = 0;
+    // A scroll listener can change the fragment before hashchange runs.
+    // Do not paint the old destination into the newly opened preview.
+    if (state.mode === "scroll" && location.hash !== state.fragment) {
+      followFragment();
+      if (state.mode === "idle") return;
+    }
     const dt = state.last ? clamp(now - state.last, 0, 48) : 16;
     state.last = now;
     if (state.dwell > 0) {
@@ -354,6 +362,7 @@
     state.mode = mode;
     if (mode !== "scroll") state.origin = null;
     state.intentUntil = state.controlUntil = 0;
+    state.previewSettle = null;
   }
 
   function play(to) {
@@ -487,10 +496,31 @@
     if (!panel) index = positionAt(scrollY);
     else if (panel.closest("footer")) index = ends.finale;
     else if (panel.id === "main") index = 0;
-    if (index < 0) return;
+    if (index < 0) return false;
     stop("idle");
     skipTo(index);
     paint();
+    return true;
+  }
+
+  function previewPosition(panel) {
+    const root = document.documentElement;
+    const bottom = root.scrollHeight - root.clientHeight;
+    const margin = parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
+    return clamp(panel.getBoundingClientRect().top + scrollY - margin, 0, bottom);
+  }
+
+  function settlePreview(panel) {
+    const now = performance.now();
+    // Native key and wheel animations may outlive a navigation command.
+    // Reconcile only an already aligned preview after recent real input.
+    // A history-restored viewport need not coincide with its fragment.
+    if (
+      panel &&
+      Math.abs(previewPosition(panel) - scrollY) <= 1 &&
+      now - state.lastGesture <= 2 * settleMs
+    )
+      state.previewSettle = { panel, until: now + settleMs, deadline: now + 3 * settleMs };
   }
 
   function followFragment() {
@@ -498,8 +528,9 @@
     const panel = document.querySelector(":target");
     if (location.hash && !panel) return false;
     state.fragment = location.hash;
-    preview(panel);
+    const selected = preview(panel);
     syncScroll();
+    if (selected) settlePreview(panel);
     return true;
   }
 
@@ -567,6 +598,22 @@
     // a request to scrub. A paused destination has no expiration time.
     const now = performance.now();
     const intended = now < state.intentUntil;
+    if (state.previewSettle) {
+      const { panel, until, deadline } = state.previewSettle;
+      if (intended || now >= until) state.previewSettle = null;
+      else {
+        // A late event from the previous native animation must not move
+        // the new preview or consume its remaining scroll room. Reanchor
+        // before painting another scroll-driven transition. Extend only
+        // for actual late events, with a fixed maximum settling interval.
+        const y = previewPosition(panel);
+        if (Math.abs(y - scrollY) > 1)
+          window.scrollTo({ top: y, left: scrollX, behavior: "instant" });
+        state.previewSettle.until = Math.min(deadline, now + settleMs);
+        syncScroll();
+        return;
+      }
+    }
     if (!intended && (state.mode === "paused" || now < state.controlUntil)) {
       state.controlUntil = now + settleMs;
       return;
@@ -631,6 +678,7 @@
       panel.scrollIntoView({ block: "start", behavior: "instant" });
       syncScroll();
       panel.querySelector("h3").focus({ preventScroll: true });
+      settlePreview(panel);
     });
   }
   copy.addEventListener("click", async () => {
@@ -659,6 +707,11 @@
   // during the brief focus/scroll-anchoring settling interval.
   const scrollIntent = (dy = 0, trusted = false) => {
     const now = performance.now();
+    if (trusted) {
+      // Yield before any correction when a fresh gesture starts.
+      state.lastGesture = now;
+      state.previewSettle = null;
+    }
     // An untouched preview or focus jump can already be at the end of
     // the document. A genuine forward gesture must work there even if
     // the browser cannot emit another scroll event. Do not finish merely
@@ -683,6 +736,7 @@
     state.intentUntil = blocked ? 0 : now + 180;
   };
   addEventListener("focusin", () => {
+    state.previewSettle = null;
     state.intentUntil = 0;
     if (state.scroll !== scrollY) {
       // A synchronous focus jump may be followed by a late scroll tail.
@@ -736,7 +790,9 @@
     if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrollIntent(-1, event.isTrusted);
   });
   addEventListener("pointerdown", (event) => {
-    if (event.clientX >= document.documentElement.clientWidth || event.button === 1) scrollIntent();
+    if (event.isTrusted) state.previewSettle = null;
+    if (event.clientX >= document.documentElement.clientWidth || event.button === 1)
+      scrollIntent(0, event.isTrusted);
   });
   addEventListener("hashchange", followFragment);
   addEventListener("scroll", followScroll, { passive: true });

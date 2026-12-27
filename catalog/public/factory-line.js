@@ -129,10 +129,14 @@
     const stops = chapters.map((chapter) => chapter.getBoundingClientRect().top + scroll - anchor);
     let index = 0;
     while (index < stops.length - 1 && scroll >= stops[index + 1] - 1) index++;
-    const offset = scroll - stops[index];
-    const fraction = index === stops.length - 1 || Math.abs(offset) <= 1
-      ? 0
-      : unit(offset / Math.max(1, stops[index + 1] - stops[index]));
+    let fraction = 0;
+    if (index < stops.length - 1 && scroll > stops[index] + 1) {
+      // Keep the current illustration while a long chapter (such as the
+      // open research notes) fills the reading area below the sticky board.
+      const end = stops[index + 1];
+      const travel = Math.max(1, Math.min(end - stops[index], window.innerHeight - anchor));
+      fraction = unit(1 - (end - scroll) / travel);
+    }
     paint(index, fraction);
   }
 

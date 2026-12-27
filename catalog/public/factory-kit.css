@@ -408,14 +408,30 @@ footer .wrap { padding-block: 1.75rem }
   text-wrap: balance;
   margin-block: 0 .35em;
 }
-.line-chapter:not(.line-opening) > p:not(.actions) {
+.line-chapter:not(.line-opening) > p:not(.actions),
+.line-research {
   max-width: 34ch;
   color: var(--soft);
   font-size: clamp(1.12rem, 1.55vw, 1.36rem);
   line-height: 1.46;
 }
+.line-research { width: 100%; margin-top: 1em }
+.line-research summary { color: var(--ink) }
+.line-research summary:hover { color: var(--accent) }
+.line-research .label { margin-top: 1.4rem }
+.line-research dl { margin-top: .5rem; color: var(--ink) }
+.line-research dl div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: .6rem;
+  padding-block: .6rem;
+  border-top: 1px solid var(--rule);
+}
+.line-research dt { width: auto; font: .9rem var(--mono); color: var(--accent) }
 .line-final .actions { margin-block: 1.55rem .3rem }
-.line-chapter:target { scroll-margin-block-start: var(--line-anchor) }
+.line-chapter:target,
+.line-chapter :is(a, summary) { scroll-margin-block-start: var(--line-anchor) }
 .evidence-matrix table { margin-top: 1rem }
 .skill-mark {
   display: inline-block;

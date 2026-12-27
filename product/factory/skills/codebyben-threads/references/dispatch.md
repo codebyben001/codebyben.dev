@@ -30,7 +30,29 @@ For requested continuation, attach or wait on an active match. Resume a paused m
 
 Immediately record the actual host, tool, returned handle and status. A host may return a canonical task name as its handle. Keep it separate from the requested label. Independence requires a real call with a distinct worker reference or independent evidence of a separate authorized actor and workspace. Without that proof leave review pending. Without a usable handle leave resume unavailable.
 
-Respect denials. A denied cap or authority is not a retry. If validation explicitly rejected the arguments before creating any worker, record the rejection and correct it once after the capacity check. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
+Respect denials. A denied cap or authority is not a retry. If launch validation explicitly rejected the arguments before creating any worker, record the rejection and correct it once after the capacity check. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
+
+## Same-worker follow-up
+
+After authorization, choose one row before reserving another call. `any` matches every value.
+
+- **Prior follow-up.** Check the task, scoped follow-up and input. Use `none` only when there is no prior attempt for this scope and input. Repeated work on the same scope and input keeps its prior state; a new turn or restart does not reset retries. An unresolved reservation, timeout or lost reply is `unknown`. Use `accepted` for confirmed dispatch. Keep worker status and findings separate.
+- **Route.** Inspect the current schema for sending work to the same worker. A launch or status tool alone is insufficient. Use `verified` only for a callable operation and a confirmed match on the originating host, workspace, role and exact full handle, not a prefix, label or guessed value. Recheck a rejected handle through only an available authorized status or list operation. If none is available or no exact match is proven, the route is `missing`.
+- **Correction.** Only explicit argument rejection before dispatch permits correction. Use `fresh` for changed arguments supported by new host evidence for that worker. One correction exhausts the allowance for the same request across restarts (`used`). Otherwise use `unchanged`.
+
+| Prior follow-up | Route    | Correction | Next action    |
+| --------------- | -------- | ---------- | -------------- |
+| none            | verified | any        | Send once      |
+| none            | missing  | any        | Leave pending  |
+| rejected        | missing  | any        | Leave pending  |
+| rejected        | verified | unchanged  | Leave pending  |
+| rejected        | verified | fresh      | Correct once   |
+| rejected        | verified | used       | Leave pending  |
+| denied          | any      | any        | Leave pending  |
+| unknown         | any      | any        | Reconcile only |
+| accepted        | any      | any        | Collect        |
+
+Apply Reserve's scope, authorization and reservation checks before each send; use no new worker identity. Record each call separately. With no call, record only the gap. If unresolved, hold the slot and leave the follow-up pending. Never launch a replacement to bypass a failed follow-up. The lead continues authorized local checks and labels self-review.
 
 ## Verify the return
 

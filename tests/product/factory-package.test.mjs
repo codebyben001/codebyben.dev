@@ -367,6 +367,160 @@ test("the packaged status steps authorize before reading and trace before report
   assert.match(guide, /unknown, denied or different host.*Hold the slot/);
 });
 
+// Exercise the actual Markdown decision rows in a fresh export. The fixtures
+// supply observations. No host calls, model execution or runtime in the kit.
+function decisionTable(guide, columns) {
+  const cells = (line) =>
+    line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+  const tables = guide.split("\n\n").filter((block) => block.startsWith("| "));
+  const table = tables.find((block) => cells(block.split("\n")[0]).join(" / ") === columns);
+  assert.ok(table, `missing table: ${columns}`);
+  const [header, , ...rows] = table.split("\n").map(cells);
+  for (const row of rows) assert.equal(row.length, header.length);
+  return (...facts) => {
+    assert.equal(facts.length, header.length - 1);
+    const matches = rows.filter((row) => facts.every((f, i) => row[i] === f || row[i] === "any"));
+    assert.equal(matches.length, 1, `expected one action for ${facts.join(", ")}`);
+    return matches[0].at(-1);
+  };
+}
+
+test("recovery routes an interrupted edit by its effects, decision and current proof", (t) => {
+  const zip = build(t);
+  const dir = "skills/codebyben-checkpoint";
+  const guide = run("unzip", ["-p", zip, `${dir}/references/reconcile.md`]);
+  const next = decisionTable(guide, "Mode / Basis / Work / Proof / Next action");
+  const initial = JSON.parse(
+    read(join(repo, "examples/factory-onboarding/round3-initial/result.json")),
+  );
+  assert.ok(initial.leadPostReviewCorrectionEdits > 0);
+  assert.equal(initial.leadFinalTestsObserved, false);
+  // The earlier green suite predates the writes. Inspect a lost write response
+  // before deciding whether to finish a partial change or test a landed one.
+  assert.equal(next("continue", "current", "unknown", "missing"), "Inspect effects");
+  assert.equal(next("continue", "current", "partial", "missing"), "Finish missing work");
+  assert.equal(next("continue", "current", "present", "missing"), "Run missing checks");
+  assert.equal(next("continue", "current", "present", "failed"), "Repair and retest");
+  assert.equal(next("continue", "current", "present", "passed"), "Reuse result");
+  // A changed requirement can invalidate a choice even with identical files.
+  assert.equal(next("continue", "changed", "present", "passed"), "Reopen decision");
+  assert.equal(next("continue", "unknown", "present", "passed"), "Check premise");
+  for (const basis of ["current", "changed", "unknown"]) {
+    for (const work of ["unknown", "partial", "present"]) {
+      for (const proof of ["missing", "failed", "passed"]) {
+        assert.equal(next("report", basis, work, proof), "Report only");
+        assert.equal(next("held", basis, work, proof), "Keep pending");
+        const expected = {
+          changed: "Reopen decision",
+          unknown: "Check premise",
+          current: {
+            unknown: "Inspect effects",
+            partial: "Finish missing work",
+            present: {
+              missing: "Run missing checks",
+              failed: "Repair and retest",
+              passed: "Reuse result",
+            }[proof],
+          }[work],
+        }[basis];
+        assert.equal(next("continue", basis, work, proof), expected);
+      }
+    }
+  }
+  assert.match(run("unzip", ["-p", zip, entry]), /codebyben-checkpoint.*Next action/);
+  assert.match(run("unzip", ["-p", zip, `${dir}/SKILL.md`]), /reconcile\.md[\s\S]*Next action/);
+  assert.match(guide, /revisit condition.*unchanged.*Decision gate/);
+  assert.match(run("unzip", ["-p", zip, ledgerFile]), /revisit condition.*affected tasks/);
+});
+
+test("same-worker recovery stops repeated rejections and never treats silence as rejection", (t) => {
+  const zip = build(t);
+  const dir = "skills/codebyben-threads";
+  const guide = run("unzip", ["-p", zip, `${dir}/references/dispatch.md`]);
+  const next = decisionTable(guide, "Prior follow-up / Route / Correction / Next action");
+  const recovery = JSON.parse(
+    read(join(repo, "examples/factory-onboarding/round3-recovery/result.json")),
+  );
+  assert.equal(recovery.sameReviewerFollowupSuccesses, 0);
+  assert.equal(recovery.sameReviewerFollowupAttempts, 6);
+  // Replay six opportunities with no fresh evidence, starting with a
+  // previously verified route. The model's historical attempts stay intact.
+  let prior = "none";
+  let calls = 0;
+  for (let i = 0; i < recovery.sameReviewerFollowupAttempts; i++) {
+    const action = next(prior, "verified", "unchanged");
+    if (action === "Send once") {
+      calls++;
+      prior = "rejected";
+    } else assert.equal(action, "Leave pending");
+  }
+  assert.equal(calls, 1);
+  assert.equal(next("none", "missing", "unchanged"), "Leave pending");
+  assert.equal(next("rejected", "missing", "fresh"), "Leave pending");
+  assert.equal(next("rejected", "verified", "fresh"), "Correct once");
+  assert.equal(next("rejected", "verified", "used"), "Leave pending");
+  for (const route of ["missing", "verified"]) {
+    assert.equal(next("unknown", route, "fresh"), "Reconcile only");
+    assert.equal(next("denied", route, "fresh"), "Leave pending");
+    assert.equal(next("accepted", route, "unchanged"), "Collect");
+  }
+  // Exhaust every observation state; an accepted or ambiguous operation must
+  // never turn into a second send merely because a different route appears.
+  for (const route of ["missing", "verified"]) {
+    for (const correction of ["fresh", "used", "unchanged"]) {
+      const verified = route === "verified";
+      for (const [prior, action] of [
+        ["none", verified ? "Send once" : "Leave pending"],
+        ["rejected", verified && correction === "fresh" ? "Correct once" : "Leave pending"],
+        ["denied", "Leave pending"],
+        ["unknown", "Reconcile only"],
+        ["accepted", "Collect"],
+      ]) {
+        assert.equal(next(prior, route, correction), action);
+      }
+    }
+  }
+  const threads = run("unzip", ["-p", zip, `${dir}/SKILL.md`]);
+  assert.match(threads, /Same-worker follow-up.*return[\s\S]*\*\*Launch/);
+  assert.match(guide, /before dispatch.*changed arguments.*across restarts/);
+});
+
+test("continuation reuses reconciled state, preserves the active owner and holds stale review proof", (t) => {
+  const zip = build(t);
+  const dir = "skills/codebyben-checkpoint";
+  const guide = run("unzip", ["-p", zip, `${dir}/references/reconcile.md`]);
+  const body = run("unzip", ["-p", zip, `${dir}/SKILL.md`]);
+  const factory = run("unzip", ["-p", zip, entry]);
+  const owners = decisionTable(guide, "Observation / Decision");
+  const next = decisionTable(guide, "Mode / Basis / Work / Proof / Next action");
+  assert.match(owners("Active match"), /Attach or wait.*same owner/);
+  assert.match(owners("Paused match"), /Resume only that verified ID/);
+  assert.match(
+    owners("Complete match, stale or incomplete proof"),
+    /Retain the attempt.*proof missing.*same-worker follow-up/,
+  );
+  assert.equal(next("held", "current", "partial", "missing"), "Keep pending");
+  assert.match(guide, /active or paused worker.*lead edits held.*ownership/);
+  assert.match(body, /record the selected action in step 7.*resume `codebyben-factory` once/);
+  assert.match(factory, /unless already reconciled for this continuation.*Status is read-only/);
+  assert.match(factory, /Next action.*first ready task.*reuse reconciled state/i);
+});
+
+test("follow-up history survives a repeated request without reopening its correction allowance", (t) => {
+  const zip = build(t);
+  const guide = run("unzip", ["-p", zip, "skills/codebyben-threads/references/dispatch.md"]);
+  const next = decisionTable(guide, "Prior follow-up / Route / Correction / Next action");
+  assert.match(guide, /same scope and input.*prior state.*new turn or restart.*not reset/);
+  assert.match(guide, /new host evidence.*one correction.*same request/i);
+  assert.equal(next("rejected", "verified", "used"), "Leave pending");
+  assert.equal(next("accepted", "missing", "used"), "Collect");
+  assert.equal(next("unknown", "verified", "fresh"), "Reconcile only");
+  assert.match(guide, /scope.*reservation checks.*no new worker identity/);
+});
+
 test("the packaged dispatch steps stop on a missing guide and cancel before any resume", (t) => {
   const zip = build(t);
   const dir = "skills/codebyben-threads";
@@ -422,7 +576,7 @@ test("the inline handoff keeps the assignment, attempt, proof and human decision
   assert.match(template, /Snapshot <[^>]*unknown>/);
   assert.match(template, /State <chat only, verified generation or unsaved>/);
   assert.match(body, /failed write.*`unsaved`.*last verified generation separately/);
-  assert.match(template, /Release <human decision>/);
+  assert.match(template, /Release <HOLD — specific gap; human decides, or human decision>/);
 });
 
 test("the documented group pattern accepts counters and excludes paths and ambiguous aliases", (t) => {

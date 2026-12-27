@@ -210,6 +210,9 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
       "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
+      "/codebyben-factory-0.1.0-preview.15.zip",
+      "/codebyben-factory-0.1.0-preview.16.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -316,6 +319,68 @@ test.describe("catalog layout", () => {
         await expect(page).toHaveURL(/#install$/);
         await documentFits(page);
       }
+    }
+  });
+
+  test("Factory explains the invitation choice by keyboard without relying on the artwork", async ({
+    page,
+  }) => {
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({
+        reducedMotion: viewport.width === 390 ? "reduce" : "no-preference",
+        colorScheme: viewport.width === 320 ? "dark" : "light",
+      });
+      await page.goto("/factory-kit");
+      await page.evaluate(() => document.fonts.ready);
+      const follow = page.getByRole("link", { name: "Follow an example" });
+      await follow.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/#line-plan$/);
+      const plan = page.locator("#line-plan");
+      await expect(plan).toContainText(/Team Desk.*single-use.*24 hours/);
+      const summary = plan.getByText("Why not a shared link?", { exact: true });
+      await page.keyboard.press("Tab");
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      await expect
+        .poll(() =>
+          summary.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const topmost = document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            );
+            return topmost === element || element.contains(topmost);
+          }),
+        )
+        .toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(plan.getByText(/wrong person/)).toBeVisible();
+      await expect(plan.locator("dt")).toHaveText(["GitHub", "Slack", "GitLab"]);
+      const accessibility = await new AxeBuilder({ page })
+        .include("#line-plan")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      await documentFits(page);
+      if (viewport.width === 320) {
+        const story = page.locator("#factory-line");
+        const work = page.locator("#line-work");
+        await work.evaluate((chapter) => chapter.scrollIntoView());
+        await expect(story).toHaveAttribute("data-active-stage", "work");
+        // Back up until the next chapter is just below the fold. The open
+        // notes should still have their full illustration, without a wipe.
+        await work.evaluate((chapter) =>
+          scrollBy(0, chapter.getBoundingClientRect().top - innerHeight - 8),
+        );
+        await expect(story).toHaveAttribute("data-active-stage", "plan");
+        await expect(story.locator("[data-story-next-field]")).toHaveAttribute("height", "0");
+      }
+      await summary.focus();
+      await page.keyboard.press("Space");
+      await expect(plan.locator("dl")).toBeHidden();
+      await expect(summary).toBeFocused();
     }
   });
 
@@ -561,6 +626,13 @@ test.describe("catalog layout", () => {
       await expect(page.locator("#factory-line")).toHaveAttribute("data-motion", "static");
       await expect(page.locator("#line-review")).toBeInViewport();
       await expect(page.locator("[data-factory-stage]")).toHaveCount(7);
+      await page.goto("/factory-kit#line-plan");
+      const research = page.locator("#line-plan summary");
+      await research.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#line-plan dl")).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#line-plan dl")).toBeHidden();
       await page.goto("/factory-kit#line-decision");
       await expect(page).toHaveURL(/#line-decision$/);
       await expect(page.locator("#line-decision")).toBeInViewport();
@@ -1040,6 +1112,33 @@ async function clearMarble(page: Page) {
   return sample;
 }
 
+// Sample the real viewport and painted pose throughout the native tail window.
+async function previewFrames(page: Page, panelId: string) {
+  return page.evaluate(async (id) => {
+    const panel = document.getElementById(id)!;
+    const marble = document.getElementById("factory-marble")!;
+    const root = document.documentElement;
+    const deadline = performance.now() + 650;
+    const samples = [];
+    do {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const margin = parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
+      const bottom = root.scrollHeight - root.clientHeight;
+      const anchor = Math.min(
+        bottom,
+        Math.max(0, panel.getBoundingClientRect().top + scrollY - margin),
+      );
+      samples.push({
+        position: Number(marble.dataset.position),
+        error: Math.abs(anchor - scrollY),
+        room: bottom - scrollY,
+        credits: document.querySelectorAll('[data-overview][data-reached="true"]').length,
+      });
+    } while (performance.now() < deadline || samples.length < 3);
+    return samples;
+  }, panelId);
+}
+
 // Move the document, never the controller. Read the actual chapter geometry
 // after fonts and the sticky stage have settled, including the mobile inset.
 async function chapterPosition(page: Page, index: number, fraction: number) {
@@ -1381,6 +1480,9 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.11.zip",
       "/codebyben-factory-0.1.0-preview.12.zip",
       "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
+      "/codebyben-factory-0.1.0-preview.15.zip",
+      "/codebyben-factory-0.1.0-preview.16.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);
@@ -2679,12 +2781,187 @@ test.describe("factory landing", () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY),
       ).toBeGreaterThan(1);
-      await page.keyboard.press("End");
-      await overviewFinished(page);
+      // The marble can reach its semantic endpoint before the browser's
+      // native End animation finishes moving through the passive footer.
+      // Do not navigate to the next fragment on that intermediate state.
+      const nativeEnd = await page.evaluateHandle(() => {
+        let ended = false;
+        const finish = () => {
+          const root = document.documentElement;
+          if (root.scrollHeight - root.clientHeight - scrollY <= 1) ended = true;
+        };
+        document.addEventListener("scrollend", finish, { passive: true });
+        return {
+          complete: () => !("onscrollend" in document) || ended,
+          dispose: () => document.removeEventListener("scrollend", finish),
+        };
+      });
+      try {
+        await page.keyboard.press("End");
+        await overviewFinished(page);
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const root = document.documentElement;
+              return root.scrollHeight - root.clientHeight - scrollY;
+            }),
+          )
+          .toBeLessThanOrEqual(1);
+        await expect.poll(() => nativeEnd.evaluate((end) => end.complete())).toBe(true);
+      } finally {
+        await nativeEnd.evaluate((end) => end.dispose());
+        await nativeEnd.dispose();
+      }
       await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
         "data-reached",
         "false",
       );
+    }
+  });
+
+  test("a real shortcut activation keeps its preview while the previous native key settles", async ({
+    browser,
+    browserName,
+  }) => {
+    // Chromium mobile emulation accepts real keyboard input. WebKit's
+    // touch-only emulation need not produce a document key scroll.
+    for (const profile of [
+      { viewport: { width: 1024, height: 1366 } },
+      ...(browserName === "chromium" ? [samsung] : []),
+      { viewport: { width: 1024, height: 1366 }, reducedMotion: "reduce" as const },
+    ]) {
+      const page = await browser.newPage(profile);
+      try {
+        for (const key of ["End", "PageDown"]) {
+          await page.goto("/#request-text");
+          await page.evaluate(() => document.fonts.ready);
+          const button = page.getByRole("button", { name: "Compare", exact: true });
+          await button.focus();
+          await expect(button).toBeFocused();
+          const top = await page.evaluate(() => scrollY);
+          const click = await button.evaluateHandle((button) => {
+            const sample = { trusted: false, position: "", credits: -1 };
+            button.addEventListener(
+              "click",
+              (event) => {
+                sample.trusted = event.isTrusted && !event.defaultPrevented;
+                sample.position = document.getElementById("factory-marble")!.dataset.position!;
+                sample.credits = document.querySelectorAll(
+                  '[data-overview][data-reached="true"]',
+                ).length;
+              },
+              { once: true },
+            );
+            return sample;
+          });
+          await page.keyboard.press(key);
+          // Observe actual native movement, not an arbitrary time delay or
+          // a synthetic scroll. Enter activates the still-focused button.
+          await page.waitForFunction((y) => scrollY > y, top);
+          await page.keyboard.press("Enter");
+          const activated = await click.jsonValue();
+          await click.dispose();
+          expect(activated.trusted).toBe(true);
+          expect(activated.position).toBe("4.00000");
+          const samples = await previewFrames(page, "job-compare");
+          expect(
+            samples.every(
+              (sample) =>
+                sample.position === 4 && sample.error <= 1 && sample.credits === activated.credits,
+            ),
+            JSON.stringify(samples),
+          ).toBe(true);
+          await expect(button).toHaveAttribute("aria-pressed", "true");
+          await expect(page.locator("#job-compare-heading")).toBeFocused();
+          await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+            "data-reached",
+            "false",
+          );
+          expect((await clearMarble(page)).position).toBe(4);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  test("a fragment opened during a native End retains the requested preview", async ({
+    browser,
+    browserName,
+  }) => {
+    for (const profile of [
+      { viewport: { width: 1024, height: 1366 } },
+      ...(browserName === "chromium" ? [samsung] : []),
+      { viewport: { width: 1024, height: 1366 }, reducedMotion: "reduce" as const },
+    ]) {
+      const page = await browser.newPage(profile);
+      try {
+        for (const [hash, position] of [
+          ["job-resume", 5],
+          ["chapter-launch", 0],
+        ] as const) {
+          await page.goto("/#" + hash);
+          await page.evaluate(() => document.fonts.ready);
+          await expect(page.locator("#factory-marble")).toHaveAttribute(
+            "data-position",
+            position.toFixed(5),
+          );
+          // This is a deliberately overlapping native navigation stress case,
+          // not a simulated pointer gesture: End and its scroll are genuine.
+          const trace = await page.evaluateHandle(() => {
+            const sample = { first: "", credits: -1, navigated: false };
+            const marble = document.getElementById("factory-marble")!;
+            addEventListener(
+              "keydown",
+              (event) => {
+                if (!event.isTrusted || event.key !== "End") return;
+                addEventListener(
+                  "scroll",
+                  () => {
+                    sample.credits = document.querySelectorAll(
+                      '[data-overview][data-reached="true"]',
+                    ).length;
+                    const watch = new MutationObserver(() => {
+                      sample.first ||= marble.dataset.position!;
+                      watch.disconnect();
+                    });
+                    watch.observe(marble, { attributes: true, attributeFilter: ["data-position"] });
+                    location.hash = "chapter-finale";
+                    sample.navigated = true;
+                  },
+                  { once: true },
+                );
+              },
+              { once: true },
+            );
+            return sample;
+          });
+          await page.keyboard.press("End");
+          await page.waitForFunction(
+            () =>
+              location.hash === "#chapter-finale" &&
+              document.getElementById("factory-marble")!.dataset.position === "6.00000",
+          );
+          const opened = await trace.jsonValue();
+          await trace.dispose();
+          expect(opened.navigated).toBe(true);
+          expect(opened.first).toBe("6.00000");
+          const frames = await previewFrames(page, "chapter-finale");
+          expect(
+            frames.every(
+              (f) => f.position === 6 && f.room > 1 && f.error <= 1 && f.credits === opened.credits,
+            ),
+            JSON.stringify(frames),
+          ).toBe(true);
+          await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+            "data-reached",
+            "false",
+          );
+          expect((await clearMarble(page)).position).toBe(6);
+        }
+      } finally {
+        await page.close();
+      }
     }
   });
 
