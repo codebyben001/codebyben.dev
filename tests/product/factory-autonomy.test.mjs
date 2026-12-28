@@ -375,7 +375,10 @@ function assertDecisionGate(router, guide) {
     plan,
     /Decision gate.*material open choice.*before dependent implementation edits or implementation dispatch/,
   );
-  assert.match(build, /Only start slices with their applicable Decision gate satisfied/);
+  assert.match(
+    build,
+    /Only start slices with their applicable Start receipt and Decision gate satisfied/,
+  );
   assert.match(decisions, /specific evidence for each option.*same criteria/);
   assert.match(
     decisions,
@@ -426,7 +429,7 @@ test("the gate rejects a missing ordering rule, evidence, alternative, rationale
     ],
     [
       main.replace(
-        "Only start slices with their applicable Decision gate satisfied",
+        "Only start slices with their applicable Start receipt and Decision gate satisfied",
         "Start every slice",
       ),
       change,

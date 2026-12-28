@@ -265,6 +265,12 @@ export const DEMO_LIMIT_LINES = [
 
 export const SITE_FILES = [
   {
+    label: "Factory skills 0.1.0-preview.19 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.19.zip",
+    file: "codebyben-factory-0.1.0-preview.19.zip",
+    directory: false,
+  },
+  {
     label: "Factory skills 0.1.0-preview.17 (ZIP)",
     href: "/codebyben-factory-0.1.0-preview.17.zip",
     file: "codebyben-factory-0.1.0-preview.17.zip",

@@ -1,0 +1,60 @@
+diff --git a/server.mjs b/server.mjs
+index b2858ed..8505772 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -65,6 +65,11 @@ export function createServer({ now = Date.now } = {}) {
+         }
+         return json(res, 405, { error: 'Method not allowed' })
+       }
++      const removeMember = /^\/api\/workspaces\/([^/]+)\/members\/([^/]+)$/.exec(path)
++      if (removeMember && req.method === 'DELETE') {
++        const result = store.removeMember(pathSegment(removeMember[1]), actor.id, pathSegment(removeMember[2]))
++        return json(res, result.status, result.data)
++      }
+       const workspaceInvitations = /^\/api\/workspaces\/([^/]+)\/invitations$/.exec(path)
+       if (workspaceInvitations) {
+         const workspaceId = pathSegment(workspaceInvitations[1])
+diff --git a/workspace.mjs b/workspace.mjs
+index 5023171..a334645 100644
+--- a/workspace.mjs
++++ b/workspace.mjs
+@@ -102,6 +102,22 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+     return { status: 201, data: { member: { ...user, role: 'member' } } }
+   }
+
++  function removeMember(workspaceId, actorId, userId) {
++    if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
++    if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
++    if (!role(workspaceId, userId)) return { status: 404, data: { error: 'Member not found' } }
++    if (role(workspaceId, userId) === 'owner') return { status: 409, data: { error: 'Owner cannot be removed' } }
++    membership.get(workspaceId).delete(userId)
++    for (const invitation of invitations.values()) {
++      if (invitation.workspaceId !== workspaceId || invitation.invitedUserId !== userId) continue
++      if (!['pending', 'accepted'].includes(invitationStatus(invitation))) continue
++      invitation.status = 'revoked'
++      invitation.revokedAt = now()
++      invitation.revokedBy = actorId
++    }
++    return { status: 200, data: { removed: userId } }
++  }
++
+   function createInvitation(workspaceId, actorId, email) {
+     if (!team(workspaceId)) return { status: 404, data: { error: 'Workspace not found' } }
+     if (role(workspaceId, actorId) !== 'owner') return { status: 403, data: { error: 'Owner required' } }
+@@ -163,6 +179,7 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+     if (status === 'revoked') return { status: 410, data: { error: 'Invitation was revoked' } }
+     if (status === 'expired') return { status: 410, data: { error: 'Invitation expired' } }
+     if (status === 'accepted') {
++      if (!role(invitation.workspaceId, actorId)) return { status: 410, data: { error: 'Membership ended' } }
+       return { status: 200, data: { invitation: invitationView(invitation, { actorId }), member: { ...person(actorId), role: 'member' } } }
+     }
+     const alreadyMember = Boolean(role(invitation.workspaceId, actorId))
+@@ -178,7 +195,7 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+   }
+
+   return {
+-    now, person, personByEmail, team, role, workspacesFor, members, addMember,
++    now, person, personByEmail, team, role, workspacesFor, members, addMember, removeMember,
+     createInvitation, listInvitations, revokeInvitation, inspectInvitation, acceptInvitation,
+   }
+ }

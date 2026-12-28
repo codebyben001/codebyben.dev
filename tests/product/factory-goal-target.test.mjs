@@ -12,7 +12,8 @@ const reconcile = skill("codebyben-checkpoint/references/reconcile.md");
 const step = (body, number) => body.match(new RegExp(`^${number}\\. \\*\\*.+$`, "m"))?.[0];
 
 test("bind a change and continuation to the requested active product before edits or setup", () => {
-  assert.match(step(factory, 1), /For a change.*Target gate.*before edits or environment setup/);
+  assert.match(step(factory, 1), /complete the Start receipt before edits or environment setup/);
+  assert.match(factory, /Start receipt.*Target gate.*active target/);
   assert.match(change, /\*\*Target gate\.\*\*.*user-selected project.*active product entry point/);
   assert.match(change, /build, launch, test or release configuration/);
   assert.match(change, /legacy, examples and generated outputs/);
@@ -85,10 +86,10 @@ test("project discovery stays inside selected and explicitly authorized read sco
 
 test("nontrivial goals discover actual orchestration capability before planning assignments", () => {
   assert.match(
-    step(factory, 3),
-    /ambitious, multi-slice or material-risk.*requested independent review.*codebyben-threads.*read-only capability check.*before assigning/,
+    factory,
+    /Start receipt.*ambitious, multi-slice or material-risk.*requested independent review.*codebyben-threads.*read-only capability check.*before choosing solo or delegated work/,
   );
-  assert.match(step(factory, 3), /available, denied or unknown.*not permission to launch/);
+  assert.match(factory, /actual observed operation.*denial.*unknown.*not permission to launch/);
   assert.match(step(threads, 1), /top-level tool namespaces first/);
   assert.match(step(threads, 1), /nested catalog.*omit native collaboration tools/);
   assert.match(step(threads, 1), /actual callable schemas.*launch.*wait.*follow-up/);

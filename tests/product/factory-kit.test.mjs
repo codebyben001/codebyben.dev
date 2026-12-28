@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.17.zip";
+const archive = "codebyben-factory-0.1.0-preview.19.zip";
 const historicalArchives = {
   "codebyben-factory-0.1.0-preview.11.zip":
     "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
@@ -33,10 +33,12 @@ const historicalArchives = {
     "a15a3950a6685de4cdaec90c17cb6f58d4415a00221a01762e7fca5424e2caac",
   "codebyben-factory-0.1.0-preview.16.zip":
     "6cfb38eddb500c3accfc6a5021fc784b1c35319cb493024d1c68a4f7341f9e53",
+  "codebyben-factory-0.1.0-preview.17.zip":
+    "6b8a8e51c3bef68025197dbc90639a23b80b4a161fa2a04ba009dbc44ee2e5cb",
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "6b8a8e51c3bef68025197dbc90639a23b80b4a161fa2a04ba009dbc44ee2e5cb";
+const digest = "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -80,9 +82,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.17 manifest pins the nine canonical, archived and hosted skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview17-manifest.sha256");
-  assert.equal(sha(manifest), "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be");
+test("preview.19 manifest pins the nine canonical, archived and hosted skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview19-manifest.sha256");
+  assert.equal(sha(manifest), "25565432d866599869121787a80fa20b0facc99c975eb0b24aa6e2977e6e60dd");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -117,6 +119,7 @@ test("preview.17 manifest pins the nine canonical, archived and hosted skill mem
 for (const [version, digest] of [
   ["15", "a9aa892a75d5d737eedcacf82db6d997a29b206ea88c8a72e21fd0b08f2573ec"],
   ["16", "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348"],
+  ["17", "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be"],
 ]) {
   test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
     const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);

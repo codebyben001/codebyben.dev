@@ -214,6 +214,7 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.15.zip",
       "/codebyben-factory-0.1.0-preview.16.zip",
       "/codebyben-factory-0.1.0-preview.17.zip",
+      "/codebyben-factory-0.1.0-preview.19.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -1485,6 +1486,7 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.15.zip",
       "/codebyben-factory-0.1.0-preview.16.zip",
       "/codebyben-factory-0.1.0-preview.17.zip",
+      "/codebyben-factory-0.1.0-preview.19.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);
@@ -3620,4 +3622,11 @@ test.describe("factory landing", () => {
       }
     });
   }
+});
+
+test("Factory model-free intent controls use real desktop and mobile gestures", () => {
+  execFileSync(process.execPath, ["--test", "examples/factory-intent-controls/browser.test.mjs"], {
+    stdio: "inherit",
+    timeout: 90_000,
+  });
 });
