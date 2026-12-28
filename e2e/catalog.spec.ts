@@ -213,6 +213,7 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.14.zip",
       "/codebyben-factory-0.1.0-preview.15.zip",
       "/codebyben-factory-0.1.0-preview.16.zip",
+      "/codebyben-factory-0.1.0-preview.17.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -251,7 +252,7 @@ test.describe("catalog layout", () => {
         await page.keyboard.press("Enter");
         await expect(page.locator("#factory-default")).toBeVisible();
         await expect(page.locator("#factory-default")).toHaveText(
-          "For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.",
+          "For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.",
         );
         await documentFits(page);
         await commandsStayIntact(page);
@@ -1483,6 +1484,7 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.14.zip",
       "/codebyben-factory-0.1.0-preview.15.zip",
       "/codebyben-factory-0.1.0-preview.16.zip",
+      "/codebyben-factory-0.1.0-preview.17.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);

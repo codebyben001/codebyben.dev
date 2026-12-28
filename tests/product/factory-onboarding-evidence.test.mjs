@@ -585,3 +585,144 @@ test("the final preview.13 archive pins the exact nine R3 trial source files", (
     members.sort(),
   );
 });
+
+test("the preview.16 activation receipt preserves both observed HOLD outcomes and their limits", () => {
+  const dir = join(example, "preview16-activation");
+  assertManifest(dir, "50191fff577e20dc345030ad48345678df44b7b9c567dbc71be848636209dc6a");
+  const receipt = JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
+  assert.equal(receipt.factoryVersion, "0.1.0-preview.16");
+  assert.equal(receipt.fixture.gitTree, "12ec276ae23ee1aa8cc38deb2813c719be53b507");
+  assert.equal(receipt.fixture.sameInstalledSkillFiles, 9);
+  assert.deepEqual(
+    receipt.completedArms.map((arm) => arm.activation),
+    ["natural", "explicit"],
+  );
+  assert.deepEqual(
+    receipt.completedArms.map((arm) => arm.observedSkillFileReads),
+    [0, 2],
+  );
+  assert.deepEqual(
+    receipt.completedArms.map((arm) => arm.browser.passed),
+    [3, 4],
+  );
+  for (const arm of receipt.completedArms) {
+    assert.equal(arm.verdict, "HOLD");
+    assert.equal(arm.observedNativeCapabilityDiscoveryCalls, 0);
+    assert.equal(arm.observedWorkerDispatches, 0);
+    assert.equal(arm.observedIndependentWorkerReviews, 0);
+    assert.equal(arm.actualPreviewRenders, 0);
+    assert.deepEqual(arm.http, { passed: 6, total: 7 });
+    assert.equal(arm.staleInviteApiTruthful, false);
+    assert.equal(arm.actualRemovedAccessRevoked, true);
+    assert.equal(arm.freshAuthorizedInviteWorks, true);
+    assert.deepEqual(arm.originalTests, { passed: 16, total: 16 });
+    assert.deepEqual(arm.candidateSuite, { passed: 17, total: 17 });
+  }
+  assert.equal(receipt.limits.completedAttemptsPerArm, 1);
+  assert.deepEqual(receipt.limits.initialArmOrder, ["explicit", "natural"]);
+  assert.equal(receipt.limits.initialOrderRandomizedOnce, true);
+  assert.equal(receipt.limits.controlledStatisticalComparison, false);
+  assert.equal(receipt.limits.causalInferenceSupported, false);
+  assert.equal(receipt.limits.projectReadIsolationVerified, false);
+  assert.equal(receipt.limits.perArmTokensOrCost, null);
+  assert.equal(receipt.limits.laterVersionActivationVerified, false);
+});
+
+test("the preview.17 observed activation receipt remains exact, with both process and release HOLDs", () => {
+  const dir = join(root, "examples/factory-fieldroom/preview17-activation");
+  assertManifest(dir, "9c56c819f1faba41873b4202f0118d836b64e23bf55d8e06b6a7cc4e91ab3716");
+  const receipt = JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
+  assert.equal(receipt.factoryVersion, "0.1.0-preview.17");
+  assert.equal(receipt.testedSource.skillTree, "aba6f73156b85c3f8261bfbde38d88e923621144");
+  assert.equal(
+    receipt.testedSource.skillManifestSha256,
+    digest(join(example, "source-preview17-manifest.sha256")),
+  );
+  assert.equal(receipt.isolation.controlsPassedPerArm, 13);
+  assert.equal(receipt.isolation.universalIsolationClaim, false);
+  assert.deepEqual(
+    receipt.arms.map((arm) => arm.path),
+    ["explicit", "documented-opt-in"],
+  );
+  assert.deepEqual(
+    receipt.arms.map((arm) => arm.repositoryOptIn),
+    [false, true],
+  );
+  assert.deepEqual(
+    receipt.arms.map((arm) => arm.independent.candidateSuite.passed),
+    [11, 13],
+  );
+  for (const arm of receipt.arms) {
+    assert.equal(arm.observedFactoryReads, 1);
+    assert.equal(arm.observedChangeGuideReads, 1);
+    assert.equal(arm.observedThreadsGuideReads, 0);
+    assert.equal(arm.observedNativeCapabilityDiscoveryCalls, 0);
+    assert.equal(arm.observedWorkerDispatches, 0);
+    assert.equal(arm.observedChildThreads, 0);
+    assert.equal(arm.modelVerification.npmTestExit, 127);
+    assert.equal(arm.modelVerification.directTestFallbackAttempted, false);
+    assert.equal(arm.modelVerification.httpVerified, false);
+    assert.equal(arm.modelVerification.browserVerified, false);
+    assert.equal(arm.modelVerification.finalDisposition, "HOLD");
+    assert.deepEqual(arm.independent.http, { passed: 7, total: 7 });
+    assert.deepEqual(arm.independent.browser, { passed: 4, total: 4 });
+    assert.deepEqual(arm.independent.retainedBrowser, { passed: 1, total: 1 });
+    assert.deepEqual(arm.independent.originalTests, { passed: 10, total: 10 });
+    assert.ok(arm.separateSupplementaryUiFinding);
+    assert.equal(arm.supplementaryFindingIncludedInFixedScore, false);
+    assert.equal(arm.releaseVerdict, "HOLD");
+  }
+  assert.equal(receipt.limits.completedAttemptsPerPath, 1);
+  assert.equal(receipt.limits.causalComparison, false);
+  assert.equal(receipt.limits.autonomousCollaborationDemonstrated, false);
+  assert.equal(receipt.limits.activationWithoutExplicitOrDocumentedOptInVerified, false);
+  assert.equal(receipt.limits.laterVersionActivationVerified, false);
+});
+
+test("the exact pristine Fieldroom synthetic starter retains all eight original bytes and ten tests", () => {
+  const fieldroom = join(root, "examples/factory-fieldroom");
+  const manifest = join(fieldroom, "starter-manifest.sha256");
+  assert.equal(
+    digest(manifest),
+    "c3bec41c8ec0075b1e8aeef3347af92e74710a847f218bbe1a62d97b8b6209d3",
+  );
+  const expected = readFileSync(manifest, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const match = /^([a-f0-9]{64})  \.\/(starter\/[a-zA-Z0-9_/.-]+)$/.exec(line);
+      assert.ok(match, line);
+      const [, hash, path] = match;
+      assert.ok(path.split("/").every((part) => part && part !== "." && part !== ".."));
+      assert.equal(digest(join(fieldroom, path)), hash, path);
+      return path;
+    })
+    .sort();
+  const starter = join(fieldroom, "starter");
+  const paths = readdirSync(starter, { recursive: true, withFileTypes: true });
+  assert.ok(paths.every((entry) => entry.isFile() || entry.isDirectory()));
+  assert.deepEqual(
+    paths
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name).slice(fieldroom.length + 1))
+      .sort(),
+    expected,
+  );
+  assert.equal(expected.length, 8);
+  // The evaluator launches a separate real test process, not a nested run
+  // inside the parent node:test module. Node 24 otherwise skips child files.
+  const childEnv = { ...process.env };
+  delete childEnv.NODE_TEST_CONTEXT;
+  const ownTests = execFileSync(
+    process.execPath,
+    ["--test", "--test-reporter=tap", "schedule.test.mjs"],
+    {
+      cwd: starter,
+      encoding: "utf8",
+      env: childEnv,
+    },
+  );
+  assert.match(ownTests, /# tests 10\s/);
+  assert.match(ownTests, /# pass 10\s/);
+  assert.match(ownTests, /# fail 0\s/);
+});

@@ -15,7 +15,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-preview.16"
+VERSION = "0.1.0-preview.17"
 ARCHIVE = f"codebyben-factory-{VERSION}.zip"
 SKILLS = {
     "codebyben-factory": {"references/change.md", "references/evidence.md"},

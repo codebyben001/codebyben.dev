@@ -12,9 +12,9 @@ npx skills add codebyben.dev
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
-If you want Factory to guide ordinary requests, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):
+Installation alone does not guarantee activation. If you want Factory by default, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):
 
-> For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.
+> For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.
 
 In the Team Desk project, ask in your own words:
 
@@ -22,15 +22,19 @@ In the Team Desk project, ask in your own words:
 
 Let the agent work it out from the project. For a smaller bug-fix example, copy the [checkout starter files](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-orders/fixtures/starter) into a different fresh project and ask “Make checkout reliable.”
 
-For open-ended work, the agent should investigate the project, check relevant outside sources when permitted and available, compare plausible approaches, and explain material choices and uncertainty. Before dependent implementation, a material open choice needs a brief decision note: actual source or project evidence for each option, why the chosen approach wins, what the rejected option costs, and the first check. The final handoff reconciles these notes and missing proof. It should plan small usable slices that add up to the whole goal, integrate them and keep going through authorized work until the result is verified or a real blocker remains. A simple, clear defect does not require the same research overhead.
+For open-ended work, the agent should verify the active project and product entry point, investigate relevant outside sources when permitted and available, compare plausible approaches, and explain material choices and uncertainty. For consequential changes it checks the host's available coordination tools before choosing solo work or authorized delegation. Before dependent implementation, a material open choice needs a brief decision note: actual source or project evidence for each option, why the chosen approach wins, what the rejected option costs, and the first check. The final handoff reconciles these notes and missing proof. It should plan small usable slices that add up to the whole goal, integrate them and keep going through authorized work until the result is verified or a real blocker remains. A simple, clear defect does not require the same research overhead.
 
 You stay in control of the decisions that materially affect the outcome or require approval. Research or exploration alone is read-only. Say “plan only” for a plan and “work solo” to keep everything in this conversation.
+
+In a [preview.16 Team Desk observation](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/preview16-activation), the natural prompt did not observably load Factory; the explicit prompt did, but neither completed native coordination discovery and both left an invalidated-access response defect. This is one synthetic run per prompt, not proof of a performance advantage. The optional project rule and explicit capability check address those observed gaps.
+
+A later [preview.17 Fieldroom observation](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-fieldroom/preview17-activation) actually loaded Factory and its change guide on both documented paths (explicit request and natural prompt with project opt-in). Both passed the independent fixed checks, but neither discovered native coordination or verified its own work; separate UI intent risks left both on HOLD. The [pristine reservation app](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-fieldroom/starter) is available as another example. These are isolated observations, not proof of automatic activation, collaboration or production readiness.
 
 If your host doesn't pick up Factory, select the local `$codebyben-factory` in Codex CLI, `/codebyben-factory` in Claude Code or `@codebyben-factory` in OpenCode. In T3 Code, skill access depends on the connected agent. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in this kit or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Keep the adjacent skills and references accessible. Tool availability and model behavior vary.
 
 Check the decisions and their evidence, how the combined result was tested, which checks still need a run, and whether a separate reviewer actually returned findings. A release decision is yours.
 
-For rendered UI changes, Factory asks the agent to inspect the actual result, record before-and-after evidence, and polish material visual or interaction issues. Missing required views, comparisons or interaction evidence leave the affected visual handoff on HOLD; a claimed saved generation needs actual save proof. A preview.15 trial improved a synthetic UI but omitted required states and an explicit hold. Preview.16 tightens these instructions with deterministic contract tests; no model trial has been run on this version.
+For rendered UI changes, Factory asks the agent to inspect the actual result, record before-and-after evidence, and polish material visual or interaction issues. Missing required views, comparisons or interaction evidence leave the affected visual handoff on HOLD; a claimed saved generation needs actual save proof. A preview.15 trial improved a synthetic UI but omitted required states and an explicit hold. Preview.16 tightened these instructions with deterministic contract tests at release; those checks did not prove model compliance.
 
 ## Pick up the same work
 

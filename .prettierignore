@@ -27,3 +27,8 @@ scripts/ai-slop-lint.sha256
 examples/factory-onboarding/round3-initial
 examples/factory-onboarding/round3-recovery
 examples/factory-onboarding/round3-host-assisted
+# Byte-exact sanitized activation experiment receipt.
+examples/factory-onboarding/preview16-activation
+# Byte-exact synthetic starter and sanitized measured observation.
+examples/factory-fieldroom/starter
+examples/factory-fieldroom/preview17-activation

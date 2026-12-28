@@ -24,7 +24,7 @@ For each material assumption, name the observation that would overturn it. If th
 
 ## Build
 
-Inspect the target and existing changes. Identify the revision and any uncommitted inputs. A commit alone cannot identify a dirty tree. Use an observed content snapshot or mark identity unknown. Preserve other owners' edits. On a concurrent edit to the same area pause that write and reconcile the diff.
+**Target gate.** Match the user-selected project and active product entry point to the request, using project instructions and actual build, launch, test or release configuration. Keep inspection within this project and explicitly authorized external references. Distinguish the active surface from legacy, examples and generated outputs. For a new project record its intended target instead of inventing an existing one. Record the target, linking evidence and current snapshot, including uncommitted inputs; a commit alone cannot identify a dirty tree. If uncertain, continue read-only inspection and hold affected edits and resource setup. Recheck the target and required user/host permission before resource-heavy setup. Preserve other owners' edits; on concurrent edits pause that write and reconcile the diff.
 
 Before a change that invalidates a check, mark that check open in the chat ledger. Keep the prior result with its input. Record the intended effect and first check so a restart can distinguish a missing edit from a missing test run.
 
@@ -34,7 +34,7 @@ For each slice name the actor, action and expected effect. Reproduce the defect 
 
 For each acceptance condition, follow a real input through the layer that decides the result. Probe a boundary where a plausible fix could still fail. When execution is unavailable, inspect the path and label the result an inference.
 
-For stateful journeys, identify what must stay true across steps. Observe the transition, vary a relevant condition such as the active account or test clock, then retry the original action. Check both what the actor can see and what changed in storage. Include a control where the action should still work.
+For stateful journeys, identify what must stay true across steps. Observe the transition, vary a relevant condition such as the active account or test clock, then retry the original action. Check both what the actor can see and what changed in storage. Replay a previously successful action after an intervening invalidation (such as revoked access or deleted state); the response must agree with the current effect and permissions. Include a still-valid control.
 
 - For interfaces, follow a real input through handlers, styles and markup. Check what is visible, named and reachable once the interaction settles. A DOM flag alone cannot establish that.
 - For data changes, test competing interpretations of a boundary, including values that change under normalization. Check file contents, permissions and what survives a failure or damaged input.

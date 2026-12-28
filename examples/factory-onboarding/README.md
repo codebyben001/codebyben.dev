@@ -36,7 +36,15 @@ The [expiry regression replay and proposed paired pilot](expiry-benchmark.md) ad
 
 ## Preview.15 visual trial
 
-The [single UI-polish observation](preview15-visual-trial.md) inspected actual before-and-after images and produced a visible improvement, but missed required affected-state evidence and an explicit release hold. Its process result is HOLD; preview.16 tightens the handoff with model-free contract checks only.
+The [single UI-polish observation](preview15-visual-trial.md) inspected actual before-and-after images and produced a visible improvement, but missed required affected-state evidence and an explicit release hold. Its process result is HOLD; preview.16 tightened the handoff with model-free contract checks at release.
+
+## Preview.16 activation observation
+
+The [natural and explicit Team Desk goals](preview16-activation/README.md) used the same synthetic removal task. The natural arm did not observably load Factory; the explicit arm read the skill and change guide, but neither completed native capability discovery. Both passed 6/7 independent HTTP checks and received HOLD for a stale successful response after access removal. The explicit arm fixed the corresponding misleading browser state, and both retained the original behavior tested. One completed run per prompt is not a causal comparison, and project isolation was not verified.
+
+## Preview.17 activation paths on a different goal
+
+The [Fieldroom observation](../factory-fieldroom/preview17-activation/README.md) used a new synthetic reservation task, comparing the explicit skill request with the documented project opt-in. Both paths actually loaded Factory and the change guide; neither completed native coordination discovery. The independent fixed checks passed in both, but their unverified model handoffs and separate UI intent findings keep both on HOLD. The [pristine Fieldroom starter](../factory-fieldroom/starter) is available; neither model output or the held-out grader is included.
 
 ## Replay the retained output without a model
 

@@ -38,6 +38,7 @@ const factoryAssets = new Set([
   "/codebyben-factory-0.1.0-preview.14.zip",
   "/codebyben-factory-0.1.0-preview.15.zip",
   "/codebyben-factory-0.1.0-preview.16.zip",
+  "/codebyben-factory-0.1.0-preview.17.zip",
   "/_astro/ibm-plex-mono-latin-400-normal.B6RhGwqP.woff2",
   "/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2",
   "/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2",

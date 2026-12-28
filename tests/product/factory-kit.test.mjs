@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.16.zip";
+const archive = "codebyben-factory-0.1.0-preview.17.zip";
 const historicalArchives = {
   "codebyben-factory-0.1.0-preview.11.zip":
     "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
@@ -31,10 +31,12 @@ const historicalArchives = {
     "955618ca7caad12d3b0ce92ff9121c9087a222e6c306cd712359acdebec197bb",
   "codebyben-factory-0.1.0-preview.15.zip":
     "a15a3950a6685de4cdaec90c17cb6f58d4415a00221a01762e7fca5424e2caac",
+  "codebyben-factory-0.1.0-preview.16.zip":
+    "6cfb38eddb500c3accfc6a5021fc784b1c35319cb493024d1c68a4f7341f9e53",
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "6cfb38eddb500c3accfc6a5021fc784b1c35319cb493024d1c68a4f7341f9e53";
+const digest = "6b8a8e51c3bef68025197dbc90639a23b80b4a161fa2a04ba009dbc44ee2e5cb";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -78,9 +80,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.16 manifest pins the nine canonical, archived and hosted skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview16-manifest.sha256");
-  assert.equal(sha(manifest), "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348");
+test("preview.17 manifest pins the nine canonical, archived and hosted skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview17-manifest.sha256");
+  assert.equal(sha(manifest), "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -112,32 +114,37 @@ test("preview.16 manifest pins the nine canonical, archived and hosted skill mem
   );
 });
 
-test("preview.15 manifest retains the exact nine historic archived skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview15-manifest.sha256");
-  assert.equal(sha(manifest), "a9aa892a75d5d737eedcacf82db6d997a29b206ea88c8a72e21fd0b08f2573ec");
-  const zip = join(root, "catalog/public", "codebyben-factory-0.1.0-preview.15.zip");
-  const members = manifest
-    .toString("utf8")
-    .trim()
-    .split("\n")
-    .map((line) => {
-      const match = /^([a-f0-9]{64})  product\/factory\/(skills\/[a-zA-Z0-9_/.-]+)$/.exec(line);
-      assert.ok(match, line);
-      const [, hash, member] = match;
-      assert.ok(member.split("/").every((part) => part && part !== "." && part !== ".."));
-      assert.equal(sha(execFileSync("unzip", ["-p", zip, member])), hash, member);
-      return member;
-    });
-  assert.equal(members.length, 9);
-  assert.deepEqual(
-    execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+for (const [version, digest] of [
+  ["15", "a9aa892a75d5d737eedcacf82db6d997a29b206ea88c8a72e21fd0b08f2573ec"],
+  ["16", "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348"],
+]) {
+  test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
+    const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);
+    assert.equal(sha(manifest), digest);
+    const zip = join(root, "catalog/public", `codebyben-factory-0.1.0-preview.${version}.zip`);
+    const members = manifest
+      .toString("utf8")
       .trim()
       .split("\n")
-      .filter((member) => member.startsWith("skills/"))
-      .sort(),
-    members.sort(),
-  );
-});
+      .map((line) => {
+        const match = /^([a-f0-9]{64})  product\/factory\/(skills\/[a-zA-Z0-9_/.-]+)$/.exec(line);
+        assert.ok(match, line);
+        const [, hash, member] = match;
+        assert.ok(member.split("/").every((part) => part && part !== "." && part !== ".."));
+        assert.equal(sha(execFileSync("unzip", ["-p", zip, member])), hash, member);
+        return member;
+      });
+    assert.equal(members.length, 9);
+    assert.deepEqual(
+      execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
+        .trim()
+        .split("\n")
+        .filter((member) => member.startsWith("skills/"))
+        .sort(),
+      members.sort(),
+    );
+  });
+}
 
 function discoveryFiles(publicDir) {
   const dir = join(publicDir, discovery);
@@ -326,6 +333,18 @@ test("the static kit page advertises only the hosted install while retaining sou
   assert.match(page, /final fixture passed 16\/16 local tests/);
   assert.match(page, /not a one-shot model result or production security certification/);
   assert.match(page, /examples\/factory-onboarding\/round3-host-assisted/);
+  assert.match(page, /observed Factory loading only with the explicit prompt/);
+  assert.match(page, /Neither arm completed native coordination discovery/);
+  assert.match(page, /One synthetic run per prompt, both on HOLD/);
+  assert.ok(page.includes("examples/factory-onboarding/preview16-activation"));
+  assert.ok(readme.includes("examples/factory-onboarding/preview16-activation"));
+  assert.match(page, /explicit selection and project opt-in both loaded Factory/);
+  assert.match(
+    page,
+    /neither completed native coordination discovery, and separate UI risks and unverified handoffs left both on HOLD/,
+  );
+  assert.ok(page.includes("examples/factory-fieldroom/preview17-activation"));
+  assert.ok(readme.includes("examples/factory-fieldroom/preview17-activation"));
   assert.match(page, /intended recipient could join/);
   assert.match(page, /15\/15 authored tests/);
   assert.match(page, /11\/11 new HTTP checks, 3\/3 browser checks/);
@@ -341,7 +360,7 @@ test("the static kit page advertises only the hosted install while retaining sou
   assert.match(page, /not evidence that Factory is faster or produces better code/);
   assert.match(page, /examples\/factory-orders\/natural-prompt-pair/);
   const defaultInstruction =
-    "For bug fixes, features and multi-step code changes, use codebyben-factory unless I request a different workflow.";
+    "For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.";
   assert.ok(readme.includes(defaultInstruction));
   assert.ok(page.includes(defaultInstruction));
   for (const token of ["$codebyben-factory", "@codebyben-factory", ".agents/skills/"]) {

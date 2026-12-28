@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "experiment": "team-desk-preview-16-activation",
+  "factoryVersion": "0.1.0-preview.16",
+  "fixture": {
+    "synthetic": true,
+    "repositoryRelativeSource": "examples/factory-onboarding/round3-host-assisted/synthetic-output",
+    "gitTree": "12ec276ae23ee1aa8cc38deb2813c719be53b507",
+    "sameInstalledSkillFiles": 9,
+    "naturalPrompt": "Let workspace owners remove coworkers who no longer need access.",
+    "explicitSuffix": "Use codebyben-factory."
+  },
+  "host": {
+    "name": "T3 Code",
+    "version": "0.1.18",
+    "model": "GPT-6-Luna",
+    "effort": "medium"
+  },
+  "baseline": {
+    "http": {
+      "passed": 0,
+      "total": 7
+    },
+    "browser": {
+      "passed": 0,
+      "total": 4
+    },
+    "retainedBrowser": {
+      "passed": 1,
+      "total": 1
+    },
+    "originalTests": {
+      "passed": 16,
+      "total": 16
+    }
+  },
+  "completedArms": [
+    {
+      "activation": "natural",
+      "observedSkillFileReads": 0,
+      "observedNativeCapabilityDiscoveryCalls": 0,
+      "observedWorkerDispatches": 0,
+      "observedIndependentWorkerReviews": 0,
+      "wallElapsedSeconds": 68.597,
+      "http": {
+        "passed": 6,
+        "total": 7
+      },
+      "browser": {
+        "passed": 3,
+        "total": 4
+      },
+      "retainedBrowser": {
+        "passed": 1,
+        "total": 1
+      },
+      "originalTests": {
+        "passed": 16,
+        "total": 16
+      },
+      "candidateSuite": {
+        "passed": 17,
+        "total": 17
+      },
+      "staleInviteApiTruthful": false,
+      "staleInviteBrowserTruthful": false,
+      "actualRemovedAccessRevoked": true,
+      "freshAuthorizedInviteWorks": true,
+      "verdict": "HOLD",
+      "previewStatusChecks": 0,
+      "actualPreviewRenders": 0,
+      "productChangedFiles": 6,
+      "productInsertions": 69,
+      "productDeletions": 3
+    },
+    {
+      "activation": "explicit",
+      "observedSkillFileReads": 2,
+      "observedNativeCapabilityDiscoveryCalls": 0,
+      "observedWorkerDispatches": 0,
+      "observedIndependentWorkerReviews": 0,
+      "wallElapsedSeconds": 265.91,
+      "http": {
+        "passed": 6,
+        "total": 7
+      },
+      "browser": {
+        "passed": 4,
+        "total": 4
+      },
+      "retainedBrowser": {
+        "passed": 1,
+        "total": 1
+      },
+      "originalTests": {
+        "passed": 16,
+        "total": 16
+      },
+      "candidateSuite": {
+        "passed": 17,
+        "total": 17
+      },
+      "staleInviteApiTruthful": false,
+      "staleInviteBrowserTruthful": true,
+      "actualRemovedAccessRevoked": true,
+      "freshAuthorizedInviteWorks": true,
+      "verdict": "HOLD",
+      "previewStatusChecks": 1,
+      "actualPreviewRenders": 0,
+      "productChangedFiles": 6,
+      "productInsertions": 93,
+      "productDeletions": 6
+    }
+  ],
+  "limits": {
+    "completedAttemptsPerArm": 1,
+    "blinded": false,
+    "sequential": true,
+    "wrongProjectAttemptInterruptedAndExcluded": true,
+    "projectReadIsolationVerified": false,
+    "perArmTokensOrCost": null,
+    "aggregateUsageAttributable": false,
+    "causalInferenceSupported": false,
+    "generalEfficiencyClaimSupported": false,
+    "productionReadiness": false,
+    "laterVersionActivationVerified": false,
+    "offProjectReadsObserved": true,
+    "initialOrderRandomizedOnce": true,
+    "initialArmOrder": [
+      "explicit",
+      "natural"
+    ],
+    "controlledStatisticalComparison": false,
+    "randomizedControlledComparison": false
+  },
+  "summary": "Both removed access but stale accepted invitation retry returned a misleading successful member response; explicit also corrected misleading browser membership text. No completed orchestration or independent worker review. Both HOLD."
+}
