@@ -14,6 +14,18 @@ npx skills add codebyben.dev
 
 Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. No Factory runtime is installed.
 
+### Optional preview.20
+
+The bare-host install still serves preview.19 so its existing frozen locks remain restorable. To opt in to preview.20 from its immutable versioned scope, use:
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20
+```
+
+Select all three skills. An explicit versioned source keeps the new lock tied to that version. A bare-host source does not: in local trials with Vercel skills CLI 1.12.2, changing both root discovery descriptors to preview.20 stopped earlier bare-host frozen locks from restoring. The versioned preview.19 locks still restored. Keep the existing root descriptors and historical URLs unchanged.
+
+Preview.20 requires verified project and worker-checkout scope before dispatch and before consuming a worker's result. It distinguishes denied discovery from provider authentication failure and does not treat an unavailable reviewer as a completed handoff. The [nine-file source manifest](../examples/factory-onboarding/source-preview20-manifest.sha256) identifies the release. The source change addresses observed routing and permission failures; neither a successful cross-harness handoff nor autonomous discovery across all hosts has been established.
+
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
 ## Build and inspect

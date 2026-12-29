@@ -8,6 +8,8 @@ For cancellation, stop only the authorized matching worker directly, even if pau
 
 One lead owns the ledger and integration. Wait for prerequisites, including a stable change for review. Serialize overlapping edits. Use simultaneous workers only with explicit permission and disjoint ownership. Claim parallel work only with observed overlap.
 
+**Project binding.** Before each launch, resume or follow-up, prove and record the exact match to the selected project and intended worker working directory. An explicitly authorized isolated checkout or worktree is valid when trusted project-scoped metadata maps it to the selected project and input snapshot. A native operation guaranteed to inherit the verified workspace needs no separate selector or lookup. Otherwise check the selector field, type and value against the current host schema and authorized project-scoped metadata. Never guess a selector or rely on the brief. If the actual call’s resolved target is uncertain or this call could fall back to an unauthorized home or default project, do not dispatch. In that case, continue authorized solo work with required independence pending.
+
 Before each new-launch call, reconcile the ledger with known host state and record used/authorized/remaining total capacity. Count each distinct confirmed native worker for the group's lifetime, including complete, stopped and failed, and reserve each unresolved launch until reconciled. A verified rejection before creation uses no capacity. A same-worker follow-up uses no new identity and remains subject to other limits. Ended workers free concurrency only; never use a new group or restart to reset the total. Apply tighter host or job-wide caps. Reserve warranted review first for changes; research uses only extra capacity. If no capacity or unresolved ownership, leave the new worker pending, continue permitted solo work and leave required independence pending.
 
 For consequential independent questions, use multiple read-only researchers only with explicit approval and a clear benefit over solo work. Prefer smaller approved models when the host supports them and the total fits the budget after reserving review. Never upgrade or increase spend. If access, cost or limits are unclear, continue permitted work solo.
@@ -18,9 +20,9 @@ For review, brief a read-only non-builder on the stable combined input, constrai
 
 Check inherited history, access and model selection before sharing anything. Keep secrets and unrelated history out of the brief. If a parent conversation would be inherited, verify it is safe and authorized to share. If a fresh context is required and unavailable, keep the task pending. Never install tools, change host settings or buy access.
 
-Reserve the label, input snapshot, task, allowed reads and writes, dependencies, success check and limit before the call. Confirm the reservation first if durable tracking is required.
+Reserve the label, input snapshot, task, allowed reads and writes, dependencies, success check and limit before the call. In the brief, require the worker to verify the same project and intended checkout before reading files and stop on mismatch or uncertainty. Confirm the reservation first if durable tracking is required.
 
-> orders-1-t2-review. Read the selected order handler and tests at the supplied snapshot. Check duplicate submissions and distinct requests. Return a failing input or evidence for both cases, with relative locations, actual checks and gaps. Read only. No delegation, external actions or release.
+> orders-1-t2-review. Stop unless you can confirm the selected orders workspace. Read the selected order handler and tests at the supplied snapshot. Check duplicate submissions and distinct requests. Return a failing input or evidence for both cases, with relative locations, actual checks and gaps. Read only. No delegation, external actions or release.
 
 ## Group and dispatch
 
@@ -30,7 +32,7 @@ For requested continuation, attach or wait on an active match. Resume a paused m
 
 Immediately record the actual host, tool, returned handle and status. A host may return a canonical task name as its handle, or separate stable child/session and per-run identifiers. Retain both when returned: use the operation-specific handle in the existing attempt `id`, and the additional verified nonsecret child/session or run handle in that task’s private evidence text; add no keys. Use the exact handle each callable operation expects, count a new run as the same worker only after host-confirmed child identity, and redact both for transfers outside the originating host. Keep it separate from the requested label. Independence requires a real call with a distinct worker reference or independent evidence of a separate authorized actor and workspace. Without that proof leave review pending. Without a usable handle leave resume unavailable.
 
-Respect denials. A denied cap or authority is not a retry. If launch validation explicitly rejected the arguments before creating any worker, record the rejection and correct it once after the capacity check. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
+Respect denials. A denied cap or authority is not a retry. Only explicit argument rejection before worker creation permits one correction. Record `rejected` and require new host evidence for the corrected arguments, including any project selector. Recheck authorization, project binding and capacity. On timeout, ambiguous success or a missing reply, mark the attempt unknown. Resolve ownership before any retry.
 
 ## Same-worker follow-up
 
@@ -56,7 +58,11 @@ Apply Reserve's scope, authorization and reservation checks before each send; us
 
 ## Verify the return
 
-A launch-only request ends with the observed state.
+Before waiting, reading content or continuing, use trusted host metadata to match the returned handle to this attempt and the actual project and intended working directory to the reservation, including any authorized isolated checkout or worktree mapping. Recheck on each return. A guaranteed native binding can establish omitted scope but cannot override conflicting metadata.
+
+If identity or scope is wrong or uncertain after an accepted or ambiguous launch, stop collection. Never inspect the fallback project or worker content. Ignore any findings. No retry or replacement. Use Cancel only when authorized and the exact full handle safely identifies this launch's own worker. Until a stop is verified, keep the slot unresolved. Confirmed workers still count toward the lifetime limit. Report the gap without private details and keep required review pending.
+
+A provider authentication failure after launch (e.g. HTTP 401 for an expired key) counts as a worker attempt. Record the redacted error and mark `failed` only on confirmed terminal failure. Do not retry. With no findings, leave review pending. A launch-only request ends with the observed state.
 
 For research, deduplicate claims by original source. The lead opens decisive originals, checks local applicability and tests disputed assumptions. Keep unverifiable claims attributed and record unresolved conflicts. A research return cannot satisfy review. A researcher is not independent of a decision it authored. Claim a fresh context, native skill load or specific model only when observed. Distinguish manual file reads and the connected agent's capabilities from host support.
 

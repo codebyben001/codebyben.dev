@@ -16,7 +16,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES, DIRECTORY_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.19";
+const version = "0.1.0-preview.20";
+const activeVersion = "0.1.0-preview.19";
+const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
 const indexPath = ".well-known/agent-skills/index.json";
 const publicDir = "catalog/public";
@@ -24,27 +26,28 @@ const archive = `codebyben-factory-${version}.zip`;
 const read = (file) => readFileSync(join(publicDir, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const index = JSON.parse(read(`${scope}/${indexPath}`));
+const activeIndex = JSON.parse(read(`${activeScope}/${indexPath}`));
 const v1 = JSON.parse(read(".well-known/skills/index.json"));
 
-test("scoped V2 consists of exactly three immutable archives with exact V1 and canonical members", () => {
+test("scoped V2 consists of exactly three immutable archives with exact staged canonical members and unchanged active V1/V2", () => {
   assert.equal(
     sha(read(".well-known/skills/index.json")),
     "8792814ed254ada08c3d6faed87f89f49b9437adeb12c29a055560756ea3eac0",
   );
   assert.equal(
     sha(read(archive)),
-    "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
+    "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "2340ac9d1e5442a28ceef71810cd0d488f32baf2cbc40b67918dab33a2c8c5e2",
+    "b929c28b2edc9ca7e95dde241b684a25dc997948136fec166d48e5570f5def77",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
       "sha256:907849a541fe0e12735588f68321c31f4feda5dc2967ce7467d811c687f0dcd0",
       "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
-      "sha256:9e97bc65b5f2ab1db2729980d0a3bf527b04a9f712e1a35b8882526afb53bc2d",
+      "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
     ],
   );
   assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
@@ -53,7 +56,12 @@ test("scoped V2 consists of exactly three immutable archives with exact V1 and c
     v1.skills.map(({ name, description }) => ({ name, description })),
   );
   assert.equal(index.skills.length, 3);
-  assert.deepEqual(read(indexPath), read(`${scope}/${indexPath}`));
+  assert.deepEqual(read(indexPath), read(`${activeScope}/${indexPath}`));
+  assert.notDeepEqual(read(indexPath), read(`${scope}/${indexPath}`));
+  assert.equal(
+    sha(read(indexPath)),
+    "2340ac9d1e5442a28ceef71810cd0d488f32baf2cbc40b67918dab33a2c8c5e2",
+  );
   assert.ok(SITE_FILES.some((item) => item.file === indexPath && item.directory === false));
   assert.ok(!DIRECTORY_FILES.some((item) => item.file === indexPath));
   let count = 0;
@@ -71,7 +79,21 @@ test("scoped V2 consists of exactly three immutable archives with exact V1 and c
     for (const file of v1.skills[i].files) {
       const expected = readFileSync(`product/factory/skills/${entry.name}/${file}`);
       assert.deepEqual(execFileSync("unzip", ["-p", zip, file]), expected);
-      assert.deepEqual(read(`.well-known/skills/${entry.name}/${file}`), expected);
+      const activeZip = join(publicDir, activeIndex.skills[i].url.slice(1));
+      const activeBytes = read(activeIndex.skills[i].url.slice(1));
+      assert.equal(activeIndex.skills[i].digest, "sha256:" + sha(activeBytes));
+      assert.deepEqual(
+        read(`.well-known/skills/${entry.name}/${file}`),
+        execFileSync("unzip", ["-p", activeZip, file]),
+      );
+      assert.deepEqual(
+        execFileSync("unzip", [
+          "-p",
+          join(publicDir, `codebyben-factory-${activeVersion}.zip`),
+          `skills/${entry.name}/${file}`,
+        ]),
+        execFileSync("unzip", ["-p", activeZip, file]),
+      );
       count++;
     }
   }
@@ -213,6 +235,32 @@ test("preferred root promotion requires complete exact staged immutable and fall
   rmSync(preferred);
   activate();
   run("--immutable-public");
-  assert.deepEqual(readFileSync(preferred), read(indexPath));
+  assert.deepEqual(readFileSync(preferred), read(`${scope}/${indexPath}`));
   assert.deepEqual(readFileSync(immutable), read(`${scope}/${indexPath}`));
+});
+
+test("stage1 export leaves real .19 active pointer and V1 files byte-identical; promotion refuses stale fallback and old pointer", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-stage20-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const files = [
+    indexPath,
+    ".well-known/skills/index.json",
+    ...v1.skills.flatMap(({ name, files }) =>
+      files.map((file) => `.well-known/skills/${name}/${file}`),
+    ),
+  ];
+  for (const file of files) {
+    mkdirSync(join(out, file, ".."), { recursive: true });
+    writeFileSync(join(out, file), read(file));
+  }
+  writeFileSync(join(out, archive), read(archive));
+  const run = (mode) =>
+    execFileSync("python3", ["scripts/export-factory.py", mode, out], { stdio: "pipe" });
+  run("--immutable-public");
+  for (const file of files) assert.deepEqual(readFileSync(join(out, file)), read(file), file);
+  assert.throws(() => run("--preferred-v2-public"), /immutable Factory transport mismatch/);
+  for (const file of files) assert.deepEqual(readFileSync(join(out, file)), read(file), file);
+  run("--well-known-public");
+  assert.throws(() => run("--preferred-v2-public"), /immutable Factory transport mismatch/);
+  assert.deepEqual(readFileSync(join(out, indexPath)), read(indexPath));
 });

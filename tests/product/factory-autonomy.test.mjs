@@ -662,3 +662,131 @@ test("same-worker calls require the complete opaque handle and stop unchanged re
     "Leave pending",
   );
 });
+
+// Mutate the routed Markdown in memory and run the same contract against each variant.
+function checkPolicy(source, rules, mutations) {
+  function validate(text) {
+    for (const rule of rules) assert.match(text, rule);
+  }
+  validate(source);
+  for (const [safe, unsafe] of mutations) {
+    const changed = source.replace(safe, unsafe);
+    assert.notEqual(changed, source, safe);
+    assert.throws(() => validate(changed), { code: "ERR_ASSERTION" }, unsafe);
+  }
+}
+
+test("Threads checks discovery permission separately from dispatch and provider readiness", () => {
+  assert.match(limits, /codebyben-threads.*read-only capability check.*not permission to launch/);
+  checkPolicy(
+    threads.split(/^1\. /m)[0],
+    [
+      /user and host permission for each tool and scope/,
+      /readOnlyHint.*openWorldHint.*confer no authority and enforce no limits/,
+      /Never change settings, grant blanket approval or renew credentials/,
+      /Never bypass a denial through a shell, another tool or another host/,
+      /report the observed stage and reason.*host denial, unavailable probe, missing or failed authentication/,
+      /continue authorized solo work and leave required independence pending/,
+    ],
+    [
+      ["confer no authority", "grant approval"],
+      ["Never change settings", "To proceed, change settings"],
+      ["Never bypass a denial", "Bypass a denial"],
+    ],
+  );
+  checkPolicy(
+    step(threads, 1),
+    [
+      /call it only when authorized.*capabilities or job-scoped status without side effects or model spend/,
+      /Never launch as a probe/,
+      /Record the actual probe result when available/,
+      /host approval denial at discovery yields no probe result and creates no worker attempt/,
+      /Tool visibility, recorded authentication and successful probes cannot prove provider readiness/,
+    ],
+    [
+      ["only when authorized", "even when denied"],
+      ["Never launch as a probe", "Launch as a probe"],
+      ["yields no probe result", "proves provider authentication failed"],
+      ["cannot prove provider readiness", "prove provider readiness"],
+    ],
+  );
+});
+
+test("launch requires exact project binding and permits a verified native workspace", () => {
+  const guide = readFileSync(new URL("../../product/factory/README.md", import.meta.url), "utf8");
+  assert.match(
+    guide,
+    /verify the exact project and intended worker checkout before launch and before reading findings/,
+  );
+  assert.match(step(threads, 2), /open and follow .*\(references\/dispatch\.md\)/);
+  assert.match(
+    step(threads, 5),
+    /capacity check and verify project binding.*Call the exposed native launcher/,
+  );
+  checkPolicy(
+    section(dispatch, "Reserve"),
+    [
+      /Before each launch, resume or follow-up.*exact match to the selected project and intended worker working directory/,
+      /explicitly authorized isolated checkout or worktree is valid.*trusted project-scoped metadata maps it to the selected project and input snapshot/,
+      /selector field, type and value.*current host schema.*project-scoped metadata/,
+      /guaranteed to inherit the verified workspace needs no separate selector or lookup/,
+      /Never guess a selector or rely on the brief/,
+      /actual call’s resolved target is uncertain.*this call could fall back to an unauthorized home or default project, do not dispatch.*authorized solo work.*independence pending/,
+      /verify the same project and intended checkout before reading files and stop on mismatch or uncertainty/,
+    ],
+    [
+      ["Before each launch", "After each launch"],
+      ["guaranteed to inherit", "likely to inherit"],
+      [
+        "explicitly authorized isolated checkout or worktree is valid",
+        "only the lead working directory is valid",
+      ],
+      ["this call could fall back", "the host supports fallback"],
+      ["do not dispatch", "dispatch in the default project"],
+    ],
+  );
+  checkPolicy(
+    section(dispatch, "Group and dispatch"),
+    [
+      /Only explicit argument rejection before worker creation permits one correction/,
+      /Record `rejected`.*new host evidence.*project selector.*Recheck authorization, project binding and capacity/,
+      /ambiguous success or a missing reply.*unknown.*ownership before any retry/,
+    ],
+    [
+      ["before worker creation", "even after worker creation"],
+      ["one correction", "unlimited corrections"],
+    ],
+  );
+});
+
+test("check returned scope before collection and account for failures after creation", () => {
+  assert.match(
+    step(threads, 6),
+    /Verify the return.*immediately after launch.*launch-only.*wait for findings/,
+  );
+  checkPolicy(
+    section(dispatch, "Verify the return"),
+    [
+      /Before waiting, reading content or continuing.*trusted host metadata.*returned handle to this attempt/,
+      /actual project and intended working directory to the reservation.* authorized isolated checkout or worktree mapping.*Recheck on each return/,
+      /native binding.*omitted scope.*cannot override conflicting metadata/,
+      /identity or scope is wrong or uncertain.*accepted or ambiguous launch, stop collection/,
+      /Never inspect the fallback project or worker content\. Ignore any findings/,
+      /No retry or replacement.*Cancel only when authorized.*exact full handle.*this launch's own worker/,
+      /Until a stop is verified, keep the slot unresolved.*still count toward the lifetime limit/,
+      /provider authentication failure after launch.*counts as a worker attempt/,
+      /`failed` only on confirmed terminal failure\. Do not retry\. With no findings, leave review pending/,
+    ],
+    [
+      ["Before waiting", "After waiting"],
+      ["authorized isolated checkout or worktree mapping", "any workspace"],
+      ["cannot override conflicting", "overrides conflicting"],
+      ["Never inspect the fallback", "Inspect the fallback"],
+      ["No retry or replacement", "Launch a replacement"],
+      ["Cancel only when authorized", "Cancel even when unauthorized"],
+      ["keep the slot unresolved", "free the slot"],
+      ["counts as a worker attempt", "counts as a discovery denial"],
+      ["With no findings, leave review pending", "Treat session start as review"],
+    ],
+  );
+});

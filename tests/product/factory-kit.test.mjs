@@ -19,8 +19,10 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.19.zip";
+const archive = "codebyben-factory-0.1.0-preview.20.zip";
+const activeArchive = "codebyben-factory-0.1.0-preview.19.zip";
 const historicalArchives = {
+  [activeArchive]: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
   "codebyben-factory-0.1.0-preview.11.zip":
     "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
   "codebyben-factory-0.1.0-preview.12.zip":
@@ -38,7 +40,7 @@ const historicalArchives = {
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b";
+const digest = "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -48,6 +50,10 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.equal(sha(published), digest);
   assert.deepEqual(published, readFileSync(join(out, archive)));
   assert.deepEqual(
+    execFileSync("unzip", ["-p", join(out, archive), "README.md"]),
+    read("product/factory/README.md"),
+  );
+  assert.deepEqual(
     readdirSync(join(root, "catalog/public"), { recursive: true })
       .filter((f) => f.endsWith(".zip"))
       .sort(),
@@ -55,8 +61,10 @@ test("the public Factory archive stays the audited export, separate from CodeByB
       archive,
       ...Object.keys(historicalArchives),
       "codebyben.zip",
-      ...["checkpoint", "factory", "threads"].map(
-        (name) => `versions/0.1.0-preview.19/artifacts/codebyben-${name}.zip`,
+      ...["19", "20"].flatMap((version) =>
+        ["checkpoint", "factory", "threads"].map(
+          (name) => `versions/0.1.0-preview.${version}/artifacts/codebyben-${name}.zip`,
+        ),
       ),
     ].sort(),
   );
@@ -89,9 +97,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.19 manifest pins the nine canonical, archived and hosted skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview19-manifest.sha256");
-  assert.equal(sha(manifest), "25565432d866599869121787a80fa20b0facc99c975eb0b24aa6e2977e6e60dd");
+test("preview.20 manifest pins the nine canonical and staged archived skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview20-manifest.sha256");
+  assert.equal(sha(manifest), "8870e731097ec57e83573038accedab6aee033bc4540f51c3bd0ae86e214a127");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -105,11 +113,6 @@ test("preview.19 manifest pins the nine canonical, archived and hosted skill mem
       const canonical = read(`product/factory/${member}`);
       assert.equal(sha(canonical), hash, member);
       assert.deepEqual(execFileSync("unzip", ["-p", zip, member]), canonical, member);
-      assert.deepEqual(
-        read(`catalog/public/${discovery}/${member.slice("skills/".length)}`),
-        canonical,
-        member,
-      );
       return member;
     });
   assert.equal(members.length, 9);
@@ -127,6 +130,7 @@ for (const [version, digest] of [
   ["15", "a9aa892a75d5d737eedcacf82db6d997a29b206ea88c8a72e21fd0b08f2573ec"],
   ["16", "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348"],
   ["17", "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be"],
+  ["19", "25565432d866599869121787a80fa20b0facc99c975eb0b24aa6e2977e6e60dd"],
 ]) {
   test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
     const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);
@@ -170,7 +174,7 @@ test("well-known discovery is exactly the tested index and nine audited ZIP memb
   const index = read(`catalog/public/${discovery}/index.json`);
   assert.equal(sha(index), "8792814ed254ada08c3d6faed87f89f49b9437adeb12c29a055560756ea3eac0");
   const parsed = JSON.parse(index);
-  const zip = join(root, "catalog/public", archive);
+  const zip = join(root, "catalog/public", activeArchive);
   const members = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" })
     .trim()
     .split("\n")
@@ -225,7 +229,9 @@ test("discovery generator replaces only reviewed files and refuses drift or unli
   for (const file of discoveryFiles(out)) {
     assert.deepEqual(
       readFileSync(join(out, discovery, file)),
-      read(`catalog/public/${discovery}/${file}`),
+      file === "index.json"
+        ? read(`catalog/public/${discovery}/${file}`)
+        : read(`product/factory/skills/${file}`),
     );
   }
   writeFileSync(index, original);
