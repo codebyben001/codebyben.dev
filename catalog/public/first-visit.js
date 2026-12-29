@@ -102,6 +102,7 @@
     origin: null,
     intentUntil: 0,
     fragment: "",
+    fragmentIntent: null,
     previewSettle: null,
     lastGesture: -Infinity,
     dockAt: 0,
@@ -510,27 +511,32 @@
     return clamp(panel.getBoundingClientRect().top + scrollY - margin, 0, bottom);
   }
 
-  function settlePreview(panel) {
+  function settlePreview(panel, align = false) {
     const now = performance.now();
     // Native key and wheel animations may outlive a navigation command.
-    // Reconcile only an already aligned preview after recent real input.
-    // A history-restored viewport need not coincide with its fragment.
-    if (
-      panel &&
-      Math.abs(previewPosition(panel) - scrollY) <= 1 &&
-      now - state.lastGesture <= 2 * settleMs
-    )
-      state.previewSettle = { panel, until: now + settleMs, deadline: now + 3 * settleMs };
+    // Only an observed new fragment navigation can repair an unaligned
+    // preview. History traversal may restore a reader's arbitrary offset.
+    if (!panel || now - state.lastGesture > 2 * settleMs) return;
+    const y = previewPosition(panel);
+    if (Math.abs(y - scrollY) > 1) {
+      if (!align) return;
+      window.scrollTo({ top: y, left: scrollX, behavior: "instant" });
+      syncScroll();
+    }
+    state.previewSettle = { panel, until: now + settleMs, deadline: now + 3 * settleMs };
   }
 
   function followFragment() {
     if (location.hash === state.fragment) return false;
     const panel = document.querySelector(":target");
     if (location.hash && !panel) return false;
+    const intent =
+      state.fragmentIntent?.hash === location.hash ? state.fragmentIntent.kind : null;
+    state.fragmentIntent = null;
     state.fragment = location.hash;
     const selected = preview(panel);
     syncScroll();
-    if (selected) settlePreview(panel);
+    if (selected && intent !== "traverse") settlePreview(panel, intent === "new");
     return true;
   }
 
@@ -710,6 +716,7 @@
     if (trusted) {
       // Yield before any correction when a fresh gesture starts.
       state.lastGesture = now;
+      if (state.fragmentIntent?.kind !== "traverse") state.fragmentIntent = null;
       state.previewSettle = null;
     }
     // An untouched preview or focus jump can already be at the end of
@@ -790,9 +797,30 @@
     if (["ArrowUp", "PageUp", "Home"].includes(event.key)) scrollIntent(-1, event.isTrusted);
   });
   addEventListener("pointerdown", (event) => {
-    if (event.isTrusted) state.previewSettle = null;
+    if (event.isTrusted) {
+      if (state.fragmentIntent?.kind !== "traverse") state.fragmentIntent = null;
+      state.previewSettle = null;
+    }
     if (event.clientX >= document.documentElement.clientWidth || event.button === 1)
       scrollIntent(0, event.isTrusted);
+  });
+  // Observe, never intercept. A new same-document fragment can be
+  // requested while the old native scroll is still moving. Unlike a
+  // traversal, its anchor should win. Without Navigation API evidence,
+  // keep the conservative already-aligned preview behavior.
+  window.navigation?.addEventListener("navigate", (event) => {
+    state.fragmentIntent = null;
+    state.previewSettle = null;
+    if (!event.hashChange) return;
+    const hash = new URL(event.destination.url).hash;
+    if (event.navigationType === "traverse") {
+      // Do not rearm on a history restoration, aligned or otherwise.
+      state.fragmentIntent = { hash, kind: "traverse" };
+    } else if (
+      ["push", "replace"].includes(event.navigationType) &&
+      performance.now() - state.lastGesture <= 2 * settleMs
+    )
+      state.fragmentIntent = { hash, kind: "new" };
   });
   addEventListener("hashchange", followFragment);
   addEventListener("scroll", followScroll, { passive: true });

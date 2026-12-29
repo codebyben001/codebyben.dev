@@ -2969,6 +2969,177 @@ test.describe("factory landing", () => {
     }
   });
 
+  test("a new fragment preview wins a late End tail that was already unaligned", async ({
+    browser,
+    browserName,
+  }) => {
+    for (const profile of [
+      { viewport: { width: 1024, height: 1366 } },
+      ...(browserName === "chromium" ? [samsung] : []),
+      { viewport: { width: 1024, height: 1366 }, reducedMotion: "reduce" as const },
+    ]) {
+      const page = await browser.newPage(profile);
+      try {
+        for (const [hash, position] of [
+          ["job-resume", 5],
+          ["chapter-launch", 0],
+        ] as const) {
+          await page.goto("/#" + hash);
+          await page.evaluate(() => document.fonts.ready);
+          await expect(page.locator("#factory-marble")).toHaveAttribute(
+            "data-position",
+            position.toFixed(5),
+          );
+          // Keep the genuine End/first-scroll stimulus of the existing test.
+          // Deliberately order actual document scroll commands to reproduce a
+          // late tail that has displaced the requested anchor before the
+          // controller observes it. This is a controlled interleaving, not
+          // a claim to have reproduced the native browser timing.
+          const trace = await page.evaluateHandle(() => {
+            const sample = { first: "", credits: -1 };
+            const marble = document.getElementById("factory-marble")!;
+            const root = document.documentElement;
+            addEventListener(
+              "keydown",
+              (event) => {
+                if (!event.isTrusted || event.key !== "End") return;
+                addEventListener(
+                  "scroll",
+                  () => {
+                    sample.credits = document.querySelectorAll(
+                      '[data-overview][data-reached="true"]',
+                    ).length;
+                    const watch = new MutationObserver(() => {
+                      sample.first ||= marble.dataset.position!;
+                      watch.disconnect();
+                    });
+                    watch.observe(marble, { attributes: true, attributeFilter: ["data-position"] });
+                    location.hash = "chapter-finale";
+                    const bottom = root.scrollHeight - root.clientHeight;
+                    window.scrollTo({ top: bottom - 8, behavior: "instant" });
+                    requestAnimationFrame(() =>
+                      window.scrollTo({ top: bottom, behavior: "instant" }),
+                    );
+                  },
+                  { once: true },
+                );
+              },
+              { once: true },
+            );
+            return sample;
+          });
+          await page.keyboard.press("End");
+          await page.waitForFunction(
+            () =>
+              location.hash === "#chapter-finale" &&
+              document.getElementById("factory-marble")!.dataset.position === "6.00000",
+          );
+          const opened = await trace.jsonValue();
+          await trace.dispose();
+          expect(opened.first).toBe("6.00000");
+          const frames = await previewFrames(page, "chapter-finale");
+          expect(
+            frames.every(
+              (f) => f.position === 6 && f.room > 1 && f.error <= 1 && f.credits === opened.credits,
+            ),
+            JSON.stringify(frames),
+          ).toBe(true);
+          // A subsequent genuine gesture still owns the document.
+          await page.keyboard.press("End");
+          await overviewFinished(page);
+          await expect(page.locator('[data-overview="verify"]')).toHaveAttribute(
+            "data-reached",
+            "false",
+          );
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  test("history traversal preserves the reader's saved offset, even after recent input", async ({
+    browser,
+  }) => {
+    for (const fallback of [false, true]) {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 1366 },
+        reducedMotion: "reduce",
+      });
+      try {
+        if (fallback) {
+          // A host without Navigation API evidence keeps native behavior.
+          await page.addInitScript(() =>
+            Object.defineProperty(window, "navigation", { value: undefined }),
+          );
+        }
+        await page.goto("/#job-resume");
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator("#factory-marble")).toHaveAttribute("data-position", "5.00000");
+        const anchor = await page.evaluate(() => scrollY);
+        await page.mouse.wheel(0, 48);
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(anchor);
+        // Wait for the real reader movement to settle before leaving it.
+        await previewFrames(page, "job-resume");
+        const saved = await page.evaluate(() => scrollY);
+        expect(saved - anchor).toBeGreaterThan(1);
+        await page.evaluate(() => (location.hash = "chapter-plan"));
+        await expect(page.locator("#factory-marble")).toHaveAttribute("data-position", "1.00000");
+        // Browser-native Back can align a fragment or restore a saved reader
+        // offset. Model the latter arriving late with a real document scroll
+        // after genuine traversal, without assuming Chrome's native choice.
+        const restore = await page.evaluateHandle((offset) => {
+          const result = { restored: false, wheel: false };
+          addEventListener(
+            "wheel",
+            (event) => {
+              result.wheel = event.isTrusted;
+            },
+            { once: true, passive: true },
+          );
+          addEventListener(
+            "hashchange",
+            () => {
+              if (location.hash !== "#job-resume") return;
+              requestAnimationFrame(() => {
+                window.scrollTo({ top: offset, behavior: "instant" });
+                result.restored = true;
+              });
+            },
+            { once: true },
+          );
+          return result;
+        }, saved);
+        if (fallback) {
+          // No explicit navigation-kind evidence: keep the settled legacy path.
+          await previewFrames(page, "chapter-plan");
+        } else {
+          await page.mouse.wheel(0, 24);
+          await page.waitForFunction((result) => result.wheel, restore);
+        }
+        await page.goBack();
+        await expect(page).toHaveURL(/#job-resume$/);
+        await page.waitForFunction((result) => result.restored, restore);
+        await restore.dispose();
+        const offsets = await page.evaluate(async () => {
+          const frames = [];
+          const deadline = performance.now() + 650;
+          do {
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            frames.push(scrollY);
+          } while (performance.now() < deadline || frames.length < 3);
+          return frames;
+        });
+        expect(
+          offsets.every((y) => Math.abs(y - saved) < 2),
+          JSON.stringify(offsets),
+        ).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   for (const profile of [
     samsung,
     { viewport: { width: 390, height: 844 } },
