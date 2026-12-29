@@ -319,7 +319,7 @@ test("Factory keeps preview.19 as the default and pins both installs to their ow
   const [primary] = section.split("<details");
   const optional = section.match(/<details class="install-option">([\s\S]*?)<\/details>/)?.[1];
   assert.ok(optional);
-  const scoped = "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20";
+  const scoped = "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21";
   const commands = (html) =>
     [...html.matchAll(/<code>(npx skills add [^<]+)<\/code>/g)].map((match) => match[1]);
   assert.deepEqual(commands(hero), [install]);
@@ -327,15 +327,15 @@ test("Factory keeps preview.19 as the default and pins both installs to their ow
   assert.deepEqual(commands(optional), [scoped]);
   assert.deepEqual(commands(page), [install, install, scoped]);
   assert.match(primary, /0\.1\.0-preview\.19.*default/);
-  assert.doesNotMatch(primary, /preview\.20/);
-  assert.match(optional, /<summary>Opt in to 0\.1\.0-preview\.20<\/summary>/);
+  assert.doesNotMatch(primary, /preview\.21/);
+  assert.match(optional, /<summary>Opt in to 0\.1\.0-preview\.21<\/summary>/);
   assert.match(optional, /preview\.19.*frozen locks we tested.*no automatic upgrade/);
   assert.doesNotMatch(section, /\/(?:tree|blob)\/main\//);
   assert.ok(primary.includes(`href="/${discovery}/index.json"`));
   const repository = "https://github.com/codebyben001/codebyben.dev";
   for (const [html, version, revision] of [
     [primary, "19", "008d82d2cb08be5569066e030b480e7939da6317"],
-    [optional, "20", "d72ed177ed192fbeec9b2986a42d60c6d8f80e68"],
+    [optional, "21", "7fbbe4861bbc9a589ce70cdf4de4f08456e1477a"],
   ]) {
     const links = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)];
     assert.deepEqual(

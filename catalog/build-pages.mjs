@@ -54,12 +54,18 @@ const origin = siteOrigin();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const discovery = spawnSync("python3", ["scripts/export-factory.py", "--well-known-public", root], {
-  cwd: repoRoot,
-  encoding: "utf8",
-});
+const discovery = spawnSync(
+  "python3",
+  ["scripts/export-factory.py", "--verify-catalog-public", root],
+  {
+    cwd: repoRoot,
+    encoding: "utf8",
+  },
+);
 if (discovery.status !== 0) {
-  throw new Error(discovery.stderr || discovery.stdout || "Factory discovery generation failed");
+  throw new Error(
+    discovery.stderr || discovery.stdout || "Factory catalog transport verification failed",
+  );
 }
 
 const benchmarks = JSON.parse(readFileSync(join(root, "benchmarks.json"), "utf8"));
@@ -604,7 +610,7 @@ function directoryPage() {
     (item) =>
       `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="maintainer"><h2>Maintainer notes</h2><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(DIRECTORY_FILES)}${linkList(SITE_SCRIPTS)}</section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="maintainer"><h2>Advanced</h2><details><summary>Maintainer notes</summary><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(DIRECTORY_FILES)}${linkList(SITE_SCRIPTS)}</details></section>`;
 }
 
 function toolHref(tool) {
@@ -842,9 +848,9 @@ function firstVisit() {
   return `<div class="factory" data-factory data-run="idle" data-verify="idle" data-gate="closed" data-stage="launch">
 <header class="chapter chapter-launch" id="chapter-launch">
 <h1 tabindex="-1">Review the change in front of you.</h1>
-<p class="lede">Give your agent a change, a spec or saved results. It shows the evidence and what still needs a person.</p>
+<p class="lede">Give your agent a change, a spec or saved results. Use the review skill, or <a href="https://factory.codebyben.dev/">implement with Factory</a>.</p>
 <div class="launch-actions">
-<a class="install" href="/plugin">Install</a>
+<a class="install" href="/plugin" aria-label="Install review skill">Install</a>
 <button type="button" id="copy-request" aria-describedby="request-text" hidden>Copy request</button>
 </div>
 </header>
@@ -918,7 +924,7 @@ ${jobPreview("resume")}
 <h2 id="finale-heading">The whole track, then the next step.</h2>
 <ol class="overview-track">${chapters.map(([id, label]) => `<li data-overview="${id}">${label}<span></span></li>`).join("")}</ol>
 <div class="finale-actions">
-<a class="install" href="/plugin">Install</a>
+<a class="install" href="/plugin" aria-label="Install review skill">Install</a>
 <button type="button" id="replay-sample" hidden>Run it again</button>
 </div>
 <p class="outcome" id="finale-progress">The migration stays blocked because its checkpoint is stale.</p>
@@ -1015,7 +1021,7 @@ write(
     "Install CodeByBen in Claude Code, Codex or another host, then paste a local request.",
     "/plugin",
     "/plugin",
-    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install in the host you already use.</h1><p class="lede">CodeByBen adds one skill with six jobs to your host. Use the commands for your installed CLI or import the portable folder.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
+    `<header class="hero-block work"><p class="kicker">Install</p><h1>Install the CodeByBen review skill.</h1><p class="lede">CodeByBen adds one skill with six jobs to your host. Use the commands for your installed CLI or import the portable folder. For implementing work, <a href="https://factory.codebyben.dev/">open Factory</a> instead.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
 <code>claude plugin install codebyben-skills@codebyben</code></pre></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
 <code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Other hosts</h2><p><a href="/codebyben.zip">Download portable skill</a></p><p>Extract the archive and import the <code>codebyben/</code> folder as a local skill. Place it under <code>.agents/skills/codebyben/</code> only where that host documents the convention.</p></section><section class="story"><h2>Version and permissions</h2><p>New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.</p><p>If the skill is missing, check that it is enabled, restart, or import the portable folder.</p><p>Use only authorized local inputs. CodeByBen follows your host’s permissions and reports gaps in access. Paste a diff only when workspace reads are denied. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),

@@ -197,9 +197,9 @@ test.describe("catalog layout", () => {
       },
       {
         option: install.locator("details.install-option"),
-        version: "20",
-        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20",
-        revision: "d72ed177ed192fbeec9b2986a42d60c6d8f80e68",
+        version: "21",
+        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21",
+        revision: "7fbbe4861bbc9a589ce70cdf4de4f08456e1477a",
       },
     ];
   }
@@ -209,7 +209,7 @@ test.describe("catalog layout", () => {
     await expect(primary.option.locator(".install-command")).toBeInViewport();
     await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
     const summary = optional.option.locator("summary");
-    await expect(summary).toHaveText("Opt in to 0.1.0-preview.20");
+    await expect(summary).toHaveText("Opt in to 0.1.0-preview.21");
     await expect(summary).toBeVisible();
     await expect(optional.option.locator(".install-command")).toBeHidden();
     await documentFits(page);
@@ -946,6 +946,80 @@ test.describe("catalog layout", () => {
     await context.close();
   });
 
+  test("review and Factory paths stay distinct across desktop, mobile and no JavaScript", async ({
+    browser,
+    request,
+  }) => {
+    for (const { width, height, javaScriptEnabled } of [
+      { width: 1280, height: 800, javaScriptEnabled: true },
+      { width: 390, height: 844, javaScriptEnabled: true },
+      { width: 320, height: 720, javaScriptEnabled: false },
+      { width: 390, height: 844, javaScriptEnabled: false },
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        javaScriptEnabled,
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        await expect(page.locator("#chapter-launch a.install")).toHaveAccessibleName(
+          "Install review skill",
+        );
+        await expect(
+          page.locator("#chapter-launch").getByRole("link", { name: "implement with Factory" }),
+        ).toHaveAttribute("href", "https://factory.codebyben.dev/");
+        await expect(page.locator(".factory .chapter")).toHaveCount(7);
+        await documentFits(page);
+        await page.locator("#chapter-launch a.install").click();
+        await expect(page).toHaveURL(/\/plugin$/);
+        await expect(
+          page.getByRole("heading", { name: "Install the CodeByBen review skill." }),
+        ).toBeVisible();
+        await expect(page.locator("#claude code")).toHaveText([
+          "claude plugin marketplace add codebyben001/codebyben.dev",
+          "claude plugin install codebyben-skills@codebyben",
+        ]);
+        await expect(page.locator("#codex code")).toHaveText([
+          "codex plugin marketplace add codebyben001/codebyben.dev",
+          "codex plugin add codebyben-skills@codebyben",
+        ]);
+        await expect(
+          page.locator("#other").getByRole("link", { name: "Download portable skill" }),
+        ).toHaveAttribute("href", "/codebyben.zip");
+        await expect(page.getByRole("link", { name: "open Factory" })).toHaveAttribute(
+          "href",
+          "https://factory.codebyben.dev/",
+        );
+        await documentFits(page);
+        await page.goto("/docs");
+        await expect(
+          page.getByRole("link", { name: "install the CodeByBen review skill" }),
+        ).toHaveAttribute("href", "/plugin");
+        await expect(page.getByRole("link", { name: "open Factory" })).toHaveAttribute(
+          "href",
+          "https://factory.codebyben.dev/",
+        );
+        const maintainers = page.locator("#maintainer details");
+        await expect(maintainers).not.toHaveAttribute("open", "");
+        await maintainers.getByText("Maintainer notes", { exact: true }).click();
+        await expect(maintainers).toHaveAttribute("open", "");
+        await expect(maintainers.locator('a[href="/setup-checkouts.sh"]')).toBeVisible();
+        await documentFits(page);
+      } finally {
+        await context.close();
+      }
+    }
+    const llms = await (await request.get("/llms.txt")).text();
+    expect(llms).toContain("The review skill index at /skills/plugin.json lists one skill");
+    expect(llms).toContain(
+      "The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback).",
+    );
+    expect(llms).not.toContain("npx ");
+    expect(llms).toContain("default 0.1.0-preview.19");
+    expect(llms).not.toContain("Factory is a separate download");
+  });
+
   test("portable archive extracts the skill", async ({ request }) => {
     const response = await request.get("/codebyben.zip");
     expect(response.ok()).toBeTruthy();
@@ -1558,7 +1632,11 @@ test.describe("factory landing", () => {
     await page.goto("/docs");
     await expect(page.locator("main")).not.toContainText(/\bZIP\b/i);
     await expect(page.locator('a[href^="/codebyben-factory-"][href$=".zip"]')).toHaveCount(0);
-    await expect(page.locator('a[href="https://factory.codebyben.dev/"]')).toBeVisible();
+    for (const name of ["open Factory", "Factory skills"]) {
+      const link = page.getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", "https://factory.codebyben.dev/");
+    }
     await page.goto("/plugin");
     await expect(page.locator("main")).not.toContainText(/\b(zip|unzip)\b/i);
     await expect(page.locator('#other a[href="/codebyben.zip"]')).toHaveText(

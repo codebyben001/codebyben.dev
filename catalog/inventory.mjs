@@ -750,9 +750,9 @@ export function llmsText(origin = siteOrigin()) {
 
 > Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-## Current skill
+## CodeByBen review skill
 
-The current machine index lists one skill. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+The review skill index at /skills/plugin.json lists one skill with six jobs. New installs use CodeByBen 2.0.0. Use the marketplace commands or portable local skill import at /plugin, not the bare-domain skills command. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 - ${current}
 - ${siteUrl("/skills/plugin.json", origin)}
@@ -770,9 +770,9 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 - ${siteUrl("/docs", origin)}
 - ${siteUrl("/llms.txt", origin)}
 
-## Factory preview
+## CodeByBen Factory preview
 
-Factory is a separate download with three Markdown skills for making a change, requesting an independent review and handing off work. The install guide includes results from the synthetic orders project.
+Factory is the separate implementation workflow with three Markdown skills for making a change, requesting an independent review and handing off work. The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback). See the Factory installation guide for explicit versioned scopes; the default does not automatically upgrade.
 
 - https://factory.codebyben.dev/
 

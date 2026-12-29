@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -283,4 +284,98 @@ test("preview.20 immutable descriptor and archives remain unchanged", () => {
     assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
     assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
   }
+});
+
+test("catalog rebuild verifies stable and all immutable transports without any repair", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-catalog-verifier-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const files = SITE_FILES.map(({ file }) => file)
+    .filter(
+      (file) =>
+        file.startsWith("versions/") ||
+        file.startsWith(".well-known/agent-skills/") ||
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21)\.zip$/.test(file),
+    )
+    .concat([
+      ".well-known/skills/index.json",
+      ...v1.skills.flatMap(({ name, files }) =>
+        files.map((file) => `.well-known/skills/${name}/${file}`),
+      ),
+    ]);
+  for (const file of files) {
+    mkdirSync(join(out, file, ".."), { recursive: true });
+    writeFileSync(join(out, file), read(file));
+  }
+  const verify = () =>
+    execFileSync("python3", ["scripts/export-factory.py", "--verify-catalog-public", out], {
+      stdio: "pipe",
+    });
+  const bytes = () => files.map((file) => sha(readFileSync(join(out, file))));
+  const initial = bytes();
+  verify();
+  assert.deepEqual(bytes(), initial);
+  for (const file of [
+    archive,
+    "codebyben-factory-0.1.0-preview.19.zip",
+    "codebyben-factory-0.1.0-preview.20.zip",
+    indexPath,
+    ".well-known/skills/codebyben-checkpoint/references/storage.md",
+    "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",
+    `${scope}/artifacts/codebyben-checkpoint.zip`,
+  ]) {
+    const location = join(out, file);
+    writeFileSync(location, "corrupt");
+    const corrupted = bytes();
+    assert.throws(verify, /Factory export failed/);
+    assert.deepEqual(bytes(), corrupted, file);
+    writeFileSync(location, read(file));
+  }
+  const missing = join(out, ".well-known/skills/index.json");
+  rmSync(missing);
+  assert.throws(verify, /Factory export failed/);
+  assert.throws(() => readFileSync(missing), { code: "ENOENT" });
+  writeFileSync(missing, read(".well-known/skills/index.json"));
+  const pointer = join(out, indexPath);
+  rmSync(pointer);
+  symlinkSync(join(out, activeScope, indexPath), pointer);
+  assert.throws(verify, /invalid Factory discovery output/);
+  rmSync(pointer);
+  writeFileSync(pointer, read(indexPath));
+  verify();
+  assert.deepEqual(bytes(), initial);
+
+  // Even a coherent rebuild of the same version cannot replace published bytes.
+  const source = mkdtempSync(join(tmpdir(), "factory-coherent-drift-"));
+  t.after(() => rmSync(source, { recursive: true, force: true }));
+  mkdirSync(join(source, "scripts"));
+  mkdirSync(join(source, "product"));
+  cpSync("scripts/export-factory.py", join(source, "scripts/export-factory.py"));
+  cpSync("product/factory", join(source, "product/factory"), { recursive: true });
+  cpSync("LICENSE", join(source, "LICENSE"));
+  const edited = join(source, "product/factory/skills/codebyben-checkpoint/references/storage.md");
+  writeFileSync(edited, readFileSync(edited, "utf8") + "\nA synthetic source-only change.\n");
+  rmSync(join(out, archive));
+  rmSync(join(out, scope), { recursive: true });
+  const drift = (mode) =>
+    execFileSync("python3", [join(source, "scripts/export-factory.py"), mode, out], {
+      stdio: "pipe",
+    });
+  drift("--out");
+  drift("--immutable-public");
+  const coherent = bytes();
+  for (const [i, file] of files.entries()) {
+    if (file !== archive && !file.startsWith(scope + "/")) assert.equal(coherent[i], initial[i]);
+  }
+  assert.notDeepEqual(coherent, initial);
+  assert.throws(
+    () => drift("--verify-catalog-public"),
+    /published Factory source archive mismatch/,
+  );
+  assert.deepEqual(bytes(), coherent);
+  const generator = readFileSync("catalog/build-pages.mjs", "utf8");
+  assert.match(
+    generator,
+    /spawnSync\(\s*"python3",\s*\[\s*"scripts\/export-factory\.py",\s*"--verify-catalog-public",\s*root/,
+  );
+  assert.doesNotMatch(generator, /--well-known-public/);
 });

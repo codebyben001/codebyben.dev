@@ -51,7 +51,7 @@ unzip -t "$out"/codebyben-factory-*.zip
 
 The exporter prints the filename, entry count, size and SHA-256. It checks the source tree, skill metadata and direct guide links, then verifies each archive member against its source. It uses a private temporary file and an atomic hard link in the output directory. Choose an existing private directory on a filesystem that supports hard links. An occupied filename stops the export without replacing it.
 
-The catalog builder generates the well-known skills index and its nine Markdown files from the same validated inputs as the pinned ZIP. The tests compare the discovery files with that audited ZIP and retain the separate CodeByBen 2.0.0 ZIP.
+The catalog builder verifies the stable preview.19 discovery files against its pinned archive, and each retained immutable scope against its audited archive. It refuses missing or changed assets rather than regenerating the default from the latest source. The tests also keep the separate CodeByBen 2.0.0 ZIP unchanged.
 
 The package tests independently extract the ZIP, compare bytes across builds, copy the three folders beside the legacy skill, parse the interrupted handoff example and exercise the group-name pattern. Negative cases include malformed ledgers, missing guides, extra payloads, unsafe links, malformed metadata, forbidden dependencies and occupied output. These checks cover files and examples. They cannot establish that an agent followed the instructions.
 

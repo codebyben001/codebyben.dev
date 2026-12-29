@@ -16,6 +16,12 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0-preview.21"
+CURRENT_ARCHIVE_DIGEST = "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1"
+STABLE_VERSION = "0.1.0-preview.19"
+HISTORIC_ARCHIVES = {
+    STABLE_VERSION: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
+    "0.1.0-preview.20": "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
+}
 ARCHIVE = f"codebyben-factory-{VERSION}.zip"
 SKILLS = {
     "codebyben-factory": {"references/change.md", "references/evidence.md"},
@@ -239,7 +245,7 @@ def write_discovery(public_folder, members, archive_bytes):
     return len(output)
 
 
-def immutable_members(members):
+def immutable_members(members, version=VERSION):
     """Version-scoped V2 transport; the stable V1 index is not changed."""
     output = {}
     entries = []
@@ -253,7 +259,7 @@ def immutable_members(members):
             "name": name,
             "description": entry["description"],
             "type": "archive",
-            "url": f"/versions/{VERSION}/{artifact}",
+            "url": f"/versions/{version}/{artifact}",
             "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
         })
     output[".well-known/agent-skills/index.json"] = (
@@ -354,6 +360,51 @@ def write_preferred_transport(public_folder, members, archive_bytes):
     return len(pointer)
 
 
+def read_release_archive(folder, name, maximum):
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+    with os.fdopen(fd, "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError(f"expected regular versioned Factory archive: {name}")
+        data = source.read(maximum + 1)
+    if len(data) > maximum:
+        raise ValueError(f"oversized Factory archive: {name}")
+    return data
+
+
+def verify_catalog_public(public_folder, members, archive_bytes):
+    # A catalog rebuild verifies—not rewrites—the published default and every
+    # retained immutable scope. Current source and the current scoped archive
+    # must also agree; do not silently repair a missing or changed public file.
+    if hashlib.sha256(archive_bytes).hexdigest() != CURRENT_ARCHIVE_DIGEST:
+        raise ValueError(f"published Factory source archive mismatch: {ARCHIVE}")
+    if read_release_archive(public_folder, ARCHIVE, len(archive_bytes)) != archive_bytes:
+        raise ValueError("versioned Factory archive does not match transport inputs")
+    with directory("versions", public_folder) as versions:
+        with directory(VERSION, versions) as current:
+            verify_immutable_tree(current, "", immutable_members(members), complete=True)
+        for version, digest in HISTORIC_ARCHIVES.items():
+            name = f"codebyben-factory-{version}.zip"
+            data = read_release_archive(public_folder, name, 1024 * 1024)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f"historic Factory archive mismatch: {name}")
+            with ZipFile(io.BytesIO(data)) as archive:
+                if archive.namelist() != sorted(FILES | {"LICENSE"}):
+                    raise ValueError(f"historic Factory archive layout mismatch: {name}")
+                historic = {path: archive.read(path) for path in archive.namelist()}
+            validate_skills(historic)
+            transport = immutable_members(historic, version)
+            with directory(version, versions) as scope:
+                verify_immutable_tree(scope, "", transport, complete=True)
+            if version == STABLE_VERSION:
+                with directory(".well-known", public_folder) as well_known:
+                    with directory("skills", well_known) as legacy:
+                        verify_immutable_tree(legacy, "", discovery_members(historic), complete=True)
+                    with directory("agent-skills", well_known) as preferred:
+                        pointer = {"index.json": transport[".well-known/agent-skills/index.json"]}
+                        verify_immutable_tree(preferred, "", pointer, complete=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -361,12 +412,17 @@ def main():
     mode.add_argument(
         "--well-known-public", type=Path, help="existing catalog public directory"
     )
+    mode.add_argument("--verify-catalog-public", type=Path, help="verify current and historical catalog transport without writing")
     mode.add_argument("--immutable-public", type=Path, help="existing catalog public directory; append V2 scope only")
     mode.add_argument("--preferred-v2-public", type=Path, help="existing catalog public directory; promote already-staged exact V2 only")
     args = parser.parse_args()
     members = sources()
     data = build(members)
-    if args.preferred_v2_public:
+    if args.verify_catalog_public:
+        with directory(args.verify_catalog_public) as folder:
+            verify_catalog_public(folder, members, data)
+        print(f"Factory catalog transport verified: default {STABLE_VERSION}, scoped {VERSION}")
+    elif args.preferred_v2_public:
         with directory(args.preferred_v2_public) as folder:
             count = write_preferred_transport(folder, members, data)
         print(f"Factory preferred V2 discovery: {count} descriptor matches staged {ARCHIVE}")
