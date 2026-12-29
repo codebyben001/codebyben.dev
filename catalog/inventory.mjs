@@ -277,6 +277,12 @@ const factoryTransportFiles = [
 }));
 
 export const SITE_FILES = [
+  {
+    label: "Factory preferred discovery descriptor",
+    href: "/.well-known/agent-skills/index.json",
+    file: ".well-known/agent-skills/index.json",
+    directory: false,
+  },
   ...factoryTransportFiles,
   {
     label: "Factory skills 0.1.0-preview.19 (ZIP)",
