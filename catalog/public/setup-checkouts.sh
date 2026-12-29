@@ -6,11 +6,11 @@ codebyben_normalize_origin() {
     url="${url%/}"
   done
   case "$url" in
-    https://*@github.com/*) url="https://github.com/${url#*@github.com/}" ;;
-    http://*@github.com/*) url="https://github.com/${url#*@github.com/}" ;;
+    https://*@*|http://*)
+      return 1
+      ;;
     ssh://git@github.com/*) url="https://github.com/${url#ssh://git@github.com/}" ;;
     git@github.com:*) url="https://github.com/${url#git@github.com:}" ;;
-    http://github.com/*) url="https://github.com/${url#http://github.com/}" ;;
   esac
   url="${url%.git}"
   printf "%s\n" "$url"
@@ -59,7 +59,7 @@ codebyben_setup_main() {
     repos+=(factory docket hitch)
   fi
 
-  local repo dest expected origin
+  local repo dest expected origin normalized
   for repo in "${repos[@]}"; do
     dest="$root/$repo"
     expected="https://github.com/codebyben001/${repo}"
@@ -73,8 +73,8 @@ codebyben_setup_main() {
         return 1
       fi
       origin="$(git -C "$dest" config --get remote.origin.url 2>/dev/null || true)"
-      if [ "$(codebyben_normalize_origin "$origin")" != "$expected" ]; then
-        printf "Refusing %s: origin is not https://github.com/codebyben001/%s.git\n" "$dest" "$repo" >&2
+      if ! normalized="$(codebyben_normalize_origin "$origin")" || [ "$normalized" != "$expected" ]; then
+        printf "Refusing %s: origin is not the expected https://github.com/codebyben001/%s.git (URL redacted)\n" "$dest" "$repo" >&2
         return 1
       fi
       continue
@@ -84,8 +84,8 @@ codebyben_setup_main() {
       return 1
     fi
     origin="$(git -C "$dest" config --get remote.origin.url 2>/dev/null || true)"
-    if [ "$(codebyben_normalize_origin "$origin")" != "$expected" ]; then
-      printf "Cloned %s from an unexpected origin.\n" "$dest" >&2
+    if ! normalized="$(codebyben_normalize_origin "$origin")" || [ "$normalized" != "$expected" ]; then
+      printf "Cloned %s from an unexpected origin (URL redacted).\n" "$dest" >&2
       return 1
     fi
   done
@@ -94,8 +94,8 @@ codebyben_setup_main() {
   printf "CODEBYBEN_REPOS=%s\n" "$CODEBYBEN_REPOS" >&2
   printf "From %s/codebyben.dev run:\n" "$root" >&2
   printf "  bash catalog/prepare-release-path.sh\n" >&2
-  printf "  node catalog/release-path.mjs\n" >&2
-  printf "  node catalog/benchmark.mjs\n" >&2
+  printf "  bash catalog/run-release-path.sh path\n" >&2
+  printf "  bash catalog/run-release-path.sh benchmark\n" >&2
 }
 
 if (return 0 2>/dev/null); then

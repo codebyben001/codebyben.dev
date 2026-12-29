@@ -1,0 +1,57 @@
+{
+  "hold": {
+    "origin": "https://github.com/codebyben001/hold.git",
+    "commit": "c0447cd32dc1dcd5f4a44978c302023a0a95c3f1",
+    "tree": "1f2156a380308bcd9141ab2c63ca98ae3e07a23e"
+  },
+  "runcard": {
+    "origin": "https://github.com/codebyben001/runcard.git",
+    "commit": "e13298b8fe3e1b145364b7c5be2445c7b2b9d5ea",
+    "tree": "52be76318fff6ba22eecb10aee1e67d0627abb59"
+  },
+  "baton": {
+    "origin": "https://github.com/codebyben001/baton.git",
+    "commit": "840b1022f65521be5920a6777b9fefcc83b279f9",
+    "tree": "8acfac9ab8e27c8bca61c469f6fa82c68ae8fce4"
+  },
+  "foundry": {
+    "origin": "https://github.com/codebyben001/foundry.git",
+    "commit": "67dab0e3f17db55a8c0c7ceaaaef276fc2450a0c",
+    "tree": "ff0d2f1b9edf59f56080ae893f0407e874ac4856"
+  },
+  "agentscope": {
+    "origin": "https://github.com/codebyben001/agentscope.git",
+    "commit": "159951edb8b17ed136a82cdf94e22090008bb838",
+    "tree": "2fd1518f59e6e924623a57d5499f3c2cb649a102"
+  },
+  "tracecanvas": {
+    "origin": "https://github.com/codebyben001/tracecanvas.git",
+    "commit": "fef82b342fee9b636fe5e8d3e23801a5b0f81344",
+    "tree": "d9b084c83f39e7fab8e4f46a5aaa40076c197a80"
+  },
+  "casequay": {
+    "origin": "https://github.com/codebyben001/casequay.git",
+    "commit": "11f34e824df4001a73f21dd564b5ffd7864bc283",
+    "tree": "665405ce629ad15b6429a08bb0536bf8293889c3"
+  },
+  "evalbench": {
+    "origin": "https://github.com/codebyben001/evalbench.git",
+    "commit": "f7546d047600957eb2ced90df2b4bff11654cca2",
+    "tree": "830e4add682d2115cf4c9593689119a31082e62e"
+  },
+  "plugkit": {
+    "origin": "https://github.com/codebyben001/plugkit.git",
+    "commit": "c349b86d3cf3de1c3573ea5df633696877ba669f",
+    "tree": "dfdc30eeced3f3cc0988b1b6607156097647d882"
+  },
+  "redline": {
+    "origin": "https://github.com/codebyben001/redline.git",
+    "commit": "a407c72d87dd385c52998de55c4678e2d8431215",
+    "tree": "f53caf32a006a394c7ad52fe56948982aacb1f6b"
+  },
+  "ctxpack": {
+    "origin": "https://github.com/codebyben001/ctxpack.git",
+    "commit": "023dc3bfc62bb98383c6bea5f290a3477762e8e0",
+    "tree": "bd6045990c0e6276ba33e3c556bfd49966a3a344"
+  }
+}
