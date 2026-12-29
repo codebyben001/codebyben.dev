@@ -328,6 +328,31 @@ def write_immutable_transport(public_folder, members, archive_bytes):
             verify_immutable_tree(current, "", output, complete=True)
     return len(output)
 
+def write_preferred_transport(public_folder, members, archive_bytes):
+    # Stage two never creates or repairs the scoped artifacts or stable V1.
+    # Require the complete exact stage one bytes before publishing the root.
+    fd = os.open(ARCHIVE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=public_folder)
+    with os.fdopen(fd, "rb") as published:
+        info = os.fstat(published.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or published.read(len(archive_bytes) + 1) != archive_bytes):
+            raise ValueError("versioned Factory archive does not match transport inputs")
+    output = immutable_members(members)
+    with directory("versions", public_folder) as versions, directory(VERSION, versions) as current:
+        verify_immutable_tree(current, "", output, complete=True)
+    pointer = {"index.json": output[".well-known/agent-skills/index.json"]}
+    with directory(".well-known", public_folder) as well_known:
+        with directory("skills", well_known) as legacy:
+            verify_immutable_tree(legacy, "", discovery_members(members), complete=True)
+        ensure_directory(well_known, "agent-skills")
+        with directory("agent-skills", well_known) as preferred:
+            # First promotion only. Existing identical output is idempotent.
+            # Refuse a different descriptor; a future version switch is a separate gate.
+            verify_immutable_tree(preferred, "", pointer)
+            append_immutable_tree(preferred, "", pointer)
+            verify_immutable_tree(preferred, "", pointer, complete=True)
+    return len(pointer)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -337,10 +362,15 @@ def main():
         "--well-known-public", type=Path, help="existing catalog public directory"
     )
     mode.add_argument("--immutable-public", type=Path, help="existing catalog public directory; append V2 scope only")
+    mode.add_argument("--preferred-v2-public", type=Path, help="existing catalog public directory; promote already-staged exact V2 only")
     args = parser.parse_args()
     members = sources()
     data = build(members)
-    if args.immutable_public:
+    if args.preferred_v2_public:
+        with directory(args.preferred_v2_public) as folder:
+            count = write_preferred_transport(folder, members, data)
+        print(f"Factory preferred V2 discovery: {count} descriptor matches staged {ARCHIVE}")
+    elif args.immutable_public:
         with directory(args.immutable_public) as folder:
             count = write_immutable_transport(folder, members, data)
         print(f"Factory immutable transport: {count} files match {ARCHIVE}")

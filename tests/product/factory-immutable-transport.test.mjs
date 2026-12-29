@@ -53,7 +53,9 @@ test("scoped V2 consists of exactly three immutable archives with exact V1 and c
     v1.skills.map(({ name, description }) => ({ name, description })),
   );
   assert.equal(index.skills.length, 3);
-  assert.throws(() => read(indexPath), { code: "ENOENT" });
+  assert.deepEqual(read(indexPath), read(`${scope}/${indexPath}`));
+  assert.ok(SITE_FILES.some((item) => item.file === indexPath && item.directory === false));
+  assert.ok(!DIRECTORY_FILES.some((item) => item.file === indexPath));
   let count = 0;
   for (const [i, entry] of index.skills.entries()) {
     assert.equal(entry.type, "archive");
@@ -145,4 +147,72 @@ test("export is deterministic, idempotent and fails closed on immutable drift or
   assert.deepEqual(readFileSync(mainZip), read(archive));
   writeFileSync(mainZip, "wrong");
   assert.throws(cmd, /does not match transport inputs/);
+});
+
+test("preferred root promotion requires complete exact staged immutable and fallback bytes", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-preferred-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const mainZip = join(out, archive);
+  writeFileSync(mainZip, read(archive));
+  const run = (mode) =>
+    execFileSync("python3", ["scripts/export-factory.py", mode, out], { stdio: "pipe" });
+  const activate = () => run("--preferred-v2-public");
+  const preferred = join(out, indexPath);
+  const immutable = join(out, scope, indexPath);
+  const missing = join(out, index.skills[0].url.slice(1));
+  const legacy = join(out, ".well-known/skills/codebyben-factory/SKILL.md");
+  const originalArtifact = read(index.skills[0].url.slice(1));
+  const originalLegacy = read(".well-known/skills/codebyben-factory/SKILL.md");
+
+  // A promotion never stages or repairs artifacts or the fallback by itself.
+  assert.throws(activate, /Factory export failed/);
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+  run("--immutable-public");
+  assert.throws(activate, /Factory export failed/);
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+  run("--well-known-public");
+  rmSync(missing);
+  assert.throws(activate, /incomplete immutable Factory transport/);
+  assert.throws(() => readFileSync(missing), { code: "ENOENT" });
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+
+  writeFileSync(missing, "wrong bytes");
+  assert.throws(activate, /immutable Factory transport mismatch/);
+  assert.equal(readFileSync(missing, "utf8"), "wrong bytes");
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+  writeFileSync(missing, originalArtifact);
+  writeFileSync(legacy, "stale fallback");
+  assert.throws(activate, /immutable Factory transport mismatch/);
+  assert.equal(readFileSync(legacy, "utf8"), "stale fallback");
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+  writeFileSync(legacy, originalLegacy);
+  writeFileSync(mainZip, "wrong main archive");
+  assert.throws(activate, /does not match transport inputs/);
+  assert.throws(() => readFileSync(preferred), { code: "ENOENT" });
+  writeFileSync(mainZip, read(archive));
+
+  // Exact complete stage one gives the exact existing scoped descriptor.
+  activate();
+  activate();
+  assert.deepEqual(readFileSync(preferred), readFileSync(immutable));
+  const paths = [`${scope}/${indexPath}`, ...index.skills.map((entry) => entry.url.slice(1))];
+  for (const path of paths) assert.deepEqual(readFileSync(join(out, path)), read(path));
+  assert.deepEqual(readFileSync(legacy), originalLegacy);
+  assert.deepEqual(readFileSync(mainZip), read(archive));
+
+  // Do not silently overwrite an unexpected pointer or accept aliasing.
+  writeFileSync(preferred, "{}");
+  assert.throws(activate, /immutable Factory transport mismatch/);
+  assert.equal(readFileSync(preferred, "utf8"), "{}");
+  rmSync(preferred);
+  symlinkSync(immutable, preferred);
+  assert.throws(activate, /invalid Factory discovery output/);
+  rmSync(preferred);
+  linkSync(immutable, preferred);
+  assert.throws(activate, /invalid Factory discovery output|immutable Factory transport mismatch/);
+  rmSync(preferred);
+  activate();
+  run("--immutable-public");
+  assert.deepEqual(readFileSync(preferred), read(indexPath));
+  assert.deepEqual(readFileSync(immutable), read(`${scope}/${indexPath}`));
 });

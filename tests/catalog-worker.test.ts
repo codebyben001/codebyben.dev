@@ -222,12 +222,13 @@ describe("dedicated Factory hostname", () => {
   });
 });
 
-describe("immutable Factory V2 stage one", () => {
+describe("immutable Factory V2 and preferred descriptor", () => {
   const scope = "/versions/0.1.0-preview.19";
-  const indexPath = scope + "/.well-known/agent-skills/index.json";
+  const preferredPath = "/.well-known/agent-skills/index.json";
+  const indexPath = scope + preferredPath;
   const index = JSON.parse(readFileSync("catalog/public" + indexPath, "utf8"));
   const exact = [indexPath, ...index.skills.map((entry: { url: string }) => entry.url)];
-  it("serves only exact scoped transport paths, keeping stable preferred discovery absent", async () => {
+  it("serves exact scoped immutable paths and an uncached preferred descriptor", async () => {
     const calls: string[] = [];
     let status = 200;
     const env = {
@@ -265,8 +266,20 @@ describe("immutable Factory V2 stage one", () => {
             "public, max-age=31536000, immutable",
           );
         }
+        for (const expected of [200, 304, 404, 500]) {
+          status = expected;
+          const preferred = await request(preferredPath, method);
+          expect(preferred.status).toBe(expected);
+          expect(preferred.headers.get("cache-control")).toBe("no-store");
+          expect(preferred.headers.get("x-content-type-options")).toBe("nosniff");
+          expect(calls.at(-1)).toBe(preferredPath);
+        }
         for (const path of [
-          "/.well-known/agent-skills/index.json",
+          "/.well-known/agent-skills",
+          "/.well-known/agent-skills/",
+          "/.well-known/agent-skills/index%2ejson",
+          "/.well-known/agent-skills/index.json/",
+          "/.well-known/agent-skills/other.json",
           "/%2ewell-known/agent-skills/index.json",
           "/versions",
           "/versions/",
@@ -289,6 +302,9 @@ describe("immutable Factory V2 stage one", () => {
       }
       const before = calls.length;
       expect((await request(indexPath, "POST")).status).toBe(405);
+      const denied = await request(preferredPath, "POST");
+      expect(denied.status).toBe(405);
+      expect(denied.headers.get("cache-control")).toBe("no-store");
       expect(calls.length).toBe(before);
       status = 200;
       expect((await request("/.well-known/skills/index.json")).headers.get("cache-control")).toBe(

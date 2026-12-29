@@ -11,6 +11,9 @@ const discoveryPaths = new Set([
   ),
 ]);
 
+// The preferred descriptor changes independently of immutable version scopes.
+const preferredTransportPath = "/.well-known/agent-skills/index.json";
+
 // Retain each published immutable scope in this explicit allowlist.
 const immutablePaths = new Set([
   "/versions/0.1.0-preview.19/.well-known/agent-skills/index.json",
@@ -87,7 +90,10 @@ export default {
       return withSecurityHeaders(
         new Response("Method not allowed.", {
           status: 405,
-          headers: { allow: "GET, HEAD" },
+          headers: {
+            allow: "GET, HEAD",
+            ...(url.pathname === preferredTransportPath ? { "cache-control": "no-store" } : {}),
+          },
         }),
       );
     }
@@ -111,7 +117,8 @@ export default {
     }
     const isDiscovery = restrictedRequest(url.pathname, underDiscovery);
     const isImmutable = restrictedRequest(url.pathname, underImmutableTransport);
-    if (isImmutable && !immutablePaths.has(url.pathname)) {
+    const isPreferredTransport = url.pathname === preferredTransportPath;
+    if (isImmutable && !isPreferredTransport && !immutablePaths.has(url.pathname)) {
       return withSecurityHeaders(
         new Response("Not found.", { status: 404, headers: { "cache-control": "no-store" } }),
       );
@@ -144,7 +151,8 @@ export default {
       } else if (
         !factoryAssets.has(url.pathname) &&
         !discoveryPaths.has(url.pathname) &&
-        !immutablePaths.has(url.pathname)
+        !immutablePaths.has(url.pathname) &&
+        !isPreferredTransport
       ) {
         return withSecurityHeaders(new Response("Not found.", { status: 404 }));
       }
@@ -157,11 +165,12 @@ export default {
       url.pathname === "/" ||
       url.pathname === "/comparison" ||
       isDiscovery ||
+      isPreferredTransport ||
       url.pathname.startsWith("/og/")
     ) {
       response.headers.set("cache-control", "no-store");
     }
-    if (isImmutable) {
+    if (isImmutable && !isPreferredTransport) {
       response.headers.set(
         "cache-control",
         response.status === 200 || response.status === 304
