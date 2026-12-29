@@ -309,7 +309,43 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
   );
 });
 
-test("the static kit page advertises only the hosted install while retaining source and request links", () => {
+test("Factory keeps preview.19 as the default and pins both installs to their own sources", () => {
+  const hero = page.match(/<article id="line-request"[\s\S]*?<\/article>/)?.[0];
+  const section = page.match(/<section id="install"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(hero && section);
+  const [primary] = section.split("<details");
+  const optional = section.match(/<details class="install-option">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(optional);
+  const scoped = "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20";
+  const commands = (html) =>
+    [...html.matchAll(/<code>(npx skills add [^<]+)<\/code>/g)].map((match) => match[1]);
+  assert.deepEqual(commands(hero), [install]);
+  assert.deepEqual(commands(primary), [install]);
+  assert.deepEqual(commands(optional), [scoped]);
+  assert.deepEqual(commands(page), [install, install, scoped]);
+  assert.match(primary, /0\.1\.0-preview\.19.*default/);
+  assert.doesNotMatch(primary, /preview\.20/);
+  assert.match(optional, /<summary>Opt in to 0\.1\.0-preview\.20<\/summary>/);
+  assert.match(optional, /preview\.19.*frozen locks we tested.*no automatic upgrade/);
+  assert.doesNotMatch(section, /\/(?:tree|blob)\/main\//);
+  assert.ok(primary.includes(`href="/${discovery}/index.json"`));
+  const repository = "https://github.com/codebyben001/codebyben.dev";
+  for (const [html, version, revision] of [
+    [primary, "19", "008d82d2cb08be5569066e030b480e7939da6317"],
+    [optional, "20", "d72ed177ed192fbeec9b2986a42d60c6d8f80e68"],
+  ]) {
+    const links = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)];
+    assert.deepEqual(
+      links.map((match) => match[1]),
+      [
+        `${repository}/tree/${revision}/product/factory/skills`,
+        `${repository}/blob/${revision}/examples/factory-onboarding/source-preview${version}-manifest.sha256`,
+      ],
+    );
+  }
+});
+
+test("the static kit page retains hosted installation, request links and trial evidence", () => {
   assert.ok(!SITEMAP_PATHS.includes("/factory-kit"));
   assert.match(page, /rel="canonical" href="https:\/\/factory\.codebyben\.dev\/"/);
   assertFactoryPageScripts(page);
@@ -321,8 +357,6 @@ test("the static kit page advertises only the hosted install while retaining sou
   );
   assert.match(page, /aria-label="Factory skills"/);
   assert.match(page, /class="wrap ending"[\s\S]*?href="#install">Install Factory/);
-  assert.ok(page.includes(`href="/${discovery}/index.json"`));
-  assert.equal(page.split(`<pre class="install-command"><code>${install}</code></pre>`).length, 3);
   assert.match(page, /Node\.js 22\.20\.0 or newer/);
   assert.match(page, /Vercel/);
   assert.match(page, /project scope/);
@@ -390,7 +424,6 @@ test("the static kit page advertises only the hosted install while retaining sou
       ),
     );
   }
-  assert.ok(page.includes("codebyben001/codebyben.dev/tree/main/product/factory"));
   const image = read("catalog/public/og/factory-kit.png");
   assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
 });

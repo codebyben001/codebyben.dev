@@ -192,6 +192,32 @@ h1 { margin: .06em 0 .17em -.025em; font-size: clamp(7rem, 14.8vw, 12.5rem); lin
   user-select: all;
 }
 .install-command code { font-size: clamp(.85rem, 1.3vw, 1.05rem) }
+.install-option .install-command { margin-block: .65rem; padding: .85rem 1rem }
+.install-option code { font-size: .85rem }
+.install-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem clamp(.65rem, 2vw, 1.25rem);
+  font-size: clamp(.875rem, 1.5vw, 1rem);
+}
+.install-tools button {
+  min-height: 2.75rem;
+  padding: .45rem .8rem;
+  border: 1px solid var(--night);
+  border-radius: .35rem;
+  background: var(--gold);
+  color: var(--night);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.install-tools button:hover { background: #ffcf77 }
+.install-tools button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+.install-option [role="status"] { font-size: .95rem; color: var(--soft) }
+.install-option [role="status"]:not(:empty) { margin-top: .5rem }
+details.install-option { margin-block: 1rem; border-bottom: 1px solid var(--rule) }
+.install-option + p { margin-bottom: 1rem }
 .instructions details ol { margin-top: 1rem }
 .instructions dl { margin-block: .8rem 1.4rem }
 ol { padding-left: 1.65rem }

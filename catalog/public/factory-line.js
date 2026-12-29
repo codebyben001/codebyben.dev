@@ -210,3 +210,26 @@
   else window.addEventListener("load", () => requestAnimationFrame(settleInitialFragment), { once: true });
   document.fonts?.ready.then(schedule);
 })();
+
+// Keep both commands selectable even when clipboard access is unavailable.
+for (const option of document.querySelectorAll("#install .install-option")) {
+  const command = option.querySelector(".install-command code");
+  const button = option.querySelector("button");
+  const status = option.querySelector('[role="status"]');
+  button.addEventListener("click", async () => {
+    for (const message of document.querySelectorAll('#install [role="status"]')) {
+      message.textContent = "";
+    }
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      status.textContent = "Copied.";
+    } catch {
+      const selection = window.getSelection();
+      selection?.selectAllChildren(command);
+      status.textContent = selection?.toString() === command.textContent
+        ? "Command selected. Copy it manually."
+        : "Select and copy the command manually.";
+    }
+  });
+  button.hidden = false;
+}

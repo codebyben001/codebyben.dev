@@ -252,15 +252,33 @@
       <section id="install" class="paper">
         <div class="wrap columns">
           <div>
-            <p class="label">Install</p>
-            <h2>One command. <br>Three skills.</h2>
-            <p>Vercel’s skills CLI adds Markdown instructions to the tools you already use. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/product/factory">Read the skill source.</a></p>
+            <h2>Install Factory</h2>
+            <p>Run Vercel’s skills CLI from your project directory with Node.js 22.20.0 or newer.</p>
+            <p><a href="/.well-known/skills/index.json">Skill discovery index</a></p>
           </div>
           <div class="instructions">
-            <p>Open your project first. With Node.js 22.20.0 or newer, run this from that project directory:</p>
-            <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
-            <p>Select all three skills, your supported agent host and project scope. Confirm the local paths shown by the installer. View the <a href="/.well-known/skills/index.json">skill discovery index</a>.</p>
-            <p><strong>Reopen your project</strong> and ask in your own words. <a href="#example">Try the example.</a></p>
+            <div class="install-option">
+              <p><strong>0.1.0-preview.19</strong> is the default.</p>
+              <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
+              <div class="install-tools">
+                <button type="button" aria-label="Copy preview.19 install command" hidden>Copy</button>
+                <a href="https://github.com/codebyben001/codebyben.dev/tree/008d82d2cb08be5569066e030b480e7939da6317/product/factory/skills" aria-label="Skill source for preview.19">Skill source</a>
+                <a href="https://github.com/codebyben001/codebyben.dev/blob/008d82d2cb08be5569066e030b480e7939da6317/examples/factory-onboarding/source-preview19-manifest.sha256" aria-label="Nine-file manifest for preview.19">Nine-file manifest</a>
+              </div>
+              <div role="status"></div>
+            </div>
+            <details class="install-option">
+              <summary>Opt in to 0.1.0-preview.20</summary>
+              <p>The short command stays on preview.19 so you can restore projects from the frozen locks we tested. There’s no automatic upgrade.</p>
+              <pre class="install-command"><code>npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20</code></pre>
+              <div class="install-tools">
+                <button type="button" aria-label="Copy preview.20 install command" hidden>Copy</button>
+                <a href="https://github.com/codebyben001/codebyben.dev/tree/d72ed177ed192fbeec9b2986a42d60c6d8f80e68/product/factory/skills" aria-label="Skill source for preview.20">Skill source</a>
+                <a href="https://github.com/codebyben001/codebyben.dev/blob/d72ed177ed192fbeec9b2986a42d60c6d8f80e68/examples/factory-onboarding/source-preview20-manifest.sha256" aria-label="Nine-file manifest for preview.20">Nine-file manifest</a>
+              </div>
+              <div role="status"></div>
+            </details>
+            <p>Select all three skills, your agent host and project scope. Confirm the install paths, then reopen your project. <a href="#example">Try the example.</a></p>
             <details>
               <summary>Use Factory by default</summary>
               <p>Installation alone does not guarantee activation. If you want this default, add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>

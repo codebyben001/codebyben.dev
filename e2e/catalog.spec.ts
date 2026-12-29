@@ -186,7 +186,59 @@ test.describe("catalog layout", () => {
     }
   }
 
-  test("Factory installer command is selectable and discovery matches the reviewed files", async ({
+  function factoryInstalls(page: Page) {
+    const install = page.locator("#install");
+    return [
+      {
+        option: install.locator("div.install-option"),
+        version: "19",
+        command: "npx skills add codebyben.dev",
+        revision: "008d82d2cb08be5569066e030b480e7939da6317",
+      },
+      {
+        option: install.locator("details.install-option"),
+        version: "20",
+        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.20",
+        revision: "d72ed177ed192fbeec9b2986a42d60c6d8f80e68",
+      },
+    ];
+  }
+
+  async function checkFactoryInstalls(page: Page) {
+    const [primary, optional] = factoryInstalls(page);
+    await expect(primary.option.locator(".install-command")).toBeInViewport();
+    await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
+    const summary = optional.option.locator("summary");
+    await expect(summary).toHaveText("Opt in to 0.1.0-preview.20");
+    await expect(summary).toBeVisible();
+    await expect(optional.option.locator(".install-command")).toBeHidden();
+    await documentFits(page);
+    await summary.press("Enter");
+    await expect(summary).toBeFocused();
+    await expect(optional.option.getByText(/frozen locks we tested/)).toBeVisible();
+    const repository = "https://github.com/codebyben001/codebyben.dev";
+    for (const { option, version, command, revision } of [primary, optional]) {
+      const code = option.locator(".install-command code");
+      await expect(code).toBeVisible();
+      expect(await code.textContent()).toBe(command);
+      const source = option.getByRole("link", { name: `Skill source for preview.${version}` });
+      const manifest = option.getByRole("link", {
+        name: `Nine-file manifest for preview.${version}`,
+      });
+      await expect(source).toHaveAttribute(
+        "href",
+        `${repository}/tree/${revision}/product/factory/skills`,
+      );
+      await expect(manifest).toHaveAttribute(
+        "href",
+        `${repository}/blob/${revision}/examples/factory-onboarding/source-preview${version}-manifest.sha256`,
+      );
+    }
+    await documentFits(page);
+    await commandsStayIntact(page);
+  }
+
+  test("Factory installer commands are selectable and discovery matches reviewed files", async ({
     page,
     request,
   }) => {
@@ -222,34 +274,25 @@ test.describe("catalog layout", () => {
       expect(response.ok()).toBe(true);
       expect(await response.body()).toEqual(readFileSync("catalog/public" + archive));
     }
-    const command = "npx skills add codebyben.dev";
     for (const viewport of viewports) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const colorScheme of schemes) {
         await page.emulateMedia({ colorScheme });
         await page.goto("/factory-kit");
-        await page.getByRole("link", { name: "Install Factory" }).first().click();
-        const code = page.locator("#install .install-command");
-        await expect(code).toBeVisible();
-        await expect(code).toHaveText(command);
-        await documentFits(page);
-        await commandsStayIntact(page);
+        await page.locator("#line-request").getByRole("link", { name: "Install Factory" }).click();
+        await checkFactoryInstalls(page);
         await expect(page.locator("a[href$='.zip'], a[download]")).toHaveCount(0);
         await expect(page.getByText(/\b(?:ZIP|checksum|manual install)\b/i)).toHaveCount(0);
         const skills = page.getByRole("region", { name: "Factory skills" });
         for (const name of ["Factory", "Threads", "Checkpoint"]) {
           await expect(skills.getByRole("heading", { name, exact: true })).toBeVisible();
         }
-        const source = page.getByRole("link", { name: "Read the skill source." });
-        await expect(source).toHaveAttribute(
-          "href",
-          "https://github.com/codebyben001/codebyben.dev/tree/main/product/factory",
-        );
-        await expect(page.getByRole("link", { name: "skill discovery index" })).toHaveAttribute(
+        const install = page.locator("#install");
+        await expect(install.getByRole("link", { name: "Skill discovery index" })).toHaveAttribute(
           "href",
           "/.well-known/skills/index.json",
         );
-        const defaults = page.getByText("Use Factory by default", { exact: true });
+        const defaults = install.getByText("Use Factory by default", { exact: true });
         await defaults.focus();
         await page.keyboard.press("Enter");
         await expect(page.locator("#factory-default")).toBeVisible();
@@ -258,7 +301,7 @@ test.describe("catalog layout", () => {
         );
         await documentFits(page);
         await commandsStayIntact(page);
-        await page.getByRole("link", { name: "Try the example." }).click();
+        await install.getByRole("link", { name: "Try the example." }).click();
         await expect(page).toHaveURL(/#example$/);
         await expect(page.locator("#example blockquote")).toHaveText(
           "Make team onboarding self-serve.",
@@ -309,12 +352,12 @@ test.describe("catalog layout", () => {
           page.getByText(/Factory took 211.4 seconds and used more tokens/),
         ).not.toBeVisible();
         await page.getByRole("link", { name: "Install", exact: true }).click();
-        const help = page.getByText("Can’t find the skill?", { exact: true });
+        const help = install.getByText("Can’t find the skill?", { exact: true });
         await help.focus();
         await page.keyboard.press("Enter");
         await expect(
-          page
-            .locator("#install details")
+          install
+            .locator("details")
             .filter({ hasText: "Can’t find the skill?" })
             .getByText(/project skills/),
         ).toBeVisible();
@@ -322,6 +365,51 @@ test.describe("catalog layout", () => {
         await expect(page).toHaveURL(/#install$/);
         await documentFits(page);
       }
+    }
+  });
+
+  test("Factory copies exact commands or selects them when clipboard access fails", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/factory-kit#install");
+    const installs = factoryInstalls(page);
+    await installs[1].option.locator("summary").press("Enter");
+    for (const mode of ["success", "denied", "unavailable"] as const) {
+      const writes = await page.evaluateHandle((mode) => {
+        const calls: string[] = [];
+        const clipboard = {
+          async writeText(text: string) {
+            calls.push(text);
+            if (mode === "denied") throw new DOMException("Denied", "NotAllowedError");
+          },
+        };
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: mode === "unavailable" ? undefined : clipboard,
+        });
+        return calls;
+      }, mode);
+      for (const { option, version, command } of installs) {
+        const button = option.getByRole("button", {
+          name: `Copy preview.${version} install command`,
+        });
+        await button.focus();
+        await expect(button).toBeFocused();
+        await page.keyboard.press("Enter");
+        const status = option.getByRole("status");
+        if (mode === "success") {
+          await expect(status).toHaveText("Copied.");
+        } else {
+          await expect(status).toHaveText("Command selected. Copy it manually.");
+          expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(command);
+          await expect(page.locator("#install")).not.toContainText("Copied.");
+        }
+        await documentFits(page);
+      }
+      expect(await writes.jsonValue()).toEqual(
+        mode === "unavailable" ? [] : installs.map(({ command }) => command),
+      );
     }
   });
 
@@ -640,10 +728,8 @@ test.describe("catalog layout", () => {
       await expect(page).toHaveURL(/#line-decision$/);
       await expect(page.locator("#line-decision")).toBeInViewport();
       await page.locator("#line-decision").getByRole("link", { name: "Install Factory" }).click();
-      await expect(page.locator("#install .install-command")).toBeInViewport();
-      await expect(page.locator("#install .install-command")).toHaveText(
-        "npx skills add codebyben.dev",
-      );
+      await checkFactoryInstalls(page);
+      await expect(page.locator("#install button:visible")).toHaveCount(0);
     } finally {
       await context.close();
     }
