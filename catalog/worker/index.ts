@@ -1,5 +1,6 @@
 import { withSecurityHeaders } from "./headers";
 import discovery from "../public/.well-known/skills/index.json";
+import preview19Transport from "../public/versions/0.1.0-preview.19/.well-known/agent-skills/index.json";
 import { factoryHost, isCatalogHost, isLocalHost, isPreviewHost } from "./hosts";
 
 const discoveryPrefix = "/.well-known/skills";
@@ -10,17 +11,32 @@ const discoveryPaths = new Set([
   ),
 ]);
 
+// Retain each published immutable scope in this explicit allowlist.
+const immutablePaths = new Set([
+  "/versions/0.1.0-preview.19/.well-known/agent-skills/index.json",
+  ...preview19Transport.skills.map(({ url }) => url),
+]);
+
+function underImmutableTransport(path: string) {
+  return (
+    path === "/versions" ||
+    path.startsWith("/versions/") ||
+    path === "/.well-known/agent-skills" ||
+    path.startsWith("/.well-known/agent-skills/")
+  );
+}
+
 function underDiscovery(path: string) {
   return path === discoveryPrefix || path.startsWith(discoveryPrefix + "/");
 }
 
-function discoveryRequest(path: string) {
+function restrictedRequest(path: string, under: (path: string) => boolean) {
   // Do not let alternate encoded path spellings reach the asset binding.
   // Scope this rule to Factory discovery; other routes behave as before.
   try {
-    return underDiscovery(decodeURIComponent(path)) || underDiscovery(path);
+    return under(decodeURIComponent(path)) || under(path);
   } catch {
-    return underDiscovery(path);
+    return under(path);
   }
 }
 
@@ -93,7 +109,13 @@ export default {
       url.port = "";
       return withSecurityHeaders(Response.redirect(url.toString(), 308));
     }
-    const isDiscovery = discoveryRequest(url.pathname);
+    const isDiscovery = restrictedRequest(url.pathname, underDiscovery);
+    const isImmutable = restrictedRequest(url.pathname, underImmutableTransport);
+    if (isImmutable && !immutablePaths.has(url.pathname)) {
+      return withSecurityHeaders(
+        new Response("Not found.", { status: 404, headers: { "cache-control": "no-store" } }),
+      );
+    }
     if (isDiscovery && !discoveryPaths.has(url.pathname)) {
       return withSecurityHeaders(new Response("Not found.", { status: 404 }));
     }
@@ -119,7 +141,11 @@ export default {
         const asset = new URL(url);
         asset.pathname = "/factory-kit";
         assetRequest = new Request(asset, request);
-      } else if (!factoryAssets.has(url.pathname) && !discoveryPaths.has(url.pathname)) {
+      } else if (
+        !factoryAssets.has(url.pathname) &&
+        !discoveryPaths.has(url.pathname) &&
+        !immutablePaths.has(url.pathname)
+      ) {
         return withSecurityHeaders(new Response("Not found.", { status: 404 }));
       }
     }
@@ -134,6 +160,14 @@ export default {
       url.pathname.startsWith("/og/")
     ) {
       response.headers.set("cache-control", "no-store");
+    }
+    if (isImmutable) {
+      response.headers.set(
+        "cache-control",
+        response.status === 200 || response.status === 304
+          ? "public, max-age=31536000, immutable"
+          : "no-store",
+      );
     }
     return response;
   },

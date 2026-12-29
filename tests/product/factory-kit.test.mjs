@@ -51,7 +51,14 @@ test("the public Factory archive stays the audited export, separate from CodeByB
     readdirSync(join(root, "catalog/public"), { recursive: true })
       .filter((f) => f.endsWith(".zip"))
       .sort(),
-    [archive, ...Object.keys(historicalArchives), "codebyben.zip"].sort(),
+    [
+      archive,
+      ...Object.keys(historicalArchives),
+      "codebyben.zip",
+      ...["checkpoint", "factory", "threads"].map(
+        (name) => `versions/0.1.0-preview.19/artifacts/codebyben-${name}.zip`,
+      ),
+    ].sort(),
   );
   for (const [name, hash] of Object.entries(historicalArchives)) {
     assert.equal(sha(read(`catalog/public/${name}`)), hash, name);

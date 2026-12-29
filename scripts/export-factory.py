@@ -239,6 +239,96 @@ def write_discovery(public_folder, members, archive_bytes):
     return len(output)
 
 
+def immutable_members(members):
+    """Version-scoped V2 transport; the stable V1 index is not changed."""
+    output = {}
+    entries = []
+    for entry in json.loads(discovery_members(members)["index.json"])["skills"]:
+        name = entry["name"]
+        prefix = f"skills/{name}/"
+        artifact = f"artifacts/{name}.zip"
+        data = build({path: members[prefix + path] for path in entry["files"]})
+        output[artifact] = data
+        entries.append({
+            "name": name,
+            "description": entry["description"],
+            "type": "archive",
+            "url": f"/versions/{VERSION}/{artifact}",
+            "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+        })
+    output[".well-known/agent-skills/index.json"] = (
+        json.dumps({
+            "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+            "skills": entries,
+        }, indent=2) + "\n"
+    ).encode()
+    return output
+
+
+def verify_immutable_tree(folder, prefix, members, complete=False):
+    check_discovery_tree(folder, prefix, members)
+    expected = {name[len(prefix):].split("/")[0] for name in members if name.startswith(prefix)}
+    if complete and set(os.listdir(folder)) != expected:
+        raise ValueError(f"incomplete immutable Factory transport: {prefix}")
+    # Refuse changes to existing versioned bytes before producing any new files.
+    for item in sorted(os.listdir(folder)):
+        path = prefix + item
+        if path in members:
+            fd = os.open(item, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+            with os.fdopen(fd, "rb") as source:
+                info = os.fstat(source.fileno())
+                if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                        or source.read(len(members[path]) + 1) != members[path]):
+                    raise ValueError(f"immutable Factory transport mismatch: {path}")
+        else:
+            with directory(item, folder) as child:
+                verify_immutable_tree(child, path + "/", members, complete)
+
+
+def append_immutable_tree(folder, prefix, members):
+    expected = {name[len(prefix):].split("/")[0] for name in members if name.startswith(prefix)}
+    # Artifacts precede their scoped index. Never replace a used versioned URL.
+    for item in sorted(expected, key=lambda name: (name == ".well-known", name)):
+        path = prefix + item
+        if path in members:
+            if item in os.listdir(folder):
+                continue
+            temporary = f".factory-{secrets.token_hex(12)}.tmp"
+            fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o644, dir_fd=folder)
+            try:
+                with os.fdopen(fd, "w+b") as target:
+                    target.write(members[path])
+                    target.seek(0)
+                    if target.read() != members[path]:
+                        raise ValueError("incomplete immutable transport write")
+                os.link(temporary, item, src_dir_fd=folder, dst_dir_fd=folder, follow_symlinks=False)
+            finally:
+                os.unlink(temporary, dir_fd=folder)
+        else:
+            ensure_directory(folder, item)
+            with directory(item, folder) as child:
+                append_immutable_tree(child, path + "/", members)
+
+
+def write_immutable_transport(public_folder, members, archive_bytes):
+    # Same exact source guard as the existing V1 export, without touching V1.
+    fd = os.open(ARCHIVE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=public_folder)
+    with os.fdopen(fd, "rb") as published:
+        info = os.fstat(published.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or published.read(len(archive_bytes) + 1) != archive_bytes):
+            raise ValueError("versioned Factory archive does not match transport inputs")
+    output = immutable_members(members)
+    ensure_directory(public_folder, "versions")
+    with directory("versions", public_folder) as versions:
+        ensure_directory(versions, VERSION)
+        with directory(VERSION, versions) as current:
+            verify_immutable_tree(current, "", output)
+            append_immutable_tree(current, "", output)
+            verify_immutable_tree(current, "", output, complete=True)
+    return len(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -246,10 +336,15 @@ def main():
     mode.add_argument(
         "--well-known-public", type=Path, help="existing catalog public directory"
     )
+    mode.add_argument("--immutable-public", type=Path, help="existing catalog public directory; append V2 scope only")
     args = parser.parse_args()
     members = sources()
     data = build(members)
-    if args.well_known_public:
+    if args.immutable_public:
+        with directory(args.immutable_public) as folder:
+            count = write_immutable_transport(folder, members, data)
+        print(f"Factory immutable transport: {count} files match {ARCHIVE}")
+    elif args.well_known_public:
         with directory(args.well_known_public) as folder:
             count = write_discovery(folder, members, data)
         print(f"Factory discovery: {count} files match {ARCHIVE}")

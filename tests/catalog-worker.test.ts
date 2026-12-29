@@ -221,3 +221,79 @@ describe("dedicated Factory hostname", () => {
     }
   });
 });
+
+describe("immutable Factory V2 stage one", () => {
+  const scope = "/versions/0.1.0-preview.19";
+  const indexPath = scope + "/.well-known/agent-skills/index.json";
+  const index = JSON.parse(readFileSync("catalog/public" + indexPath, "utf8"));
+  const exact = [indexPath, ...index.skills.map((entry: { url: string }) => entry.url)];
+  it("serves only exact scoped transport paths, keeping stable preferred discovery absent", async () => {
+    const calls: string[] = [];
+    let status = 200;
+    const env = {
+      ASSETS: {
+        fetch: async (req: Request) => {
+          calls.push(new URL(req.url).pathname);
+          return new Response(req.method === "HEAD" || status === 304 ? null : "synthetic", {
+            status,
+            headers: { "cache-control": "max-age=3600" },
+          });
+        },
+      },
+    } as Parameters<typeof catalogWorker.fetch>[1];
+    for (const host of [
+      "https://codebyben.dev",
+      "https://factory.codebyben.dev",
+      "https://1234-codebyben-public.example.workers.dev",
+    ]) {
+      const request = (path: string, method = "GET") =>
+        catalogWorker.fetch(
+          new Request(host + path, { method }) as Parameters<typeof catalogWorker.fetch>[0],
+          env,
+        );
+      for (const method of ["GET", "HEAD"]) {
+        for (const path of exact) {
+          status = 200;
+          const response = await request(path, method);
+          expect(response.status, path).toBe(200);
+          expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+          expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+          status = 404;
+          expect((await request(path, method)).headers.get("cache-control")).toBe("no-store");
+          status = 304;
+          expect((await request(path, method)).headers.get("cache-control")).toBe(
+            "public, max-age=31536000, immutable",
+          );
+        }
+        for (const path of [
+          "/.well-known/agent-skills/index.json",
+          "/%2ewell-known/agent-skills/index.json",
+          "/versions",
+          "/versions/",
+          scope,
+          scope + "/",
+          scope + "/.well-known/agent-skills/",
+          scope + "/artifacts/extra.zip",
+          scope + "/artifacts/.hidden",
+          scope + "/artifacts/..%2fprivate.zip",
+          scope + "/.well-known/agent-skills/index%2ejson",
+          "/%76ersions/0.1.0-preview.19/artifacts/codebyben-factory.zip",
+          "/versions/0.1.0-preview.18/.well-known/agent-skills/index.json",
+        ]) {
+          const before = calls.length;
+          const response = await request(path, method);
+          expect(response.status, path).toBe(404);
+          expect(response.headers.get("cache-control")).toBe("no-store");
+          expect(calls.length).toBe(before);
+        }
+      }
+      const before = calls.length;
+      expect((await request(indexPath, "POST")).status).toBe(405);
+      expect(calls.length).toBe(before);
+      status = 200;
+      expect((await request("/.well-known/skills/index.json")).headers.get("cache-control")).toBe(
+        "no-store",
+      );
+    }
+  });
+});

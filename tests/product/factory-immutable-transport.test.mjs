@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  linkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { SITE_FILES, DIRECTORY_FILES } from "../../catalog/inventory.mjs";
+
+const version = "0.1.0-preview.19";
+const scope = `versions/${version}`;
+const indexPath = ".well-known/agent-skills/index.json";
+const publicDir = "catalog/public";
+const archive = `codebyben-factory-${version}.zip`;
+const read = (file) => readFileSync(join(publicDir, file));
+const sha = (data) => createHash("sha256").update(data).digest("hex");
+const index = JSON.parse(read(`${scope}/${indexPath}`));
+const v1 = JSON.parse(read(".well-known/skills/index.json"));
+
+test("scoped V2 consists of exactly three immutable archives with exact V1 and canonical members", () => {
+  assert.equal(
+    sha(read(".well-known/skills/index.json")),
+    "8792814ed254ada08c3d6faed87f89f49b9437adeb12c29a055560756ea3eac0",
+  );
+  assert.equal(
+    sha(read(archive)),
+    "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
+  );
+  assert.equal(
+    sha(read(`${scope}/${indexPath}`)),
+    "2340ac9d1e5442a28ceef71810cd0d488f32baf2cbc40b67918dab33a2c8c5e2",
+  );
+  assert.deepEqual(
+    index.skills.map(({ digest }) => digest),
+    [
+      "sha256:907849a541fe0e12735588f68321c31f4feda5dc2967ce7467d811c687f0dcd0",
+      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
+      "sha256:9e97bc65b5f2ab1db2729980d0a3bf527b04a9f712e1a35b8882526afb53bc2d",
+    ],
+  );
+  assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
+  assert.deepEqual(
+    index.skills.map(({ name, description }) => ({ name, description })),
+    v1.skills.map(({ name, description }) => ({ name, description })),
+  );
+  assert.equal(index.skills.length, 3);
+  assert.throws(() => read(indexPath), { code: "ENOENT" });
+  let count = 0;
+  for (const [i, entry] of index.skills.entries()) {
+    assert.equal(entry.type, "archive");
+    assert.equal(entry.url, `/${scope}/artifacts/${entry.name}.zip`);
+    const bytes = read(entry.url.slice(1));
+    assert.equal(entry.digest, "sha256:" + sha(bytes));
+    const zip = join(publicDir, entry.url.slice(1));
+    assert.deepEqual(
+      execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n"),
+      [...v1.skills[i].files].sort(),
+    );
+    execFileSync("unzip", ["-t", zip]);
+    for (const file of v1.skills[i].files) {
+      const expected = readFileSync(`product/factory/skills/${entry.name}/${file}`);
+      assert.deepEqual(execFileSync("unzip", ["-p", zip, file]), expected);
+      assert.deepEqual(read(`.well-known/skills/${entry.name}/${file}`), expected);
+      count++;
+    }
+  }
+  assert.equal(count, 9);
+  const files = readdirSync(join(publicDir, scope), { recursive: true, withFileTypes: true });
+  assert.ok(files.every((file) => file.isDirectory() || file.isFile()));
+  const actual = files
+    .filter((file) => file.isFile())
+    .map((file) => join(file.parentPath, file.name).slice(publicDir.length + 1))
+    .sort();
+  const expected = [
+    `${scope}/${indexPath}`,
+    ...index.skills.map((entry) => entry.url.slice(1)),
+  ].sort();
+  assert.deepEqual(actual, expected);
+  for (const path of expected) {
+    assert.ok(SITE_FILES.some((item) => item.file === path && item.directory === false));
+    assert.ok(!DIRECTORY_FILES.some((item) => item.file === path));
+  }
+});
+
+test("export is deterministic, idempotent and fails closed on immutable drift or unreviewed output", (t) => {
+  const out = mkdtempSync(join(tmpdir(), "factory-immutable-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const mainZip = join(out, archive);
+  const expected = [`${scope}/${indexPath}`, ...index.skills.map((entry) => entry.url.slice(1))];
+  const cmd = () =>
+    execFileSync("python3", ["scripts/export-factory.py", "--immutable-public", out], {
+      stdio: "pipe",
+    });
+  writeFileSync(mainZip, read(archive));
+  mkdirSync(join(out, ".well-known/skills"), { recursive: true });
+  const stable = join(out, ".well-known/skills/index.json");
+  writeFileSync(stable, read(".well-known/skills/index.json"));
+  mkdirSync(join(out, "versions/previous"), { recursive: true });
+  const old = join(out, "versions/previous/old.txt");
+  writeFileSync(old, "old immutable");
+  cmd();
+  cmd();
+  for (const path of expected) assert.deepEqual(readFileSync(join(out, path)), read(path));
+  assert.deepEqual(readFileSync(stable), read(".well-known/skills/index.json"));
+  assert.equal(readFileSync(old, "utf8"), "old immutable");
+  assert.throws(() => readFileSync(join(out, indexPath)), { code: "ENOENT" });
+  const target = join(out, expected[1]);
+  const missing = join(out, expected[2]);
+  rmSync(missing);
+  writeFileSync(target, "different");
+  assert.throws(cmd, /immutable Factory transport mismatch/);
+  assert.equal(readFileSync(target, "utf8"), "different");
+  assert.throws(() => readFileSync(missing), { code: "ENOENT" });
+  writeFileSync(target, read(expected[1]));
+  cmd();
+  assert.deepEqual(readFileSync(missing), read(expected[2]));
+  const extra = join(out, scope, ".private");
+  writeFileSync(extra, "private");
+  assert.throws(cmd, /unexpected Factory discovery file/);
+  rmSync(extra);
+  rmSync(target);
+  symlinkSync(mainZip, target);
+  assert.throws(cmd, /invalid Factory discovery output/);
+  rmSync(target);
+  linkSync(mainZip, target);
+  assert.throws(
+    cmd,
+    /expected regular versioned Factory archive|does not match transport inputs|invalid Factory discovery output/,
+  );
+  rmSync(target);
+  cmd();
+  writeFileSync(join(out, expected[0]), "{}");
+  assert.throws(cmd, /immutable Factory transport mismatch/);
+  assert.equal(readFileSync(join(out, expected[0]), "utf8"), "{}");
+  assert.deepEqual(readFileSync(stable), read(".well-known/skills/index.json"));
+  assert.deepEqual(readFileSync(mainZip), read(archive));
+  writeFileSync(mainZip, "wrong");
+  assert.throws(cmd, /does not match transport inputs/);
+});

@@ -263,7 +263,21 @@ export const DEMO_LIMIT_LINES = [
   "The invented migration decision stays BLOCK. No live model was scored. A person decides production.",
 ];
 
+const factoryTransportScope = "/versions/0.1.0-preview.19";
+const factoryTransportFiles = [
+  ".well-known/agent-skills/index.json",
+  "artifacts/codebyben-checkpoint.zip",
+  "artifacts/codebyben-factory.zip",
+  "artifacts/codebyben-threads.zip",
+].map((path) => ({
+  label: "Factory immutable transport " + path,
+  href: factoryTransportScope + "/" + path,
+  file: factoryTransportScope.slice(1) + "/" + path,
+  directory: false,
+}));
+
 export const SITE_FILES = [
+  ...factoryTransportFiles,
   {
     label: "Factory skills 0.1.0-preview.19 (ZIP)",
     href: "/codebyben-factory-0.1.0-preview.19.zip",
