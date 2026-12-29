@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES, DIRECTORY_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.20";
+const version = "0.1.0-preview.21";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -36,16 +36,16 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
+    "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "b929c28b2edc9ca7e95dde241b684a25dc997948136fec166d48e5570f5def77",
+    "d323bb8f5d6a2c561ff5fb5a05dca653c75ab63e583d66097fe47ab0e7178c30",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:907849a541fe0e12735588f68321c31f4feda5dc2967ce7467d811c687f0dcd0",
+      "sha256:3770fca17829ed0cc4de2d406a397afbce1d3ebf99ee600e10d7d1317cdc1ecf",
       "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
       "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
     ],
@@ -263,4 +263,24 @@ test("stage1 export leaves real .19 active pointer and V1 files byte-identical; 
   run("--well-known-public");
   assert.throws(() => run("--preferred-v2-public"), /immutable Factory transport mismatch/);
   assert.deepEqual(readFileSync(join(out, indexPath)), read(indexPath));
+});
+
+test("preview.20 immutable descriptor and archives remain unchanged", () => {
+  const historical = "versions/0.1.0-preview.20";
+  const descriptor = read(`${historical}/${indexPath}`);
+  assert.equal(sha(descriptor), "b929c28b2edc9ca7e95dde241b684a25dc997948136fec166d48e5570f5def77");
+  const entries = JSON.parse(descriptor).skills;
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map(({ digest }) => digest),
+    [
+      "sha256:907849a541fe0e12735588f68321c31f4feda5dc2967ce7467d811c687f0dcd0",
+      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
+      "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
+    ],
+  );
+  for (const entry of entries) {
+    assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
+    assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
+  }
 });

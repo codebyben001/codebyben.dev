@@ -1,5 +1,6 @@
 import { withSecurityHeaders } from "./headers";
 import discovery from "../public/.well-known/skills/index.json";
+import preview21Transport from "../public/versions/0.1.0-preview.21/.well-known/agent-skills/index.json";
 import preview20Transport from "../public/versions/0.1.0-preview.20/.well-known/agent-skills/index.json";
 import preview19Transport from "../public/versions/0.1.0-preview.19/.well-known/agent-skills/index.json";
 import { factoryHost, isCatalogHost, isLocalHost, isPreviewHost } from "./hosts";
@@ -21,6 +22,8 @@ const immutablePaths = new Set([
   ...preview19Transport.skills.map(({ url }) => url),
   "/versions/0.1.0-preview.20/.well-known/agent-skills/index.json",
   ...preview20Transport.skills.map(({ url }) => url),
+  "/versions/0.1.0-preview.21/.well-known/agent-skills/index.json",
+  ...preview21Transport.skills.map(({ url }) => url),
 ]);
 
 function underImmutableTransport(path: string) {
@@ -63,6 +66,7 @@ const factoryAssets = new Set([
   "/codebyben-factory-0.1.0-preview.17.zip",
   "/codebyben-factory-0.1.0-preview.19.zip",
   "/codebyben-factory-0.1.0-preview.20.zip",
+  "/codebyben-factory-0.1.0-preview.21.zip",
   "/_astro/ibm-plex-mono-latin-400-normal.B6RhGwqP.woff2",
   "/_astro/instrument-sans-latin-wght-normal.BbzFLZTg.woff2",
   "/_astro/instrument-serif-latin-400-normal.DnYpCC2O.woff2",

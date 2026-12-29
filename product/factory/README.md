@@ -10,6 +10,8 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
+The short command installs preview.19. To install this preview.21 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21`. Existing versioned preview.20 projects can keep their exact source.
+
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
 Installation alone does not guarantee activation. If you want Factory by default, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):

@@ -26,6 +26,16 @@ Select all three skills. An explicit versioned source keeps the new lock tied to
 
 Preview.20 requires verified project and worker-checkout scope before dispatch and before consuming a worker's result. It distinguishes denied discovery from provider authentication failure and does not treat an unavailable reviewer as a completed handoff. The [nine-file source manifest](../examples/factory-onboarding/source-preview20-manifest.sha256) identifies the release. The source change addresses observed routing and permission failures; neither a successful cross-harness handoff nor autonomous discovery across all hosts has been established.
 
+### Optional preview.21
+
+The next scoped preview addresses checkpoint integrity defects observed in an actual two-session synthetic reservation trial on preview.20. The second session finished the product work, but briefly published an unexecuted test claim and imported previous evidence as observed. The correction requires safe bound reads and writes, a fresh baseline receipt, actual current-session evidence before save, and append-only correction of previously published errors. Source-policy mutations and synthetic reference checks test these rules, not model compliance with preview.21.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview21-manifest.sha256) identifies this release. The root preview.19 and scoped preview.20 descriptors and files stay unchanged.
+
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
 ## Build and inspect

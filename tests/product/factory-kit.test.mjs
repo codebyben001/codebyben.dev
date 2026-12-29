@@ -19,9 +19,11 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.20.zip";
+const archive = "codebyben-factory-0.1.0-preview.21.zip";
 const activeArchive = "codebyben-factory-0.1.0-preview.19.zip";
 const historicalArchives = {
+  "codebyben-factory-0.1.0-preview.20.zip":
+    "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
   [activeArchive]: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
   "codebyben-factory-0.1.0-preview.11.zip":
     "39c427ed22b2c202b1daaa31df2344bba056c6eeab791520f1515f755a3cf12d",
@@ -40,7 +42,7 @@ const historicalArchives = {
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8";
+const digest = "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -61,7 +63,7 @@ test("the public Factory archive stays the audited export, separate from CodeByB
       archive,
       ...Object.keys(historicalArchives),
       "codebyben.zip",
-      ...["19", "20"].flatMap((version) =>
+      ...["19", "20", "21"].flatMap((version) =>
         ["checkpoint", "factory", "threads"].map(
           (name) => `versions/0.1.0-preview.${version}/artifacts/codebyben-${name}.zip`,
         ),
@@ -97,9 +99,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.20 manifest pins the nine canonical and staged archived skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview20-manifest.sha256");
-  assert.equal(sha(manifest), "8870e731097ec57e83573038accedab6aee033bc4540f51c3bd0ae86e214a127");
+test("preview.21 manifest pins the nine canonical and staged archived skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview21-manifest.sha256");
+  assert.equal(sha(manifest), "ac0644c42707fbec1160c436be421d06f1f0da705e3c1a4c2a194607909c24fd");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -131,6 +133,7 @@ for (const [version, digest] of [
   ["16", "8dc042944a1eb6c038a99b5e781be0c92641ef2c4fc9b1f6ddfcd6ec2d4bd348"],
   ["17", "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be"],
   ["19", "25565432d866599869121787a80fa20b0facc99c975eb0b24aa6e2977e6e60dd"],
+  ["20", "8870e731097ec57e83573038accedab6aee033bc4540f51c3bd0ae86e214a127"],
 ]) {
   test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
     const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);
