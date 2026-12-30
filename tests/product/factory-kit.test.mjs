@@ -382,7 +382,7 @@ test("the static kit page retains hosted installation, request links and trial e
   const example = page.match(/<section id="example"[\s\S]*?<\/section>/)?.[0];
   assert.ok(example?.includes(`<blockquote>${request}</blockquote>`));
   assert.match(
-    example.split("<blockquote>")[0],
+    example.split("<blockquote>")[0].replace(/<\/?a\b[^>]*>/g, ""),
     /Enable the project instruction under “Use Factory by default”, or select the local Factory skill for this request\./,
   );
   const starterGuide = read("examples/factory-onboarding/README.md").toString();

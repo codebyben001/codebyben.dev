@@ -212,12 +212,13 @@
 })();
 
 // Keep both commands selectable even when clipboard access is unavailable.
-for (const option of document.querySelectorAll("#install .install-option")) {
-  const command = option.querySelector(".install-command code");
+for (const option of document.querySelectorAll("#install .install-option, [data-copy]")) {
+  const command = option.querySelector(".install-command code, pre code, blockquote");
   const button = option.querySelector("button");
   const status = option.querySelector('[role="status"]');
+  const noun = option.dataset.copy ?? "Command";
   button.addEventListener("click", async () => {
-    for (const message of document.querySelectorAll('#install [role="status"]')) {
+    for (const message of document.querySelectorAll('#install [role="status"], [data-copy] [role="status"]')) {
       message.textContent = "";
     }
     try {
@@ -227,9 +228,21 @@ for (const option of document.querySelectorAll("#install .install-option")) {
       const selection = window.getSelection();
       selection?.selectAllChildren(command);
       status.textContent = selection?.toString() === command.textContent
-        ? "Command selected. Copy it manually."
-        : "Select and copy the command manually.";
+        ? `${noun} selected. Copy it manually.`
+        : `Select and copy the ${noun.toLowerCase()} manually.`;
     }
   });
   button.hidden = false;
 }
+
+function revealDisclosure(hash) {
+  const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+  const disclosure = target?.closest("details");
+  if (disclosure) disclosure.open = true;
+  return disclosure;
+}
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener("click", () => revealDisclosure(link.hash));
+}
+window.addEventListener("hashchange", () => revealDisclosure(location.hash));
+revealDisclosure(location.hash);

@@ -19,10 +19,10 @@ block
 The release decision for this invented migration. The checkpoint is still stale. A person still decides. No tool merges or deploys.
 
 skill
-The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
+The agent instructions for the six CodeByBen jobs. Older per-tool skill addresses point to the current skill.
 
 plugin
-The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
+The installable package that adds one CodeByBen skill with six jobs. Choose an install method at /plugin.
 
 directory
 /docs lists samples, instructions, repositories and demo limits. Use /guide for local checks and /skills for agent instructions.
