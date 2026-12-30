@@ -1976,3 +1976,111 @@ describe("Dot FINAL HOLD consolidated fixes", () => {
     }
   });
 });
+
+describe("advisory fact guard in the wrapper", () => {
+  function withDrafts(before, after, fn) {
+    const root = makeTempRoot("ai-slop-lint-guard-");
+    const snapshot = ".cache/ai-slop-lint/against/README.md";
+    const originalOut = process.stdout.write.bind(process.stdout);
+    const originalErr = process.stderr.write.bind(process.stderr);
+    try {
+      writeFileSync(join(root, "README.md"), after);
+      mkdirSync(join(root, ".cache", "ai-slop-lint", "against"), { recursive: true });
+      writeFileSync(join(root, snapshot), before);
+      fn((extra = [], binary = acquireSessionBinary().binaryPath) => {
+        let output = "";
+        const capture = (chunk) => {
+          output += chunk;
+          return true;
+        };
+        process.stdout.write = capture;
+        process.stderr.write = capture;
+        try {
+          const status = runProseCheck(["check", "README.md", "--against", snapshot, ...extra], {
+            binary,
+            root,
+          });
+          return { status, output };
+        } finally {
+          process.stdout.write = originalOut;
+          process.stderr.write = originalErr;
+        }
+      }, root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+  const draft = (name) => readFileSync(join(fixtures, name), "utf8");
+
+  test("flags known upstream gaps with exit 0 and unchanged counts", () => {
+    ensureBuilt();
+    const cases = [
+      ["negation-swap-old.md", "negation-swap-new.md", 0, /swapped negation x1/, "cache"],
+      ["duplicate-number-old.md", "duplicate-number-new.md", 0, /lost duplicate number x1/, "18"],
+      ["contrast-unchanged.md", "contrast-unchanged.md", 1, /one-sided contrast/, "platform"],
+    ];
+    for (const [before, after, changed, expected, leak] of cases) {
+      withDrafts(draft(before), draft(after), (run) => {
+        const text = run();
+        assert.equal(text.status, 0);
+        assert.match(text.output, /^prose-check README\.md: 0 introduced/);
+        assert.match(text.output, expected);
+        const json = run(["--json"]);
+        assert.equal(json.status, 0);
+        const payload = JSON.parse(json.output);
+        assert.equal(payload.advisory, true);
+        assert.equal(payload.droppedCount, 0);
+        assert.equal(payload.changedCount, changed);
+        assert.equal(payload.factGuard.contrastExemption, changed === 1);
+        assert.equal(payload.factGuard.findingCount, changed === 1 ? 0 : 1);
+        assert.deepEqual(payload.lines, text.output.trimEnd().split("\n"));
+        assert.equal((text.output + json.output).includes(leak), false);
+      });
+    }
+  });
+
+  test("keeps real drops and additions in the existing counts", () => {
+    ensureBuilt();
+    withDrafts(
+      "Keep 18 ms and 18 ms. Wait 40 ms. The process is ready.\n",
+      "Keep 18 ms. Wait. The process is not ready.\n",
+      (run) => {
+        const payload = JSON.parse(run(["--json"]).output);
+        assert.equal(payload.droppedCount, 1);
+        assert.equal(payload.changedCount, 1);
+        assert.deepEqual(payload.factGuard, {
+          findingCount: 1,
+          lostDuplicates: { number: 1, url: 0, code: 0 },
+          swappedNegations: 0,
+          contrastExemption: false,
+        });
+      },
+    );
+    const contrast = draft("contrast-unchanged.md");
+    withDrafts(contrast, `${contrast}\nThe process is not ready.\n`, (run) => {
+      const payload = JSON.parse(run(["--json"]).output);
+      assert.equal(payload.changedCount, 1);
+      assert.equal(payload.factGuard.contrastExemption, false);
+    });
+  });
+
+  test("emits no guard output when the check fails closed", () => {
+    ensureBuilt();
+    withDrafts(`${"1 1 ".repeat(MAX_PROSE_BYTES / 4)}1`, "1\n", (run) => {
+      const result = run(["--json"]);
+      assert.equal(result.status, 2);
+      assert.deepEqual(JSON.parse(result.output), {
+        failed: true,
+        reason: "input exceeds size cap",
+        advisory: false,
+      });
+    });
+    withDrafts("Keep 5 and 5.\n", "Keep 5.\n", (run, root) => {
+      const broken = writeFakeBin(root, "broken", 'process.stdout.write("{}"); process.exit(0);');
+      const result = run(["--json"], broken);
+      assert.equal(result.status, 2);
+      assert.equal(result.output.includes("factGuard"), false);
+      assert.equal(result.output.includes("fact guard"), false);
+    });
+  });
+});

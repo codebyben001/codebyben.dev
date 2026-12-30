@@ -1034,7 +1034,7 @@ write(
     "/plugin",
     `<header class="hero-block work"><p class="kicker">Install</p><h1>Install the CodeByBen review skill.</h1><p class="lede">CodeByBen adds one skill with six jobs. Choose one install method. For implementing work, <a href="https://factory.codebyben.dev/">open Factory</a> instead.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
 <code>claude plugin install codebyben-skills@codebyben</code></pre></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
-<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Skills CLI</h2><p>With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:</p><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben</code></pre><p>Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.</p><details class="more"><summary>Earlier pinned installs</summary><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben</code>
+<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Skills CLI</h2><p>With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:</p><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben</code></pre><p>Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.</p><details class="more"><summary>Earlier pinned installs</summary><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben</code>
 <code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.1 --skill codebyben</code>
 <code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben</code></pre></details><p>Manual: <a href="/codebyben.zip">Download portable 2.0.0</a> and import the <code>codebyben/</code> folder using your host’s local skill instructions.</p></section><section class="story"><h2>Version and permissions</h2><p>Marketplace and portable installs remain on 2.0.0. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.</p><p>Use only authorized local inputs. CodeByBen follows your host’s permissions and reports gaps in access. Paste a diff only when workspace reads are denied. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),
@@ -1153,10 +1153,10 @@ block
 The release decision for this invented migration. The checkpoint is still stale. A person still decides. No tool merges or deploys.
 
 skill
-The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
+The agent instructions for the six CodeByBen jobs. Older per-tool skill addresses point to the current skill.
 
 plugin
-The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
+The installable package that adds one CodeByBen skill with six jobs. Choose an install method at /plugin.
 
 directory
 /docs lists samples, instructions, repositories and demo limits. Use /guide for local checks and /skills for agent instructions.

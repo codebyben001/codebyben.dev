@@ -1083,7 +1083,7 @@ test.describe("catalog layout", () => {
           "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
         );
         await expect(page.locator("#other")).toContainText(
-          "Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
+          "Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
         );
         const earlier = page.locator("#other details");
         await expect(earlier.locator("pre")).toBeHidden();
