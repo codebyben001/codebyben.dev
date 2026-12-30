@@ -377,6 +377,13 @@ test("the static kit page retains hosted installation, request links and trial e
   assert.ok(readme.includes("Make checkout reliable."));
   const example = page.match(/<section id="example"[\s\S]*?<\/section>/)?.[0];
   assert.ok(example?.includes(`<blockquote>${request}</blockquote>`));
+  assert.match(
+    example.split("<blockquote>")[0],
+    /Enable the project instruction under “Use Factory by default”, or select the local Factory skill for this request\./,
+  );
+  const starterGuide = read("examples/factory-onboarding/README.md").toString();
+  const starterIntro = starterGuide.split(`> ${request}`)[0];
+  assert.match(starterIntro, /Enable the \[project instruction or select the local Factory skill\]/);
   assert.doesNotMatch(
     example,
     /Use codebyben-factory|find the cause|spawn|wait for|stop before release/i,

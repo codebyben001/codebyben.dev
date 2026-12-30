@@ -10,7 +10,7 @@ Copy only the [pristine starter](round2/synthetic-starter) into a fresh project 
 npx skills add codebyben.dev
 ```
 
-Ask your own agent:
+Enable the [project instruction or select the local Factory skill](../../product/factory/README.md#try-it-in-one-project). Then ask your agent:
 
 > Make team onboarding self-serve.
 
