@@ -423,7 +423,10 @@ function repo(name, title, docs) {
         name === "codebyben.dev" && path.startsWith("skills/")
           ? siteSkillBlob(path)
           : blob(name, path),
-      label: path,
+      label:
+        name === "factory" && path.startsWith("skills/")
+          ? `${path} (legacy compatibility guide)`
+          : path,
     })),
   };
 }
@@ -540,10 +543,17 @@ export function pluginManifest(origin = siteOrigin()) {
   };
 }
 
+export const FACTORY_INSTALL = "npx skills add codebyben.dev";
+const FACTORY_SITE = "https://factory.codebyben.dev/";
+
 export function legacyPointer(name, origin = siteOrigin()) {
   const alias = aliasByName(name);
   if (!alias) throw new Error(`Unknown historical alias ${name}`);
   const current = siteUrl(activeSkillHref(), origin);
+  const separate =
+    alias.name === "factory"
+      ? `\nThe separate Factory kit for implementing changes is at ${FACTORY_SITE}\n`
+      : "";
   return `# Legacy migration pointer: ${alias.name}
 
 This path is a historical alias. It is not a current skill and it has no runnable instructions.
@@ -551,7 +561,7 @@ This path is a historical alias. It is not a current skill and it has no runnabl
 Job: ${alias.job}
 
 Open the current CodeByBen skill at ${current}
-
+${separate}
 Historical source: ${alias.github}
 
 Moving branch files removed after the v1 pin cannot be redirected by this site.
@@ -565,7 +575,7 @@ export function llmsText(origin = siteOrigin()) {
   const jobs = TASKS.map((task) => `- ${task.label}: ${task.request}`).join("\n");
   const aliases = HISTORICAL_ALIASES.map(
     (item) =>
-      `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}. Source: ${item.github}`,
+      `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}.${item.name === "factory" ? ` The separate Factory kit is at ${FACTORY_SITE}.` : ""} Source: ${item.github}`,
   ).join("\n");
   const samples = ORIGINAL_SITEMAP_PATHS.map(
     (path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`,
@@ -601,7 +611,10 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 Factory is the separate implementation workflow with three Markdown skills for making a change, requesting an independent review and handing off work. The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback). See the Factory installation guide for explicit versioned scopes; the default does not automatically upgrade.
 
+Install the default from your project directory with Node.js 22.20.0 or newer: \`${FACTORY_INSTALL}\`
+
 - https://factory.codebyben.dev/
+- https://factory.codebyben.dev/#install
 
 ## Samples
 
@@ -796,7 +809,10 @@ export function checkInventory(input) {
   if (!input.llms.includes(siteUrl(activeSkillHref()))) {
     failures.push("agent index omitted the current skill");
   }
-  if (input.llms.includes("git clone ") || input.llms.includes("npx ")) {
+  if (
+    input.llms.includes("git clone ") ||
+    input.llms.replace(`\`${FACTORY_INSTALL}\``, "").includes("npx ")
+  ) {
     failures.push("agent index still asks to clone or install with npx");
   }
   const removedMain = HISTORICAL_ALIASES.map(

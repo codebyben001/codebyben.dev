@@ -1036,10 +1036,50 @@ test.describe("catalog layout", () => {
     expect(llms).toContain(
       "The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback).",
     );
-    expect(llms).not.toContain("npx ");
+    expect(llms.match(/npx [^`\n]*/g)).toEqual(["npx skills add codebyben.dev"]);
     expect(llms).not.toContain("Maintainer notes");
     expect(llms).toContain("default 0.1.0-preview.19");
     expect(llms).not.toContain("Factory is a separate download");
+  });
+
+  test("Factory entry points separate the current kit from legacy aliases", async ({ page }) => {
+    for (const [width, colorScheme] of [
+      [320, "light"],
+      [1280, "dark"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      const accessible = async (...selectors: string[]) => {
+        const builder = selectors.reduce((axe, s) => axe.include(s), new AxeBuilder({ page }));
+        const { violations } = await builder.analyze();
+        expect(violations, JSON.stringify(violations)).toEqual([]);
+      };
+      await page.goto("/docs");
+      await page.getByLabel("Search the directory").fill("factory");
+      for (const scope of ["#job-verify", "#aliases"]) {
+        const link = page
+          .locator(scope)
+          .getByRole("link", { name: "Factory for implementing changes" });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute("href", "https://factory.codebyben.dev/");
+      }
+      const repo = page.locator("#repo-factory");
+      await expect(repo.getByRole("link", { name: "Factory install guide" })).toHaveAttribute(
+        "href",
+        "https://factory.codebyben.dev/#install",
+      );
+      await expect(repo.getByRole("link", { name: /legacy compatibility guide/ })).toHaveCount(2);
+      await documentFits(page);
+      await accessible("#job-verify", "#aliases", "#repo-factory");
+      await page.goto("/factory-kit");
+      const later = page.getByText("Installed previews · preview.20 and .21", { exact: true });
+      await later.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText(/same-harness cooperation/)).toBeVisible();
+      await expect(page.getByText(/fresh-session resume did not run/)).toBeVisible();
+      await documentFits(page);
+      await accessible("#evidence");
+    }
   });
 
   test("portable archive extracts the skill", async ({ request }) => {

@@ -581,7 +581,10 @@ function directoryPage() {
     const aliases = HISTORICAL_ALIASES.filter((item) => item.task === task.id)
       .map((item) => item.name)
       .join(", ");
-    return `<article id="job-${task.id}" data-directory-item><h3>${esc(task.label)}</h3><p>${esc(task.request)}</p><p class="note">Historical aliases: ${esc(aliases)}</p></article>`;
+    const separate = aliases.split(", ").includes("factory")
+      ? `. The old factory alias is unrelated to <a href="https://factory.codebyben.dev/">Factory for implementing changes</a>.`
+      : "";
+    return `<article id="job-${task.id}" data-directory-item><h3>${esc(task.label)}</h3><p>${esc(task.request)}</p><p class="note">Historical aliases: ${esc(aliases)}${separate}</p></article>`;
   }).join("");
   const entry = HISTORICAL_ALIASES.filter((item) => item.task === "entry")
     .map((item) => item.name)
@@ -603,8 +606,12 @@ function directoryPage() {
     const docs = item.docs
       .map((doc) => `<li><a href="${doc.href}">${esc(doc.label)}</a></li>`)
       .join("");
+    const install =
+      item.name === "factory"
+        ? `<p>Install the current skills from the <a href="https://factory.codebyben.dev/#install">Factory install guide</a>. This repository holds the guide and legacy compatibility files.</p>`
+        : "";
     const docList = docs ? `<p>Public docs and skills</p><ul class="lessons">${docs}</ul>` : "";
-    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p>${docList}</article>`;
+    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p>${install}${docList}</article>`;
   }).join("");
   const pages = SITEMAP_PATHS.map((path) => {
     const label = path === "/" ? "Release path home" : path;
@@ -612,7 +619,7 @@ function directoryPage() {
   }).join("");
   const aliases = HISTORICAL_ALIASES.map(
     (item) =>
-      `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
+      `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. ${item.name === "factory" ? 'Current kit: <a href="https://factory.codebyben.dev/">Factory for implementing changes</a>. ' : ""}<a href="${item.github}">Pinned source</a></li>`,
   ).join("");
   return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section>`;
 }

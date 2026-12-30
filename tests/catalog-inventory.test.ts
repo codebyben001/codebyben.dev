@@ -183,7 +183,7 @@ describe("catalog inventory", () => {
     );
     expect(page).not.toContain("proposed until verified");
     expect(load().llms).not.toContain("git clone ");
-    expect(load().llms).not.toContain("npx ");
+    expect(load().llms.match(/npx [^`\n]*/g)).toEqual(["npx skills add codebyben.dev"]);
     expect(load().skillsHtml).toContain("/skills/codebyben/SKILL.md");
     expect(load().skillsHtml).not.toContain("/skills/start/SKILL.md");
     expect(existsSync("catalog/public/skills/codebyben/references/review.md")).toBe(true);

@@ -31,7 +31,10 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 Factory is the separate implementation workflow with three Markdown skills for making a change, requesting an independent review and handing off work. The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback). See the Factory installation guide for explicit versioned scopes; the default does not automatically upgrade.
 
+Install the default from your project directory with Node.js 22.20.0 or newer: `npx skills add codebyben.dev`
+
 - https://factory.codebyben.dev/
+- https://factory.codebyben.dev/#install
 
 ## Samples
 
@@ -95,7 +98,7 @@ These 18 paths stay reachable as legacy migration pointers. They are outside act
 - https://codebyben.dev/skills/setup/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/setup/SKILL.md
 - https://codebyben.dev/skills/next/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/next/SKILL.md
 - https://codebyben.dev/skills/release-path/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/release-path/SKILL.md
-- https://codebyben.dev/skills/factory/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/factory/SKILL.md
+- https://codebyben.dev/skills/factory/SKILL.md — historical alias for Verify. The separate Factory kit is at https://factory.codebyben.dev/. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/factory/SKILL.md
 - https://codebyben.dev/skills/ctxpack/SKILL.md — historical alias for Review. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/ctxpack/SKILL.md
 - https://codebyben.dev/skills/runcard/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/runcard/SKILL.md
 - https://codebyben.dev/skills/baton/SKILL.md — historical alias for Resume. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/baton/SKILL.md

@@ -63,6 +63,7 @@ export function pluginManifest(origin?: string): {
   start: string;
   skills: { name: string; url: string }[];
 };
+export const FACTORY_INSTALL: string;
 export function legacyPointer(name: string, origin?: string): string;
 export function llmsText(origin?: string): string;
 export function checkInventory(input: {
