@@ -9,6 +9,7 @@ import sys
 import zipfile
 
 PINS = {
+    "2.1.0-preview.1": "d959f955e94e3d4e4a14082df6698cb21a5c6a1c9302275c729bbca2223ca0e3",
     "2.0.0": "a015d1ea28c387abc0626ec9234d15ad4f106a408f43284174ad18fb7d0483af",
     "2.0.1": "75df97c1a381e5f48ab2383f35b8acd4ac1c4090383908e145d93fe5c9456814",
 }
@@ -142,7 +143,8 @@ def verify(root):
         manifest = json.loads(raw)
         files = manifest["files"]
         require(manifest["product"] == "codebyben-review" and manifest["version"] == version, "Review scope mismatch")
-        require(set(files) == FILES, "Review payload member set mismatch")
+        expected_files = FILES | ({"assets/notes-v2.schema.json"} if version == "2.1.0-preview.1" else set())
+        require(set(files) == expected_files, "Review payload member set mismatch")
         require(sha(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()) == manifest["payloadTreeSha256"], "Review payload tree mismatch")
         portable = read(root, scope + "codebyben.zip")
         flat = read(root, scope + "artifacts/codebyben.zip")

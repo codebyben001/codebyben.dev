@@ -47,7 +47,7 @@ function fixture(t) {
 test("immutable scoped source/transport and stable active files verify without a write", () => {
   assert.match(check(root), /Review scopes and stable distribution verified/);
   const items = SITE_FILES.filter((item) => item.file.startsWith("review/versions/"));
-  assert.equal(items.length, 8);
+  assert.equal(items.length, 12);
   assert.ok(items.every((item) => item.directory === false));
   assert.ok(DIRECTORY_FILES.every((item) => !item.file.startsWith("review/versions/")));
 });
@@ -152,4 +152,29 @@ test("normal catalog generation invokes the read-only gate before writes and aft
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Review flat archive mismatch/);
   assert.equal(readFileSync(sentinel, "utf8"), "before any generation");
+});
+
+test("preview only adds the pinned v2 notes schema, with independent refusal on changed transport", (t) => {
+  const temp = fixture(t);
+  const preview = join(scope, "2.1.0-preview.1");
+  const old = JSON.parse(readFileSync(join(root, scope, "2.0.1/manifest.json")));
+  const fresh = JSON.parse(readFileSync(join(root, preview, "manifest.json")));
+  assert.equal(Object.keys(old.files).length, 23);
+  assert.equal(Object.keys(fresh.files).length, 24);
+  assert.deepEqual(
+    Object.keys(fresh.files)
+      .filter((name) => fresh.files[name] !== old.files[name])
+      .sort(),
+    ["assets/notes-v2.schema.json", "assets/review.html", "references/visual.md"],
+  );
+  assert.equal(
+    fresh.files["assets/notes-v2.schema.json"],
+    "6e169483f14a1a0bbb10387a43cb1ba4ef3eab7ca4aa7463981832c74996922d",
+  );
+  const flat = join(temp, preview, "artifacts/codebyben.zip");
+  const bytes = readFileSync(flat);
+  writeFileSync(flat, Buffer.concat([bytes, Buffer.from("changed")]));
+  assert.throws(() => check(temp), /Review flat archive mismatch/);
+  writeFileSync(flat, bytes);
+  assert.match(check(temp), /verified/);
 });
