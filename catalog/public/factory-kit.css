@@ -358,6 +358,137 @@ footer .wrap { padding-block: 1.75rem }
   .rails { opacity: .8 }
 }
 
+.skill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  min-height: 2.75rem;
+  margin-top: .35rem;
+  font-size: 1rem;
+}
+.skill-link span { color: var(--accent) }
+#factory-activation, #factory-select, #later-observations { scroll-margin-top: 6rem }
+.first-run h3, .checkpoint-steps h3 {
+  margin: 0 0 .45rem;
+  font: 650 1.2rem/1.3 "Instrument Sans", system-ui, sans-serif;
+  letter-spacing: -.012em;
+}
+.first-run h3 { margin-top: 2.4rem }
+.first-run .goal { margin-block: 1.3rem 1.1rem }
+.first-run blockquote { margin-bottom: 0 }
+.copyable { margin-block: .9rem }
+.copyable:not(.goal) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+}
+.copyable pre { margin: 0; padding: .85rem 1rem; background: none }
+.copyable pre code { font-size: .9rem; line-height: 1.6; color: var(--ink); overflow-wrap: break-word }
+.copy-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem 1rem;
+  font-size: 1rem;
+}
+.copyable:not(.goal) .copy-tools { display: contents }
+.copyable:not(.goal) button { margin: .4rem .4rem .4rem 0 }
+.copyable:not(.goal) [role="status"] { grid-column: 1 / -1; padding-inline: 1rem }
+.copyable:not(.goal) [role="status"]:not(:empty) { padding-bottom: .7rem }
+.goal .copy-tools:has(button:not([hidden])) { margin-top: .9rem; padding-left: calc(1.45rem + .2rem) }
+.copy-tools button {
+  min-height: 2.75rem;
+  padding: .45rem .8rem;
+  border: 1px solid var(--night);
+  border-radius: .35rem;
+  background: var(--gold);
+  color: var(--night);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.copy-tools button:hover { background: #ffcf77 }
+.goal .copy-tools button { background: transparent; border-color: var(--soft); color: var(--ink) }
+.goal .copy-tools button:hover { background: var(--sheet); border-color: var(--accent); color: var(--accent) }
+.copy-tools button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+.copy-tools [role="status"] { font-size: .95rem; color: var(--soft) }
+.first-run-checks { margin-top: .8rem; border-bottom: 1px solid var(--rule) }
+.first-run-checks div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: .2rem 1.25rem;
+  padding-block: .85rem;
+  border-top: 1px solid var(--rule);
+}
+.first-run-checks dt { width: auto }
+.first-run-checks dd { color: var(--soft); max-width: 52ch }
+.first-run .first-run-note { margin-top: .8rem; font-size: .95rem }
+.checkpoint-steps { list-style: none; padding: 0; counter-reset: step }
+.checkpoint-steps > li {
+  counter-increment: step;
+  position: relative;
+  margin: 0;
+  padding: 0 0 2.4rem 3.4rem;
+}
+.checkpoint-steps > li:last-child { padding-bottom: 0 }
+.checkpoint-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -.2rem;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font: 400 .95rem/1 var(--mono);
+}
+.checkpoint-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: 2.4rem;
+  bottom: .7rem;
+  border-left: 1px solid var(--rule);
+}
+.checkpoint-steps p { font-size: 1.04rem }
+.checkpoint-steps p code { color: var(--ink); font-size: .9em }
+.checkpoint-steps .checkpoint-path {
+  max-width: none;
+  margin-block: .7rem;
+  padding-block: .75rem;
+  border-block: 1px solid var(--rule);
+}
+.checkpoint-steps .checkpoint-path code { color: var(--accent); font-size: .95rem }
+@media (max-width: 58rem) {
+  .copyable[data-copy="Request"]:not(.goal) { grid-template-columns: minmax(0, 1fr) }
+  .copyable[data-copy="Request"]:not(.goal) .copy-tools { display: flex; padding-inline: .75rem }
+  .copyable[data-copy="Request"]:not(.goal) .copy-tools:has(button:not([hidden])) { padding-bottom: .6rem }
+  .copyable[data-copy="Request"]:not(.goal) :is(button, [role="status"]) { margin: 0 }
+  .copyable[data-copy="Request"]:not(.goal) [role="status"] { padding: 0 }
+}
+@media (max-width: 46rem) {
+  .first-run h3 { margin-top: 2rem }
+  .first-run-checks div { grid-template-columns: minmax(0, 1fr) }
+  .goal .copy-tools:has(button:not([hidden])) { padding-left: calc(1rem + .2rem) }
+  .copyable pre { padding-inline: .75rem }
+  .copyable:not(.goal) [role="status"] { padding-inline: .75rem }
+  .checkpoint-steps > li { padding: 0 0 2.2rem }
+  .checkpoint-steps h3 { display: flex; align-items: center; min-height: 1.9rem; padding-left: 2.6rem; margin-bottom: .6rem }
+  .checkpoint-steps > li::before { width: 1.9rem; height: 1.9rem; top: 0; font-size: .88rem }
+  .checkpoint-steps > li:not(:last-child)::after { display: none }
+  .checkpoint-steps .checkpoint-path code { font-size: .86rem }
+}
+@media (forced-colors: active) {
+  .copy-tools button { border: 2px solid ButtonText }
+}
+
 /* One scroll story; the artwork follows native document position. */
 .factory-line {
   --line-anchor: 5rem;

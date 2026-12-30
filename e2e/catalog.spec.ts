@@ -414,6 +414,98 @@ test.describe("catalog layout", () => {
     }
   });
 
+  test("Factory first-run help opens setup details and copies the checkpoint steps", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    for (const [width, colorScheme] of [
+      [390, "dark"],
+      [1280, "light"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/factory-kit");
+      const example = page.locator("#example");
+      const setup = page.getByRole("region", { name: "Save a checkpoint." });
+      for (const [name, id] of [
+        ["Use Factory by default", "factory-default"],
+        ["select the local Factory skill", "factory-select"],
+      ]) {
+        const target = page.locator(`#${id}`);
+        await expect(target).toBeHidden();
+        await example.getByRole("link", { name }).press("Enter");
+        await expect(target).toBeInViewport();
+        await target.evaluate((node) => node.closest("details")!.removeAttribute("open"));
+        await example.getByRole("link", { name }).click();
+        await expect(target).toBeVisible();
+      }
+      await page.getByRole("link", { name: "Set up checkpoints" }).click();
+      await expect(page).toHaveURL(/#checkpoints$/);
+      await expect(setup.getByRole("heading", { level: 2 })).toBeInViewport();
+      await expect(setup.getByRole("heading", { level: 3 })).toHaveText([
+        "Keep checkpoints out of Git",
+        "Ask for a save",
+        "Check the saved file",
+      ]);
+      for (const [name, text] of [
+        ["Copy goal", "Make team onboarding self-serve."],
+        ["Copy .gitignore line", ".codebyben/"],
+        [
+          "Copy checkpoint save request",
+          "Use codebyben-checkpoint to save a local checkpoint for this group under .codebyben/. I approve that location.",
+        ],
+      ]) {
+        const button = page.getByRole("button", { name, exact: true });
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await button.press("Enter");
+        await expect(page.getByRole("status").filter({ hasText: "Copied." })).toHaveCount(1);
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+      }
+      await documentFits(page);
+      const { violations } = await new AxeBuilder({ page })
+        .include(".skills")
+        .include("#example")
+        .include("#checkpoints")
+        .analyze();
+      expect(violations, JSON.stringify(violations)).toEqual([]);
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }),
+      );
+      await setup.getByRole("button", { name: "Copy .gitignore line" }).click();
+      await expect(setup.getByText("Line selected. Copy it manually.")).toBeVisible();
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(".codebyben/");
+      await setup.getByRole("link", { name: "later observations" }).click();
+      await expect(page.getByText(/Checkpoint integrity remains on HOLD, and/)).toBeVisible();
+    }
+  });
+
+  test("Factory checkpoint setup stays readable without JavaScript", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 720 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/factory-kit");
+      await page.getByRole("link", { name: "Set up checkpoints" }).click();
+      const setup = page.locator("#checkpoints");
+      await expect(setup.locator("pre").first()).toBeInViewport();
+      await expect(setup.locator("pre")).toHaveCount(2);
+      await expect(page.locator("[data-copy] button:visible")).toHaveCount(0);
+      await commandsStayIntact(page);
+      await documentFits(page);
+      await page.locator("#example").getByRole("link", { name: "Use Factory by default" }).click();
+      await expect(page.locator("#factory-default")).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("Factory explains the invitation choice by keyboard without relying on the artwork", async ({
     page,
   }) => {
@@ -991,7 +1083,7 @@ test.describe("catalog layout", () => {
           "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
         );
         await expect(page.locator("#other")).toContainText(
-          "Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
+          "Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
         );
         const earlier = page.locator("#other details");
         await expect(earlier.locator("pre")).toBeHidden();
