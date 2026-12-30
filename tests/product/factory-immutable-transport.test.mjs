@@ -37,17 +37,17 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "1702243bd555f459b6bfb6a4d188af5bdb27ef1e06a0640ed906c83d9430e10f",
+    "67040f3d969a6bd19e45de0f6c65a1d51e3ba31bdd080f2b0a7763e0254395d4",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "86cee609dab84716354c9f2175d845d6820f4df046184ab44f329219cd100bc2",
+    "7c5e2cd8189486fb395c3c865a8a74361c905f705c92eafd2ae684108dc3ed16",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:cc3275cdac28c51aba24a20080d493ec7cdfcba07f040d9a3b12c74ef61067d4",
-      "sha256:274e75c267c044bcf18f51b79bdfe3554c9b8bcb52030786a34b5380be0b0284",
+      "sha256:b8fdf17415497645c95173bed9cd890663a4ffeb4c40870a1160cfb037a6fc73",
+      "sha256:d0f8e3dfe4af3bc83634ee6a42c661680f747ed44b93bccc8317576ab719d39e",
       "sha256:99429e9873d120ff98cdf4fb141c26743559c808410af403fe7f0362153bf338",
     ],
   );

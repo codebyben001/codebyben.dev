@@ -93,6 +93,16 @@ test("an existing project ignore rule satisfies the check", (t) => {
   p.ok(p.publish());
 });
 
+test("a later ignore file is private and CDPATH cannot redirect a save", (t) => {
+  const p = project(t);
+  p.ok("(umask 077 && mkdir -p .codebyben/factory)");
+  p.ok(`umask 022; ${storage.match(/`(\(umask 077 && echo [^`]+)`/)[1]}`);
+  assert.equal(p.mode(".codebyben/.gitignore"), 0o600);
+  p.ok(group);
+  p.ok(`mkdir -p decoy/${dir} && export CDPATH="$PWD/decoy" && ${p.publish()}`);
+  assert.deepEqual(p.list(), ["g1.json"]);
+});
+
 test("both guides document the same working setup and the manual step", (t) => {
   const documented = ["product/factory/README.md", "product/FACTORY.md"].map((file) => {
     const text = read(file);
@@ -100,6 +110,7 @@ test("both guides document the same working setup and the manual step", (t) => {
     assert.ok(
       text.includes("npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23"),
     );
+    assert.match(text, /^> I request that you save Factory checkpoints for change work/m);
     return blocks(text).find((block) => block.includes("mkdir .codebyben"));
   });
   assert.equal(documented[0], documented[1]);
@@ -110,19 +121,41 @@ test("both guides document the same working setup and the manual step", (t) => {
 
 test("the save rule, cadence and failure report are explicit and brief", () => {
   assert.match(storage, /1\. .*chat only.*plan-only.*do not save or offer/);
-  assert.match(storage, /2\. .*standing request.*`AGENTS\.md`, `CLAUDE\.md`.*create storage/);
+  assert.match(
+    storage,
+    /2\. .*change work covered by a standing request.*`AGENTS\.md`, `CLAUDE\.md`.*create storage/,
+  );
   assert.match(storage, /4\. Multi-step work with private, ignored storage.*save by default/);
-  assert.match(storage, /5\. .*offer once at the start.*only on approval/);
+  assert.match(storage, /2\. .*said yes to the offer/);
   assert.match(storage, /early checkpoint after planning and before the first edit.*milestone/);
   assert.match(storage, /Do not write custom storage scripts/);
   assert.match(storage, /requires local checkpoints.*use only this path/);
-  assert.match(storage, /You may create `\.codebyben\/\.gitignore`.*never edit the root/);
+  assert.match(storage, /3\. Read-only work, such as review.*stay in chat/);
+  assert.match(
+    storage,
+    /When saving, if `\.codebyben\/\.gitignore` is missing.*never edit the root/,
+  );
+  assert.match(storage, /Ignore a trailing `@`.*treat `\+` as unsafe/);
+  assert.match(storage, /leftover `\.tmp\.\*` draft unread/);
+  assert.match(storage, /`group` and `generation` match the path/);
+  assert.match(save, /cd \.\/\.codebyben\//);
   assert.doesNotMatch(storage, /Leave ignore rules untouched|directory handle/);
   assert.match(storage, /Reuse private storage the user/);
   assert.match(
     factory,
-    /\*\*Checkpoints\.\*\*.*chat only, plan-only.*`AGENTS\.md`.*save by default.*offer once.*early checkpoint.*milestone/,
+    /\*\*Checkpoints\.\*\*.*chat only, plan-only.*`AGENTS\.md`.*save by default.*ask the Start receipt question once.*keep working in chat.*only if the user says yes.*early checkpoint.*milestone.*storage guide/,
   );
+  const offer =
+    "“Save checkpoints in this project? Reply yes and I'll create a private, git-ignored .codebyben/ folder.”";
+  const start = factory.match(/^\*\*Start receipt .*$/m)[0];
+  const rule = storage.match(/^5\. .*$/m)[0];
+  for (const text of [start, rule]) {
+    assert.ok(text.includes(offer));
+    assert.match(text, /you must.*Keep working in chat meanwhile/);
+  }
+  assert.match(start, /If the user says yes, create storage and save/);
+  assert.match(factory, /^1\. .*after a yes to the checkpoint offer/m);
+  assert.match(storage, /macOS and Linux\. On Windows without a POSIX shell.*chat/);
   for (const text of [storage, main, factory]) assert.match(text, /`Checkpoint save failed:`/);
   assert.ok(storage.length < 5000, `storage guide is ${storage.length} characters`);
 });

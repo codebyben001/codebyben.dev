@@ -61,11 +61,11 @@ git ls-files -- .codebyben
 
 The first `git` command prints the path when Git ignores it. The second prints nothing when Git tracks nothing there. Your root `.gitignore` stays as it is, and an existing project ignore rule for `.codebyben/` works too.
 
-In preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to offer once and create it only if you agree. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving.
+In preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to ask once whether to save checkpoints and to create storage only if you say yes. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving. Status turns never save.
 
-To require local checkpoints for all Factory work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
+To require local checkpoints for change work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
 
-> I request that you save Factory checkpoints for work in this project. Local checkpoints are required at `.codebyben/factory/<group>/g<number>.json`. Save a valid generation before you stop or hand work to another agent.
+> I request that you save Factory checkpoints for change work in this project. Local checkpoints are required at `.codebyben/factory/<group>/g<number>.json`. Save a valid generation before you stop or hand work to another agent.
 
 **preview.19, preview.20 and preview.21 need the manual setup above.** Those versions tell the agent to leave ignore rules alone. Run the commands yourself, then ask for a save in your prompt and approve that folder. preview.21 also asks for file access that ordinary agent tools may lack, so it may still keep the handoff in chat.
 
