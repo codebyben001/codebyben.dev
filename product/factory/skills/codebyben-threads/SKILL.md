@@ -2,9 +2,13 @@
 name: codebyben-threads
 description: Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, parallel research, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.
 license: MIT
+metadata:
+  version: "0.1.0-preview.23"
 ---
 
 # Independent threads
+
+Factory 0.1.0-preview.23
 
 **Worker identity.** Copy the complete opaque handle returned by the host verbatim into the private ledger. Before a follow-up, resume or stop, require an exact match to the verified matching worker. If the handle is incomplete or does not match, make no call. After invalid-handle or not-found rejection, leave the follow-up pending until the dispatch guide verifies a correction.
 
@@ -17,4 +21,4 @@ license: MIT
 5. **Launch.** Immediately before any new launch, apply the capacity check and verify project binding as directed in the dispatch guide. For a permitted new worker, select a fresh context when available. If the schema offers `fork_turns` with `none`, set `fork_turns="none"` and supply the scoped brief. Call the exposed native launcher directly; use the actual schema, not a guessed command. If the launcher is absent, leave the task pending.
 6. **Collect.** Follow **Verify the return** in the dispatch guide immediately after launch, even for launch-only requests. For research or review, wait for findings and check the worker's terminal state within budget. Record findings separately from worker status. Use `complete` only when the host confirms terminal success for the matching worker. A message or wait notification alone is insufficient. If termination is unconfirmed, keep the last observed state or `unknown` and hold the slot until ownership is clear. Give the local label, actual operation, observed result, confirmed native name or group, context (fresh, inherited or unknown), status and next owner. With no call, state the specific restriction, missing operation or unresolved attempt. A separate session alone cannot prove a blind review.
 
-Keep real nonsecret IDs in the one private ledger. Show IDs only to the authorized user on request. For a requested save use `codebyben-checkpoint` or stay in chat if unavailable. If independence remains unverified, give a scoped handoff. Label self-review and leave the separate review pending. A person decides release.
+Keep real nonsecret IDs in the one private ledger. Show IDs only to the authorized user on request. For a save use `codebyben-checkpoint` or stay in chat if unavailable. If independence remains unverified, give a scoped handoff. Label self-review and leave the separate review pending. A person decides release.

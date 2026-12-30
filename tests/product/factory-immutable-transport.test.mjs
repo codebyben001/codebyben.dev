@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.21";
+const version = "0.1.0-preview.23";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -37,18 +37,18 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1",
+    "1702243bd555f459b6bfb6a4d188af5bdb27ef1e06a0640ed906c83d9430e10f",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "d323bb8f5d6a2c561ff5fb5a05dca653c75ab63e583d66097fe47ab0e7178c30",
+    "86cee609dab84716354c9f2175d845d6820f4df046184ab44f329219cd100bc2",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:3770fca17829ed0cc4de2d406a397afbce1d3ebf99ee600e10d7d1317cdc1ecf",
-      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
-      "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
+      "sha256:cc3275cdac28c51aba24a20080d493ec7cdfcba07f040d9a3b12c74ef61067d4",
+      "sha256:274e75c267c044bcf18f51b79bdfe3554c9b8bcb52030786a34b5380be0b0284",
+      "sha256:99429e9873d120ff98cdf4fb141c26743559c808410af403fe7f0362153bf338",
     ],
   );
   assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
@@ -183,7 +183,7 @@ test("preferred root promotion requires complete exact staged immutable and fall
   const missing = join(out, index.skills[0].url.slice(1));
   const legacy = join(out, ".well-known/skills/codebyben-factory/SKILL.md");
   const originalArtifact = read(index.skills[0].url.slice(1));
-  const originalLegacy = read(".well-known/skills/codebyben-factory/SKILL.md");
+  const originalLegacy = readFileSync("product/factory/skills/codebyben-factory/SKILL.md");
 
   // A promotion never stages or repairs artifacts or the fallback by itself.
   assert.throws(activate, /Factory export failed/);
@@ -284,6 +284,26 @@ test("preview.20 immutable descriptor and archives remain unchanged", () => {
   }
 });
 
+test("preview.21 immutable descriptor and archives remain unchanged", () => {
+  const historical = "versions/0.1.0-preview.21";
+  const descriptor = read(`${historical}/${indexPath}`);
+  assert.equal(sha(descriptor), "d323bb8f5d6a2c561ff5fb5a05dca653c75ab63e583d66097fe47ab0e7178c30");
+  const entries = JSON.parse(descriptor).skills;
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map(({ digest }) => digest),
+    [
+      "sha256:3770fca17829ed0cc4de2d406a397afbce1d3ebf99ee600e10d7d1317cdc1ecf",
+      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
+      "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
+    ],
+  );
+  for (const entry of entries) {
+    assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
+    assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
+  }
+});
+
 test("catalog rebuild verifies stable and all immutable transports without any repair", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-catalog-verifier-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
@@ -292,7 +312,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
       (file) =>
         file.startsWith("versions/") ||
         file.startsWith(".well-known/agent-skills/") ||
-        /^codebyben-factory-0\.1\.0-preview\.(19|20|21)\.zip$/.test(file),
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23)\.zip$/.test(file),
     )
     .concat([
       ".well-known/skills/index.json",
@@ -316,9 +336,11 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     archive,
     "codebyben-factory-0.1.0-preview.19.zip",
     "codebyben-factory-0.1.0-preview.20.zip",
+    "codebyben-factory-0.1.0-preview.21.zip",
     indexPath,
     ".well-known/skills/codebyben-checkpoint/references/storage.md",
     "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",
+    "versions/0.1.0-preview.21/artifacts/codebyben-checkpoint.zip",
     `${scope}/artifacts/codebyben-checkpoint.zip`,
   ]) {
     const location = join(out, file);

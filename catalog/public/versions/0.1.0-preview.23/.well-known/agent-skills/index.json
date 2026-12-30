@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "codebyben-checkpoint",
+      "description": "Save or resume a factory group, reconcile worker IDs after interruption, report status or hand work to another host. Use for task memory across sessions. Skip for unrelated personal memory.",
+      "type": "archive",
+      "url": "/versions/0.1.0-preview.23/artifacts/codebyben-checkpoint.zip",
+      "digest": "sha256:cc3275cdac28c51aba24a20080d493ec7cdfcba07f040d9a3b12c74ef61067d4"
+    },
+    {
+      "name": "codebyben-factory",
+      "description": "Fix bugs, implement features and improve software from a plain-language goal. Research or plan a change, derive regression checks or review grouped work for a Factory handoff. Skip informational questions and trivial mechanical edits.",
+      "type": "archive",
+      "url": "/versions/0.1.0-preview.23/artifacts/codebyben-factory.zip",
+      "digest": "sha256:274e75c267c044bcf18f51b79bdfe3554c9b8bcb52030786a34b5380be0b0284"
+    },
+    {
+      "name": "codebyben-threads",
+      "description": "Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, parallel research, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.",
+      "type": "archive",
+      "url": "/versions/0.1.0-preview.23/artifacts/codebyben-threads.zip",
+      "digest": "sha256:99429e9873d120ff98cdf4fb141c26743559c808410af403fe7f0362153bf338"
+    }
+  ]
+}

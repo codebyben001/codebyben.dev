@@ -36,6 +36,47 @@ npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21
 
 The [nine-file manifest](../examples/factory-onboarding/source-preview21-manifest.sha256) identifies this release. The root preview.19 and scoped preview.20 descriptors and files stay unchanged.
 
+### Optional preview.23
+
+This scoped preview makes checkpoint storage practical in a fresh Git repository. Earlier previews required an ignored path and forbade the agent from adding an ignore rule, and preview.21 required directory-handle-bound file access.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview23-manifest.sha256) identifies this release. Each installed skill names its version in front matter and under its title. The root preview.19 and scoped preview.20 and preview.21 descriptors and files stay unchanged.
+
+The storage contract in `skills/codebyben-checkpoint/references/storage.md`:
+
+- Chat only, plan-only and status requests never save. An explicit or standing request saves. Other multi-step work saves by default when private, ignored storage exists; when storage is missing the agent offers once.
+- Multi-step work saves an early checkpoint before the first edit and again at milestones.
+- Generations stay at `.codebyben/factory/<group>/g<number>.json`, ignored through `.codebyben/.gitignore` containing `*` or an existing project ignore rule. The agent may create that one ignore file.
+- Storage is owner-only, untracked and free of links. `mktemp` creates a draft and `ln` publishes it without overwriting.
+- Required local checkpoints are never replaced by a host note. A failed save is reported as `Checkpoint save failed:`.
+- The ledger format, statuses, Evidence gate and reconciliation are unchanged from preview.21.
+
+These ordinary shell checks guard against mistakes and other users. They give up preview.21's protection against a same-user process that swaps a file between check and use. `tests/product/factory-checkpoint-setup.test.mjs` runs the documented commands and checks the wording. It does not establish that a model follows preview.23.
+
+### Checkpoint setup in a fresh repository
+
+Checkpoints live at `.codebyben/factory/<group>/g<number>.json` in the project root, one new file per save. To prepare private, ignored storage in a fresh Git repository on macOS or Linux, run this once from the repository root:
+
+```sh
+(umask 077 && mkdir .codebyben && echo '*' > .codebyben/.gitignore && mkdir .codebyben/factory)
+git check-ignore .codebyben/factory/orders-1/g1.json
+git ls-files -- .codebyben
+```
+
+The first `git` command prints the path when Git ignores it. The second prints nothing when Git tracks nothing there. Your root `.gitignore` stays as it is, and an existing project ignore rule for `.codebyben/` works too.
+
+In preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to offer once and create it only if you agree. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving.
+
+To require local checkpoints for all Factory work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
+
+> I request that you save Factory checkpoints for work in this project. Local checkpoints are required at `.codebyben/factory/<group>/g<number>.json`. Save a valid generation before you stop or hand work to another agent.
+
+**preview.19, preview.20 and preview.21 need the manual setup above.** Those versions tell the agent to leave ignore rules alone. Run the commands yourself, then ask for a save in your prompt and approve that folder. preview.21 also asks for file access that ordinary agent tools may lack, so it may still keep the handoff in chat.
+
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
 ## Build and inspect

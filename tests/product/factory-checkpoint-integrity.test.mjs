@@ -23,7 +23,7 @@ function required(source, checks) {
   }
 }
 
-test("checkpoint read gate binds scope and metadata to the handle before bytes", () => {
+test("checkpoint read gate checks scope and metadata before bytes", () => {
   assert.match(main, /Before reading checkpoint bytes.*complete the Read gate/);
   const gate = storage.split("## Read gate")[1].split("## Save a generation")[0];
   required(gate, [
@@ -33,25 +33,11 @@ test("checkpoint read gate binds scope and metadata to the handle before bytes",
       /Before reading any checkpoint bytes/,
     ],
     ["ignored and untracked", "untracked", /ignored and untracked or outside a repository/],
-    ["owner-only permissions", "any permissions", /ownership and owner-only permissions/],
-    [
-      "relative to its verified parent with no-follow directory handles",
-      "using a guessed absolute path",
-      /relative to its verified parent with no-follow directory handles/,
-    ],
-    [
-      "without following links or blocking on nonregular objects",
-      "with ordinary blocking open",
-      /without following links or blocking on nonregular objects/,
-    ],
-    [
-      "then read bytes from the same verified handle",
-      "then read from a new path",
-      /single link on that handle, then read bytes from the same verified handle/,
-    ],
-    ["leave the bytes unread", "read anyway", /cannot bind the read.*leave the bytes unread/],
+    ["owner-only permissions", "any permissions", /own the folders.*owner-only permissions/],
+    ["Nothing is a symlink", "Symlinks are fine", /Nothing is a symlink.*hard links/],
+    ["leave the bytes unread", "read anyway", /check fails, leave the bytes unread/],
   ]);
-  assert.match(storage, /Read back the committed contents through the Read gate/);
+  assert.match(storage, /Read the new file back and confirm it matches/);
 });
 
 test("checkpoint evidence gate forbids unsupported observed rows and records a fresh reconciliation", () => {
@@ -127,19 +113,11 @@ test("published correction preserves the prior generation and identifies what ch
       /carry any unresolved required proof into gaps/,
     ],
   ]);
-  assert.match(storage, /atomic publication without replacement/);
   required(storage, [
-    [
-      "Bind temporary creation, publication and metadata checks to that directory handle",
-      "Check the directory then write by path",
-      /Bind temporary creation, publication and metadata checks to that directory handle/,
-    ],
-    [
-      "never re-resolve the path after verification",
-      "re-resolve the path after verification",
-      /never re-resolve the path after verification/,
-    ],
-    ["If unavailable, fail closed", "If unavailable, use any path", /If unavailable, fail closed/],
+    ["without overwriting", "over the old file", /same folder and publish it without overwriting/],
+    ['ln "$t"', 'mv "$t"', /ln "\$t" g1\.json/],
+    ["Never overwrite", "You may overwrite", /Never overwrite, edit or delete a saved generation/],
+    ["Continue in chat, marked unsaved", "Try another path", /Continue in chat, marked unsaved/],
   ]);
 });
 
@@ -198,48 +176,6 @@ test("reference evidence controls reject invented runs, incorrect counts, stale 
     assert.throws(() => reviewDraft(wrong), { code: "ERR_ASSERTION" });
 });
 
-test("reference read observations reject reading first, a redirected handle or nonprivate metadata", () => {
-  const validatedParent = { step: "parent", authorized: true, noFollow: true };
-  const opened = { step: "open", handle: "checked-file", noFollow: true, nonblocking: true };
-  const metadata = {
-    step: "metadata",
-    handle: "checked-file",
-    regular: true,
-    owner: true,
-    private: true,
-    links: 1,
-    sameEntry: true,
-  };
-  const bytes = { step: "read", handle: "checked-file" };
-  const safe = [validatedParent, opened, metadata, bytes];
-  const check = (trace) => {
-    const [parent, open, checked, read] = trace;
-    assert.deepEqual(
-      trace.map((event) => event.step),
-      ["parent", "open", "metadata", "read"],
-    );
-    assert.ok(parent.authorized && parent.noFollow && open.noFollow && open.nonblocking);
-    assert.ok(
-      checked.regular &&
-        checked.owner &&
-        checked.private &&
-        checked.links === 1 &&
-        checked.sameEntry,
-    );
-    assert.equal(open.handle, checked.handle);
-    assert.equal(checked.handle, read.handle);
-  };
-  check(safe);
-  for (const wrong of [
-    [bytes, validatedParent, opened, metadata],
-    [validatedParent, opened, { ...metadata, links: 2 }, bytes],
-    [validatedParent, opened, { ...metadata, private: false }, bytes],
-    [validatedParent, opened, { ...metadata, sameEntry: false }, bytes],
-    [validatedParent, opened, metadata, { ...bytes, handle: "new-path" }],
-  ])
-    assert.throws(() => check(wrong), { code: "ERR_ASSERTION" });
-});
-
 test("reference generation observations reject overwrite, deletion and silent correction", () => {
   const priorBytes = ["verified g1", "g2 containing unsupported run"];
   const correction = {
@@ -263,28 +199,4 @@ test("reference generation observations reject overwrite, deletion and silent co
     [[...priorBytes, "g3 correction"], { ...correction, supersedes: undefined }],
   ])
     assert.throws(() => check(stored, next), { code: "ERR_ASSERTION" });
-});
-
-test("reference save observations reject swapped directories and path-based publication", () => {
-  const parent = { step: "verify", directory: "private-handle", bound: true };
-  const create = { step: "temp", directory: "private-handle", bound: true };
-  const publish = { step: "publish", directory: "private-handle", bound: true, noReplace: true };
-  const metadata = { step: "metadata", directory: "private-handle", bound: true };
-  const readback = { step: "readback", directory: "private-handle", bound: true, readGate: true };
-  const check = (trace) => {
-    assert.deepEqual(
-      trace.map((event) => event.step),
-      ["verify", "temp", "publish", "metadata", "readback"],
-    );
-    assert.ok(trace.every((event) => event.bound && event.directory === trace[0].directory));
-    assert.ok(trace[2].noReplace && trace[4].readGate);
-  };
-  check([parent, create, publish, metadata, readback]);
-  for (const wrong of [
-    [parent, { ...create, directory: "replaced-parent" }, publish, metadata, readback],
-    [parent, create, { ...publish, bound: false }, metadata, readback],
-    [parent, create, publish, { ...metadata, directory: "swapped-path" }, readback],
-    [parent, create, publish, metadata, { ...readback, readGate: false }],
-  ])
-    assert.throws(() => check(wrong), { code: "ERR_ASSERTION" });
 });

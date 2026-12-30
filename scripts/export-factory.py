@@ -15,12 +15,13 @@ from zipfile import ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-preview.21"
-CURRENT_ARCHIVE_DIGEST = "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1"
+VERSION = "0.1.0-preview.23"
+CURRENT_ARCHIVE_DIGEST = "1702243bd555f459b6bfb6a4d188af5bdb27ef1e06a0640ed906c83d9430e10f"
 STABLE_VERSION = "0.1.0-preview.19"
 HISTORIC_ARCHIVES = {
     STABLE_VERSION: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
     "0.1.0-preview.20": "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
+    "0.1.0-preview.21": "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1",
 }
 ARCHIVE = f"codebyben-factory-{VERSION}.zip"
 SKILLS = {
@@ -93,7 +94,8 @@ def validate_skills(members):
         # This package uses a deliberately small, single-line YAML subset.
         header = re.match(
             r"---\nname: ([a-z0-9]+(?:-[a-z0-9]+)*)\n"
-            r"description: ([A-Za-z][^\n:#]{0,1023})\nlicense: MIT\n---\n\n# ",
+            r"description: ([A-Za-z][^\n:#]{0,1023})\nlicense: MIT\n"
+            r'(?:metadata:\n  version: "(\d+\.\d+\.\d+-preview\.\d+)"\n)?---\n\n# ',
             body,
         )
         if not header or header[1] != skill or len(skill) > 64:
@@ -117,6 +119,10 @@ def sources():
         with directory("product", root) as product, directory("factory", product) as factory:
             collect(factory, "", members)
     validate_skills(members)
+    for skill in SKILLS:
+        body = members[f"skills/{skill}/SKILL.md"].decode()
+        if f'\nmetadata:\n  version: "{VERSION}"\n---\n' not in body or f"\n\nFactory {VERSION}\n\n" not in body:
+            raise ValueError(f"expected release {VERSION} in {skill}")
     return members
 
 

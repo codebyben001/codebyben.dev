@@ -10,7 +10,7 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.21 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21`. Existing versioned preview.20 projects can keep their exact source.
+The short command installs preview.19. To install this preview.23 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23`. Existing versioned preview.20 and preview.21 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
@@ -47,7 +47,29 @@ For rendered UI changes, Factory asks the agent to inspect the actual result, re
 - “Give me a redacted JSON handoff for another session. Keep it in chat.”
 - “Resume group orders-1 from this handoff. Check for an existing reviewer first.”
 
-A label like `orders-1-t2-review` means the second task in the local orders group. A native thread needs separate confirmation from the host. A second look by the same agent is self-review. If a requested worker is unavailable, the agent should leave that review pending. Keep the handoff for a new session. Durable storage requires your request and safe local storage or a private host note.
+A label like `orders-1-t2-review` means the second task in the local orders group. A native thread needs separate confirmation from the host. A second look by the same agent is self-review. If a requested worker is unavailable, the agent should leave that review pending. Keep the handoff for a new session. Saved checkpoints are covered below.
+
+## Set up saved checkpoints
+
+Checkpoints live at `.codebyben/factory/<group>/g<number>.json` in the project root, one new file per save. To prepare private, ignored storage in a fresh Git repository on macOS or Linux, run this once from the repository root:
+
+```sh
+(umask 077 && mkdir .codebyben && echo '*' > .codebyben/.gitignore && mkdir .codebyben/factory)
+git check-ignore .codebyben/factory/orders-1/g1.json
+git ls-files -- .codebyben
+```
+
+The first `git` command prints the path when Git ignores it. The second prints nothing when Git tracks nothing there. Your root `.gitignore` stays as it is, and an existing project ignore rule for `.codebyben/` works too.
+
+In preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to offer once and create it only if you agree. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving.
+
+To require local checkpoints for all Factory work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
+
+> I request that you save Factory checkpoints for work in this project. Local checkpoints are required at `.codebyben/factory/<group>/g<number>.json`. Save a valid generation before you stop or hand work to another agent.
+
+**preview.19, preview.20 and preview.21 need the manual setup above.** Those versions tell the agent to leave ignore rules alone. Run the commands yourself, then ask for a save in your prompt and approve that folder. preview.21 also asks for file access that ordinary agent tools may lack, so it may still keep the handoff in chat.
+
+Check that the file exists at the reported path before you rely on it.
 
 Factory contains Markdown instructions. It runs inside your existing host, which may use a remote model. It adds no service, runtime or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
 
