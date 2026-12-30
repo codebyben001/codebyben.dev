@@ -430,7 +430,6 @@ function repo(name, title, docs) {
 
 export const OWNER_REPOS = [
   repo("codebyben.dev", "CodeByBen site", [
-    "AGENTS.md",
     "LICENSE",
     "plugins/codebyben-skills/plugin.json",
     ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
@@ -443,14 +442,13 @@ export const OWNER_REPOS = [
   ]),
   repo("ctxpack", "CtxPack", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
   repo("runcard", "runcard", [
-    "AGENTS.md",
     "docs/concepts.md",
     "docs/principles.md",
     "docs/recipe.md",
     "docs/workflow.md",
     "plugins/runcard/skills/review-a-patch/SKILL.md",
   ]),
-  repo("baton", "Baton", ["AGENTS.md"]),
+  repo("baton", "Baton", []),
   repo("foundry", "Foundry", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
   repo("agentscope", "AgentScope", [
     "CONTRIBUTING.md",
@@ -479,7 +477,7 @@ export const OWNER_REPOS = [
     "tasks/stable-dedupe/fixture/README.md",
     "tasks/token-bucket/fixture/README.md",
   ]),
-  repo("docket", "Docket", ["AGENTS.md", "LICENSE", "SKILL.md"]),
+  repo("docket", "Docket", ["LICENSE", "SKILL.md"]),
   repo("hitch", "Hitch", ["LICENSE", "SKILL.md"]),
 ];
 

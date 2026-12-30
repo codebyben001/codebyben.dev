@@ -95,6 +95,10 @@ describe("catalog inventory", () => {
       expect(current.llms).not.toContain(`https://codebyben.dev${path}`);
     }
     expect(current.docsHtml).not.toContain("Direct files");
+    expect(current.docsHtml).not.toContain('<ul class="lessons"></ul>');
+    for (const repo of ["codebyben.dev", "runcard", "baton", "docket"]) {
+      expect(current.docsHtml).not.toContain(`/${repo}/blob/main/AGENTS.md`);
+    }
     expect(
       checkInventory({ ...current, docsHtml: `${current.docsHtml}<h2>Maintainer notes</h2>` }),
     ).toContain("public docs expose maintainer notes");

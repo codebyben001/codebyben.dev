@@ -603,7 +603,8 @@ function directoryPage() {
     const docs = item.docs
       .map((doc) => `<li><a href="${doc.href}">${esc(doc.label)}</a></li>`)
       .join("");
-    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p><p>Public docs and skills</p><ul class="lessons">${docs}</ul></article>`;
+    const docList = docs ? `<p>Public docs and skills</p><ul class="lessons">${docs}</ul>` : "";
+    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p>${docList}</article>`;
   }).join("");
   const pages = SITEMAP_PATHS.map((path) => {
     const label = path === "/" ? "Release path home" : path;
