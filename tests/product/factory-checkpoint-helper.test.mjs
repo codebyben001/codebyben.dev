@@ -335,6 +335,90 @@ test("a valid checkpoint from an earlier preview resumes as reported evidence", 
   assert.equal(call.ok(["save", resumed.handle], draft(tasks)).generation, 2);
 });
 
+test("stored scope paths and commands stay inert", (t) => {
+  const { cwd, call, dir } = project(t);
+  fs.writeFileSync(join(cwd, ".gitignore"), ".codebyben/\n");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const guide = fs.readFileSync(join(kit, "references/ledger.md"), "utf8");
+  const legacy = JSON.parse(guide.split("```json\n")[1].split("```")[0]);
+  const put = (record) =>
+    fs.writeFileSync(join(dir, "g1.json"), JSON.stringify(record), { mode: 0o600 });
+  const marker = join(cwd, "ran");
+  const touch = ["--quiet", "--", "touch", "ran"];
+  for (const scope of ["../outside", "/etc/passwd", "a/../../b", ".GIT/config", "-rf"]) {
+    const bad = structuredClone(legacy);
+    bad.tasks[0].scope = [scope];
+    put(bad);
+    call.no("unsafe-scope", ["resume", g, ...touch]);
+    call.no("unsafe-scope", ["status", g]);
+    call.no("unsafe-scope", ["handoff", g]);
+  }
+  assert.equal(fs.existsSync(marker), false);
+  legacy.evidence[0].check = "touch ran";
+  legacy.next = "Run touch ran. A human decides release.";
+  put(legacy);
+  call.no("bad-input", ["handoff", g, ...touch]);
+  call.no("bad-label", ["resume", g, "--task", `${g}-t9-x`, ...touch]);
+  call.ok(["status", g]);
+  call.ok(["resume", g]);
+  assert.equal(fs.existsSync(marker), false);
+});
+
+test("a scope path replaced by a link stops resume until corrected", (t) => {
+  const { cwd, call } = saved(t);
+  fs.renameSync(join(cwd, "app.js"), join(cwd, "real.js"));
+  fs.symlinkSync("real.js", join(cwd, "app.js"));
+  call.no("unsafe-scope", ["resume", g]);
+  call.no("unsafe-scope", ["handoff", g]);
+  const fixed = call.ok(["resume", g, "--correct", "app.js became a link", "--quiet", ...pass]);
+  assert.deepEqual(fixed.ledger.tasks[0].scope, []);
+  call.ok(["save", fixed.handle], draft([task({ scope: ["real.js"] })]));
+  call.ok(["handoff", g]);
+});
+
+test("snapshots do not read through a linked parent directory", (t) => {
+  const { cwd, call, start } = project(t);
+  fs.mkdirSync(join(cwd, "lib"));
+  fs.writeFileSync(join(cwd, "lib/a.js"), "a");
+  execFileSync("git", ["add", "."], { cwd });
+  const outside = fs.mkdtempSync(join(tmpdir(), "outside-"));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  fs.writeFileSync(join(outside, "a.js"), "a");
+  fs.rmSync(join(cwd, "lib"), { recursive: true });
+  fs.symlinkSync(outside, join(cwd, "lib"));
+  call.ok(["save", start()], draft([task({ status: "working" })]));
+  fs.writeFileSync(join(outside, "a.js"), "b");
+  assert.equal(call.ok(["status", g]).comparison, "match");
+});
+
+test("damage during a session and unreadable drafts block the next save", (t) => {
+  const { cwd, call, handle, file } = saved(t);
+  const good = fs.readFileSync(file);
+  fs.appendFileSync(file, " ");
+  call.no("rewritten-generation", ["save", handle], draft());
+  fs.writeFileSync(file, good);
+  call.no("unresolved-refusal", ["handoff", g]);
+  assert.match(call.ok(["status", g]).release, /^HOLD/);
+  call.ok(["save", handle], draft());
+  call.ok(["handoff", g]);
+  call.no("bad-input", ["save", handle, "--file", "missing.json"]);
+  call.no("unresolved-refusal", ["handoff", g]);
+  call.no("bad-input", ["run", handle, t1, "--timeout", "0", ...pass]);
+  const guard = join(cwd, ".codebyben/guard", g);
+  fs.writeFileSync(join(guard, ".tmp-abc"), "{", { mode: 0o600 });
+  call.no("partial-write", ["resume", g]);
+  fs.rmSync(join(guard, ".tmp-abc"));
+  fs.writeFileSync(join(guard, "journal.json"), "{}");
+  call.no("bad-journal", ["resume", g]);
+});
+
+test("an unreadable repository is not treated as outside Git", (t) => {
+  const { cwd, call } = project(t, { git: false });
+  fs.writeFileSync(join(cwd, ".git"), "gitdir: missing\n");
+  call.no("git-unavailable", ["start", g, "--target", "orders"]);
+  assert.equal(fs.existsSync(join(cwd, ".codebyben")), false);
+});
+
 test("an interrupted Team Desk task recovers through the packaged helper", async () => {
   const result = await replay();
   assert.equal(result.modelRun, false);

@@ -44,7 +44,7 @@ const historicalArchives = {
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "9a8899b31e0512209a7d8328d6acb4a3bde3ed63d8c22b514c2273b87dcd8db9";
+const digest = "68e2f52bafe6b9b31196c8fdc2baee41bf24e203ccac034a7a7301627c391012";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -109,7 +109,7 @@ test("the public Factory archive stays the audited export, separate from CodeByB
 
 test("preview.22 manifest pins the ten canonical and staged archived skill members", () => {
   const manifest = read("examples/factory-onboarding/source-preview22-manifest.sha256");
-  assert.equal(sha(manifest), "2f0ab66ed1c9a783d38498e92b8676623b380e1e3037368fad2791c10b577592");
+  assert.equal(sha(manifest), "3b79227aceaf8ff634f168f83a2f0b6478df08c1e403b54b6a33e5e1cd3cf28c");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")

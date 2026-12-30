@@ -69,7 +69,18 @@ function git(args) {
     maxBuffer: 256 * 1024 * 1024,
   });
 }
-const inRepo = git(["rev-parse", "--is-inside-work-tree"]).stdout?.trim() === "true";
+const probeRepo = git(["rev-parse", "--is-inside-work-tree"]);
+const inRepo = probeRepo.stdout?.trim() === "true";
+
+function requireGit() {
+  if (inRepo) return;
+  const absent = /not a git repository/.test(probeRepo.stderr ?? "");
+  for (let dir = root; ; dir = path.dirname(dir)) {
+    if (projectStat(path.join(dir, ".git")) && (dir === root || !absent))
+      refuse("git-unavailable", "Git could not inspect this repository");
+    if (dir === path.dirname(dir)) return;
+  }
+}
 
 function lstatOrNull(p) {
   try {
@@ -182,10 +193,16 @@ function replace(dir, name, data) {
   fs.fsyncSync(dir.fd);
 }
 
+function checkUntracked() {
+  if (!inRepo) return;
+  const tracked = git(["ls-files", "--", STORE]);
+  if (tracked.status !== 0) refuse("git-unavailable", "Git could not inspect storage");
+  if (tracked.stdout.trim()) refuse("tracked-storage", `${STORE} contains tracked files`);
+}
+
 function checkIgnored(probe) {
   if (!inRepo) return;
-  if (git(["ls-files", "--", STORE]).stdout.trim())
-    refuse("tracked-storage", `${STORE} contains tracked files`);
+  checkUntracked();
   if (git(["check-ignore", "-q", "--", probe]).status !== 0)
     refuse("storage-not-ignored", `${probe} is not ignored by Git`);
 }
@@ -193,9 +210,9 @@ function checkIgnored(probe) {
 function openStore(group, create) {
   if (uid === null || O_NOFOLLOW === undefined)
     refuse("unsupported-platform", "keep the checkpoint in chat on this platform");
+  requireGit();
   const top = dirHandle(fs.openSync(root, O_RDONLY | O_DIRECTORY), root, "");
-  if (inRepo && git(["ls-files", "--", STORE]).stdout.trim())
-    refuse("tracked-storage", `${STORE} contains tracked files`);
+  checkUntracked();
   const store = openDir(top, STORE, create);
   if (!store) return null;
   const probe = `${STORE}/factory/${group}/g1.json`;
@@ -212,6 +229,7 @@ function openStore(group, create) {
     guard: guard && openDir(guard, group, create),
   };
   checkIgnored(probe);
+  checkIgnored(`${STORE}/guard/${group}/journal.json`);
   return opened;
 }
 
@@ -223,10 +241,12 @@ function withLock(dir, body) {
       break;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      const holder = Number(lstatOrNull(lock)?.isFile() ? fs.readFileSync(lock, "utf8") : 0);
+      const info = lstatOrNull(lock);
+      const holder =
+        info?.isFile() && info.size < 32 ? Number(readFile(dir, "lock")?.toString() ?? 0) : 0;
       let alive = true;
       try {
-        if (holder > 0) process.kill(holder, 0);
+        if (Number.isInteger(holder) && holder > 0 && holder < 2 ** 31) process.kill(holder, 0);
       } catch (e) {
         alive = e.code === "EPERM";
       }
@@ -262,10 +282,11 @@ function projectFiles() {
 }
 
 function snapshot(files = projectFiles()) {
+  realDirs.clear();
   const hash = createHash("sha256");
   for (const file of files) {
     const abs = path.join(root, file);
-    const info = projectStat(abs);
+    const info = fileStat(file);
     if (!info) continue;
     let body = "other";
     if (info.isSymbolicLink()) body = `link:${fs.readlinkSync(abs)}`;
@@ -283,6 +304,19 @@ function projectStat(abs) {
   }
 }
 
+const realDirs = new Map();
+function realDir(rel) {
+  if (rel === ".") return true;
+  if (!realDirs.has(rel))
+    realDirs.set(
+      rel,
+      realDir(path.dirname(rel)) && !!projectStat(path.join(root, rel))?.isDirectory(),
+    );
+  return realDirs.get(rel);
+}
+const fileStat = (file) =>
+  realDir(path.dirname(file)) ? projectStat(path.join(root, file)) : null;
+
 function checkStrays(group, files, input) {
   const strays = [];
   const skip = input && path.resolve(input);
@@ -290,7 +324,7 @@ function checkStrays(group, files, input) {
     if (!file.endsWith(".json")) continue;
     const abs = path.join(root, file);
     if (abs === skip) continue;
-    const info = projectStat(abs);
+    const info = fileStat(file);
     if (!info?.isFile() || info.size > MAX) continue;
     const text = fs.readFileSync(abs, "utf8");
     if (!text.includes(group)) continue;
@@ -338,7 +372,16 @@ function readInput(file) {
   if (file) {
     const info = lstatOrNull(file);
     if (!info?.isFile()) refuse("bad-input", "--file must name a regular file");
-    data = fs.readFileSync(file, "utf8");
+    const fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    try {
+      const opened = fs.fstatSync(fd);
+      if (!opened.isFile() || !sameObject(info, opened))
+        refuse("bad-input", "--file changed during access");
+      if (opened.size > MAX) refuse("bad-input", "input is too large");
+      data = fs.readFileSync(fd, "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
   } else {
     if (process.stdin.isTTY) refuse("bad-input", "pass input on standard input or with --file");
     data = fs.readFileSync(0, "utf8");
@@ -347,18 +390,21 @@ function readInput(file) {
   return data;
 }
 
-function safeScope(p) {
+function safeScope(p, live = true) {
   if (
     !isText(p) ||
+    p !== p.trim() ||
     p.includes("\\") ||
-    p.includes("\0") ||
+    [...p].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ||
     path.isAbsolute(p) ||
-    /^[A-Za-z]:|^~/.test(p)
+    /^[A-Za-z][A-Za-z0-9+.-]*:|^[~-]/.test(p)
   )
     return false;
   const parts = p.replace(/\/$/, "").split("/");
   if (parts.some((part) => !part || part === ".." || part === ".")) return false;
-  if (parts[0] === ".git" || parts[0] === STORE) return false;
+  const lower = parts.map((part) => part.toLowerCase());
+  if (lower.includes(".git") || lower[0] === STORE) return false;
+  if (!live) return true;
   let current = root;
   for (const part of parts) {
     current = path.join(current, part);
@@ -440,7 +486,7 @@ function validate(record, { group, generation, live = true } = {}) {
     text(task.owner, `${where}.owner`);
     text(task.accept, `${where}.accept`);
     for (const p of list(task.scope, `${where}.scope`))
-      if (live ? !safeScope(p) : !isText(p))
+      if (!safeScope(p, live))
         bad("unsafe-scope", `${where}.scope needs plain project-relative paths`);
     if (!STATUSES.includes(task.status))
       bad("bad-status", `${where}.status must be one of ${STATUSES.join(", ")}`);
@@ -527,8 +573,31 @@ function carry(record) {
 
 const emptyJournal = () => ({ sessions: [], saved: {}, superseded: {}, failures: [] });
 function loadJournal(store) {
+  for (const name of store?.guard ? store.guard.list() : []) {
+    if (name.startsWith(".tmp-"))
+      refuse("partial-write", `${store.guard.rel} holds an interrupted write (${name})`);
+    if (name !== "journal.json" && name !== "lock")
+      refuse("unrelated-content", `${store.guard.rel} holds an unexpected entry`);
+  }
   const data = store?.guard && readFile(store.guard, "journal.json");
-  return data ? parseStrict(data.toString()) : emptyJournal();
+  if (!data) return emptyJournal();
+  const journal = parseStrict(data.toString());
+  const sound =
+    isObject(journal) &&
+    Array.isArray(journal.sessions) &&
+    journal.sessions.every(
+      (s) =>
+        isObject(s) && (s.closed || [s.receipts, s.carried, s.provenance].every(Array.isArray)),
+    ) &&
+    isObject(journal.saved) &&
+    Object.entries(journal.saved).every(
+      ([n, v]) => /^[1-9][0-9]{0,8}$/.test(n) && isObject(v) && isText(v.digest),
+    ) &&
+    isObject(journal.superseded) &&
+    Array.isArray(journal.failures) &&
+    journal.failures.every((f) => isObject(f) && Array.isArray(f.codes));
+  if (!sound) refuse("bad-journal", `${store.guard.rel}/journal.json is malformed`);
+  return journal;
 }
 const saveJournal = (store, journal) =>
   replace(store.guard, "journal.json", JSON.stringify(journal));
@@ -552,6 +621,7 @@ function history(store, group, journal) {
   let base = null;
   for (const n of numbers) {
     const data = readFile(store.generations, `g${n}.json`);
+    if (!data) refuse("missing-generation", `g${n} is missing`);
     const digest = sha(data);
     const entry = { n, digest, record: null, problems: [], guarded: false };
     entries.push(entry);
@@ -598,7 +668,13 @@ function requireValid(h, group) {
         e.problems.map((p) => ({ code: p.code, detail: `g${e.n}: ${p.detail}` })),
       ),
     );
-  if (!h.base) refuse("no-checkpoint", `no valid checkpoint for ${group}`);
+  if (!h.base || h.base !== h.latest.record)
+    refuse("no-checkpoint", `no valid checkpoint for ${group}`);
+  if (h.base.tasks.some((t) => !t.scope.every((p) => safeScope(p))))
+    refuse(
+      "unsafe-scope",
+      `g${h.latest.n}: a scope path now crosses a link or a file; restore it or use resume --correct`,
+    );
   return h.base;
 }
 
@@ -619,9 +695,14 @@ function proof(session, task, current) {
   return noted && last?.status === "complete" && last.input === current ? "passed" : "missing";
 }
 
-function release(record, current) {
+const trusted = (journal, n) => !!journal.saved[n];
+const ownGaps = (record, journal) =>
+  trusted(journal, record.generation) ? record.gaps.filter((g) => PROVENANCE.test(g)) : [];
+
+function release(record, current, journal) {
   const open = record.tasks.filter((t) => t.status !== "done").map((t) => t.label);
-  const gaps = record.gaps.filter((g) => !PROVENANCE.test(g));
+  const own = ownGaps(record, journal);
+  const gaps = record.gaps.filter((g) => !own.includes(g));
   const reasons = [];
   if (record.snapshot !== current) reasons.push("files changed since the save");
   if (open.length) reasons.push(`open tasks ${open.join(", ")}`);
@@ -641,7 +722,7 @@ function handoffLines(record, current, journal, checks) {
     t.attempts.map((a) => `${a.tool ?? "worker"} ${a.status}`).join(", ") || "none";
   const verdict = pending.length
     ? "HOLD — latest save was refused; human decides"
-    : release(record, current);
+    : release(record, current, journal);
   return [
     `Group ${record.group} | Target ${record.target} | Snapshot ${current} | State ${state}`,
     ...record.tasks.map(
@@ -650,7 +731,7 @@ function handoffLines(record, current, journal, checks) {
     `Checks ${checks || "none in this session"} | Review ${record.tasks.some((t) => t.attempts.some((a) => a.status === "complete" && a.input === current)) ? "worker completed on this snapshot" : "no completed worker review on this snapshot"}`,
     `Next ${record.next} | Release ${verdict}`,
   ]
-    .map((line) => line.replace(/\s*\n\s*/g, " "))
+    .map((line) => line.replace(/\s*[\r\n\u2028\u2029]\s*/g, " "))
     .join("\n");
 }
 
@@ -684,6 +765,10 @@ function describe(argv, name) {
 
 function execute(argv, task, options) {
   const check = describe(argv, options.name);
+  const seconds = Number(options.timeout ?? 600);
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 86400)
+    refuse("bad-input", "--timeout must be whole seconds from 1 to 86400");
+  if (!isText(argv[0])) refuse("bad-input", "put the command after --");
   const before = snapshot();
   const env = { ...process.env, NO_COLOR: "1" };
   delete env.NODE_TEST_CONTEXT;
@@ -692,7 +777,8 @@ function execute(argv, task, options) {
     env,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-    timeout: Number(options.timeout ?? 600) * 1000,
+    timeout: seconds * 1000,
+    killSignal: "SIGKILL",
     maxBuffer: 64 * 1024 * 1024,
   });
   if (run.error?.code === "ENOENT")
@@ -816,12 +902,17 @@ function cmdResume(group, options, argv) {
     const from = broken.length ? broken[0].n : h.latest.n;
     const superseded = h.entries.filter((e) => e.n >= from && !e.superseded);
     const good = h.entries.filter((e) => e.n < from && !e.superseded).at(-1)?.record ?? null;
-    const record = superseded.findLast((e) => e.record)?.record ?? good;
+    const found = superseded.findLast((e) => e.record)?.record ?? good;
+    const record = found && {
+      ...found,
+      tasks: found.tasks.map((t) => ({ ...t, scope: t.scope.filter((p) => safeScope(p)) })),
+    };
     return { h, record, superseded };
   };
   const seen = inspect(loadJournal(store));
   const target = seen.record?.target ?? options.target;
   if (!isText(target)) refuse("bad-input", "no readable checkpoint; pass --target");
+  if (leaks(target)) refuse("private-content", "pass --target with a short project alias");
   if (options.correct && leaks(options.correct))
     refuse("private-content", "remove private content from --correct");
   const task =
@@ -829,6 +920,8 @@ function cmdResume(group, options, argv) {
     seen.record?.tasks.find((t) => t.status !== "done")?.label ??
     seen.record?.tasks[0].label;
   checkLabel(group, task);
+  if (seen.record && !seen.record.tasks.some((t) => t.label === task))
+    refuse("bad-label", `${task} is not a task in the saved checkpoint`);
   const comparison = seen.record ? compare(seen.record.snapshot, current) : "unknown";
   const baseline = argv.length ? execute(argv, task, options) : null;
   const writable = openStore(group, true);
@@ -837,7 +930,7 @@ function cmdResume(group, options, argv) {
     const { h, record, superseded } = inspect(journal);
     if (h.latest.digest !== seen.h.latest.digest)
       refuse("conflict", "the checkpoint changed; run resume again");
-    const provenance = (record?.gaps ?? []).filter((g) => PROVENANCE.test(g));
+    const provenance = record ? ownGaps(record, journal) : [];
     for (const e of superseded) provenance.push(`Supersedes g${e.n}: ${options.correct}`);
     const session = openSession(journal, {
       target,
@@ -981,16 +1074,27 @@ function compose(draft, group, session, journal, current) {
 function cmdSave(group, ref, options) {
   const store = guarded(group);
   activeSession(loadJournal(store), ref);
-  const input = readInput(options.file);
   return withLock(store.guard, () => {
     const journal = loadJournal(store);
     const session = activeSession(journal, ref);
     try {
+      const input = readInput(options.file);
       const files = projectFiles();
       checkStrays(group, files, options.file);
       const h = history(store, group, journal);
       if ((h.latest?.n ?? 0) !== session.base)
         refuse("conflict", "a newer generation exists; run resume");
+      const superseding = session.supersede ?? {};
+      for (const e of h.entries) {
+        if (e.superseded) continue;
+        if (e.n in superseding) {
+          if (superseding[e.n] !== e.digest)
+            refuse("conflict", `g${e.n} changed during the correction; run resume`);
+        } else if (e.problems.length)
+          throw new Refusal(
+            e.problems.map((p) => ({ code: p.code, detail: `g${e.n}: ${p.detail}` })),
+          );
+      }
       const current = snapshot(files);
       const ledger = compose(parseStrict(input), group, session, journal, current);
       const data = `${JSON.stringify(ledger, null, 2)}\n`;
@@ -1027,7 +1131,7 @@ function cmdSave(group, ref, options) {
         generation: n,
         digest: `sha256:${sha(data)}`,
         snapshot: current,
-        release: release(ledger, current),
+        release: release(ledger, current, journal),
         handoff: handoffLines(ledger, current, journal, checks),
       };
     } catch (error) {
@@ -1064,7 +1168,9 @@ function cmdStatus(group) {
     comparison,
     snapshot: current,
     refusedSaves: pendingFailures(journal).map(failureGap),
-    release: release(ledger, current),
+    release: pendingFailures(journal).length
+      ? "HOLD — latest save was refused; human decides"
+      : release(ledger, current, journal),
     ledger: { ...ledger, evidence: carry(ledger) },
   };
 }
@@ -1094,7 +1200,14 @@ function cmdHandoff(group) {
       ...t,
       owner: scrub(t.owner),
       accept: scrub(t.accept),
-      attempts: t.attempts.map((a) => ({ ...a, id: null, title: null, nativeGroup: null })),
+      attempts: t.attempts.map((a) => ({
+        ...a,
+        host: a.host && scrub(a.host),
+        tool: a.tool && scrub(a.tool),
+        id: null,
+        title: null,
+        nativeGroup: null,
+      })),
     })),
     evidence: carry(ledger).map((r) => ({ ...r, check: scrub(r.check), result: scrub(r.result) })),
     gaps: [
@@ -1143,20 +1256,17 @@ function cmdVerify(group, options) {
   if (claimedSnapshot !== ledger.snapshot)
     bad("wrong-snapshot", "Snapshot differs from the saved checkpoint");
   if (comparison !== "match") bad("stale-checkpoint", "files changed after the save");
-  const claimed = new Map(
-    lines
-      .map((l) => /^Task (.+?) \|.*\| Status (\S+)$/.exec(l))
-      .filter(Boolean)
-      .map((m) => [m[1], m[2]]),
-  );
+  const rows = lines.map((l) => /^Task (.+?) \|.*\| Status (\S+)$/.exec(l)).filter(Boolean);
+  const claimed = new Map(rows.map((m) => [m[1], m[2]]));
+  if (claimed.size !== rows.length) bad("duplicate-task", "handoff repeats a task line");
   for (const t of ledger.tasks)
     if (claimed.get(t.label) !== t.status)
       bad("wrong-status", `${t.label} is ${t.status} in the saved checkpoint`);
   for (const label of claimed.keys())
     if (!ledger.tasks.some((t) => t.label === label))
       bad("unknown-task", "handoff names an unsaved task");
-  if (!hold && release(ledger, current) !== "human decision")
-    bad("release-not-held", `expected Release ${release(ledger, current)}`);
+  if (!hold && release(ledger, current, journal) !== "human decision")
+    bad("release-not-held", `expected Release ${release(ledger, current, journal)}`);
   if (problems.length) throw new Refusal(problems);
   return { verified: true, generation: ledger.generation, release: verdict };
 }
@@ -1194,6 +1304,10 @@ function parseArgs(args) {
 function main([command, ...args]) {
   if (!command || command === "help" || command === "--help") return { usage: USAGE };
   const { options, rest, argv } = parseArgs(args);
+  if (argv.length && command !== "run" && command !== "resume")
+    refuse("bad-input", `${command} does not run a command`);
+  if (rest.length > ({ run: 2, note: 4, validate: 0 }[command] ?? 1))
+    refuse("bad-input", "unexpected argument; put a command after --");
   if (command === "validate") {
     const problems = validate(parseStrict(readInput(options.file)));
     if (problems.length) throw new Refusal(problems);

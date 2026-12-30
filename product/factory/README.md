@@ -51,7 +51,7 @@ A label like `orders-1-t2-review` means the second task in the local orders grou
 
 ## Saved checkpoints in preview.22
 
-Ask the agent to save a checkpoint. It uses a small bundled Node.js helper that stores checkpoints in `.codebyben/` and keeps that folder out of Git by itself. You do not need to edit `.gitignore`. The helper runs locally with Node.js 22.20 or newer and was tested on Linux. Without shell access or Node.js, the handoff stays in chat.
+Ask the agent to save a checkpoint. The instructions tell it to use a small bundled Node.js helper that stores checkpoints in `.codebyben/` and keeps that folder out of Git by itself. You do not need to edit `.gitignore`. The helper runs locally with Node.js 22.20 or newer and was tested on Linux. Without shell access or Node.js, the handoff stays in chat.
 
 Before a new session picks up the work, you can check the saved state yourself from the project root:
 
@@ -60,9 +60,9 @@ node .agents/skills/codebyben-checkpoint/scripts/checkpoint.mjs status orders-1
 node .agents/skills/codebyben-checkpoint/scripts/checkpoint.mjs handoff orders-1
 ```
 
-Replace `orders-1` with your group. `handoff` prints a redacted record for another session or host, and exits with an error when the checkpoint is invalid, stale or followed by a refused save.
+Replace `orders-1` with your group. `handoff` prints a redacted record for a later session, and exits with an error when the checkpoint is invalid, stale or followed by a refused save.
 
-The helper enforces the storage location, the record format, append-only history, and that a finished task has a passing command run through the helper on the current files. It cannot make an agent call it, judge whether a chosen command tests the right thing, or confirm what a worker did. Those parts remain instructions. The helper has been tested with scripted runs only.
+The helper enforces the storage location, the record format, append-only history, and that a finished task has a passing command run through the helper on the current files, or a completed worker attempt on those files with a recorded note. It never runs a command stored in a checkpoint. It cannot make an agent call it, judge whether a chosen command tests the right thing, or confirm what a worker did. Those parts remain instructions. The helper has been tested with scripted runs only.
 
 Factory contains Markdown instructions and, from preview.22, one local checkpoint helper. It runs inside your existing host, which may use a remote model. It adds no service or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
 
