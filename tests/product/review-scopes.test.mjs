@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { DIRECTORY_FILES, SITE_FILES } from "../../catalog/inventory.mjs";
+import { SITE_FILES } from "../../catalog/inventory.mjs";
 
 const root = resolve(".");
 const scope = "catalog/public/review/versions";
@@ -49,7 +49,6 @@ test("immutable scoped source/transport and stable active files verify without a
   const items = SITE_FILES.filter((item) => item.file.startsWith("review/versions/"));
   assert.equal(items.length, 20);
   assert.ok(items.every((item) => item.directory === false));
-  assert.ok(DIRECTORY_FILES.every((item) => !item.file.startsWith("review/versions/")));
 });
 
 test("rejects a mutated archive, coherent repin, changed stable source, extra file, hardlink and symlink parent", (t) => {

@@ -69,6 +69,12 @@ function validateSchema(node, value, root, path) {
     const actual = typeOf(value);
     const expected = node.type === "integer" ? "number" : node.type;
     if (actual !== expected) errors.push(`${path} must be ${node.type}`);
+    else if (node.type === "integer" && !Number.isInteger(value)) {
+      errors.push(`${path} must be integer`);
+    }
+  }
+  if (typeof value === "number" && node.minimum !== undefined && value < node.minimum) {
+    errors.push(`${path} is below ${node.minimum}`);
   }
   if (typeof value === "string") {
     if (node.minLength !== undefined && value.length < node.minLength) {
@@ -153,7 +159,11 @@ function jobSchema(job, skillRoot = exportedSkill) {
 }
 
 function validateRecord(record, skillRoot = exportedSkill, options = {}) {
-  const errors = validateSchema(envelopeSchema, record, envelopeSchema, "$");
+  const envelope =
+    skillRoot === exportedSkill
+      ? envelopeSchema
+      : readJson(join(skillRoot, "assets", "result.schema.json"));
+  const errors = validateSchema(envelope, record, envelope, "$");
   const schema = jobSchema(record.job, skillRoot);
   if (record.details) {
     errors.push(...validateSchema(schema, record.details, schema, "$.details"));
@@ -172,6 +182,18 @@ function validateRecord(record, skillRoot = exportedSkill, options = {}) {
   if (!Array.isArray(record.gaps)) errors.push("missing omissions");
   errors.push(...semanticErrors(record, options));
   return errors;
+}
+
+function evidenceRefs(value) {
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, child]) =>
+    key === "evidenceIds" ? child : evidenceRefs(child),
+  );
+}
+
+function unresolvedRefs(record) {
+  const ids = new Set(record.evidence.map((entry) => entry.id));
+  return evidenceRefs(record.details).filter((id) => !ids.has(id));
 }
 
 function citesInput(record, needle) {
@@ -497,6 +519,49 @@ describe("installed product acceptance", () => {
     assert.equal(citesInput(resume, "notes.json"), true);
     assert.equal(citesInput(verify, "change.diff"), true);
     assert.equal(exportedLinksResolve(review), true);
+  });
+
+  test("the exported skill routes and validates all six jobs", () => {
+    const exported = join(mkdtempSync(join(tmpdir(), "codebyben-six-")), "export");
+    exportSkill({ out: exported });
+    const root = join(exported, PRODUCT_SKILL);
+    const skill = readFileSync(join(root, "SKILL.md"), "utf8");
+    const { tasks } = readJson(join(workspacesRoot, "manifest.json"));
+    assert.deepEqual(tasks.map((task) => task.job).sort(), [...jobs].sort());
+    for (const task of tasks) {
+      const label = task.job[0].toUpperCase() + task.job.slice(1);
+      assert.ok(skill.includes(`“${task.transcript}” selects ${label}.`), task.job);
+      assert.ok(skill.includes(`\`references/${task.job}.md\``), task.job);
+      assert.ok(existsSync(join(root, "references", `${task.job}.md`)), task.job);
+      const record = output(task.workspace, `${task.job}.json`);
+      assert.equal(record.job, task.job);
+      assert.deepEqual(validateRecord(record, root), [], task.job);
+      assert.deepEqual(unresolvedRefs(record), [], task.job);
+      assert.ok(record.evidence.length > 0, task.job);
+      for (const input of task.input.split(",")) {
+        assert.ok(existsSync(join(workspace(task.workspace), input)), input);
+      }
+      assert.deepEqual(validateRecord({ ...record, details: {} }, root).length > 0, true, task.job);
+    }
+    for (const entry of readdirSync(workspacesRoot, { recursive: true })) {
+      if (!entry.endsWith(".json") || !entry.includes(sep)) continue;
+      const record = readJson(join(workspacesRoot, entry));
+      if (record.version !== 1 || !jobs.includes(record.job)) continue;
+      assert.deepEqual(validateRecord(record, root), [], entry);
+      assert.deepEqual(unresolvedRefs(record), [], entry);
+    }
+    const orphan = output("inspect-failed-call", "inspect.json");
+    orphan.details.events[0].evidenceIds = ["missing"];
+    assert.deepEqual(unresolvedRefs(orphan), ["missing"]);
+    const negative = output("verify-js-pass", "verify.json");
+    negative.evidence.find((entry) => "executedCount" in entry).executedCount = -1;
+    assert.ok(validateRecord(negative, root).some((error) => error.includes("below 0")));
+    const narrowed = join(exported, "narrowed");
+    cpSync(root, narrowed, { recursive: true });
+    const envelope = readJson(join(narrowed, "assets", "result.schema.json"));
+    envelope.properties.job.enum = ["review"];
+    writeFileSync(join(narrowed, "assets", "result.schema.json"), JSON.stringify(envelope));
+    assert.notDeepEqual(validateRecord(output("plan-conflict", "plan.json"), narrowed), []);
   });
 
   test("pasted patch works with no Node, Python, package manager or Git on the job path", () => {
@@ -854,6 +919,13 @@ describe("installed product acceptance", () => {
     const acceptance = readFileSync(join(repoRoot, "product", "ACCEPTANCE.md"), "utf8");
     assert.equal(acceptance.includes("## Fixture evidence"), true);
     assert.equal(acceptance.includes("## Candidate checks"), true);
+    assert.equal(acceptance.includes("## Proxy runs"), true);
+    assert.equal(acceptance.includes("These were proxy runs"), true);
+    assert.equal(acceptance.includes("outside Claude Code and Codex"), true);
+    assert.equal(acceptance.includes("Codex host session: unverified"), true);
+    assert.doesNotMatch(acceptance, /unmerged|deliver v1/);
+    const plugin = readJson(join(repoRoot, "plugins", PLUGIN_NAME, "plugin.json"));
+    assert.equal(acceptance.includes(`version \`${plugin.version}\``), true);
     assert.equal(acceptance.includes("## Host observations"), true);
     assert.equal(acceptance.includes("## Dated production observations"), true);
     assert.equal(acceptance.includes("Claude Code 2.1.357"), true);

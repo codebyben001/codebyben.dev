@@ -169,6 +169,11 @@ describe("catalog release path", () => {
     expect(elements).toContain("definition");
     expect(elements).toContain("stage");
     expect(elements).toContain("rail");
+    expect(elements).toContain("The agent instructions for the six CodeByBen jobs.");
+    expect(elements).toContain(
+      "The installable package that adds one CodeByBen skill with six jobs.",
+    );
+    expect(elements).not.toContain("release-path skill");
     expect(skill).toContain("Job: Verify");
     expect(plugin).toContain("codebyben-skills");
     expect(plugin).toContain("/skills/codebyben/SKILL.md");
@@ -203,7 +208,7 @@ describe("catalog release path", () => {
       "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
     );
     expect(pluginPage).toContain(
-      "Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
+      "Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
     );
     expect(pluginPage).toContain(
       '<details class="more"><summary>Earlier pinned installs</summary>',
@@ -344,7 +349,7 @@ describe("catalog release path", () => {
       "npx skills@latest add codebyben001/factory",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain("git clone ");
-    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain(
       "https://codebyben.dev/definition.yaml",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain("No live model was scored.");

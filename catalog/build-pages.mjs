@@ -16,8 +16,6 @@ import {
   INVENTORY_SKILLS,
   OWNER_REPOS,
   PROTOCOL_ENDPOINTS,
-  DIRECTORY_FILES,
-  SITE_SCRIPTS,
   SITEMAP_PATHS,
   TASKS,
   V1_SKILL_PIN,
@@ -583,7 +581,10 @@ function directoryPage() {
     const aliases = HISTORICAL_ALIASES.filter((item) => item.task === task.id)
       .map((item) => item.name)
       .join(", ");
-    return `<article id="job-${task.id}" data-directory-item><h3>${esc(task.label)}</h3><p>${esc(task.request)}</p><p class="note">Historical aliases: ${esc(aliases)}</p></article>`;
+    const separate = aliases.split(", ").includes("factory")
+      ? `. The old factory alias is unrelated to <a href="https://factory.codebyben.dev/">Factory for implementing changes</a>.`
+      : "";
+    return `<article id="job-${task.id}" data-directory-item><h3>${esc(task.label)}</h3><p>${esc(task.request)}</p><p class="note">Historical aliases: ${esc(aliases)}${separate}</p></article>`;
   }).join("");
   const entry = HISTORICAL_ALIASES.filter((item) => item.task === "entry")
     .map((item) => item.name)
@@ -605,10 +606,12 @@ function directoryPage() {
     const docs = item.docs
       .map((doc) => `<li><a href="${doc.href}">${esc(doc.label)}</a></li>`)
       .join("");
-    const direct = item.direct
-      .map((file) => `<li><a href="${file.href}">${esc(file.label)}</a></li>`)
-      .join("");
-    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p><p>Public docs and skills</p><ul class="lessons">${docs}</ul><p>Direct files</p><ul class="lessons">${direct}</ul></article>`;
+    const install =
+      item.name === "factory"
+        ? `<p>Install the current skills from the <a href="https://factory.codebyben.dev/#install">Factory install guide</a>. This repository holds the guide and legacy compatibility files.</p>`
+        : "";
+    const docList = docs ? `<p>Public docs and skills</p><ul class="lessons">${docs}</ul>` : "";
+    return `<article id="repo-${item.name}" data-directory-item><h3>${esc(item.title)}</h3><p><a href="${item.href}">${esc(item.name)} repository</a> · <a href="${item.readme}">README.md</a></p>${install}${docList}</article>`;
   }).join("");
   const pages = SITEMAP_PATHS.map((path) => {
     const label = path === "/" ? "Release path home" : path;
@@ -616,9 +619,9 @@ function directoryPage() {
   }).join("");
   const aliases = HISTORICAL_ALIASES.map(
     (item) =>
-      `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. <a href="${item.github}">Pinned source</a></li>`,
+      `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. ${item.name === "factory" ? 'Current kit: <a href="https://factory.codebyben.dev/">Factory for implementing changes</a>. ' : ""}<a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section><section class="story" id="maintainer"><h2>Advanced</h2><details><summary>Maintainer notes</summary><p>Historical helpers stay reachable here. They are not part of active discovery.</p>${linkList(DIRECTORY_FILES)}${linkList(SITE_SCRIPTS)}</details></section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section>`;
 }
 
 function toolHref(tool) {
@@ -1031,7 +1034,7 @@ write(
     "/plugin",
     `<header class="hero-block work"><p class="kicker">Install</p><h1>Install the CodeByBen review skill.</h1><p class="lede">CodeByBen adds one skill with six jobs. Choose one install method. For implementing work, <a href="https://factory.codebyben.dev/">open Factory</a> instead.</p></header><section class="host" id="claude"><h2>Claude Code</h2><pre class="artifact install-commands"><code>claude plugin marketplace add codebyben001/codebyben.dev</code>
 <code>claude plugin install codebyben-skills@codebyben</code></pre></section><section class="host" id="codex"><h2>Codex</h2><pre class="artifact install-commands"><code>codex plugin marketplace add codebyben001/codebyben.dev</code>
-<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Skills CLI</h2><p>With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:</p><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben</code></pre><p>Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.</p><details class="more"><summary>Earlier pinned installs</summary><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben</code>
+<code>codex plugin add codebyben-skills@codebyben</code></pre></section><section class="host" id="other"><h2>Skills CLI</h2><p>With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:</p><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben</code></pre><p>Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.</p><details class="more"><summary>Earlier pinned installs</summary><pre class="artifact install-commands"><code>npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben</code>
 <code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.1 --skill codebyben</code>
 <code>npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben</code></pre></details><p>Manual: <a href="/codebyben.zip">Download portable 2.0.0</a> and import the <code>codebyben/</code> folder using your host’s local skill instructions.</p></section><section class="story"><h2>Version and permissions</h2><p>Marketplace and portable installs remain on 2.0.0. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.</p><p>Use only authorized local inputs. CodeByBen follows your host’s permissions and reports gaps in access. Paste a diff only when workspace reads are denied. The chosen host may use a remote model. The skill never uploads work to a publisher service. A person decides production.</p><p><a href="/guide">Read the guide</a>.</p></section>`,
   ),
@@ -1150,10 +1153,10 @@ block
 The release decision for this invented migration. The checkpoint is still stale. A person still decides. No tool merges or deploys.
 
 skill
-The agent instructions for one tool: when to use it, the command, the expected result, and when to stop.
+The agent instructions for the six CodeByBen jobs. Older per-tool skill addresses point to the current skill.
 
 plugin
-The skills stack. Start at the shared definition and the release-path skill, then open a tool skill only for that check.
+The installable package that adds one CodeByBen skill with six jobs. Choose an install method at /plugin.
 
 directory
 /docs lists samples, instructions, repositories and demo limits. Use /guide for local checks and /skills for agent instructions.
@@ -1373,7 +1376,7 @@ write(
     "Walk one real local input through the answer, the optional JSON file and the next decision.",
     "/guide",
     "/guide",
-    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Review your first change.</h1><p class="lede">Start with a local diff and follow the evidence to the next decision.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Choose an install method on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>A person decides production. In the migration example, the checkpoint is stale, so backfill stays blocked. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>Marketplace and portable installs remain on 2.0.0. The Install page also offers the pinned Review 2.0.1 skill. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.</p></section>`,
+    `<header class="hero-block work"><p class="kicker">Guide</p><h1>Review your first change.</h1><p class="lede">Start with a local diff and follow the evidence to the next decision.</p></header><ol class="pack"><li><span class="n">01</span><div><b>Install and start a fresh session</b><p>Choose an install method on <a href="/plugin">/plugin</a>. Check the installed version. Then paste <code>${esc(reviewRequest)}</code> with the local change.</p></div></li><li><span class="n">02</span><div><b>Inspect the answer</b><p>Read the outcome, cited evidence, uncertainty and next action in chat.</p></div></li><li><span class="n">03</span><div><b>Open the saved review</b><p>Open review.html in the private output folder. Choose review.json from the same folder. If the viewer is unavailable, read the answer in chat.</p></div></li><li><span class="n">04</span><div><b>Hand the next decision back</b><p>A person decides production. In the migration example, the checkpoint is stale, so backfill stays blocked. Do not resume, merge or deploy from the answer.</p></div></li></ol><section class="story"><h2>If something is refused or missing</h2><ul class="lessons"><li>If the skill is missing, check that it is enabled, restart, or import the portable folder.</li><li>Permission denial: the skill reports a gap and asks for access. Paste a diff only when workspace reads are denied. It does not work around the denial.</li><li>Host model privacy: the chosen host may send the request to a remote model. The skill does not upload work to a publisher service.</li><li>Customization: preferences change emphasis, verbosity and viewer theme only. Load <code>codebyben.preferences.json</code> only when you select it.</li><li>Private mirrors: import a team copy of the archive or a mirrored marketplace from your own approved remote. Skill execution reads bundled files.</li><li>Manual upgrade: export local edits, disable the stale copy in the host manager, install the new version, start a fresh session, then verify one CodeByBen skill. Roll back by re-enabling the retained copy.</li></ul><p>Marketplace and portable installs remain on 2.0.0. The Install page also offers the opt-in Review 2.1.0-preview.3 skill and earlier pinned versions, including 2.0.1. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.</p></section>`,
   ),
 );
 
@@ -1407,7 +1410,7 @@ write(
       )
       .join(
         "",
-      )}</tbody></table><p class="note"><a href="/benchmarks.json">Open the saved results</a>. Rerun from the site checkout with <code>node catalog/benchmark.mjs</code> when the tool checkouts are present. Set <code>CODEBYBEN_REPOS</code> if they are not beside the site.</p>`,
+      )}</tbody></table><p class="note"><a href="/benchmarks.json">Open the saved results</a>.</p>`,
   ),
 );
 
