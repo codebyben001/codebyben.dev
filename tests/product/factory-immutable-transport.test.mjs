@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES, DIRECTORY_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.21";
+const version = "0.1.0-preview.22";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -29,6 +29,10 @@ const sha = (data) => createHash("sha256").update(data).digest("hex");
 const index = JSON.parse(read(`${scope}/${indexPath}`));
 const activeIndex = JSON.parse(read(`${activeScope}/${indexPath}`));
 const v1 = JSON.parse(read(".well-known/skills/index.json"));
+const currentFiles = (entry) =>
+  entry.name === "codebyben-checkpoint"
+    ? [...entry.files, "scripts/checkpoint.mjs"].sort()
+    : [...entry.files].sort();
 
 test("scoped V2 consists of exactly three immutable archives with exact staged canonical members and unchanged active V1/V2", () => {
   assert.equal(
@@ -37,17 +41,17 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1",
+    "68e2f52bafe6b9b31196c8fdc2baee41bf24e203ccac034a7a7301627c391012",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "d323bb8f5d6a2c561ff5fb5a05dca653c75ab63e583d66097fe47ab0e7178c30",
+    "224762218713f21c8e6ab333fc2825401a05acf2c369762d9ea0d8f6b6d833d7",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:3770fca17829ed0cc4de2d406a397afbce1d3ebf99ee600e10d7d1317cdc1ecf",
-      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
+      "sha256:9830fe3a86350e864ddd91fa8abbf23cbcb52474248134e145f09f51827d4fee",
+      "sha256:17927141025d49d3434e206b4e073d532d1aecaf13ddcd74c1887de67d5e6bd5",
       "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
     ],
   );
@@ -74,12 +78,14 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
     const zip = join(publicDir, entry.url.slice(1));
     assert.deepEqual(
       execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n"),
-      [...v1.skills[i].files].sort(),
+      currentFiles(v1.skills[i]),
     );
     execFileSync("unzip", ["-t", zip]);
-    for (const file of v1.skills[i].files) {
+    for (const file of currentFiles(v1.skills[i])) {
       const expected = readFileSync(`product/factory/skills/${entry.name}/${file}`);
       assert.deepEqual(execFileSync("unzip", ["-p", zip, file]), expected);
+      count++;
+      if (!v1.skills[i].files.includes(file)) continue;
       const activeZip = join(publicDir, activeIndex.skills[i].url.slice(1));
       const activeBytes = read(activeIndex.skills[i].url.slice(1));
       assert.equal(activeIndex.skills[i].digest, "sha256:" + sha(activeBytes));
@@ -95,10 +101,9 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
         ]),
         execFileSync("unzip", ["-p", activeZip, file]),
       );
-      count++;
     }
   }
-  assert.equal(count, 9);
+  assert.equal(count, 10);
   const files = readdirSync(join(publicDir, scope), { recursive: true, withFileTypes: true });
   assert.ok(files.every((file) => file.isDirectory() || file.isFile()));
   const actual = files
@@ -185,7 +190,7 @@ test("preferred root promotion requires complete exact staged immutable and fall
   const missing = join(out, index.skills[0].url.slice(1));
   const legacy = join(out, ".well-known/skills/codebyben-factory/SKILL.md");
   const originalArtifact = read(index.skills[0].url.slice(1));
-  const originalLegacy = read(".well-known/skills/codebyben-factory/SKILL.md");
+  const originalLegacy = readFileSync("product/factory/skills/codebyben-factory/SKILL.md");
 
   // A promotion never stages or repairs artifacts or the fallback by itself.
   assert.throws(activate, /Factory export failed/);
@@ -259,7 +264,10 @@ test("stage1 export leaves real .19 active pointer and V1 files byte-identical; 
     execFileSync("python3", ["scripts/export-factory.py", mode, out], { stdio: "pipe" });
   run("--immutable-public");
   for (const file of files) assert.deepEqual(readFileSync(join(out, file)), read(file), file);
-  assert.throws(() => run("--preferred-v2-public"), /immutable Factory transport mismatch/);
+  assert.throws(
+    () => run("--preferred-v2-public"),
+    /incomplete immutable Factory transport: codebyben-checkpoint/,
+  );
   for (const file of files) assert.deepEqual(readFileSync(join(out, file)), read(file), file);
   run("--well-known-public");
   assert.throws(() => run("--preferred-v2-public"), /immutable Factory transport mismatch/);
@@ -286,6 +294,26 @@ test("preview.20 immutable descriptor and archives remain unchanged", () => {
   }
 });
 
+test("preview.21 immutable descriptor and archives remain unchanged", () => {
+  const historical = "versions/0.1.0-preview.21";
+  const descriptor = read(`${historical}/${indexPath}`);
+  assert.equal(sha(descriptor), "d323bb8f5d6a2c561ff5fb5a05dca653c75ab63e583d66097fe47ab0e7178c30");
+  const entries = JSON.parse(descriptor).skills;
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map(({ digest }) => digest),
+    [
+      "sha256:3770fca17829ed0cc4de2d406a397afbce1d3ebf99ee600e10d7d1317cdc1ecf",
+      "sha256:e72eb7586490d035fbf282d6811fb0b874e1f4f04e9cc4c01d2310101b86a82a",
+      "sha256:3f6e5a29ca84a7f480111f9cb108780ada24b58c0f9df0c8dde45a6086286ce0",
+    ],
+  );
+  for (const entry of entries) {
+    assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
+    assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
+  }
+});
+
 test("catalog rebuild verifies stable and all immutable transports without any repair", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-catalog-verifier-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
@@ -294,7 +322,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
       (file) =>
         file.startsWith("versions/") ||
         file.startsWith(".well-known/agent-skills/") ||
-        /^codebyben-factory-0\.1\.0-preview\.(19|20|21)\.zip$/.test(file),
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|22)\.zip$/.test(file),
     )
     .concat([
       ".well-known/skills/index.json",
@@ -318,6 +346,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     archive,
     "codebyben-factory-0.1.0-preview.19.zip",
     "codebyben-factory-0.1.0-preview.20.zip",
+    "codebyben-factory-0.1.0-preview.21.zip",
     indexPath,
     ".well-known/skills/codebyben-checkpoint/references/storage.md",
     "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",

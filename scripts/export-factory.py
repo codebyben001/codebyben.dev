@@ -15,12 +15,13 @@ from zipfile import ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-preview.21"
-CURRENT_ARCHIVE_DIGEST = "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1"
+VERSION = "0.1.0-preview.22"
+CURRENT_ARCHIVE_DIGEST = "68e2f52bafe6b9b31196c8fdc2baee41bf24e203ccac034a7a7301627c391012"
 STABLE_VERSION = "0.1.0-preview.19"
 HISTORIC_ARCHIVES = {
     STABLE_VERSION: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
     "0.1.0-preview.20": "c5b954ceb77d0229b7883c19a2a2c1496599ffcd1597881e645d5e994abdd3b8",
+    "0.1.0-preview.21": "a4584783e6650785464bd0d39964efe9f1bec6914f1597c858c7a3b4cc28d2e1",
 }
 ARCHIVE = f"codebyben-factory-{VERSION}.zip"
 SKILLS = {
@@ -32,11 +33,24 @@ SKILLS = {
         "references/ledger.md",
     },
 }
-FILES = {"README.md"} | {
-    f"skills/{skill}/{member}"
-    for skill, guides in SKILLS.items()
-    for member in guides | {"SKILL.md"}
-}
+HELPERS = {"codebyben-checkpoint": {"scripts/checkpoint.mjs"}}
+
+
+def layout(helpers):
+    return {skill: guides | helpers.get(skill, set()) for skill, guides in SKILLS.items()}
+
+
+def package_files(skills):
+    return {"README.md"} | {
+        f"skills/{skill}/{member}"
+        for skill, guides in skills.items()
+        for member in guides | {"SKILL.md"}
+    }
+
+
+CURRENT_SKILLS = layout(HELPERS)
+FILES = package_files(CURRENT_SKILLS)
+HISTORIC_FILES = package_files(SKILLS)
 MAX_BYTES = 64 * 1024
 # Even unquoted alphabetic words can become non-strings in YAML 1.1 or 1.2.
 YAML_SCALARS = {"null", "true", "false", "y", "n", "yes", "no", "on", "off"}
@@ -86,8 +100,8 @@ def collect(folder, prefix, members):
                 collect(child, path + "/", members)
 
 
-def validate_skills(members):
-    for skill, guides in SKILLS.items():
+def validate_skills(members, skills=CURRENT_SKILLS):
+    for skill, guides in skills.items():
         prefix = f"skills/{skill}/"
         body = members[prefix + "SKILL.md"].decode()
         # This package uses a deliberately small, single-line YAML subset.
@@ -153,11 +167,11 @@ def write_archive(folder, data):
 
 
 
-def discovery_members(members):
+def discovery_members(members, skills=CURRENT_SKILLS):
     """The Vercel well-known index exposes exactly the reviewed skill files."""
     output = {}
     entries = []
-    for skill, guides in sorted(SKILLS.items()):
+    for skill, guides in sorted(skills.items()):
         files = sorted(guides | {"SKILL.md"})
         prefix = f"skills/{skill}/"
         # sources() has already validated this exact frontmatter and all
@@ -245,11 +259,11 @@ def write_discovery(public_folder, members, archive_bytes):
     return len(output)
 
 
-def immutable_members(members, version=VERSION):
+def immutable_members(members, version=VERSION, skills=CURRENT_SKILLS):
     """Version-scoped V2 transport; the stable V1 index is not changed."""
     output = {}
     entries = []
-    for entry in json.loads(discovery_members(members)["index.json"])["skills"]:
+    for entry in json.loads(discovery_members(members, skills)["index.json"])["skills"]:
         name = entry["name"]
         prefix = f"skills/{name}/"
         artifact = f"artifacts/{name}.zip"
@@ -389,17 +403,17 @@ def verify_catalog_public(public_folder, members, archive_bytes):
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError(f"historic Factory archive mismatch: {name}")
             with ZipFile(io.BytesIO(data)) as archive:
-                if archive.namelist() != sorted(FILES | {"LICENSE"}):
+                if archive.namelist() != sorted(HISTORIC_FILES | {"LICENSE"}):
                     raise ValueError(f"historic Factory archive layout mismatch: {name}")
                 historic = {path: archive.read(path) for path in archive.namelist()}
-            validate_skills(historic)
-            transport = immutable_members(historic, version)
+            validate_skills(historic, SKILLS)
+            transport = immutable_members(historic, version, SKILLS)
             with directory(version, versions) as scope:
                 verify_immutable_tree(scope, "", transport, complete=True)
             if version == STABLE_VERSION:
                 with directory(".well-known", public_folder) as well_known:
                     with directory("skills", well_known) as legacy:
-                        verify_immutable_tree(legacy, "", discovery_members(historic), complete=True)
+                        verify_immutable_tree(legacy, "", discovery_members(historic, SKILLS), complete=True)
                     with directory("agent-skills", well_known) as preferred:
                         pointer = {"index.json": transport[".well-known/agent-skills/index.json"]}
                         verify_immutable_tree(preferred, "", pointer, complete=True)

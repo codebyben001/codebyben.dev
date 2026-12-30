@@ -98,6 +98,7 @@ describe("Factory well-known discovery", () => {
       "/codebyben-factory-0.1.0-preview.19.zip",
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
+      "/codebyben-factory-0.1.0-preview.22.zip",
       "/.well-known/other-provider.json",
     ]) {
       const response = await request(path);
@@ -194,6 +195,7 @@ describe("dedicated Factory hostname", () => {
       "/codebyben-factory-0.1.0-preview.19.zip",
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
+      "/codebyben-factory-0.1.0-preview.22.zip",
     ]) {
       for (const method of ["GET", "HEAD"]) {
         const r = await request(factory + path, method);
@@ -237,6 +239,10 @@ describe("immutable Factory V2 and preferred descriptor", () => {
   );
   const newScope = "/versions/0.1.0-preview.21";
   const newIndex = JSON.parse(readFileSync("catalog/public" + newScope + preferredPath, "utf8"));
+  const helperScope = "/versions/0.1.0-preview.22";
+  const helperIndex = JSON.parse(
+    readFileSync("catalog/public" + helperScope + preferredPath, "utf8"),
+  );
   const exact = [
     indexPath,
     ...index.skills.map((entry: { url: string }) => entry.url),
@@ -244,6 +250,8 @@ describe("immutable Factory V2 and preferred descriptor", () => {
     ...stagedIndex.skills.map((entry: { url: string }) => entry.url),
     newScope + preferredPath,
     ...newIndex.skills.map((entry: { url: string }) => entry.url),
+    helperScope + preferredPath,
+    ...helperIndex.skills.map((entry: { url: string }) => entry.url),
   ];
   it("serves exact scoped immutable paths and an uncached preferred descriptor", async () => {
     const calls: string[] = [];
@@ -306,6 +314,7 @@ describe("immutable Factory V2 and preferred descriptor", () => {
           scope + "/artifacts/extra.zip",
           stagedScope + "/artifacts/extra.zip",
           newScope + "/artifacts/extra.zip",
+          helperScope + "/artifacts/extra.zip",
           newScope + "/.well-known/agent-skills/index%2ejson",
           stagedScope + "/.well-known/agent-skills/index%2ejson",
           scope + "/artifacts/.hidden",

@@ -1,6 +1,6 @@
 # Factory preview for maintainers
 
-For the three-folder install and a first request, see the [user guide](factory/README.md). The canonical source is `product/factory/`. The builder adds the repository's MIT license. Only Markdown and the license go into the ZIP. The agent uses its host's existing tools and permissions.
+For the three-folder install and a first request, see the [user guide](factory/README.md). The canonical source is `product/factory/`. The builder adds the repository's MIT license. Through preview.21 only Markdown and the license go into the ZIP. From preview.22 the ZIP also holds one dependency-free Node.js checkpoint helper. The agent uses its host's existing tools and permissions.
 
 The preview has its own name and version. Keep the published CodeByBen 2.0.0 ZIP, plugin, marketplace entries, historical examples and generated site files unchanged. The older `codebyben` skill can supply formal records and visuals alongside Factory. Its invented migration stays `BLOCK` because its checkpoint is stale.
 
@@ -35,6 +35,29 @@ npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21
 ```
 
 The [nine-file manifest](../examples/factory-onboarding/source-preview21-manifest.sha256) identifies this release. The root preview.19 and scoped preview.20 descriptors and files stay unchanged.
+
+### Optional preview.22
+
+In a preview.21 trial the agent wrote its checkpoint to the wrong, unignored path and reported the intended path as saved. preview.21 also required an ignored `.codebyben/` folder that the agent was forbidden to create, and directory-handle file access that ordinary agent tools do not offer. preview.22 moves local checkpoint handling into `scripts/checkpoint.mjs` inside `codebyben-checkpoint`.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.22
+```
+
+The [ten-file manifest](../examples/factory-onboarding/source-preview22-manifest.sha256) identifies this release. The root preview.19 and scoped preview.20 and preview.21 descriptors and files stay unchanged.
+
+The helper enforces these rules whenever it is called:
+
+- Checkpoints live only in `.codebyben/factory/<group>/`. The helper creates `.codebyben/.gitignore` and leaves other ignore rules alone. It refuses links, foreign owners, shared permissions, tracked storage, interrupted writes, missing generations and a checkpoint for the same group found elsewhere among the project's files.
+- Records have exact keys, valid statuses, unique task numbers, backward dependencies, safe relative paths and a named human decision. Later generations keep the target, task labels and worker attempts.
+- Observed evidence comes from commands the helper ran or notes it recorded in the current session. Earlier evidence is carried as `reported`. `done` needs passing runs on the current files, or a completed worker attempt on those files plus an attested note.
+- Generations are published without replacement and read back. Edited generations are detected. Refused saves stay in the history.
+- Commands run only from arguments after `--`, without a shell. Stored checkpoint content is never executed.
+- `resume`, `status`, `handoff` and `verify` stop on an invalid checkpoint or an unsafe scope path. `save` stops if earlier history became invalid during the session. `handoff` also stops on stale files or an unresolved refusal and redacts worker handles.
+
+These parts remain instructions: calling the helper, calling `resume` in each new conversation, choosing meaningful checks from the current project instead of copying stored commands, the truth of attested notes and worker states, decision notes, and visual review. The helper guards against mistakes. A process running as the same user can still alter its journal. On Linux file access is bound to directory handles; on other Unix systems it rechecks directory identity, a path tested only by simulation on Linux. Windows falls back to chat.
+
+`tests/product/factory-checkpoint-helper.test.mjs` exercises the packaged helper. `examples/factory-checkpoint-recovery/replay.mjs` replays an interrupted Team Desk task with retained fixtures. Both are scripted. No model has run preview.22, and no cross-harness handoff has been shown.
 
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 

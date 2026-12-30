@@ -10,7 +10,7 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.21 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21`. Existing versioned preview.20 projects can keep their exact source.
+The short command installs preview.19. To install this preview.22 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.22`. Existing versioned preview.20 and preview.21 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
@@ -49,6 +49,21 @@ For rendered UI changes, Factory asks the agent to inspect the actual result, re
 
 A label like `orders-1-t2-review` means the second task in the local orders group. A native thread needs separate confirmation from the host. A second look by the same agent is self-review. If a requested worker is unavailable, the agent should leave that review pending. Keep the handoff for a new session. Durable storage requires your request and safe local storage or a private host note.
 
-Factory contains Markdown instructions. It runs inside your existing host, which may use a remote model. It adds no service, runtime or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
+## Saved checkpoints in preview.22
+
+Ask the agent to save a checkpoint. The instructions tell it to use a small bundled Node.js helper that stores checkpoints in `.codebyben/` and keeps that folder out of Git by itself. You do not need to edit `.gitignore`. The helper runs locally with Node.js 22.20 or newer and was tested on Linux. Without shell access or Node.js, the handoff stays in chat.
+
+Before a new session picks up the work, you can check the saved state yourself from the project root:
+
+```sh
+node .agents/skills/codebyben-checkpoint/scripts/checkpoint.mjs status orders-1
+node .agents/skills/codebyben-checkpoint/scripts/checkpoint.mjs handoff orders-1
+```
+
+Replace `orders-1` with your group. `handoff` prints a redacted record for a later session, and exits with an error when the checkpoint is invalid, stale or followed by a refused save.
+
+The helper enforces the storage location, the record format, append-only history, and that a finished task has a passing command run through the helper on the current files, or a completed worker attempt on those files with a recorded note. It never runs a command stored in a checkpoint. It cannot make an agent call it, judge whether a chosen command tests the right thing, or confirm what a worker did. Those parts remain instructions. The helper has been tested with scripted runs only.
+
+Factory contains Markdown instructions and, from preview.22, one local checkpoint helper. It runs inside your existing host, which may use a remote model. It adds no service or permissions. The suite works on its own. Add the existing CodeByBen skill for its formal evidence records and visuals. Human approval stays separate from every check.
 
 [Agent Skills format](https://agentskills.io/specification) · [Codex skills](https://developers.openai.com/codex/skills/) · [OpenCode skills](https://opencode.ai/docs/skills/)

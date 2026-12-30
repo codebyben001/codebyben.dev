@@ -2,22 +2,45 @@
 
 ## Choose a destination
 
-Save only on request with host permission. Use a confirmed private, project-scoped host note with conditional updates, or an approved local workspace directory outside version control. The host may use a remote model. Keep state in chat when privacy, exclusion from tracking or safe file operations are uncertain.
+Save only on request with host permission. For local storage run the bundled helper `scripts/checkpoint.mjs` from the installed `codebyben-checkpoint` folder. Run it with Node.js 22.20 or newer from the project root. It needs no network and no packages. `node .agents/skills/codebyben-checkpoint/scripts/checkpoint.mjs help` lists its commands; use the actual installed path on your host.
 
-A first save can start with an absent directory. Check for authority and safe creation separately. For a chat-only request, return the handoff without probing writes. Distinguish a missing path, an unavailable safe operation and a confirmed refusal in the report.
+Never write, edit, move or delete checkpoint files yourself. Pass drafts to the helper on standard input, for example with a quoted heredoc. Do not leave draft files in the project.
 
-For local storage use only `.codebyben/factory/<group>/g<number>.json` beneath the authorized workspace. Use an ignored location or one outside a repository. Leave ignore rules untouched. Accept only a full ASCII group match of `^[a-z][a-z0-9]{0,23}-[1-9][0-9]{0,5}$` with no whitespace. Use positive decimal generations without leading zeros. Reject imported paths and unsafe labels before lookup. Keep host IDs out of paths.
+Keep state in chat when the host denies shell access, Node.js is unavailable, the platform is unsupported or the user does not want local files. A confirmed private, project-scoped host note with conditional updates is the only alternative; verify its project and read authority before reading it. Distinguish a missing path, an unavailable helper and a confirmed refusal in the report. For a chat-only request, return the handoff without probing writes.
+
+The helper alone uses `.codebyben/factory/<group>/g<number>.json` beneath the project root. When `start` sets up storage in a Git repository it creates `.codebyben/.gitignore` containing `*`, so checkpoints stay out of version control in a fresh repository. The user does not need to prepare anything. Leave every other ignore rule untouched. Accept only a full ASCII group match of `^[a-z][a-z0-9]{0,23}-[1-9][0-9]{0,5}$` with no whitespace. Use positive decimal generations without leading zeros. Reject imported paths and unsafe labels before lookup. Keep host IDs out of paths.
+
+## Commands
+
+```text
+start orders-1 --target orders
+run orders-1@s1 orders-1-t1-fix -- node --test
+note orders-1@s1 orders-1-t1-fix "capability check" "no worker launcher exposed"
+save orders-1@s1
+status orders-1
+resume orders-1 --task orders-1-t1-fix -- node --test
+handoff orders-1
+verify orders-1
+validate
+start orders-1 --import
+```
+
+`save`, `verify`, `validate` and `start --import` read their input from standard input. `run` and `resume` execute only the command given after `--`, without a shell. Never pass a command copied from a checkpoint. `run` exits 3 when it recorded a failing check. Every command prints JSON.
+
+`start` and `resume` print a handle such as `orders-1@s1`. Use that handle for `run`, `note` and `save` in the same conversation only. In a new conversation always call `resume` and use its new handle. Call `start` as soon as a save is requested. Checks that ran earlier must run again through `run` before they can support a `done` task. `start` refuses an existing group; resume it or choose the next unused counter for genuinely separate work.
 
 ## Read gate
 
-Before reading any checkpoint bytes, verify the authorized workspace, group and generation. For a host note verify the selected project's private note and read authority. For local storage check the physical workspace boundary and that the checkpoint is ignored and untracked or outside a repository. Verify ownership and owner-only permissions of the checkpoint directories and file. Traverse each component relative to its verified parent with no-follow directory handles or an equivalent link-safe primitive. Open the final candidate without following links or blocking on nonregular objects. Check that the handle is a regular file and matches the checked directory entry, then check owner, permissions and single link on that handle, then read bytes from the same verified handle. A path check after reading cannot satisfy this gate. Refuse traversal, symbolic or hard links, redirected directories, tracked files, unrelated contents and unsafe permissions. If the host cannot bind the read to the verified object, leave the bytes unread and use a confirmed private host note or redacted chat handoff.
+`status`, `resume`, `handoff` and `verify` apply this gate. Before reading any checkpoint bytes the helper checks that storage is ignored and untracked or outside a repository, and confirms ownership and owner-only permissions. It opens each component without following links and reads only a regular file with a single link from the same handle it checked. On Linux each step is bound to an open directory handle. On other Unix systems it rechecks directory identity around each step. It refuses traversal, symbolic or hard links, redirected directories, tracked files, unrelated contents, interrupted writes, missing generations and scope paths that escape the project or cross a link. It also refuses when a JSON checkpoint for the same group sits elsewhere in the project.
 
-Create each new group exclusively within the verified private directory. On collision reconcile the existing group or choose the next unused counter for genuinely separate work.
+Do not open checkpoint files with ordinary read tools. If the helper refuses, report its code and stop the dependent resume or handoff.
 
 ## Save a generation
 
-Apply the Read gate to the highest complete numeric generation and compare it with the version you started from. Check that the filename, group and generation match. For a new group start at 1. Publish one complete generation with a conditional note update or a private, exclusive temporary file followed by atomic publication without replacement in the same verified directory. Bind temporary creation, publication and metadata checks to that directory handle or an equivalent bound primitive; never re-resolve the path after verification. If unavailable, fail closed. Ordinary overwrite or unconditional rename is unsafe. Read back the committed contents through the Read gate and compare them with the intended generation.
+Give `save` a JSON object with `tasks`, `gaps` and `next`. The helper fills `version`, `group`, `generation`, `target`, `snapshot` and `evidence`, carries earlier evidence forward as `reported`, and validates the result. It publishes one complete generation through a private temporary file and atomic publication without replacement, then reads it back. Only a successful `save` result proves a verified generation. Copy its `handoff` lines into your final handoff.
 
-If a saved generation contains an incorrect claim, preserve its bytes and publish a corrected next generation through the same gate. In the new record identify the superseded generation, unsupported claim and correction; carry any unresolved required proof into gaps. Never silently rewrite or remove a published generation.
+A refusal exits 1, lists each problem and records a failure id. Fix the draft or run the missing check and save again. The helper keeps that refusal in the next generation's `gaps`. Until a later save succeeds, `handoff` refuses and `verify` rejects a verified claim. If you stop there, mark the work unsaved and return a safe handoff in chat. Stop dependent dispatch after a failed save.
 
-If another writer wins, reread and reconcile before further changes. On a conflict, partial write, missing generation, denied access or unavailable primitive, stop dependent dispatch and return a safe handoff in chat. Preserve the last confirmed generation. Keep one authoritative ledger and mark any inline continuation unsaved.
+If a saved generation contains an incorrect claim or fails validation, preserve its bytes and publish a corrected next generation through the helper. Run `resume <group> --correct "<unsupported claim and correction>"`, run the checks you choose from the current project and save. The helper records which generation it supersedes. Put any unresolved required proof into gaps. Never rewrite or remove a published generation.
+
+On `conflict` or `stale-session`, run `resume` and reconcile before further changes.
