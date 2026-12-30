@@ -75,11 +75,7 @@ def collect(folder, prefix, members):
     # Compare every directory before descending. Open children relative to
     # their checked parent, never via paths read from Markdown.
     expected = {name[len(prefix) :].split("/")[0] for name in FILES if name.startswith(prefix)}
-    present = set(os.listdir(folder))
-    if not prefix and "hooks" in present:
-        with directory("hooks", folder):
-            present.remove("hooks")
-    if present != expected:
+    if set(os.listdir(folder)) != expected:
         raise ValueError(f"unexpected or missing files in {prefix or 'factory'}")
     for item in sorted(expected):
         path = prefix + item

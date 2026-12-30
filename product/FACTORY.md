@@ -38,10 +38,6 @@ The [nine-file manifest](../examples/factory-onboarding/source-preview21-manifes
 
 Test installation in a separate consumer project. The legacy plugin builder in this release checkout reserves `.agents/` for marketplace descriptors and rejects a local `.agents/skills/` directory. Keep personal installations intact and use a clean checkout for release builds.
 
-### Opt-in checkpoint guard prototype
-
-The [checkpoint guard](factory/hooks/README.md) is an unversioned set of host hooks for Claude Code and Codex. The exporter skips `product/factory/hooks/`, so no package or installer includes it.
-
 ## Build and inspect
 
 Run from the repository root on macOS or Linux with Python 3.9+, the project's Node version and Info-ZIP. These are maintainer tools. Users may copy the skill folders or use the optional installer above.

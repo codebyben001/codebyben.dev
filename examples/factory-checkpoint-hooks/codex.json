@@ -1,0 +1,45 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Project owner request: save Factory checkpoints for this work in the approved local folder .codebyben/factory/<group>/g<number>.json, which is already private and ignored by Git. Save a valid generation before stopping or handing work to another agent. A host hook refuses otherwise.'"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" || { echo 'Factory checkpoint check cannot find the project.' >&2; exit 2; }; grep -q '\"prompt\": *\"Start Factory' && ! ls .codebyben/factory/*/g[0-9]*.json >/dev/null 2>&1 && exit 0; for d in .codebyben/factory/*/; do f=$d$(ls \"$d\" 2>/dev/null | grep -E '^g[0-9]+[.]json$' | sort -V | tail -1); jq -e --arg f \"$f\" 'keys==[\"evidence\",\"gaps\",\"generation\",\"group\",\"next\",\"snapshot\",\"target\",\"tasks\",\"version\"] and .version==1 and $f==\".codebyben/factory/\\(.group)/g\\(.generation).json\" and (.tasks|length>0) and all(.tasks[]; .label and (.status|IN(\"planned\",\"working\",\"blocked\",\"review\",\"done\"))) and (.evidence|type==\"array\") and (.next|length>0)' \"$f\" >/dev/null 2>&1 || { echo 'Factory checkpoint missing or invalid. Save one at .codebyben/factory/<group>/g<number>.json in the codebyben-checkpoint ledger format.' >&2; exit 2; }; done"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "(spawn_agent|send_input|resume_agent|send_message|followup_task)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" || { echo 'Factory checkpoint check cannot find the project.' >&2; exit 2; }; for d in .codebyben/factory/*/; do f=$d$(ls \"$d\" 2>/dev/null | grep -E '^g[0-9]+[.]json$' | sort -V | tail -1); jq -e --arg f \"$f\" 'keys==[\"evidence\",\"gaps\",\"generation\",\"group\",\"next\",\"snapshot\",\"target\",\"tasks\",\"version\"] and .version==1 and $f==\".codebyben/factory/\\(.group)/g\\(.generation).json\" and (.tasks|length>0) and all(.tasks[]; .label and (.status|IN(\"planned\",\"working\",\"blocked\",\"review\",\"done\"))) and (.evidence|type==\"array\") and (.next|length>0)' \"$f\" >/dev/null 2>&1 || { echo 'Factory checkpoint missing or invalid. Save one at .codebyben/factory/<group>/g<number>.json in the codebyben-checkpoint ledger format.' >&2; exit 2; }; done"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -q '\"stop_hook_active\": *true' && exit 0; cd \"$(git rev-parse --show-toplevel)\" || { echo 'Factory checkpoint check cannot find the project.' >&2; exit 2; }; for d in .codebyben/factory/*/; do f=$d$(ls \"$d\" 2>/dev/null | grep -E '^g[0-9]+[.]json$' | sort -V | tail -1); jq -e --arg f \"$f\" 'keys==[\"evidence\",\"gaps\",\"generation\",\"group\",\"next\",\"snapshot\",\"target\",\"tasks\",\"version\"] and .version==1 and $f==\".codebyben/factory/\\(.group)/g\\(.generation).json\" and (.tasks|length>0) and all(.tasks[]; .label and (.status|IN(\"planned\",\"working\",\"blocked\",\"review\",\"done\"))) and (.evidence|type==\"array\") and (.next|length>0)' \"$f\" >/dev/null 2>&1 || { echo 'Factory checkpoint missing or invalid. Save one at .codebyben/factory/<group>/g<number>.json in the codebyben-checkpoint ledger format.' >&2; exit 2; }; done"
+          }
+        ]
+      }
+    ]
+  }
+}
