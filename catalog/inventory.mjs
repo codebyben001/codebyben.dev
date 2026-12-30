@@ -281,7 +281,22 @@ const factoryTransportFiles = [
   })),
 );
 
+const reviewTransportFiles = ["/review/versions/2.0.0", "/review/versions/2.0.1"].flatMap((scope) =>
+  [
+    ".well-known/agent-skills/index.json",
+    "artifacts/codebyben.zip",
+    "codebyben.zip",
+    "manifest.json",
+  ].map((path) => ({
+    label: "Review immutable scope " + path,
+    href: scope + "/" + path,
+    file: scope.slice(1) + "/" + path,
+    directory: false,
+  })),
+);
+
 export const SITE_FILES = [
+  ...reviewTransportFiles,
   {
     label: "Factory preferred discovery descriptor",
     href: "/.well-known/agent-skills/index.json",

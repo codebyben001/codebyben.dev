@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  cpSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { DIRECTORY_FILES, SITE_FILES } from "../../catalog/inventory.mjs";
+
+const root = resolve(".");
+const scope = "catalog/public/review/versions";
+const archive = scope + "/2.0.1/artifacts/codebyben.zip";
+const verifier = join(root, "scripts/verify-review-scopes.py");
+const check = (repo) => execFileSync("python3", [verifier, repo], { encoding: "utf8" });
+const stable = [
+  "LICENSE",
+  "product/codebyben",
+  "skills/codebyben",
+  "plugins/codebyben-skills",
+  ".agents/plugins/marketplace.json",
+  ".claude-plugin/marketplace.json",
+  "catalog/public/skills/codebyben",
+  "catalog/public/skills/plugin.json",
+  "catalog/public/codebyben.zip",
+  "catalog/public/review",
+];
+function fixture(t) {
+  const temp = mkdtempSync(join(tmpdir(), "review-scope-test-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  for (const path of stable) {
+    mkdirSync(dirname(join(temp, path)), { recursive: true });
+    cpSync(join(root, path), join(temp, path), { recursive: true });
+  }
+  return temp;
+}
+
+test("immutable scoped source/transport and stable active files verify without a write", () => {
+  assert.match(check(root), /Review scopes and stable distribution verified/);
+  const items = SITE_FILES.filter((item) => item.file.startsWith("review/versions/"));
+  assert.equal(items.length, 8);
+  assert.ok(items.every((item) => item.directory === false));
+  assert.ok(DIRECTORY_FILES.every((item) => !item.file.startsWith("review/versions/")));
+});
+
+test("rejects a mutated archive, coherent repin, changed stable source, extra file, hardlink and symlink parent", (t) => {
+  const temp = fixture(t);
+  const bad = (pattern) => assert.throws(() => check(temp), pattern);
+  const exact = readFileSync(join(temp, archive));
+  writeFileSync(join(temp, archive), Buffer.concat([exact, Buffer.from("changed")]));
+  bad(/Review flat archive mismatch/);
+  writeFileSync(join(temp, archive), exact);
+  // Rebuild both archives, per-file digests, descriptor and manifest together.
+  // The independent pin, not the rewritten manifest, must reject the change.
+  const scopeRoot = join(temp, scope, "2.0.1");
+  execFileSync("python3", [
+    "-c",
+    `
+import hashlib,json,pathlib,sys,zipfile
+root=pathlib.Path(sys.argv[1])
+sha=lambda data:hashlib.sha256(data).hexdigest()
+manifest=root/"manifest.json"
+m=json.loads(manifest.read_text())
+for rel,prefix,key in [("codebyben.zip","codebyben/","portableSha256"),("artifacts/codebyben.zip","","transportSha256")]:
+    p=root/rel
+    with zipfile.ZipFile(p) as z: files={n:z.read(n) for n in z.namelist()}
+    files[prefix+"SKILL.md"]+=b"changed"
+    with zipfile.ZipFile(p,"w") as z:
+        for n,b in files.items(): z.writestr(n,b)
+    m["files"]["SKILL.md"]=sha(files[prefix+"SKILL.md"])
+    m[key]=sha(p.read_bytes())
+descriptor=root/".well-known/agent-skills/index.json"
+d=json.loads(descriptor.read_text())
+d["skills"][0]["digest"]="sha256:"+m["transportSha256"]
+descriptor.write_text(json.dumps(d))
+m["descriptorSha256"]=sha(descriptor.read_bytes())
+m["payloadTreeSha256"]=sha(json.dumps(m["files"],sort_keys=True,separators=(",",":")).encode())
+manifest.write_text(json.dumps(m))
+`,
+    scopeRoot,
+  ]);
+  bad(/immutable Review manifest mismatch/);
+  rmSync(scopeRoot, { recursive: true });
+  cpSync(join(root, scope, "2.0.1"), scopeRoot, { recursive: true });
+  const canonical = join(temp, "product/codebyben/SKILL.md");
+  const skill = readFileSync(canonical);
+  writeFileSync(canonical, Buffer.concat([skill, Buffer.from("changed")]));
+  bad(/stable Review payload mismatch/);
+  writeFileSync(canonical, skill);
+  const nativeExtra = join(temp, "plugins/codebyben-skills/extra");
+  writeFileSync(nativeExtra, "extra");
+  bad(/unexpected or missing member/);
+  rmSync(nativeExtra);
+  const rootPlugin = join(temp, "plugin.json");
+  writeFileSync(rootPlugin, "{}");
+  bad(/unexpected root plugin source/);
+  rmSync(rootPlugin);
+  const extra = join(temp, scope, "2.0.1/extra");
+  writeFileSync(extra, "extra");
+  bad(/unexpected or missing member/);
+  rmSync(extra);
+  const outside = join(temp, "outside.zip");
+  renameSync(join(temp, archive), outside);
+  linkSync(outside, join(temp, archive));
+  bad(/not a single-link regular file/);
+  rmSync(join(temp, archive));
+  renameSync(outside, join(temp, archive));
+  const parent = join(temp, "catalog/public/review");
+  renameSync(parent, join(temp, "review-copy"));
+  symlinkSync(join(temp, "review-copy"), parent);
+  bad(/Review scope verification failed/);
+  unlinkSync(parent);
+  renameSync(join(temp, "review-copy"), parent);
+  assert.match(check(temp), /verified/);
+});
+
+test("normal catalog generation invokes the read-only gate before writes and after generation", (t) => {
+  const generator = readFileSync(join(root, "catalog/build-pages.mjs"), "utf8");
+  assert.doesNotMatch(generator, /exportSkill\(|scripts\/build-plugin\.mjs|copyTree\(/);
+  const firstWrite = generator.indexOf("writeFileSync(path, html)");
+  assert.ok(generator.indexOf("verifyReviewScopes();") < firstWrite);
+  assert.ok(generator.lastIndexOf("verifyReviewScopes();") > firstWrite);
+  const temp = fixture(t);
+  for (const path of [
+    "catalog/build-pages.mjs",
+    "catalog/track.mjs",
+    "catalog/check-definition.mjs",
+    "catalog/inventory.mjs",
+    "catalog/stack.mjs",
+    "scripts/verify-review-scopes.py",
+  ]) {
+    mkdirSync(dirname(join(temp, path)), { recursive: true });
+    cpSync(join(root, path), join(temp, path));
+  }
+  symlinkSync(join(root, "node_modules"), join(temp, "node_modules"));
+  const sentinel = join(temp, "catalog/public/index.html");
+  writeFileSync(sentinel, "before any generation");
+  writeFileSync(join(temp, archive), "corrupted");
+  const result = spawnSync(process.execPath, ["catalog/build-pages.mjs"], {
+    cwd: temp,
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Review flat archive mismatch/);
+  assert.equal(readFileSync(sentinel, "utf8"), "before any generation");
+});

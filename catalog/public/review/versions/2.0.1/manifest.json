@@ -1,0 +1,33 @@
+{
+  "descriptorSha256": "ba1f8477218bcc4949a0e9749aecd71cd277653d5c6bf6b243526390553870fa",
+  "files": {
+    "LICENSE": "db931959807dc7119aae4164a08b743bef82fc4c1fbd6c1de24d4aa8ae56099a",
+    "SKILL.md": "962b65c94b75621cca41e07c52131298be1a8db195f524400dd7f4e98cfcf3cd",
+    "assets/compare.schema.json": "e5491a51f1625be47d91219027a42f19ef6f175620dca95fe8bbcaf73796756d",
+    "assets/defaults.json": "6837dc8e7be97ed752985a3945cfc59c4815d96f52e742eadd65408b1728c796",
+    "assets/handoff.schema.json": "011f78a1e9f38c797b7316c0b28ed8ae745e701eafe849225e1319a015c94035",
+    "assets/inspect.schema.json": "63e5280785f635251d4f55c1a6098b2516aa8f18115547041886d139ea685b21",
+    "assets/plan.schema.json": "8133585eaa4ee176bb927cc1851cd85e1690465b91aea845f89c99fe1b323004",
+    "assets/preferences.schema.json": "47eed8eb366ad7c782c0e38caaad768edc31e6bf0920af70976385782f232992",
+    "assets/result.schema.json": "a81161146c7513ac3d916f6e3b949c8453ff822baa4c6774f04e65cabef9a613",
+    "assets/results.schema.json": "a8f32c492c7d3048b57880d895315dfe7d270720fa87991335b02a64c1f728f0",
+    "assets/review.html": "751763d630414618b60f63087a7284268f6b14ea304f20925ea223b7d936cd92",
+    "assets/review.schema.json": "9bc19fe55130024a7cf08d86dd8a46d3f001f40908af2ce9123e1d683f336a45",
+    "assets/verify.schema.json": "f2196c0c9ab3fdcd2d41f55721558b20317f1466bf2db56d51c7e89f4b2de698",
+    "references/compare.md": "3ca9095312cf4fbe7d1d976b10c9deec9b0349393faffcb0a4199ea38412ed39",
+    "references/context.md": "10d765be668525ff3be63a836ad23d432fec1710ae1cb3f914f9eb3585926cf0",
+    "references/contract.md": "096b97120713fed668b533f150f1c76057a6af5516424599d7b118940e21ae0c",
+    "references/customize.md": "827cea49d61581defb869e5a30459775a526a50662f2e188997c6bd75e88fcf2",
+    "references/inspect.md": "dad1fa32645319a2774bd315524466747a0967a26f7a40923c3e0b47072270d5",
+    "references/plan.md": "d1935e89b2603bc17706f27ab49ec40a603c80f57f34543d8fc54fef1504b603",
+    "references/resume.md": "5438c77e18802e09c0ebd32076caa21521a574033abe7fa5ca5537f29484fdf0",
+    "references/review.md": "e4ad161d90edfbb75c7f56e2bbfdd6ed449c434237424b02fd08696ca80a214b",
+    "references/verify.md": "9e684cc46f886f0f18c017ca8866abdba5d30650e6c2df35bd523f6ca3b777de",
+    "references/visual.md": "af7e89f0f93c616cfc3814162e401a78f1ac38276faec7f01203a3d561f625f3"
+  },
+  "payloadTreeSha256": "3e2cc8561877688693e0152dd52cc663903e9e722bd58ad483bd947253cb3663",
+  "portableSha256": "932f93f7ed6465611443537d365270ae3c858f6d1e826434754d254d1e30e927",
+  "product": "codebyben-review",
+  "transportSha256": "4740b953fdfcb4b5383663ccf0c2f62a9499508494408c8bedfe316750b9fcdd",
+  "version": "2.0.1"
+}

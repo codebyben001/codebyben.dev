@@ -1,21 +1,10 @@
 #!/usr/bin/env node
 // Rebuild the public catalog pages from one tool list.
 import { spawnSync } from "node:child_process";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { track } from "./track.mjs";
-import { exportSkill } from "../scripts/export-skill.mjs";
 import { assertDefinitionFile } from "./check-definition.mjs";
 import {
   ACTIVE_SKILLS,
@@ -54,6 +43,25 @@ const origin = siteOrigin();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "public");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+function verifyReviewScopes() {
+  const review = spawnSync("python3", ["scripts/verify-review-scopes.py", repoRoot], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  if (review.status !== 0) {
+    throw new Error(review.stderr || review.stdout || "Review scope verification failed");
+  }
+}
+
+// Normal catalog generation is not a Review distribution release.
+verifyReviewScopes();
+if (
+  readFileSync(join(root, "skills/plugin.json"), "utf8") !==
+  `${JSON.stringify(pluginManifest(origin), null, 2)}\n`
+) {
+  throw new Error("Stable Review plugin manifest drifted");
+}
+
 const discovery = spawnSync(
   "python3",
   ["scripts/export-factory.py", "--verify-catalog-public", root],
@@ -1153,8 +1161,6 @@ A boundary that stays true on every page: invented data, scripted samples, no li
 `,
 );
 
-write("skills/plugin.json", `${JSON.stringify(pluginManifest(origin), null, 2)}\n`);
-
 for (const [index, tool] of tools.entries()) {
   const prev = tools[index - 1];
   const next = tools[index + 1];
@@ -1536,25 +1542,6 @@ write(
   ].join("\n")}`,
 );
 
-function copyTree(from, to) {
-  mkdirSync(to, { recursive: true });
-  for (const name of readdirSync(from)) {
-    const src = join(from, name);
-    const dest = join(to, name);
-    if (statSync(src).isDirectory()) copyTree(src, dest);
-    else copyFileSync(src, dest);
-  }
-}
-
-const built = spawnSync("node", ["scripts/build-plugin.mjs"], { cwd: repoRoot, encoding: "utf8" });
-if (built.status !== 0) {
-  throw new Error(built.stderr || built.stdout || "plugin build failed");
-}
-
-copyTree(
-  join(repoRoot, "skills", ACTIVE_SKILLS[0].name),
-  join(root, "skills", ACTIVE_SKILLS[0].name),
-);
 const activeText = readFileSync(join(root, "skills", ACTIVE_SKILLS[0].name, "SKILL.md"), "utf8");
 const activeFront = skillFrontMatter(activeText);
 if (activeFront.name !== ACTIVE_SKILLS[0].name) {
@@ -1578,6 +1565,8 @@ function rewriteNav(dir) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
+      if (path === join(root, "review") || path === join(root, "skills", ACTIVE_SKILLS[0].name))
+        continue;
       rewriteNav(path);
       continue;
     }
@@ -1588,31 +1577,8 @@ function rewriteNav(dir) {
 }
 rewriteNav(root);
 
-const exportRoot = mkdtempSync(join(tmpdir(), "codebyben-public-zip-"));
-try {
-  const exported = join(exportRoot, "export");
-  exportSkill({ out: exported });
-  copyFileSync(join(exported, "codebyben.zip"), join(root, "codebyben.zip"));
-} finally {
-  rmSync(exportRoot, { recursive: true, force: true });
-}
-
-const formatted = spawnSync(
-  "pnpm",
-  [
-    "exec",
-    "prettier",
-    "--write",
-    ".claude-plugin",
-    ".agents/plugins",
-    "plugins",
-    "skills",
-    "catalog/public",
-  ],
-  { cwd: repoRoot, encoding: "utf8" },
-);
-if (formatted.status !== 0) {
-  throw new Error(formatted.stderr || "prettier failed");
-}
+// Scoped complete source archives and the active 2.0.0 distribution are
+// committed, immutable inputs. A separate release may update them deliberately.
+verifyReviewScopes();
 
 console.log(`wrote ${tools.length} tools`);

@@ -30,6 +30,8 @@ Select all three Factory skills, your supported host and project scope. Review t
 
 ## Maintainer
 
+Catalog generation verifies committed versioned Review source archives and the pinned active distribution before and after writing pages. It does not rebuild or promote the active plugin, portable ZIP or Review scopes. The portable ZIP is the complete versioned source; the separate flat ZIP is the one-skill discovery transport. A separately reviewed distribution release updates payloads and pins. The explicit plugin builder remains available for that work.
+
 Each listed tool has a walkthrough at `/<tool>`, a board at `/docs/<tool>`, and a skill at `/agents/<tool>` and `/skills/<tool>/SKILL.md`. TraceCanvas walkthrough is `/docs/tracecanvas`, with the canvas at `/tracecanvas`. Historical v1 skill files remain reachable until the later site map. CtxPack is precomputed only. Foundry is mock, without test execution. AgentScope is synthetic, with mock model-step replay only. PlugKit is read-only, with a keyword classifier. Redline uses bundled demo agents only. EvalBench is mock. TraceCanvas runs no tests. The other tools are local. GET `https://ctxpack.codebyben.dev/api/pack` and GET `https://plugkit.codebyben.dev/mcp` return 405 because those are protocol endpoints. Hosts are not invented from tool names. Live URL checks stay separate from `node catalog/build-pages.mjs`.
 
 New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.

@@ -334,3 +334,94 @@ describe("immutable Factory V2 and preferred descriptor", () => {
     }
   });
 });
+
+describe("Review scoped source archives", () => {
+  it("serves only exact scoped assets on apex and preview, without expanding Factory", async () => {
+    const paths = ["2.0.0", "2.0.1"].flatMap((version) =>
+      [
+        "/.well-known/agent-skills/index.json",
+        "/artifacts/codebyben.zip",
+        "/codebyben.zip",
+        "/manifest.json",
+      ].map((name) => "/review/versions/" + version + name),
+    );
+    const calls: string[] = [];
+    const env = {
+      ASSETS: {
+        fetch: async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          calls.push(path);
+          if (request.headers.has("x-fixture-error")) return new Response("error", { status: 503 });
+          if (request.headers.has("if-none-match")) return new Response(null, { status: 304 });
+          return new Response(request.method === "HEAD" ? null : "synthetic asset");
+        },
+      },
+    } as Parameters<typeof catalogWorker.fetch>[1];
+    const request = (host: string, pathname: string, method = "GET", headers: HeadersInit = {}) =>
+      catalogWorker.fetch(
+        new Request("https://" + host + pathname, { method, headers }) as Parameters<
+          typeof catalogWorker.fetch
+        >[0],
+        env,
+      );
+    for (const path of paths) {
+      for (const host of [
+        "codebyben.dev",
+        "localhost",
+        "test-codebyben-public.example.workers.dev",
+      ]) {
+        for (const method of ["GET", "HEAD"]) {
+          const response = await request(host, path, method);
+          expect(response.status).toBe(200);
+          expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+          expect(response.headers.get("content-type")).toBe(
+            path.endsWith(".zip") ? "application/zip" : "application/json",
+          );
+          if (method === "HEAD") expect(await response.text()).toBe("");
+        }
+        const unchanged = await request(host, path, "GET", { "if-none-match": "fixture" });
+        expect(unchanged.status).toBe(304);
+        expect(unchanged.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      }
+      const error = await request("codebyben.dev", path, "GET", { "x-fixture-error": "1" });
+      expect(error.status).toBe(503);
+      expect(error.headers.get("cache-control")).toBe("no-store");
+      const before = calls.length;
+      const factory = await request("factory.codebyben.dev", path);
+      expect(factory.status).toBe(404);
+      expect(factory.headers.get("cache-control")).toBe("no-store");
+      const redirected = await request("www.codebyben.dev", path);
+      expect(redirected.status).toBe(308);
+      expect(redirected.headers.get("location")).toBe("https://codebyben.dev" + path);
+      const post = await request("codebyben.dev", path, "POST");
+      expect(post.status).toBe(405);
+      expect(post.headers.get("cache-control")).toBe("no-store");
+      expect(calls).toHaveLength(before);
+    }
+    const before = calls.length;
+    for (const path of [
+      "/review",
+      "//review/versions/2.0.1/manifest.json",
+      "/%2freview/versions/2.0.1/manifest.json",
+      "/review//versions/2.0.1/manifest.json",
+      "/Review/versions/2.0.1/manifest.json",
+      "/%5creview/versions/2.0.1/manifest.json",
+      "/review%5cversions/2.0.1/manifest.json",
+      "/review/versions",
+      "/review/versions/2.0.1",
+      "/review/versions/missing/artifacts/codebyben.zip",
+      "/review/versions/2.0.1/other.zip",
+      "/review/versions/2.0.1/artifacts%2Fcodebyben.zip",
+      "/%72eview/versions/2.0.1/manifest.json",
+      "/%2572eview/versions/2.0.1/manifest.json",
+      "/review%252fversions/2.0.1/manifest.json",
+      "/review/versions/2.0.1/artifacts%252fcodebyben.zip",
+      "/review/versions/2.0.1/..%2fother.zip",
+    ]) {
+      const response = await request("codebyben.dev", path);
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(calls).toHaveLength(before);
+  });
+});

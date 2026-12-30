@@ -35,6 +35,34 @@ function underImmutableTransport(path: string) {
   );
 }
 
+// Review scopes are a separate immutable namespace, not Factory transport.
+const reviewVersions = ["2.0.0", "2.0.1"];
+const reviewPaths = new Set(
+  reviewVersions.flatMap((version) =>
+    [
+      "/.well-known/agent-skills/index.json",
+      "/artifacts/codebyben.zip",
+      "/codebyben.zip",
+      "/manifest.json",
+    ].map((path) => "/review/versions/" + version + path),
+  ),
+);
+function isReviewRequest(path: string) {
+  // Encoded spellings (including nested encodings) must not reach ASSETS.
+  for (;;) {
+    // Classify aliases, but never use the normalized spelling to serve bytes.
+    const normalized = path.replaceAll("\\", "/").replace(/^\/+/, "/").toLowerCase();
+    if (normalized === "/review" || normalized.startsWith("/review/")) return true;
+    try {
+      const decoded = decodeURIComponent(path);
+      if (decoded === path) return false;
+      path = decoded;
+    } catch {
+      return false;
+    }
+  }
+}
+
 function underDiscovery(path: string) {
   return path === discoveryPrefix || path.startsWith(discoveryPrefix + "/");
 }
@@ -94,18 +122,26 @@ export default {
     if (!isCatalogHost(url.hostname)) {
       return withSecurityHeaders(new Response("Not found.", { status: 404 }));
     }
+    const isReview = isReviewRequest(url.pathname);
+    const factory = url.hostname === factoryHost;
+    if (isReview && (factory || !reviewPaths.has(url.pathname))) {
+      return withSecurityHeaders(
+        new Response("Not found.", { status: 404, headers: { "cache-control": "no-store" } }),
+      );
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return withSecurityHeaders(
         new Response("Method not allowed.", {
           status: 405,
           headers: {
             allow: "GET, HEAD",
-            ...(url.pathname === preferredTransportPath ? { "cache-control": "no-store" } : {}),
+            ...(url.pathname === preferredTransportPath || isReview
+              ? { "cache-control": "no-store" }
+              : {}),
           },
         }),
       );
     }
-    const factory = url.hostname === factoryHost;
     if (
       !local &&
       !preview &&
@@ -177,6 +213,20 @@ export default {
       url.pathname.startsWith("/og/")
     ) {
       response.headers.set("cache-control", "no-store");
+    }
+    if (isReview) {
+      response.headers.set(
+        "cache-control",
+        response.status === 200 || response.status === 304
+          ? "public, max-age=31536000, immutable"
+          : "no-store",
+      );
+      if (response.status === 200 || response.status === 304) {
+        response.headers.set(
+          "content-type",
+          url.pathname.endsWith(".zip") ? "application/zip" : "application/json",
+        );
+      }
     }
     if (isImmutable && !isPreferredTransport) {
       response.headers.set(
