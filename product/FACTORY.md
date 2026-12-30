@@ -55,7 +55,7 @@ The storage contract in `skills/codebyben-checkpoint/references/storage.md`:
 - Required local checkpoints are never replaced by a host note. A failed save is reported as `Checkpoint save failed:`.
 - The ledger format, statuses, Evidence gate and reconciliation are unchanged from preview.21.
 
-These ordinary shell checks guard against mistakes and other users. They give up preview.21's protection against a same-user process that swaps a file between check and use. `tests/product/factory-checkpoint-setup.test.mjs` runs the documented commands and checks the wording. It does not establish that a model follows preview.23.
+These ordinary shell checks guard against mistakes and other users. They give up preview.21's protection against a same-user process that swaps a file between check and use. `tests/product/factory-checkpoint-storage.test.mjs` runs the documented commands and checks the wording. It does not establish that a model follows preview.23.
 
 ### Checkpoint setup in a fresh repository
 
