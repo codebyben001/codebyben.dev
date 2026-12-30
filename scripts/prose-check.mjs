@@ -15,6 +15,7 @@ import {
   sanitizeBriefOutput,
   summarizeReport,
 } from "./ai-slop-lint-lib.mjs";
+import { runFactGuard } from "./ai-slop-lint-fact-guard.mjs";
 import {
   acquireSessionBinary,
   releaseSessionBinary,
@@ -33,6 +34,7 @@ load packs, run init, or send prose over the network.
 
 Always passes --no-config and --limit 0. Each run rebuilds a private binary in a
 fresh temporary directory and does not execute persistent .cache binaries.
+--against also runs a local advisory fact guard with its own counts.
 Tool failure (exit 2, crash, unexpected brief status, or malformed JSON): exit 2.
 Inputs larger than 256 KiB fail closed with no partial counts.
 JSON tool output larger than 4 MiB fails closed with no partial counts.
@@ -133,6 +135,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
   let displayPath = "brief";
   let expectedPath = null;
   let source = null;
+  let againstSource = null;
   let mode = "check";
   try {
     if (options.command === "brief") {
@@ -158,6 +161,7 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
       );
       if (options.against) {
         const against = resolveAgainstSnapshot(options.against, root);
+        againstSource = against.bytes;
         const againstPath = session
           ? writeSessionInput(session, "against.md", against.bytes)
           : against.absolute;
@@ -201,6 +205,9 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
       source,
     });
     const summary = summarizeReport(report, displayPath);
+    const guard =
+      mode === "revision" ? runFactGuard(againstSource, source, report, displayPath) : null;
+    const lines = guard ? [...summary.lines, ...guard.lines] : summary.lines;
     if (options.json) {
       process.stdout.write(
         `${JSON.stringify({
@@ -209,11 +216,12 @@ export function runProseCheck(argv, { binary, testBinary, root } = {}) {
           findingCount: summary.findingCount,
           droppedCount: summary.droppedCount,
           changedCount: summary.changedCount,
-          lines: summary.lines,
+          ...(guard ? { factGuard: guard.summary } : {}),
+          lines,
         })}\n`,
       );
     } else {
-      process.stdout.write(`${summary.lines.join("\n")}\n`);
+      process.stdout.write(`${lines.join("\n")}\n`);
     }
   } catch (error) {
     return fail(error, options.json);
