@@ -36,7 +36,7 @@ function underImmutableTransport(path: string) {
 }
 
 // Review scopes are a separate immutable namespace, not Factory transport.
-const reviewVersions = ["2.0.0", "2.0.1", "2.1.0-preview.1"];
+const reviewVersions = ["2.0.0", "2.0.1", "2.1.0-preview.1", "2.1.0-preview.2"];
 const reviewPaths = new Set(
   reviewVersions.flatMap((version) =>
     [

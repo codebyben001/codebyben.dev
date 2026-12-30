@@ -47,7 +47,7 @@ function fixture(t) {
 test("immutable scoped source/transport and stable active files verify without a write", () => {
   assert.match(check(root), /Review scopes and stable distribution verified/);
   const items = SITE_FILES.filter((item) => item.file.startsWith("review/versions/"));
-  assert.equal(items.length, 12);
+  assert.equal(items.length, 16);
   assert.ok(items.every((item) => item.directory === false));
   assert.ok(DIRECTORY_FILES.every((item) => !item.file.startsWith("review/versions/")));
 });
@@ -170,6 +170,27 @@ test("preview only adds the pinned v2 notes schema, with independent refusal on 
   assert.equal(
     fresh.files["assets/notes-v2.schema.json"],
     "6e169483f14a1a0bbb10387a43cb1ba4ef3eab7ca4aa7463981832c74996922d",
+  );
+  const flat = join(temp, preview, "artifacts/codebyben.zip");
+  const bytes = readFileSync(flat);
+  writeFileSync(flat, Buffer.concat([bytes, Buffer.from("changed")]));
+  assert.throws(() => check(temp), /Review flat archive mismatch/);
+  writeFileSync(flat, bytes);
+  assert.match(check(temp), /verified/);
+});
+
+test("Inspect preview changes only approved evidence schema and guide, with pinned transport", (t) => {
+  const temp = fixture(t);
+  const prior = join(scope, "2.1.0-preview.1");
+  const preview = join(scope, "2.1.0-preview.2");
+  const old = JSON.parse(readFileSync(join(root, prior, "manifest.json")));
+  const fresh = JSON.parse(readFileSync(join(root, preview, "manifest.json")));
+  assert.deepEqual(Object.keys(fresh.files), Object.keys(old.files));
+  assert.deepEqual(
+    Object.keys(fresh.files)
+      .filter((name) => fresh.files[name] !== old.files[name])
+      .sort(),
+    ["assets/inspect.schema.json", "references/inspect.md"],
   );
   const flat = join(temp, preview, "artifacts/codebyben.zip");
   const bytes = readFileSync(flat);

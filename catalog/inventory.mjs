@@ -285,6 +285,7 @@ const reviewTransportFiles = [
   "/review/versions/2.0.0",
   "/review/versions/2.0.1",
   "/review/versions/2.1.0-preview.1",
+  "/review/versions/2.1.0-preview.2",
 ].flatMap((scope) =>
   [
     ".well-known/agent-skills/index.json",

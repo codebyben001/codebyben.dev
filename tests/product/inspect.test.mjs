@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -86,6 +87,9 @@ function validateSchema(node, value, root, path) {
   }
   if (node.type === "array" || node.items) {
     if (!Array.isArray(value)) return errors;
+    if (node.minItems !== undefined && value.length < node.minItems) {
+      errors.push(`${path} has fewer than ${node.minItems} items`);
+    }
     value.forEach((item, index) => {
       errors.push(...validateSchema(node.items, item, root, `${path}[${index}]`));
     });
@@ -97,10 +101,10 @@ function uniqueIds(values) {
   return values.length === new Set(values).size;
 }
 
-function inspectErrors(record) {
+function inspectErrors(record, schema = inspectSchema) {
   const errors = validateSchema(envelopeSchema, record, envelopeSchema, "$");
   if (record?.job === "inspect" && record.details) {
-    errors.push(...validateSchema(inspectSchema, record.details, inspectSchema, "$.details"));
+    errors.push(...validateSchema(schema, record.details, schema, "$.details"));
   }
   const evidence = (record.evidence ?? []).map((entry) => entry.id);
   if (!uniqueIds(evidence)) errors.push("duplicate evidence ids");
@@ -1066,4 +1070,68 @@ describe("codebyben inspect", () => {
     assert.equal(Object.hasOwn(written.details, "events"), true);
     assert.equal(Object.hasOwn(written.details, "firstDivergence"), true);
   });
+});
+
+// The installed job schema must reject an event that cannot cite any evidence.
+// Keep unknown/missing evidence explicit and retain valid empty inspections.
+test("Scoped Inspect preview events require a cited evidence row, including unknown outcomes", () => {
+  const previewSchema = JSON.parse(
+    execFileSync(
+      "unzip",
+      [
+        "-p",
+        join(repoRoot, "catalog/public/review/versions/2.1.0-preview.2/artifacts/codebyben.zip"),
+        "assets/inspect.schema.json",
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  const allowed = runInspect(
+    traceFixture({
+      events: [
+        {
+          id: "call-cited",
+          parent: null,
+          planned: { action: "write_if_version", target: "record:docs" },
+          observed: { action: "write_if_version", target: "record:docs" },
+          returned: { status: "ok" },
+          effectEvidence: { allowed: true, persisted: true, observed: "versioned write" },
+          locator: "trace.json:1",
+        },
+      ],
+    }),
+  ).record;
+  assert.equal(allowed.outcome, "REPORTED");
+  assert.deepEqual(inspectErrors(allowed, previewSchema), []);
+  const absent = structuredClone(allowed);
+  absent.evidence = [];
+  absent.details.events[0].evidenceIds = [];
+  assert.deepEqual(inspectErrors(absent), [], "legacy stable schema stays unchanged");
+  assert.ok(
+    inspectErrors(absent, previewSchema).some((error) =>
+      error.includes("evidenceIds has fewer than 1 items"),
+    ),
+  );
+  const unknown = runInspect(
+    traceFixture({
+      events: [
+        {
+          id: "call-unknown",
+          parent: null,
+          planned: "write_if_version record:docs",
+          observed: "write_if_version record:docs",
+          returned: null,
+          locator: "trace.json:2",
+        },
+      ],
+    }),
+  ).record;
+  assert.equal(unknown.outcome, "INCOMPLETE");
+  assert.equal(unknown.details.events[0].effect, "unknown");
+  assert.ok(unknown.details.events[0].evidenceIds.length > 0);
+  assert.deepEqual(inspectErrors(unknown, previewSchema), []);
+  const empty = runInspect(traceFixture({ allowedActions: [], expectedEffect: null })).record;
+  assert.equal(empty.outcome, "INCOMPLETE");
+  assert.deepEqual(empty.details.events, []);
+  assert.deepEqual(inspectErrors(empty, previewSchema), []);
 });
