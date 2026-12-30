@@ -56,7 +56,7 @@ function build(t) {
   return path;
 }
 
-test("builds identical ZIPs from unrelated directories, with source bytes and no runtime", (t) => {
+test("builds identical ZIPs from unrelated directories, with source bytes and one helper", (t) => {
   const first = build(t);
   const second = build(t);
   assert.deepEqual(readFileSync(first), readFileSync(second));
@@ -70,6 +70,7 @@ test("builds identical ZIPs from unrelated directories, with source bytes and no
       assert.match(file, /^[a-z-]+\.md$/);
       expected.push(`${dir}/references/${file}`);
     }
+    if (skill === "codebyben-checkpoint") expected.push(`${dir}/scripts/checkpoint.mjs`);
   }
   assert.deepEqual(files, expected.sort());
   const extracted = scratch(t);
@@ -106,6 +107,7 @@ test("copies all three skills into a fresh project beside the legacy skill", (t)
     assert.match(header, /^description: .{1,1024}$/m);
     assert.match(steps, /^1\. /m);
     const links = [...steps.matchAll(/\]\((references\/[a-z-]+\.md)\)/g)].map((m) => m[1]);
+    assert.equal(steps.includes("](scripts/checkpoint.mjs)"), name === "codebyben-checkpoint");
     assert.deepEqual(
       [...new Set(links)].sort(),
       readdirSync(join(dir, "references"))
@@ -171,7 +173,7 @@ test("the handoff separates solo evidence from an interrupted review without inv
   assert.match(outside.result, /operator/);
 });
 
-// Test the published example and deliberately broken copies. No checker ships in the ZIP.
+// Test the published example and deliberately broken copies.
 function checkLedger(record) {
   const keys = (value, names) =>
     assert.deepEqual(Object.keys(value).sort(), names.split(" ").sort());
@@ -637,6 +639,8 @@ test("refuses an occupied ZIP name and a symlink destination without disturbing 
 const invalid = {
   "unknown payload": (base) => writeFileSync(join(base, "private.txt"), "not packaged"),
   "missing guide": (base) => rmSync(join(base, "skills/codebyben-threads/references/dispatch.md")),
+  "missing helper": (base) =>
+    rmSync(join(base, "skills/codebyben-checkpoint/scripts/checkpoint.mjs")),
   "missing ledger format": (base) =>
     rmSync(join(base, "skills/codebyben-checkpoint/references/ledger.md")),
   "linked directory": (base) => {

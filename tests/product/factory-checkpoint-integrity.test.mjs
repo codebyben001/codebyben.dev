@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -9,6 +10,18 @@ const read = (file) =>
   );
 const main = read("SKILL.md");
 const storage = read("references/storage.md");
+const storage21 = execFileSync(
+  "unzip",
+  [
+    "-p",
+    new URL(
+      "../../catalog/public/versions/0.1.0-preview.21/artifacts/codebyben-checkpoint.zip",
+      import.meta.url,
+    ).pathname,
+    "references/storage.md",
+  ],
+  { encoding: "utf8" },
+);
 const ledger = read("references/ledger.md");
 const reconcile = read("references/reconcile.md");
 
@@ -23,9 +36,9 @@ function required(source, checks) {
   }
 }
 
-test("checkpoint read gate binds scope and metadata to the handle before bytes", () => {
+test("preview.21 checkpoint read gate binds scope and metadata to the handle before bytes", () => {
   assert.match(main, /Before reading checkpoint bytes.*complete the Read gate/);
-  const gate = storage.split("## Read gate")[1].split("## Save a generation")[0];
+  const gate = storage21.split("## Read gate")[1].split("## Save a generation")[0];
   required(gate, [
     [
       "Before reading any checkpoint bytes",
@@ -51,7 +64,7 @@ test("checkpoint read gate binds scope and metadata to the handle before bytes",
     ],
     ["leave the bytes unread", "read anyway", /cannot bind the read.*leave the bytes unread/],
   ]);
-  assert.match(storage, /Read back the committed contents through the Read gate/);
+  assert.match(storage21, /Read back the committed contents through the Read gate/);
 });
 
 test("checkpoint evidence gate forbids unsupported observed rows and records a fresh reconciliation", () => {
@@ -108,9 +121,9 @@ test("checkpoint evidence gate forbids unsupported observed rows and records a f
   ]);
 });
 
-test("published correction preserves the prior generation and identifies what changed", () => {
+test("preview.21 published correction preserves the prior generation and identifies what changed", () => {
   assert.match(ledger, /unsupported claim was already published.*correction procedure/);
-  required(storage, [
+  required(storage21, [
     [
       "preserve its bytes and publish a corrected next generation",
       "overwrite the stored record",
@@ -127,8 +140,8 @@ test("published correction preserves the prior generation and identifies what ch
       /carry any unresolved required proof into gaps/,
     ],
   ]);
-  assert.match(storage, /atomic publication without replacement/);
-  required(storage, [
+  assert.match(storage21, /atomic publication without replacement/);
+  required(storage21, [
     [
       "Bind temporary creation, publication and metadata checks to that directory handle",
       "Check the directory then write by path",
@@ -141,6 +154,25 @@ test("published correction preserves the prior generation and identifies what ch
     ],
     ["If unavailable, fail closed", "If unavailable, use any path", /If unavailable, fail closed/],
   ]);
+});
+
+test("preview.22 routes local checkpoints through the bundled helper", () => {
+  assert.match(
+    main,
+    /\(scripts\/checkpoint\.mjs\).*Do not write or read checkpoint files directly/,
+  );
+  assert.match(main, /refusal stops the dependent save, resume or handoff/);
+  assert.match(main, /pass the handoff lines to `verify`/);
+  assert.match(storage, /Never write, edit, move or delete checkpoint files yourself/);
+  assert.match(
+    storage,
+    /creates `\.codebyben\/\.gitignore`.*Leave every other ignore rule untouched/,
+  );
+  assert.match(storage, /In a new conversation always call `resume`/);
+  assert.match(storage, /preserve its bytes and publish a corrected next generation/);
+  assert.doesNotMatch(storage, /If unavailable, fail closed/);
+  assert.match(ledger, /helper's `save` needs only `tasks`, `gaps` and `next`/);
+  assert.match(reconcile, /If either refuses, do not resume from that state/);
 });
 
 // Synthetic observations outside a checkpoint. The reference gate deliberately
