@@ -63,10 +63,11 @@ test("the public Factory archive stays the audited export, separate from CodeByB
       archive,
       ...Object.keys(historicalArchives),
       "codebyben.zip",
-      ...["2.0.0", "2.0.1", "2.1.0-preview.1", "2.1.0-preview.2"].flatMap((version) =>
-        ["codebyben.zip", "artifacts/codebyben.zip"].map(
-          (name) => `review/versions/${version}/${name}`,
-        ),
+      ...["2.0.0", "2.0.1", "2.1.0-preview.1", "2.1.0-preview.2", "2.1.0-preview.3"].flatMap(
+        (version) =>
+          ["codebyben.zip", "artifacts/codebyben.zip"].map(
+            (name) => `review/versions/${version}/${name}`,
+          ),
       ),
       ...["19", "20", "21"].flatMap((version) =>
         ["checkpoint", "factory", "threads"].map(

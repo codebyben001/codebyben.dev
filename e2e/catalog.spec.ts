@@ -988,10 +988,10 @@ test.describe("catalog layout", () => {
           page.locator("#other").getByRole("link", { name: "Download portable 2.0.0" }),
         ).toHaveAttribute("href", "/codebyben.zip");
         await expect(page.locator("#other > pre > code")).toHaveText(
-          "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben",
+          "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
         );
         await expect(page.locator("#other")).toContainText(
-          "Inspect events must name at least one evidence reference. Older uncited events may need correction.",
+          "Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
         );
         const earlier = page.locator("#other details");
         await expect(earlier.locator("pre")).toBeHidden();
@@ -1003,6 +1003,7 @@ test.describe("catalog layout", () => {
         await expect(earlier.locator("code")).toHaveText([
           "npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben",
           "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.1 --skill codebyben",
+          "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben",
         ]);
         await page.keyboard.press("Enter");
         await expect(earlier.locator("pre")).toBeHidden();
@@ -1212,7 +1213,7 @@ test.describe("catalog layout", () => {
     const html = await plugin.text();
     expect(html).toContain("CodeByBen adds one skill with six jobs. Choose one install method.");
     expect(html).toContain(
-      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben",
+      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
     );
     expect(html).toContain("Marketplace and portable installs remain on 2.0.0.");
     const path = await (await request.get("/path")).text();
@@ -1672,7 +1673,7 @@ test.describe("factory landing", () => {
       "folder using your host’s local skill instructions.",
     );
     await expect(page.locator("#other > pre > code")).toHaveText(
-      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben",
+      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
     );
     for (const file of [
       "/codebyben.zip",

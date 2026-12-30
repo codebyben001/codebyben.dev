@@ -337,7 +337,13 @@ describe("immutable Factory V2 and preferred descriptor", () => {
 
 describe("Review scoped source archives", () => {
   it("serves only exact scoped assets on apex and preview, without expanding Factory", async () => {
-    const paths = ["2.0.0", "2.0.1", "2.1.0-preview.1", "2.1.0-preview.2"].flatMap((version) =>
+    const paths = [
+      "2.0.0",
+      "2.0.1",
+      "2.1.0-preview.1",
+      "2.1.0-preview.2",
+      "2.1.0-preview.3",
+    ].flatMap((version) =>
       [
         "/.well-known/agent-skills/index.json",
         "/artifacts/codebyben.zip",
@@ -427,6 +433,11 @@ describe("Review scoped source archives", () => {
       "/review/versions/2.1.0-preview.2/artifacts%252fcodebyben.zip",
       "/review/versions/2.1.0-preview.2/..%2fother.zip",
       "/%2572eview/versions/2.1.0-preview.2/manifest.json",
+      "/review/versions/2.1.0-preview.3",
+      "/review/versions/2.1.0-preview.3/other.zip",
+      "/review/versions/2.1.0-preview.3/artifacts%252fcodebyben.zip",
+      "/review/versions/2.1.0-preview.3/..%2fother.zip",
+      "/%2572eview/versions/2.1.0-preview.3/manifest.json",
     ]) {
       const response = await request("codebyben.dev", path);
       expect(response.status, path).toBe(404);

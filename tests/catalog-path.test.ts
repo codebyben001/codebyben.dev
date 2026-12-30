@@ -197,18 +197,18 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
     expect(pluginPage).toContain("2.0.0");
     expect(pluginPage).toContain(
-      "With Node.js 22.20+, opt into Review 2.1.0-preview.2 in your project:",
+      "With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:",
     );
     expect(pluginPage).toContain(
-      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.2 --skill codebyben",
+      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
     );
     expect(pluginPage).toContain(
-      "Inspect events must name at least one evidence reference. Older uncited events may need correction.",
+      "Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
     );
     expect(pluginPage).toContain(
       '<details class="more"><summary>Earlier pinned installs</summary>',
     );
-    for (const version of ["2.0.1", "2.1.0-preview.1"]) {
+    for (const version of ["2.0.1", "2.1.0-preview.1", "2.1.0-preview.2"]) {
       expect(pluginPage).toContain(
         `npx skills add https://codebyben.dev/review/versions/${version} --skill codebyben`,
       );

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -117,8 +117,16 @@ function validateSchema(node, value, root, path) {
       }
     }
   }
-  if (node.type === "array" || node.items !== undefined || node.prefixItems) {
+  if (node.type === "array" || node.items !== undefined || node.prefixItems || node.contains) {
     if (!Array.isArray(value)) return errors;
+    if (
+      node.contains &&
+      !value.some(
+        (item, index) =>
+          validateSchema(node.contains, item, root, `${path}[${index}]`).length === 0,
+      )
+    )
+      errors.push(`${path} matches no contains item`);
     if (node.minItems !== undefined && value.length < node.minItems) {
       errors.push(`${path} has fewer than ${node.minItems} items`);
     }
@@ -148,10 +156,10 @@ function validateSchema(node, value, root, path) {
   return errors;
 }
 
-function verifyErrors(record, options = {}) {
-  const errors = validateSchema(envelopeSchema, record, envelopeSchema, "$");
+function verifyErrors(record, options = {}, envelope = envelopeSchema, details = verifySchema) {
+  const errors = validateSchema(envelope, record, envelope, "$");
   if (record?.job === "verify" && record.details) {
-    errors.push(...validateSchema(verifySchema, record.details, verifySchema, "$.details"));
+    errors.push(...validateSchema(details, record.details, details, "$.details"));
   }
   errors.push(...semanticErrors(record, options));
   return errors;
@@ -2313,4 +2321,52 @@ describe("codebyben verify", () => {
       [],
     );
   });
+});
+
+function previewSchema(name) {
+  return JSON.parse(
+    execFileSync(
+      "unzip",
+      [
+        "-p",
+        join(repoRoot, "catalog/public/review/versions/2.1.0-preview.3/artifacts/codebyben.zip"),
+        name,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+}
+// Even an incomplete result must not assert an individual check passed without a citation.
+test("Verify partial records require evidence references for every passing check", () => {
+  const envelope = previewSchema("assets/result.schema.json");
+  const details = previewSchema("assets/verify.schema.json");
+  const checked = (record) => verifyErrors(record, {}, envelope, details);
+  const partial = readyRecord();
+  partial.outcome = "INCOMPLETE";
+  partial.gaps = ["Proof unavailable."];
+  const proof = partial.details.checks.find((entry) => entry.id === "proof");
+  proof.status = "missing";
+  proof.evidenceIds = [];
+  partial.evidence = partial.evidence.filter((entry) => entry.checkId !== "proof");
+  assert.deepEqual(checked(partial), []);
+
+  const uncited = structuredClone(partial);
+  const correctness = uncited.details.checks.find((entry) => entry.id === "correctness");
+  correctness.evidenceIds = [];
+  uncited.evidence = uncited.evidence.filter((entry) => entry.checkId !== "correctness");
+  assert.deepEqual(verifyErrors(uncited), [], "stable schema remains unchanged");
+  assert.ok(checked(uncited).some((error) => error.includes("evidenceIds has fewer than 1 items")));
+
+  correctness.status = "missing";
+  assert.deepEqual(checked(uncited), []);
+  const optional = uncited.details.checks.find((entry) => entry.id === "retained");
+  optional.evidenceIds = [];
+  assert.deepEqual(checked(uncited), [], "an inapplicable optional check can have no evidence");
+  optional.status = "pass";
+  assert.ok(checked(uncited).some((error) => error.includes("evidenceIds has fewer than 1 items")));
+
+  const reported = structuredClone(partial);
+  reported.evidence.find((entry) => entry.checkId === "correctness").kind = "reported";
+  assert.deepEqual(checked(reported), [], "a cited reported pass still cannot establish readiness");
+  assert.equal(expectedVerifyOutcome(reported), "INCOMPLETE");
 });
