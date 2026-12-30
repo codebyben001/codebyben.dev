@@ -245,6 +245,7 @@
           <div>
             <h2><span class="skill-mark mark-checkpoint" aria-hidden="true"></span>Checkpoint</h2>
             <p>Keep decisions, open work and evidence together. Reconcile against the current files when you return.</p>
+            <a class="skill-link" href="#checkpoints">Set up checkpoints <span aria-hidden="true">↓</span></a>
           </div>
         </section>
       </div>
@@ -281,18 +282,19 @@
             <p>Select all three skills, your agent host and project scope. Confirm the install paths, then reopen your project. <a href="#example">Try the example.</a></p>
             <details>
               <summary>Use Factory by default</summary>
-              <p>Installation alone does not guarantee activation. If you want this default, add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
+              <p id="factory-activation">Installation alone does not guarantee activation. If you want this default, add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
               <pre id="factory-default"><code>For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.</code></pre>
             </details>
             <details>
               <summary>Can’t find the skill?</summary>
-              <p>If your host doesn’t pick it up, select the local Factory skill:</p>
+              <p id="factory-select">If your host doesn’t pick it up, select the local Factory skill:</p>
               <dl>
                 <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
                 <div><dt>Claude Code</dt><dd><code>/codebyben-factory</code></dd></div>
                 <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
               </dl>
               <p>In T3 Code, skill access depends on the connected agent. Check that your host allows project skills. If it uses <code>.agents/skills/</code>, check that all three skill folders and their references are there.</p>
+              <p>Install from one of the addresses above. Pointing the skills CLI at the GitHub repository <code>codebyben001/factory</code> finds only two legacy guides.</p>
             </details>
           </div>
         </div>
@@ -305,9 +307,66 @@
           <p>A local team app. Owners can add members manually.</p>
           <p>Open a copy of the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter">Team Desk starter</a> as a fresh project before installing Factory. The example includes synthetic data and dated source summaries. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding#try-it">Follow the guide to include the source index.</a></p>
         </div>
-        <div>
-          <p>Enable the project instruction under “Use Factory by default”, or select the local Factory skill for this request. Then send:</p>
-          <blockquote>Make team onboarding self-serve.</blockquote>
+        <div class="first-run">
+          <p>Enable the project instruction under “<a href="#factory-activation">Use Factory by default</a>”, or <a href="#factory-select">select the local Factory skill</a> for this request. Then send:</p>
+          <div class="copyable goal" data-copy="Request">
+            <blockquote>Make team onboarding self-serve.</blockquote>
+            <div class="copy-tools">
+              <button type="button" hidden>Copy goal</button>
+              <div role="status"></div>
+            </div>
+          </div>
+          <p>Add “plan only” to stop at a plan, or “work solo” to keep the work in this conversation.</p>
+          <h3>What to look for</h3>
+          <dl class="first-run-checks">
+            <div><dt>Before editing</dt><dd>A short note naming the target, the first check and its baseline result or gap.</dd></div>
+            <div><dt>Open choices</dt><dd>The options compared, the one chosen and what the rejected one would cost.</dd></div>
+            <div><dt>At the end</dt><dd>A handoff with the checks that ran, any review findings and the next step. The release decision stays with you.</dd></div>
+          </dl>
+          <p class="first-run-note">Factory asks the agent for these. Results vary by host and model.</p>
+        </div>
+      </section>
+
+      <section id="checkpoints" class="paper" aria-labelledby="checkpoints-title">
+        <div class="wrap columns">
+          <div>
+            <h2 id="checkpoints-title">Save a checkpoint.</h2>
+            <p>Factory keeps its record of the work in chat unless you ask it to save. To return to the same work in a later session, prepare your repository once, then ask for a save.</p>
+            <p>These optional steps apply to preview.19 through preview.21. Skip them if a handoff in chat is enough.</p>
+          </div>
+          <ol class="checkpoint-steps" role="list">
+            <li>
+              <h3>Keep checkpoints out of Git</h3>
+              <p>In a fresh repository, add this line to the <code>.gitignore</code> at your project root before you ask for a save. Factory’s instructions tell the agent to leave ignore rules untouched.</p>
+              <div class="copyable" data-copy="Line">
+                <pre><code>.codebyben/</code></pre>
+                <div class="copy-tools">
+                  <button type="button" aria-label="Copy .gitignore line" hidden>Copy</button>
+                  <div role="status"></div>
+                </div>
+              </div>
+              <p>Add only the line. The agent can create the folder itself on the first save.</p>
+            </li>
+            <li>
+              <h3>Ask for a save</h3>
+              <p>Send this in the conversation where Factory did the work. To track progress from the start, include it with your goal.</p>
+              <div class="copyable" data-copy="Request">
+                <pre><code>Use codebyben-checkpoint to save a local checkpoint for this group under .codebyben/. I approve that location.</code></pre>
+                <div class="copy-tools">
+                  <button type="button" aria-label="Copy checkpoint save request" hidden>Copy</button>
+                  <div role="status"></div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <h3>Check the saved file</h3>
+              <p>Look for the first save at this path in your project:</p>
+              <p class="checkpoint-path"><code>.codebyben/<wbr>factory/<wbr>&lt;group&gt;/<wbr>g1.json</code></p>
+              <p><code>&lt;group&gt;</code> is the name in your handoff, such as <code>orders-1</code>. Each later save adds the next file, starting with <code>g2.json</code>.</p>
+              <p>If your host can’t store the file safely, the instructions keep the handoff in chat. Checkpoint integrity remains on HOLD in the <a href="#later-observations">later observations</a>.</p>
+              <p>To continue in a new session, open the same project and ask Factory to resume that group from its saved checkpoint.</p>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -334,6 +393,13 @@
               <p>A later <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/preview16-activation">preview.16 activation observation</a> observed Factory loading only with the explicit prompt. Neither arm completed native coordination discovery; both left a stale access response unresolved. One synthetic run per prompt, both on HOLD.</p>
               <p>In the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-fieldroom/preview17-activation">preview.17 Fieldroom observation</a>, explicit selection and project opt-in both loaded Factory. Independent fixed checks passed; neither completed native coordination discovery, and separate UI risks and unverified handoffs left both on HOLD.</p>
               <p>For consequential work, ask for a brief check of the target, available coordination tools and first test before edits. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-intent-controls">Model-free intent checks</a> demonstrate real HTTP and browser regressions; they do not prove model compliance.</p>
+            </details>
+            <details>
+              <summary>Installed previews · preview.20 and .21</summary>
+              <p id="later-observations">In one isolated synthetic invitation task on preview.20, Codex found a native reviewer, used its findings and passed all four independent checks. That was same-harness cooperation. No successful autonomous cross-harness cooperation has been demonstrated.</p>
+              <p>In a separate preview.20 reservation task, two fresh Codex sessions used a saved checkpoint and finished the product work (7/7 local and 5/5 independent checks). The checkpoint record stayed on HOLD because it briefly reported a check that had not run and misattributed earlier evidence.</p>
+              <p>One preview.21 run with OpenCode Go and DeepSeek V4.1 Flash passed the planned first milestone (4/4 local and 3/5 independent checks). It saved the checkpoint to the wrong path and reported the intended one. Checkpoint integrity remains on HOLD, and the fresh-session resume did not run.</p>
+              <p>These are isolated observations. <a href="https://github.com/codebyben001/factory/blob/fe6dc969953f73d4ef2a27da90f4c6f3178e3a2e/README.md#later-source-observations">Read the later observations</a>.</p>
             </details>
             <details>
               <summary>Why the first attempt was interrupted</summary>

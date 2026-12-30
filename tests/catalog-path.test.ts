@@ -344,7 +344,7 @@ describe("catalog release path", () => {
       "npx skills@latest add codebyben001/factory",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain("git clone ");
-    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain(
       "https://codebyben.dev/definition.yaml",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain("No live model was scored.");

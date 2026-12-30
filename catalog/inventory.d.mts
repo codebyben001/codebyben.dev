@@ -32,8 +32,6 @@ export const EVALBENCH_COMPARE: string;
 export const DEMO_LIMITS: Record<string, string>;
 export const DEMO_LIMIT_LINES: string[];
 export const SITE_FILES: { label: string; href: string; file: string; directory?: boolean }[];
-export const DIRECTORY_FILES: typeof SITE_FILES;
-export const SITE_SCRIPTS: { label: string; href: string }[];
 export const KEEP_REACHABLE: string[];
 export const OWNER_REPOS: {
   name: string;
@@ -41,7 +39,6 @@ export const OWNER_REPOS: {
   href: string;
   readme: string;
   docs: { path: string; href: string; label: string }[];
-  direct: { path: string; href: string; label: string }[];
 }[];
 
 export function skillHref(name: string): string;
@@ -66,9 +63,9 @@ export function pluginManifest(origin?: string): {
   start: string;
   skills: { name: string; url: string }[];
 };
+export const FACTORY_INSTALL: string;
 export function legacyPointer(name: string, origin?: string): string;
 export function llmsText(origin?: string): string;
-export function directoryHrefs(): Set<string>;
 export function checkInventory(input: {
   docsHtml: string;
   sitemap: string;
