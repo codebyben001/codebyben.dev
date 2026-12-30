@@ -169,6 +169,11 @@ describe("catalog release path", () => {
     expect(elements).toContain("definition");
     expect(elements).toContain("stage");
     expect(elements).toContain("rail");
+    expect(elements).toContain("The agent instructions for the six CodeByBen jobs.");
+    expect(elements).toContain(
+      "The installable package that adds one CodeByBen skill with six jobs.",
+    );
+    expect(elements).not.toContain("release-path skill");
     expect(skill).toContain("Job: Verify");
     expect(plugin).toContain("codebyben-skills");
     expect(plugin).toContain("/skills/codebyben/SKILL.md");

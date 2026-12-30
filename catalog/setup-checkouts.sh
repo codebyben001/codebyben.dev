@@ -16,6 +16,22 @@ codebyben_normalize_origin() {
   printf "%s\n" "$url"
 }
 
+codebyben_release_pin() {
+  case "$1" in
+    ctxpack) printf "%s\n" "023dc3bfc62bb98383c6bea5f290a3477762e8e0" ;;
+    runcard) printf "%s\n" "e13298b8fe3e1b145364b7c5be2445c7b2b9d5ea" ;;
+    baton) printf "%s\n" "840b1022f65521be5920a6777b9fefcc83b279f9" ;;
+    foundry) printf "%s\n" "67dab0e3f17db55a8c0c7ceaaaef276fc2450a0c" ;;
+    agentscope) printf "%s\n" "159951edb8b17ed136a82cdf94e22090008bb838" ;;
+    plugkit) printf "%s\n" "c349b86d3cf3de1c3573ea5df633696877ba669f" ;;
+    redline) printf "%s\n" "a407c72d87dd385c52998de55c4678e2d8431215" ;;
+    tracecanvas) printf "%s\n" "fef82b342fee9b636fe5e8d3e23801a5b0f81344" ;;
+    casequay) printf "%s\n" "11f34e824df4001a73f21dd564b5ffd7864bc283" ;;
+    hold) printf "%s\n" "c0447cd32dc1dcd5f4a44978c302023a0a95c3f1" ;;
+    evalbench) printf "%s\n" "f7546d047600957eb2ced90df2b4bff11654cca2" ;;
+  esac
+}
+
 codebyben_setup_main() {
   local all=0
   local root=""
@@ -59,10 +75,11 @@ codebyben_setup_main() {
     repos+=(factory docket hitch)
   fi
 
-  local repo dest expected origin normalized
+  local repo dest expected origin normalized pin head
   for repo in "${repos[@]}"; do
     dest="$root/$repo"
     expected="https://github.com/codebyben001/${repo}"
+    pin="$(codebyben_release_pin "$repo")"
     if [ -e "$dest" ] || [ -L "$dest" ]; then
       if [ -L "$dest" ] || [ ! -d "$dest" ]; then
         printf "Existing path is not a git checkout: %s\n" "$dest" >&2
@@ -77,6 +94,13 @@ codebyben_setup_main() {
         printf "Refusing %s: origin is not the expected https://github.com/codebyben001/%s.git (URL redacted)\n" "$dest" "$repo" >&2
         return 1
       fi
+      if [ -n "$pin" ]; then
+        head="$(git -C "$dest" rev-parse --verify --quiet HEAD 2>/dev/null || true)"
+        if [ "$head" != "$pin" ]; then
+          printf "Left %s unchanged. It is not at the reviewed release commit. To use that commit in a fresh dedicated checkout, run:\n" "$dest" >&2
+          printf "  git -C %q checkout --detach %s\n" "$dest" "$pin" >&2
+        fi
+      fi
       continue
     fi
     if ! git clone "https://github.com/codebyben001/${repo}.git" "$dest"; then
@@ -86,6 +110,10 @@ codebyben_setup_main() {
     origin="$(git -C "$dest" config --get remote.origin.url 2>/dev/null || true)"
     if ! normalized="$(codebyben_normalize_origin "$origin")" || [ "$normalized" != "$expected" ]; then
       printf "Cloned %s from an unexpected origin (URL redacted).\n" "$dest" >&2
+      return 1
+    fi
+    if [ -n "$pin" ] && ! git -C "$dest" checkout --quiet --detach "$pin"; then
+      printf "Could not check out reviewed commit %s for %s\n" "$pin" "$repo" >&2
       return 1
     fi
   done
@@ -101,7 +129,7 @@ codebyben_setup_main() {
 if (return 0 2>/dev/null); then
   codebyben_setup_main "$@"
   codebyben_setup_status=$?
-  unset -f codebyben_normalize_origin codebyben_setup_main
+  unset -f codebyben_normalize_origin codebyben_release_pin codebyben_setup_main
   if [ "$codebyben_setup_status" -eq 0 ]; then
     unset codebyben_setup_status
     return 0
