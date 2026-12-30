@@ -8,7 +8,7 @@ Install from [https://codebyben.dev/plugin](https://codebyben.dev/plugin). Copy 
 Use CodeByBen to review this change visually. Show me what could break.
 ```
 
-Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Installation does not run tests, download a runtime or perform work by itself. Marketplace and portable installs remain on 2.0.0. The Install page also offers the pinned Review 2.0.1 skill. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
 
 The published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production.
 

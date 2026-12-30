@@ -985,8 +985,14 @@ test.describe("catalog layout", () => {
           "codex plugin add codebyben-skills@codebyben",
         ]);
         await expect(
-          page.locator("#other").getByRole("link", { name: "Download portable skill" }),
+          page.locator("#other").getByRole("link", { name: "Download portable 2.0.0" }),
         ).toHaveAttribute("href", "/codebyben.zip");
+        await expect(page.locator("#other pre code")).toHaveText(
+          "npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben",
+        );
+        await expect(page.locator("main")).toContainText(
+          "Marketplace and portable installs remain on 2.0.0.",
+        );
         await expect(page.getByRole("link", { name: "open Factory" })).toHaveAttribute(
           "href",
           "https://factory.codebyben.dev/",
@@ -1166,7 +1172,7 @@ test.describe("catalog layout", () => {
     await expect(page).toHaveURL(/\/plugin$/);
     await expect(page.getByRole("heading", { name: "Claude Code" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Other hosts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Skills CLI" })).toBeVisible();
     await page.goto("/guide");
     await expect(
       page.getByText(
@@ -1188,7 +1194,11 @@ test.describe("catalog layout", () => {
     const plugin = await request.get("/plugin");
     expect(plugin.ok()).toBeTruthy();
     const html = await plugin.text();
-    expect(html).toContain("CodeByBen adds one skill with six jobs to your host.");
+    expect(html).toContain("CodeByBen adds one skill with six jobs. Choose one install method.");
+    expect(html).toContain(
+      "npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben",
+    );
+    expect(html).toContain("Marketplace and portable installs remain on 2.0.0.");
     const path = await (await request.get("/path")).text();
     expect(path).toContain("Decision: block");
     expect(path).toContain("The checkpoint is stale.");
@@ -1640,9 +1650,14 @@ test.describe("factory landing", () => {
     await page.goto("/plugin");
     await expect(page.locator("main")).not.toContainText(/\b(zip|unzip)\b/i);
     await expect(page.locator('#other a[href="/codebyben.zip"]')).toHaveText(
-      "Download portable skill",
+      "Download portable 2.0.0",
     );
-    await expect(page.locator("#other")).toContainText("Extract the archive");
+    await expect(page.locator("#other")).toContainText(
+      "folder using your host’s local skill instructions.",
+    );
+    await expect(page.locator("#other pre code")).toHaveText(
+      "npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben",
+    );
     for (const file of [
       "/codebyben.zip",
       "/codebyben-factory-0.1.0-preview.11.zip",

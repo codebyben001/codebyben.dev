@@ -767,7 +767,7 @@ export function llmsText(origin = siteOrigin()) {
 
 ## CodeByBen review skill
 
-The review skill index at /skills/plugin.json lists one skill with six jobs. New installs use CodeByBen 2.0.0. Use the marketplace commands or portable local skill import at /plugin, not the bare-domain skills command. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+The review skill index at /skills/plugin.json lists one skill with six jobs. Marketplace and portable installs remain on 2.0.0. Choose one install method at /plugin, including the pinned Review 2.0.1 skills CLI option. The bare-domain skills command installs Factory instead. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
 
 - ${current}
 - ${siteUrl("/skills/plugin.json", origin)}

@@ -196,8 +196,15 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain('href="/codebyben.zip"');
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
     expect(pluginPage).toContain("2.0.0");
+    expect(pluginPage).toContain("With Node.js 22.20+, opt into Review 2.0.1 in your project:");
     expect(pluginPage).toContain(
-      "New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.",
+      "npx skills add https://codebyben.dev/review/versions/2.0.1 --skill codebyben",
+    );
+    expect(pluginPage).toContain('href="https://factory.codebyben.dev/"');
+    expect(pluginPage).not.toContain("npx skills add codebyben.dev");
+    expect(pluginPage).not.toContain("New installs use CodeByBen 2.0.0.");
+    expect(pluginPage).toContain(
+      "Marketplace and portable installs remain on 2.0.0. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.",
     );
     expect(pluginPage).toContain("Paste a diff only when workspace reads are denied.");
     expect(pluginPage).not.toContain("still install the live remote");
