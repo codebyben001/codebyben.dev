@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { SITE_FILES, DIRECTORY_FILES } from "../../catalog/inventory.mjs";
+import { SITE_FILES } from "../../catalog/inventory.mjs";
 
 const version = "0.1.0-preview.21";
 const activeVersion = "0.1.0-preview.19";
@@ -64,7 +64,6 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
     "2340ac9d1e5442a28ceef71810cd0d488f32baf2cbc40b67918dab33a2c8c5e2",
   );
   assert.ok(SITE_FILES.some((item) => item.file === indexPath && item.directory === false));
-  assert.ok(!DIRECTORY_FILES.some((item) => item.file === indexPath));
   let count = 0;
   for (const [i, entry] of index.skills.entries()) {
     assert.equal(entry.type, "archive");
@@ -112,7 +111,6 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   assert.deepEqual(actual, expected);
   for (const path of expected) {
     assert.ok(SITE_FILES.some((item) => item.file === path && item.directory === false));
-    assert.ok(!DIRECTORY_FILES.some((item) => item.file === path));
   }
 });
 

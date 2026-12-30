@@ -1023,11 +1023,9 @@ test.describe("catalog layout", () => {
           "href",
           "https://factory.codebyben.dev/",
         );
-        const maintainers = page.locator("#maintainer details");
-        await expect(maintainers).not.toHaveAttribute("open", "");
-        await maintainers.getByText("Maintainer notes", { exact: true }).click();
-        await expect(maintainers).toHaveAttribute("open", "");
-        await expect(maintainers.locator('a[href="/setup-checkouts.sh"]')).toBeVisible();
+        await expect(page.locator("#hosts")).toBeVisible();
+        await expect(page.getByText("Maintainer notes")).toHaveCount(0);
+        await expect(page.locator('a[href="/setup-checkouts.sh"]')).toHaveCount(0);
         await documentFits(page);
       } finally {
         await context.close();
@@ -1039,6 +1037,7 @@ test.describe("catalog layout", () => {
       "The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback).",
     );
     expect(llms).not.toContain("npx ");
+    expect(llms).not.toContain("Maintainer notes");
     expect(llms).toContain("default 0.1.0-preview.19");
     expect(llms).not.toContain("Factory is a separate download");
   });

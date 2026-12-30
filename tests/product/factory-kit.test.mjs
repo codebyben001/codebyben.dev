@@ -92,7 +92,7 @@ test("the public Factory archive stays the audited export, separate from CodeByB
     ),
   );
   assert.ok(
-    read("catalog/public/docs/index.html").toString().includes(`href="/${discovery}/index.json"`),
+    !read("catalog/public/docs/index.html").toString().includes(`href="/${discovery}/index.json"`),
   );
   assert.equal(
     sha(read("catalog/public/codebyben.zip")),

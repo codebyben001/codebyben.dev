@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_SKILLS,
-  DIRECTORY_FILES,
   EXAMPLE_HOSTS,
   HISTORICAL_ALIASES,
   KEEP_REACHABLE,
@@ -66,7 +65,6 @@ describe("catalog inventory", () => {
         file: archive.slice(1),
         directory: false,
       });
-      expect(DIRECTORY_FILES.some((item) => item.href === archive)).toBe(false);
       expect(page).not.toContain(`href="${archive}"`);
       expect(existsSync(`catalog/public${archive}`)).toBe(true);
     }
@@ -78,8 +76,47 @@ describe("catalog inventory", () => {
     ]) {
       const href = `/${file}`;
       expect(SITE_FILES.filter((item) => item.href === href)).toEqual([{ href, file, label }]);
-      expect(page.split(`href="${href}"`)).toHaveLength(2);
-      expect(page).toContain(`<a href="${href}">${label}</a>`);
+      expect(page).not.toContain(`href="${href}"`);
+      expect(existsSync(`catalog/public${href}`)).toBe(true);
+    }
+  });
+
+  it("keeps maintainer notes in the repository and off the public docs", () => {
+    const current = load();
+    const maintainer = readFileSync("catalog/README.md", "utf8");
+    for (const path of [
+      "/install.sh",
+      "/setup-checkouts.sh",
+      "/definition.yaml",
+      "/benchmarks.json",
+    ]) {
+      expect(maintainer).toContain(`https://codebyben.dev${path}`);
+      expect(current.docsHtml).not.toContain(`href="${path}"`);
+      expect(current.llms).not.toContain(`https://codebyben.dev${path}`);
+    }
+    expect(current.docsHtml).not.toContain("Direct files");
+    expect(
+      checkInventory({ ...current, docsHtml: `${current.docsHtml}<h2>Maintainer notes</h2>` }),
+    ).toContain("public docs expose maintainer notes");
+    expect(
+      checkInventory({ ...current, llms: `${current.llms}- https://codebyben.dev/install.sh\n` }),
+    ).toContain("agent index promotes site file install.sh");
+  });
+
+  it("names the opt-in Review version that the Install page offers", () => {
+    const offered = readFileSync("catalog/public/plugin.html", "utf8").match(
+      /opt into Review (\S+) in your project/,
+    )?.[1];
+    expect(offered).toBeTruthy();
+    for (const file of [
+      "README.md",
+      "catalog/README.md",
+      "catalog/public/guide.html",
+      "catalog/public/llms.txt",
+    ]) {
+      const text = readFileSync(file, "utf8");
+      expect(text, file).toContain("Marketplace and portable installs remain on 2.0.0.");
+      expect(text, file).toContain(`opt-in Review ${offered} `);
     }
   });
 

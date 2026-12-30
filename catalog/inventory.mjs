@@ -390,33 +390,6 @@ export const SITE_FILES = [
   { label: "Sitemap", href: "/sitemap-0.xml", file: "sitemap-0.xml" },
 ];
 
-// Preserve historical files in SITE_FILES even when the public directory
-// no longer promotes them as an installation path.
-export const DIRECTORY_FILES = SITE_FILES.filter((item) => item.directory !== false);
-
-export const SITE_SCRIPTS = [
-  {
-    label: "catalog/prepare-release-path.sh",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/prepare-release-path.sh",
-  },
-  {
-    label: "catalog/release-path.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/release-path.mjs",
-  },
-  {
-    label: "catalog/benchmark.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/benchmark.mjs",
-  },
-  {
-    label: "catalog/check-definition.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/check-definition.mjs",
-  },
-  {
-    label: "catalog/setup-checkouts.sh",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/setup-checkouts.sh",
-  },
-];
-
 export const KEEP_REACHABLE = [
   "/docs",
   "/skills/plugin.json",
@@ -438,7 +411,7 @@ function siteSkillBlob(path) {
   return blob("codebyben.dev", path, V1_SKILL_PIN);
 }
 
-function repo(name, title, docs, direct) {
+function repo(name, title, docs) {
   return {
     name,
     title,
@@ -452,227 +425,62 @@ function repo(name, title, docs, direct) {
           : blob(name, path),
       label: path,
     })),
-    direct: direct.map((path) => ({ path, href: blob(name, path), label: path })),
   };
 }
 
 export const OWNER_REPOS = [
-  repo(
-    "codebyben.dev",
-    "CodeByBen site",
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "catalog/README.md",
-      ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
-    ],
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "README.md",
-      "astro.config.ts",
-      "eslint.config.js",
-      "factory.yaml",
-      "package.json",
-      "playwright.catalog.config.ts",
-      "playwright.config.ts",
-      "plugins/codebyben-skills/plugin.json",
-      "pnpm-lock.yaml",
-      "prettier.config.js",
-      "tsconfig.e2e.json",
-      "tsconfig.json",
-      "tsconfig.tools.json",
-      "tsconfig.worker.json",
-      "vitest.config.ts",
-      "worker-configuration.d.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "factory",
-    "Factory",
-    ["AGENTS.md", "LICENSE", "skills/start/SKILL.md", "skills/setup/SKILL.md"],
-    ["AGENTS.md", "LICENSE", "README.md", "factory.yaml", "install.sh", "package.json"],
-  ),
-  repo(
-    "ctxpack",
-    "CtxPack",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-    ],
-  ),
-  repo(
-    "runcard",
-    "runcard",
-    [
-      "AGENTS.md",
-      "docs/concepts.md",
-      "docs/principles.md",
-      "docs/recipe.md",
-      "docs/workflow.md",
-      "plugins/runcard/skills/review-a-patch/SKILL.md",
-    ],
-    ["AGENTS.md", "README.md", "runcard.py", "runcard_workflow.py"],
-  ),
-  repo(
-    "baton",
-    "Baton",
-    ["AGENTS.md"],
-    ["AGENTS.md", "README.md", "build.mjs", "package-lock.json", "package.json", "tsconfig.json"],
-  ),
-  repo(
-    "foundry",
-    "Foundry",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "agentscope",
-    "AgentScope",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "plugkit",
-    "PlugKit",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-    ],
-  ),
-  repo(
-    "redline",
-    "Redline",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "prettier.config.js",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "tracecanvas",
-    "TraceCanvas",
-    ["LICENSE", "offline/README.md"],
-    ["LICENSE", "README.md", "package.json"],
-  ),
-  repo("casequay", "CaseQuay", ["demo/report.md"], ["README.md", "casequay.mjs", "contract.d.ts"]),
-  repo(
-    "hold",
-    "Hold",
-    ["LICENSE"],
-    ["LICENSE", "README.md", "hold.mjs", "package.json", "reviewers.mjs"],
-  ),
-  repo(
-    "evalbench",
-    "EvalBench",
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "SECURITY.md",
-      "docs/ARCHITECTURE.md",
-      "tasks/csv-format/fixture/README.md",
-      "tasks/html-escape/fixture/README.md",
-      "tasks/interval-overlap/fixture/README.md",
-      "tasks/json-pointer/fixture/README.md",
-      "tasks/paginate/fixture/README.md",
-      "tasks/parse-duration/fixture/README.md",
-      "tasks/retry-backoff/fixture/README.md",
-      "tasks/semver-compare/fixture/README.md",
-      "tasks/stable-dedupe/fixture/README.md",
-      "tasks/token-bucket/fixture/README.md",
-    ],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "pricing.example.json",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-      "vitest.dashboard.config.ts",
-    ],
-  ),
-  repo(
-    "docket",
-    "Docket",
-    ["AGENTS.md", "LICENSE", "SKILL.md"],
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "README.md",
-      "SKILL.md",
-      "docket.mjs",
-      "lib.mjs",
-      "package.json",
-      "sample.mjs",
-    ],
-  ),
-  repo(
-    "hitch",
-    "Hitch",
-    ["LICENSE", "SKILL.md"],
-    ["LICENSE", "README.md", "SKILL.md", "hitch.mjs", "package.json"],
-  ),
+  repo("codebyben.dev", "CodeByBen site", [
+    "AGENTS.md",
+    "LICENSE",
+    "plugins/codebyben-skills/plugin.json",
+    ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
+  ]),
+  repo("factory", "Factory", [
+    "AGENTS.md",
+    "LICENSE",
+    "skills/start/SKILL.md",
+    "skills/setup/SKILL.md",
+  ]),
+  repo("ctxpack", "CtxPack", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("runcard", "runcard", [
+    "AGENTS.md",
+    "docs/concepts.md",
+    "docs/principles.md",
+    "docs/recipe.md",
+    "docs/workflow.md",
+    "plugins/runcard/skills/review-a-patch/SKILL.md",
+  ]),
+  repo("baton", "Baton", ["AGENTS.md"]),
+  repo("foundry", "Foundry", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("agentscope", "AgentScope", [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
+    "docs/ARCHITECTURE.md",
+  ]),
+  repo("plugkit", "PlugKit", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("redline", "Redline", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("tracecanvas", "TraceCanvas", ["LICENSE", "offline/README.md"]),
+  repo("casequay", "CaseQuay", ["demo/report.md"]),
+  repo("hold", "Hold", ["LICENSE"]),
+  repo("evalbench", "EvalBench", [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
+    "docs/ARCHITECTURE.md",
+    "tasks/csv-format/fixture/README.md",
+    "tasks/html-escape/fixture/README.md",
+    "tasks/interval-overlap/fixture/README.md",
+    "tasks/json-pointer/fixture/README.md",
+    "tasks/paginate/fixture/README.md",
+    "tasks/parse-duration/fixture/README.md",
+    "tasks/retry-backoff/fixture/README.md",
+    "tasks/semver-compare/fixture/README.md",
+    "tasks/stable-dedupe/fixture/README.md",
+    "tasks/token-bucket/fixture/README.md",
+  ]),
+  repo("docket", "Docket", ["AGENTS.md", "LICENSE", "SKILL.md"]),
+  repo("hitch", "Hitch", ["LICENSE", "SKILL.md"]),
 ];
 
 export function skillHref(name) {
@@ -773,7 +581,7 @@ export function llmsText(origin = siteOrigin()) {
 
 ## CodeByBen review skill
 
-The review skill index at /skills/plugin.json lists one skill with six jobs. Marketplace and portable installs remain on 2.0.0. Choose one install method at /plugin, including the pinned Review 2.0.1 skills CLI option. The bare-domain skills command installs Factory instead. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
+The review skill index at /skills/plugin.json lists one skill with six jobs. Marketplace and portable installs remain on 2.0.0. Choose one install method at /plugin, including the opt-in Review 2.1.0-preview.3 skills CLI option and earlier pinned versions such as 2.0.1. The bare-domain skills command installs Factory instead. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
 
 - ${current}
 - ${siteUrl("/skills/plugin.json", origin)}
@@ -832,28 +640,7 @@ ${limits}
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
-
-## Maintainer notes
-
-Historical helpers stay available for maintainers. They are not part of active discovery.
-
-- ${siteUrl("/install.sh", origin)}
-- ${siteUrl("/setup-checkouts.sh", origin)}
-- ${siteUrl("/definition.yaml", origin)}
-- ${siteUrl("/benchmarks.json", origin)}
 `;
-}
-
-export function directoryHrefs() {
-  const hrefs = new Set([
-    ...SITEMAP_PATHS,
-    activeSkillHref(),
-    ...HISTORICAL_ALIASES.map((item) => item.path),
-    ...DIRECTORY_FILES.map((item) => item.href),
-    "/guide",
-    "/skills",
-  ]);
-  return hrefs;
 }
 
 function unique(values) {
@@ -964,10 +751,10 @@ export function checkInventory(input) {
     if (!ALLOWED_HOSTS.includes(host)) failures.push(`invented host ${host}`);
   }
   for (const item of SITE_FILES) {
-    const linked = input.docsHtml.includes(`href="${item.href}"`);
-    if (item.directory === false && linked)
-      failures.push(`directory promotes historical file ${item.file}`);
-    else if (item.directory !== false && !linked) failures.push(`directory omitted ${item.file}`);
+    if (input.docsHtml.includes(`href="${item.href}"`))
+      failures.push(`directory promotes site file ${item.file}`);
+    if (item.file !== "llms.txt" && input.llms.includes(`${siteUrl(item.href)}\n`))
+      failures.push(`agent index promotes site file ${item.file}`);
   }
   for (const endpoint of PROTOCOL_ENDPOINTS) {
     if (!input.docsHtml.includes(endpoint.href))
@@ -1042,8 +829,8 @@ export function checkInventory(input) {
   if (OWNER_REPOS.length !== 15) failures.push("repository count drifted");
   if (EXAMPLE_HOSTS.length !== 6) failures.push("example host count drifted");
   if (PROTOCOL_ENDPOINTS.length !== 2) failures.push("endpoint count drifted");
-  if (!input.docsHtml.includes("Maintainer notes")) {
-    failures.push("directory omitted maintainer notes");
+  if (/maintainer notes/i.test(input.docsHtml) || /maintainer notes/i.test(input.llms)) {
+    failures.push("public docs expose maintainer notes");
   }
   return failures;
 }
