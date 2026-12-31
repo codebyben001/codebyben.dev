@@ -8,6 +8,7 @@
   "routes": [
     { "pattern": "codebyben.dev", "custom_domain": true },
     { "pattern": "www.codebyben.dev", "custom_domain": true },
+    { "pattern": "factory.codebyben.dev", "custom_domain": true },
   ],
   "assets": {
     "directory": "./public",

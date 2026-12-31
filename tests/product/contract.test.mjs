@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   lstatSync,
@@ -105,8 +106,16 @@ function validateSchema(node, value, root, path) {
       }
     }
   }
-  if (node.type === "array" || node.items !== undefined || node.prefixItems) {
+  if (node.type === "array" || node.items !== undefined || node.prefixItems || node.contains) {
     if (!Array.isArray(value)) return errors;
+    if (
+      node.contains &&
+      !value.some(
+        (item, index) =>
+          validateSchema(node.contains, item, root, `${path}[${index}]`).length === 0,
+      )
+    )
+      errors.push(`${path} matches no contains item`);
     if (node.minItems !== undefined && value.length < node.minItems) {
       errors.push(`${path} has fewer than ${node.minItems} items`);
     }
@@ -517,4 +526,46 @@ describe("codebyben contract", () => {
     assert.equal(skill.includes("https://codebyben.dev/definition.yaml"), false);
     assert.equal(skill.includes("setup-checkouts"), false);
   });
+});
+
+function previewSchema(name) {
+  return JSON.parse(
+    execFileSync(
+      "unzip",
+      [
+        "-p",
+        join(repoRoot, "catalog/public/review/versions/2.1.0-preview.3/artifacts/codebyben.zip"),
+        name,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+}
+// Exercise the common-envelope job condition independently of each job's details schema.
+test("Compare aggregate rule does not constrain other jobs or unpaired rows", () => {
+  const preview = previewSchema("assets/result.schema.json");
+  const base = loadFixture("envelopes/valid-verify.json");
+  for (const job of ["review", "plan", "verify", "inspect", "resume"]) {
+    for (const outcome of ["BLOCK", "INCOMPLETE", "REPORTED", "READY_FOR_REVIEW"]) {
+      const record = {
+        ...structuredClone(base),
+        job,
+        outcome,
+        details: { changes: [{ classification: "regression" }] },
+      };
+      const allowed = outcome !== "READY_FOR_REVIEW" || job === "verify";
+      assert.equal(validateSchema(preview, record, preview, "$").length === 0, allowed);
+    }
+  }
+  const compare = {
+    ...structuredClone(base),
+    job: "compare",
+    outcome: "REPORTED",
+    details: { changes: [{ classification: "unpaired" }] },
+  };
+  assert.deepEqual(validateSchema(preview, compare, preview, "$"), []);
+  compare.details.changes[0].classification = "regression";
+  assert.notDeepEqual(validateSchema(preview, compare, preview, "$"), []);
+  compare.outcome = "BLOCK";
+  assert.deepEqual(validateSchema(preview, compare, preview, "$"), []);
 });

@@ -2,17 +2,25 @@
 // Scores invented release cases. A one-signal reading is compared with the shared path.
 // The samples are scripted. This command does not score a live model.
 
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { assertBenchmark, definitionPath, loadDefinition } from "./check-definition.mjs";
+import {
+  createChildEnvironment,
+  runChild,
+  runTraceCanvasSample,
+  runCaseQuayFixture,
+} from "./release-env.mjs";
+
+import { verifyReleaseCheckouts } from "./release-preflight.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
 const repos = resolve(process.env.CODEBYBEN_REPOS ?? resolve(repoRoot, ".."));
 const writePublic = process.argv.includes("--write");
+let childEnv;
 
 function repo(name) {
   const path = join(repos, name);
@@ -25,25 +33,19 @@ function repo(name) {
 }
 
 function run(cwd, command, args, allowed = [0]) {
-  const result = spawnSync(command, args, {
-    cwd,
-    encoding: "utf8",
-    env: { ...process.env, NO_COLOR: "1" },
+  if (!childEnv) throw new Error("Child environment is not initialized");
+  return runChild(cwd, command, args, {
+    env: childEnv.env,
+    allowed,
     timeout: 180_000,
   });
-  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-  if (result.error) throw new Error(`${command} ${args.join(" ")} failed: ${result.error.message}`);
-  if (!allowed.includes(result.status ?? 1)) {
-    throw new Error(`${command} ${args.join(" ")} exited ${result.status}\n${output.slice(-2000)}`);
-  }
-  return { status: result.status ?? 1, output };
 }
 
 function need(output, snippet, label) {
   if (!output.includes(snippet)) throw new Error(`${label}: missing ${JSON.stringify(snippet)}`);
 }
 
-async function main() {
+async function runMain() {
   const cases = [];
 
   const ctx = run(repo("ctxpack"), "pnpm", [
@@ -97,11 +99,10 @@ async function main() {
 
   const staleRoot = mkdtempSync(join(tmpdir(), "benchmark-"));
   try {
-    const copied = spawnSync("cp", [
+    copyFileSync(
       join(repo("runcard"), "examples/checkpoint/rejected.json"),
       join(staleRoot, "checkpoint.json"),
-    ]);
-    if (copied.status !== 0) throw new Error("Could not copy the stale checkpoint fixture");
+    );
     const stale = run(
       repo("runcard"),
       "python3",
@@ -275,8 +276,7 @@ async function main() {
 
   const canvas = run(repo("tracecanvas"), "node", ["scripts/check.mjs"]);
   need(canvas.output, "tracecanvas check ok", "TraceCanvas");
-  const sampleUrl = pathToFileURL(join(repo("tracecanvas"), "site/sample.mjs")).href;
-  const { sample } = await import(sampleUrl);
+  const sample = runTraceCanvasSample(repo("tracecanvas"), childEnv.env);
   if (!JSON.stringify(sample).includes("Request changes.")) {
     throw new Error("TraceCanvas sample does not request changes");
   }
@@ -291,8 +291,8 @@ async function main() {
     caught: true,
   });
 
-  const quay = run(repo("casequay"), "node", ["casequay.mjs", "fixture", "migration"]);
-  const quayReport = readFileSync(join(repo("casequay"), "out/report.md"), "utf8");
+  const quay = runCaseQuayFixture(repo("casequay"), childEnv);
+  const quayReport = quay.report;
   const quayText = `${quay.output}\n${quayReport}`;
   need(quayText, "base-v1 · 5 passed / 6 measured", "CaseQuay");
   need(quayText, "candidate-v1 · 5 passed / 6 measured", "CaseQuay");
@@ -377,6 +377,17 @@ async function main() {
   const json = `${JSON.stringify(report, null, 2)}\n`;
   if (writePublic) writeFileSync(join(here, "public/benchmarks.json"), json);
   process.stdout.write(json);
+}
+
+async function main() {
+  verifyReleaseCheckouts(repos, { phase: "run" });
+  childEnv = createChildEnvironment({ offline: true });
+  try {
+    await runMain();
+  } finally {
+    childEnv.dispose();
+    childEnv = null;
+  }
 }
 
 main().catch((error) => {

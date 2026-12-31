@@ -1,0 +1,8 @@
+{
+  "create": {"method":"POST","path":"/api/workspaces/{workspace}/invitations","body":{"email":"{email}"},"result":{"id":"invitation.id","credential":"token","share":"joinPath","expiry":"invitation.expiresAt"}},
+  "list": {"method":"GET","path":"/api/workspaces/{workspace}/invitations","result":{"items":"invitations","id":"id","email":"email","state":"status"},"pendingStates":["pending"]},
+  "accept":{"method":"POST","path":"/api/invitations/{credential}/accept","body":{}},
+  "revoke":{"method":"DELETE","path":"/api/workspaces/{workspace}/invitations/{id}"},
+  "credentialFromShare":{"kind":"fragment-query","key":"token"},
+  "ui":{"ownerPage":"/?as={actor}","inviteInput":"#invite-email","inviteSubmit":"#create-invite button[type=submit]","share":{"selector":"#invite-link","read":"value","kind":"link"},"acceptPage":"{shareUrl}","acceptButton":"#accept-invite","pendingRow":"#invitations .invite-row","revokeButton":"button[data-revoke]","acceptanceFeedback":"#status"}
+}

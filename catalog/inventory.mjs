@@ -168,6 +168,7 @@ export const CATALOG_TOOLS = [...PATH_TOOLS, ...ADDON_TOOLS];
 export const ALLOWED_HOSTS = [
   "codebyben.dev",
   "www.codebyben.dev",
+  "factory.codebyben.dev",
   "ctxpack.codebyben.dev",
   "foundry.codebyben.dev",
   "agentscope.codebyben.dev",
@@ -262,38 +263,152 @@ export const DEMO_LIMIT_LINES = [
   "The invented migration decision stays BLOCK. No live model was scored. A person decides production.",
 ];
 
+const factoryTransportFiles = [
+  "/versions/0.1.0-preview.19",
+  "/versions/0.1.0-preview.20",
+  "/versions/0.1.0-preview.21",
+  "/versions/0.1.0-preview.23",
+  "/versions/0.1.0-preview.24",
+  "/versions/0.1.0-preview.25",
+].flatMap((factoryTransportScope) =>
+  [
+    ".well-known/agent-skills/index.json",
+    "artifacts/codebyben-checkpoint.zip",
+    "artifacts/codebyben-factory.zip",
+    "artifacts/codebyben-threads.zip",
+  ].map((path) => ({
+    label: "Factory immutable transport " + path,
+    href: factoryTransportScope + "/" + path,
+    file: factoryTransportScope.slice(1) + "/" + path,
+    directory: false,
+  })),
+);
+
+const reviewTransportFiles = [
+  "/review/versions/2.0.0",
+  "/review/versions/2.0.1",
+  "/review/versions/2.1.0-preview.1",
+  "/review/versions/2.1.0-preview.2",
+  "/review/versions/2.1.0-preview.3",
+].flatMap((scope) =>
+  [
+    ".well-known/agent-skills/index.json",
+    "artifacts/codebyben.zip",
+    "codebyben.zip",
+    "manifest.json",
+  ].map((path) => ({
+    label: "Review immutable scope " + path,
+    href: scope + "/" + path,
+    file: scope.slice(1) + "/" + path,
+    directory: false,
+  })),
+);
+
 export const SITE_FILES = [
+  ...reviewTransportFiles,
+  {
+    label: "Factory preferred discovery descriptor",
+    href: "/.well-known/agent-skills/index.json",
+    file: ".well-known/agent-skills/index.json",
+    directory: false,
+  },
+  ...factoryTransportFiles,
+  {
+    label: "Factory skills 0.1.0-preview.25 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.25.zip",
+    file: "codebyben-factory-0.1.0-preview.25.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.24 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.24.zip",
+    file: "codebyben-factory-0.1.0-preview.24.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.23 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.23.zip",
+    file: "codebyben-factory-0.1.0-preview.23.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.21 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.21.zip",
+    file: "codebyben-factory-0.1.0-preview.21.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.20 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.20.zip",
+    file: "codebyben-factory-0.1.0-preview.20.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.19 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.19.zip",
+    file: "codebyben-factory-0.1.0-preview.19.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.17 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.17.zip",
+    file: "codebyben-factory-0.1.0-preview.17.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.16 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.16.zip",
+    file: "codebyben-factory-0.1.0-preview.16.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.15 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.15.zip",
+    file: "codebyben-factory-0.1.0-preview.15.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.14 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.14.zip",
+    file: "codebyben-factory-0.1.0-preview.14.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.13 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.13.zip",
+    file: "codebyben-factory-0.1.0-preview.13.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.12 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.12.zip",
+    file: "codebyben-factory-0.1.0-preview.12.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.11 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.11.zip",
+    file: "codebyben-factory-0.1.0-preview.11.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skill discovery index",
+    href: "/.well-known/skills/index.json",
+    file: ".well-known/skills/index.json",
+  },
+  {
+    label: "Factory assembly line animation",
+    href: "/factory-line.js",
+    file: "factory-line.js",
+  },
   { label: "Shared definition", href: "/definition.yaml", file: "definition.yaml" },
   { label: "Benchmark results", href: "/benchmarks.json", file: "benchmarks.json" },
   { label: "Checkout script", href: "/setup-checkouts.sh", file: "setup-checkouts.sh" },
-  { label: "Factory install script", href: "/install.sh", file: "install.sh" },
+  { label: "Legacy Factory CLI installer", href: "/install.sh", file: "install.sh" },
   { label: "Agent index", href: "/llms.txt", file: "llms.txt" },
   { label: "Element names", href: "/elements.txt", file: "elements.txt" },
   { label: "Sitemap index", href: "/sitemap-index.xml", file: "sitemap-index.xml" },
   { label: "Sitemap", href: "/sitemap-0.xml", file: "sitemap-0.xml" },
-];
-
-export const SITE_SCRIPTS = [
-  {
-    label: "catalog/prepare-release-path.sh",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/prepare-release-path.sh",
-  },
-  {
-    label: "catalog/release-path.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/release-path.mjs",
-  },
-  {
-    label: "catalog/benchmark.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/benchmark.mjs",
-  },
-  {
-    label: "catalog/check-definition.mjs",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/check-definition.mjs",
-  },
-  {
-    label: "catalog/setup-checkouts.sh",
-    href: "https://github.com/codebyben001/codebyben.dev/blob/main/catalog/setup-checkouts.sh",
-  },
 ];
 
 export const KEEP_REACHABLE = [
@@ -317,7 +432,7 @@ function siteSkillBlob(path) {
   return blob("codebyben.dev", path, V1_SKILL_PIN);
 }
 
-function repo(name, title, docs, direct) {
+function repo(name, title, docs) {
   return {
     name,
     title,
@@ -329,229 +444,65 @@ function repo(name, title, docs, direct) {
         name === "codebyben.dev" && path.startsWith("skills/")
           ? siteSkillBlob(path)
           : blob(name, path),
-      label: path,
+      label:
+        name === "factory" && path.startsWith("skills/")
+          ? `${path} (legacy compatibility guide)`
+          : path,
     })),
-    direct: direct.map((path) => ({ path, href: blob(name, path), label: path })),
   };
 }
 
 export const OWNER_REPOS = [
-  repo(
-    "codebyben.dev",
-    "CodeByBen site",
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "catalog/README.md",
-      ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
-    ],
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "README.md",
-      "astro.config.ts",
-      "eslint.config.js",
-      "factory.yaml",
-      "package.json",
-      "playwright.catalog.config.ts",
-      "playwright.config.ts",
-      "plugins/codebyben-skills/plugin.json",
-      "pnpm-lock.yaml",
-      "prettier.config.js",
-      "tsconfig.e2e.json",
-      "tsconfig.json",
-      "tsconfig.tools.json",
-      "tsconfig.worker.json",
-      "vitest.config.ts",
-      "worker-configuration.d.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "factory",
-    "Factory",
-    ["AGENTS.md", "LICENSE", "skills/start/SKILL.md", "skills/setup/SKILL.md"],
-    ["AGENTS.md", "LICENSE", "README.md", "factory.yaml", "install.sh", "package.json"],
-  ),
-  repo(
-    "ctxpack",
-    "CtxPack",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-    ],
-  ),
-  repo(
-    "runcard",
-    "runcard",
-    [
-      "AGENTS.md",
-      "docs/concepts.md",
-      "docs/principles.md",
-      "docs/recipe.md",
-      "docs/workflow.md",
-      "plugins/runcard/skills/review-a-patch/SKILL.md",
-    ],
-    ["AGENTS.md", "README.md", "runcard.py", "runcard_workflow.py"],
-  ),
-  repo(
-    "baton",
-    "Baton",
-    ["AGENTS.md"],
-    ["AGENTS.md", "README.md", "build.mjs", "package-lock.json", "package.json", "tsconfig.json"],
-  ),
-  repo(
-    "foundry",
-    "Foundry",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "agentscope",
-    "AgentScope",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "plugkit",
-    "PlugKit",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-    ],
-  ),
-  repo(
-    "redline",
-    "Redline",
-    ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "prettier.config.js",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-      "wrangler.jsonc",
-    ],
-  ),
-  repo(
-    "tracecanvas",
-    "TraceCanvas",
-    ["LICENSE", "offline/README.md"],
-    ["LICENSE", "README.md", "package.json"],
-  ),
-  repo("casequay", "CaseQuay", ["demo/report.md"], ["README.md", "casequay.mjs", "contract.d.ts"]),
-  repo(
-    "hold",
-    "Hold",
-    ["LICENSE"],
-    ["LICENSE", "README.md", "hold.mjs", "package.json", "reviewers.mjs"],
-  ),
-  repo(
-    "evalbench",
-    "EvalBench",
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "SECURITY.md",
-      "docs/ARCHITECTURE.md",
-      "tasks/csv-format/fixture/README.md",
-      "tasks/html-escape/fixture/README.md",
-      "tasks/interval-overlap/fixture/README.md",
-      "tasks/json-pointer/fixture/README.md",
-      "tasks/paginate/fixture/README.md",
-      "tasks/parse-duration/fixture/README.md",
-      "tasks/retry-backoff/fixture/README.md",
-      "tasks/semver-compare/fixture/README.md",
-      "tasks/stable-dedupe/fixture/README.md",
-      "tasks/token-bucket/fixture/README.md",
-    ],
-    [
-      "CONTRIBUTING.md",
-      "LICENSE",
-      "README.md",
-      "SECURITY.md",
-      "eslint.config.js",
-      "package.json",
-      "pnpm-lock.yaml",
-      "pnpm-workspace.yaml",
-      "pricing.example.json",
-      "tsconfig.base.json",
-      "tsconfig.json",
-      "vitest.config.ts",
-      "vitest.dashboard.config.ts",
-    ],
-  ),
-  repo(
-    "docket",
-    "Docket",
-    ["AGENTS.md", "LICENSE", "SKILL.md"],
-    [
-      "AGENTS.md",
-      "LICENSE",
-      "README.md",
-      "SKILL.md",
-      "docket.mjs",
-      "lib.mjs",
-      "package.json",
-      "sample.mjs",
-    ],
-  ),
-  repo(
-    "hitch",
-    "Hitch",
-    ["LICENSE", "SKILL.md"],
-    ["LICENSE", "README.md", "SKILL.md", "hitch.mjs", "package.json"],
-  ),
+  repo("codebyben.dev", "CodeByBen site", [
+    "LICENSE",
+    "plugins/codebyben-skills/plugin.json",
+    ...HISTORICAL_ALIASES.map((item) => `skills/${item.name}/SKILL.md`),
+  ]),
+  repo("factory", "Factory", [
+    "AGENTS.md",
+    "LICENSE",
+    "skills/start/SKILL.md",
+    "skills/setup/SKILL.md",
+  ]),
+  repo("ctxpack", "CtxPack", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("runcard", "runcard", [
+    "docs/concepts.md",
+    "docs/principles.md",
+    "docs/recipe.md",
+    "docs/workflow.md",
+    "plugins/runcard/skills/review-a-patch/SKILL.md",
+  ]),
+  repo("baton", "Baton", []),
+  repo("foundry", "Foundry", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("agentscope", "AgentScope", [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
+    "docs/ARCHITECTURE.md",
+  ]),
+  repo("plugkit", "PlugKit", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("redline", "Redline", ["CONTRIBUTING.md", "LICENSE", "SECURITY.md", "docs/ARCHITECTURE.md"]),
+  repo("tracecanvas", "TraceCanvas", ["LICENSE", "offline/README.md"]),
+  repo("casequay", "CaseQuay", ["demo/report.md"]),
+  repo("hold", "Hold", ["LICENSE"]),
+  repo("evalbench", "EvalBench", [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
+    "docs/ARCHITECTURE.md",
+    "tasks/csv-format/fixture/README.md",
+    "tasks/html-escape/fixture/README.md",
+    "tasks/interval-overlap/fixture/README.md",
+    "tasks/json-pointer/fixture/README.md",
+    "tasks/paginate/fixture/README.md",
+    "tasks/parse-duration/fixture/README.md",
+    "tasks/retry-backoff/fixture/README.md",
+    "tasks/semver-compare/fixture/README.md",
+    "tasks/stable-dedupe/fixture/README.md",
+    "tasks/token-bucket/fixture/README.md",
+  ]),
+  repo("docket", "Docket", ["LICENSE", "SKILL.md"]),
+  repo("hitch", "Hitch", ["LICENSE", "SKILL.md"]),
 ];
 
 export function skillHref(name) {
@@ -613,10 +564,17 @@ export function pluginManifest(origin = siteOrigin()) {
   };
 }
 
+export const FACTORY_INSTALL = "npx skills add codebyben.dev";
+const FACTORY_SITE = "https://factory.codebyben.dev/";
+
 export function legacyPointer(name, origin = siteOrigin()) {
   const alias = aliasByName(name);
   if (!alias) throw new Error(`Unknown historical alias ${name}`);
   const current = siteUrl(activeSkillHref(), origin);
+  const separate =
+    alias.name === "factory"
+      ? `\nThe separate Factory kit for implementing changes is at ${FACTORY_SITE}\n`
+      : "";
   return `# Legacy migration pointer: ${alias.name}
 
 This path is a historical alias. It is not a current skill and it has no runnable instructions.
@@ -624,7 +582,7 @@ This path is a historical alias. It is not a current skill and it has no runnabl
 Job: ${alias.job}
 
 Open the current CodeByBen skill at ${current}
-
+${separate}
 Historical source: ${alias.github}
 
 Moving branch files removed after the v1 pin cannot be redirected by this site.
@@ -638,11 +596,11 @@ export function llmsText(origin = siteOrigin()) {
   const jobs = TASKS.map((task) => `- ${task.label}: ${task.request}`).join("\n");
   const aliases = HISTORICAL_ALIASES.map(
     (item) =>
-      `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}. Source: ${item.github}`,
+      `- ${siteUrl(item.path, origin)} — historical alias for ${item.job}.${item.name === "factory" ? ` The separate Factory kit is at ${FACTORY_SITE}.` : ""} Source: ${item.github}`,
   ).join("\n");
-  const samples = SITEMAP_PATHS.filter((path) => path !== "/docs")
-    .map((path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`)
-    .join("\n");
+  const samples = ORIGINAL_SITEMAP_PATHS.map(
+    (path) => `- ${siteUrl(path === "/" ? "/" : path, origin)}`,
+  ).join("\n");
   const repos = OWNER_REPOS.map((item) => `- ${item.href}\n- ${item.readme}`).join("\n");
   const hosts = EXAMPLE_HOSTS.map((item) => `- ${item.href}`).join("\n");
   const limits = DEMO_LIMIT_LINES.map((item) => `- ${item}`).join("\n");
@@ -650,9 +608,9 @@ export function llmsText(origin = siteOrigin()) {
 
 > Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-## Current skill
+## CodeByBen review skill
 
-The current machine index lists one skill. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+The review skill index at /skills/plugin.json lists one skill with six jobs. Marketplace and portable installs remain on 2.0.0. Choose one install method at /plugin, including the opt-in Review 2.1.0-preview.3 skills CLI option and earlier pinned versions such as 2.0.1. The bare-domain skills command installs Factory instead. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
 
 - ${current}
 - ${siteUrl("/skills/plugin.json", origin)}
@@ -669,6 +627,15 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 - ${siteUrl("/docs", origin)}
 - ${siteUrl("/llms.txt", origin)}
+
+## CodeByBen Factory preview
+
+Factory is the separate implementation workflow with three Markdown skills for making a change, requesting an independent review and handing off work. The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback). See the Factory installation guide for explicit versioned scopes; the default does not automatically upgrade.
+
+Install the default from your project directory with Node.js 22.20.0 or newer: \`${FACTORY_INSTALL}\`
+
+- https://factory.codebyben.dev/
+- https://factory.codebyben.dev/#install
 
 ## Samples
 
@@ -705,28 +672,7 @@ ${limits}
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
-
-## Maintainer notes
-
-Historical helpers stay available for maintainers. They are not part of active discovery.
-
-- ${siteUrl("/install.sh", origin)}
-- ${siteUrl("/setup-checkouts.sh", origin)}
-- ${siteUrl("/definition.yaml", origin)}
-- ${siteUrl("/benchmarks.json", origin)}
 `;
-}
-
-export function directoryHrefs() {
-  const hrefs = new Set([
-    ...SITEMAP_PATHS,
-    activeSkillHref(),
-    ...HISTORICAL_ALIASES.map((item) => item.path),
-    ...SITE_FILES.map((item) => item.href),
-    "/guide",
-    "/skills",
-  ]);
-  return hrefs;
 }
 
 function unique(values) {
@@ -836,6 +782,12 @@ export function checkInventory(input) {
   for (const host of hostsIn(agentText)) {
     if (!ALLOWED_HOSTS.includes(host)) failures.push(`invented host ${host}`);
   }
+  for (const item of SITE_FILES) {
+    if (input.docsHtml.includes(`href="${item.href}"`))
+      failures.push(`directory promotes site file ${item.file}`);
+    if (item.file !== "llms.txt" && input.llms.includes(`${siteUrl(item.href)}\n`))
+      failures.push(`agent index promotes site file ${item.file}`);
+  }
   for (const endpoint of PROTOCOL_ENDPOINTS) {
     if (!input.docsHtml.includes(endpoint.href))
       failures.push(`missing protocol endpoint ${endpoint.href}`);
@@ -878,7 +830,10 @@ export function checkInventory(input) {
   if (!input.llms.includes(siteUrl(activeSkillHref()))) {
     failures.push("agent index omitted the current skill");
   }
-  if (input.llms.includes("git clone ") || input.llms.includes("npx ")) {
+  if (
+    input.llms.includes("git clone ") ||
+    input.llms.replace(`\`${FACTORY_INSTALL}\``, "").includes("npx ")
+  ) {
     failures.push("agent index still asks to clone or install with npx");
   }
   const removedMain = HISTORICAL_ALIASES.map(
@@ -909,8 +864,8 @@ export function checkInventory(input) {
   if (OWNER_REPOS.length !== 15) failures.push("repository count drifted");
   if (EXAMPLE_HOSTS.length !== 6) failures.push("example host count drifted");
   if (PROTOCOL_ENDPOINTS.length !== 2) failures.push("endpoint count drifted");
-  if (!input.docsHtml.includes("Maintainer notes")) {
-    failures.push("directory omitted maintainer notes");
+  if (/maintainer notes/i.test(input.docsHtml) || /maintainer notes/i.test(input.llms)) {
+    failures.push("public docs expose maintainer notes");
   }
   return failures;
 }

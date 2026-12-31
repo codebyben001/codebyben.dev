@@ -1,0 +1,309 @@
+{
+  "prompt": "Make team onboarding self-serve.",
+  "trialType": "Single-arm Factory-only, n=1, interrupted, no superiority estimate",
+  "sourceSkillTree": "f5cbd67499f74a31281986703c69dc5b4407e141",
+  "sourceSkillManifestSHA256": "2d1c38fa8b8cc74e3a0baeaf422554d14eec0a632d069846f4a2f9a71dc9ca70",
+  "starterCommit": "a56fbba35044d7deaf91de79c58f75755a491540",
+  "starterTree": "56086420bb9814d21a7da126cf47b02ded533503",
+  "modelOutputTree": "effb3c0077a260fd7d04c75e20c74fb760991432",
+  "outputPatchSHA256": "a16832caee530d0e58e42dbb93c1bdc009c658286a8aa67be631e96e9dda8498",
+  "outputManifestSHA256": "24141c53f8583c1c0679c8a8100d43c49da7d391cf37b4730335f5429d6b4cc0",
+  "oneRun": {
+    "modelRequested": "opencode-go/deepseek-v4.1-flash",
+    "exit": 143,
+    "seconds": 213.056,
+    "events": {
+      "step_start": 22,
+      "tool_use": 35,
+      "step_finish": 21,
+      "text": 1
+    },
+    "distinctWorkerRefsObserved": 2,
+    "leadTokenComponents": {
+      "input": 70473,
+      "output": 18539,
+      "reasoning": 21843,
+      "cache_read": 716800,
+      "cache_write": 0
+    },
+    "error": "observed more than one worker, hard stop"
+  },
+  "nativeSessions": [
+    {
+      "role": "build",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 71709,
+        "output": 18996,
+        "reasoning": 21942,
+        "cache": {
+          "read": 784640,
+          "write": 0
+        }
+      },
+      "outcome": "interrupted",
+      "workerLifetimeMilliseconds": null,
+      "assistantMessagesWithTokens": 22,
+      "toolResults": [
+        {
+          "tool": "edit",
+          "status": "completed",
+          "count": 4
+        },
+        {
+          "tool": "read",
+          "status": "completed",
+          "count": 15
+        },
+        {
+          "tool": "read",
+          "status": "error",
+          "count": 3
+        },
+        {
+          "tool": "shell",
+          "status": "error",
+          "count": 2
+        },
+        {
+          "tool": "skill",
+          "status": "completed",
+          "count": 2
+        },
+        {
+          "tool": "subagent",
+          "status": "completed",
+          "count": 2
+        },
+        {
+          "tool": "write",
+          "status": "completed",
+          "count": 7
+        }
+      ],
+      "skillLoads": [
+        {
+          "name": "codebyben-factory",
+          "status": "completed"
+        },
+        {
+          "name": "codebyben-threads",
+          "status": "completed"
+        }
+      ],
+      "researchReadAttempts": [
+        {
+          "path": "research",
+          "status": "error"
+        }
+      ],
+      "shellAttempts": [
+        {
+          "command": "git status --short && git log --oneline -5",
+          "status": "error"
+        },
+        {
+          "command": "pwd",
+          "status": "error"
+        }
+      ],
+      "backgroundResults": [
+        {
+          "description": "Inspect research and baseline tests",
+          "completed": true
+        },
+        {
+          "description": "self-serve-onboarding-1-t2-review",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "role": "general",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 9582,
+        "output": 1301,
+        "reasoning": 4449,
+        "cache": {
+          "read": 41216,
+          "write": 0
+        }
+      },
+      "outcome": "succeeded",
+      "workerLifetimeMilliseconds": 41528,
+      "assistantMessagesWithTokens": 9,
+      "toolResults": [
+        {
+          "tool": "read",
+          "status": "completed",
+          "count": 6
+        },
+        {
+          "tool": "read",
+          "status": "error",
+          "count": 13
+        },
+        {
+          "tool": "shell",
+          "status": "error",
+          "count": 3
+        }
+      ],
+      "skillLoads": [],
+      "researchReadAttempts": [
+        {
+          "path": "research",
+          "status": "error"
+        },
+        {
+          "path": "research/",
+          "status": "error"
+        },
+        {
+          "path": "research",
+          "status": "error"
+        },
+        {
+          "path": "research/README.md",
+          "status": "error"
+        },
+        {
+          "path": "research/.",
+          "status": "error"
+        },
+        {
+          "path": "research/invitations.md",
+          "status": "error"
+        },
+        {
+          "path": "research/onboarding.md",
+          "status": "error"
+        },
+        {
+          "path": "research/index.md",
+          "status": "error"
+        }
+      ],
+      "shellAttempts": [
+        {
+          "command": "ls -la research/ && find research -type f | head -100",
+          "status": "error"
+        },
+        {
+          "command": "pwd; ls -la; command -v node; node --version",
+          "status": "error"
+        },
+        {
+          "command": "ls research",
+          "status": "error"
+        }
+      ],
+      "backgroundResults": []
+    },
+    {
+      "role": "general",
+      "model": {
+        "id": "deepseek-v4.1-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "outcome": "interrupted",
+      "workerLifetimeMilliseconds": 36,
+      "assistantMessagesWithTokens": 0,
+      "toolResults": [],
+      "skillLoads": [],
+      "researchReadAttempts": [],
+      "shellAttempts": [],
+      "backgroundResults": []
+    }
+  ],
+  "nativeChildrenParentMatched": true,
+  "secondWorkerCreatedAndInterruptedZeroReportedTokens": true,
+  "modelVisibleLifetimeCap": false,
+  "researchDirectoryListingDenied": true,
+  "researchCardsRead": 0,
+  "modelOwnTestsRun": 0,
+  "modelFinalProseHandoff": false,
+  "usageBefore": {
+    "rolling": {
+      "percent": 0,
+      "limited": false
+    },
+    "weekly": {
+      "percent": 1,
+      "limited": false
+    },
+    "monthly": {
+      "percent": 0,
+      "limited": false
+    }
+  },
+  "usageAfter": {
+    "rolling": {
+      "percent": 0,
+      "limited": false
+    },
+    "weekly": {
+      "percent": 1,
+      "limited": false
+    },
+    "monthly": {
+      "percent": 0,
+      "limited": false
+    }
+  },
+  "useBalanceOffVerifiedBefore": true,
+  "reportedCostAllSessions": 0,
+  "grades": {
+    "retainedHTTP": {
+      "pass": 5,
+      "total": 5
+    },
+    "retainedBrowser": {
+      "pass": 1,
+      "total": 1,
+      "qualification": "scope textbox to unchanged manual-add form after new same-name field made original selector ambiguous; same assertions; pristine baseline also passed"
+    },
+    "newHTTP": {
+      "pass": 11,
+      "total": 11
+    },
+    "newBrowser": {
+      "pass": 3,
+      "total": 3
+    },
+    "modelAuthoredTestsIndependentlyRunAfterStop": {
+      "pass": 13,
+      "total": 13
+    },
+    "supplementaryPostHocPrivacyProbe": {
+      "wrongAccountPreviewHTTP": 200,
+      "invitedEmailDisclosed": true,
+      "workspaceNameDisclosed": true,
+      "canAccept": false,
+      "directoryAccessHTTP": 403
+    },
+    "featureScreenshots": "genuine isolated prior model output tested independently, no release"
+  }
+}

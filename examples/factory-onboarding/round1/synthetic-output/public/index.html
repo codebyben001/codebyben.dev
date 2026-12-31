@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">TD</span><strong>Team Desk</strong><span>Local demo</span></header>
+  <main>
+    <h1>People &amp; teams</h1>
+    <p>Manage the people in your workspaces.</p>
+    <div class="selectors">
+      <label for="identity">Demo account<select id="identity"></select></label>
+      <label for="workspace" id="workspace-field">Workspace<select id="workspace"></select></label>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <section id="team" hidden>
+      <h2 id="workspace-name"></h2>
+      <h3>Members</h3>
+      <ul id="members"></ul>
+      <form id="manual-add" hidden>
+        <h3>Manually add a teammate</h3>
+        <p>Owners enter an existing coworker's email to add them directly.</p>
+        <label for="member-email">Teammate email<input id="member-email" type="email" autocomplete="off" required></label>
+        <button type="submit">Add member</button>
+      </form>
+
+      <div id="owner-invites" hidden>
+        <form id="create-invite">
+          <h3>Invite a teammate</h3>
+          <p>Create a single-use link for an existing demo account. They join as an ordinary member only after they accept it.</p>
+          <label for="invite-email">Teammate email<input id="invite-email" type="email" autocomplete="off" required></label>
+          <button type="submit">Create invite link</button>
+        </form>
+
+        <div id="invite-result" class="callout" hidden>
+          <h3>Share this invitation link</h3>
+          <p id="invite-result-copy"></p>
+          <label for="invite-link">Invitation link<input id="invite-link" type="text" readonly></label>
+          <button id="copy-invite" class="secondary" type="button">Copy link</button>
+          <p id="invite-expiry" class="hint"></p>
+        </div>
+
+        <h3>Invitations</h3>
+        <p id="invite-empty" class="hint">No invitations yet.</p>
+        <ul id="invitations" class="invite-list"></ul>
+      </div>
+    </section>
+
+    <section id="join" hidden aria-labelledby="join-title">
+      <p class="eyebrow">Team invitation</p>
+      <h2 id="join-title">Join a workspace</h2>
+      <p id="join-summary"></p>
+      <p id="join-detail" class="detail"></p>
+      <button id="accept-invite" type="button" hidden>Join workspace</button>
+      <p><a id="join-home" href="/" hidden>Go to your workspaces</a></p>
+    </section>
+
+    <p id="empty" hidden>You haven't joined a workspace yet.</p>
+  </main>
+</body>
+</html>

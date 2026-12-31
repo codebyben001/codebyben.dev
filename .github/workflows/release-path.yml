@@ -17,73 +17,93 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: codebyben.dev
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/hold
+          ref: c0447cd32dc1dcd5f4a44978c302023a0a95c3f1
           path: hold
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/runcard
+          ref: e13298b8fe3e1b145364b7c5be2445c7b2b9d5ea
           path: runcard
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/baton
+          ref: 840b1022f65521be5920a6777b9fefcc83b279f9
           path: baton
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/foundry
+          ref: 67dab0e3f17db55a8c0c7ceaaaef276fc2450a0c
           path: foundry
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/agentscope
+          ref: 159951edb8b17ed136a82cdf94e22090008bb838
           path: agentscope
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/tracecanvas
+          ref: fef82b342fee9b636fe5e8d3e23801a5b0f81344
           path: tracecanvas
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/casequay
+          ref: 11f34e824df4001a73f21dd564b5ffd7864bc283
           path: casequay
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/evalbench
+          ref: f7546d047600957eb2ced90df2b4bff11654cca2
           path: evalbench
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/plugkit
+          ref: c349b86d3cf3de1c3573ea5df633696877ba669f
           path: plugkit
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/redline
+          ref: a407c72d87dd385c52998de55c4678e2d8431215
           path: redline
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: codebyben001/ctxpack
+          ref: 023dc3bfc62bb98383c6bea5f290a3477762e8e0
           path: ctxpack
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The offline runs invoke pnpm only in the pinned tool checkouts (10.33.4).
+      # Online preparation selects the site's own 10.26.1 in its private HOME.
       - uses: pnpm/action-setup@v4
         with:
-          package_json_file: codebyben.dev/package.json
-      - name: Install the site parser
-        working-directory: codebyben.dev
-        run: pnpm install --frozen-lockfile
+          package_json_file: ctxpack/package.json
       - name: Install the tool checkouts
         env:
           CODEBYBEN_REPOS: ${{ github.workspace }}
-        run: bash codebyben.dev/catalog/prepare-release-path.sh
+        run: /usr/bin/env -u BASH_ENV /bin/bash codebyben.dev/catalog/prepare-release-path.sh
       - name: Run the release path
         env:
           CODEBYBEN_REPOS: ${{ github.workspace }}
-        run: node codebyben.dev/catalog/release-path.mjs
+        run: /usr/bin/env -u BASH_ENV /bin/bash codebyben.dev/catalog/run-release-path.sh path
       - name: Run the invented benchmark
         env:
           CODEBYBEN_REPOS: ${{ github.workspace }}
-        run: |
-          node codebyben.dev/catalog/benchmark.mjs > /tmp/benchmarks.json
-          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync("/tmp/benchmarks.json","utf8")); const b=JSON.parse(fs.readFileSync("codebyben.dev/catalog/public/benchmarks.json","utf8")); if (JSON.stringify(a)!==JSON.stringify(b)) { console.error("benchmark drifted"); process.exit(1);} console.log("benchmark matches");'
+        run: /usr/bin/env -u BASH_ENV /bin/bash codebyben.dev/catalog/run-release-path.sh benchmark-check

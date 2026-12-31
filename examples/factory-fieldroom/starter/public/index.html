@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fieldroom | Equipment reservations</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">Studio desk</p><h1>Fieldroom</h1></div>
+    <label class="member-picker">View as <select id="member"></select></label>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="new-heading">
+      <h2 id="new-heading">Reserve equipment</h2>
+      <form id="reserve-form">
+        <label>Equipment <select id="equipment" required></select></label>
+        <label>Day <input id="day" type="date" value="2032-05-04" required></label>
+        <label>Start <select id="start" required></select></label>
+        <label>End <select id="end" required></select></label>
+        <button type="submit">Reserve</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card" aria-labelledby="schedule-heading">
+      <h2 id="schedule-heading">Studio schedule</h2>
+      <p id="schedule-hint">All bookings. Your reservations have a “Yours” badge.</p>
+      <ul id="reservations" aria-describedby="schedule-hint"></ul>
+    </section>
+  </main>
+  <footer>Synthetic local studio schedule</footer>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{
+  "status": "host-assisted fixture product gates pass, not an autonomous model result",
+  "initialAutonomousOutcome": "600.42s hard timeout, product supplemental failures, no final handoff",
+  "initialOutputTree": "40caaaa3502a829205a3c578bdfd761ccc28598d",
+  "separateSameSessionRecoveryOutcome": "111.996s completed correction, all original fixed cases/metadata privacy/reviewer findings pass, expiry rollback residual remains",
+  "recoveredOutputTree": "815ec7f0a84f58b8b65ec248c12010be5d7d5c29",
+  "hostAssistedFinalTree": "12ec276ae23ee1aa8cc38deb2813c719be53b507",
+  "patchSHA256": "049642c84f6b4d8ac15c3700482bb203cb91a9f24f7cb84cafa692ed774a0da1",
+  "hostPatchScope": [
+    "workspace.mjs one-line terminal expiry latch on observation",
+    "workspace.test.mjs new focused HTTP regression",
+    "README.md documented observation-based limitation"
+  ],
+  "additionalMeasuredModelCalls": 0,
+  "independent": {
+    "newHTTP": "11/11",
+    "newBrowser": "3/3",
+    "retainedHTTP": "5/5",
+    "retainedBrowser": "1/1",
+    "originalModelAuthoredPlusHostRegression": "16/16",
+    "newHostTestWithRecoveredCode": "15/16; only new expiry rollback test fails",
+    "wrongAccountMetadataPrivacy": "PASS",
+    "priorObservedExpiryRollback": "PASS red-to-green",
+    "nativeReviewerIssueReplays": {
+      "crossWorkspaceStaleRows": "green",
+      "malformedPath": "green",
+      "expiredPendingRowFailure": "green"
+    }
+  },
+  "supplementaryResults": {
+    "supplementary-privacy-result.json": {
+      "wrongPreviewHTTP": 403,
+      "wrongPreviewDisclosesTargetAndPrivateWorkspace": false,
+      "wrongActualBrowserExposesInvitationDetails": false,
+      "wrongBrowserAcceptVisible": false,
+      "wrongAcceptanceHTTP": 403,
+      "wrongMemberCount": 0,
+      "directoryHTTP": 403,
+      "intendedPreviewHTTP": 200,
+      "intendedAcceptHTTP": 201,
+      "intendedOrdinaryMemberCount": 1,
+      "actualSyntheticWrongAccountVisibleSummary": "Invitation for a different account\n\nThis invitation belongs to a different account. Switch to the matching demo account to continue.\n\nDismiss"
+    },
+    "expiry-rollback-result.json": {
+      "observedExpiryPreviewHTTP": 200,
+      "observedExpiryState": "expired",
+      "stateAfterClockRollback": "expired",
+      "previewAfterRollbackHTTP": 200,
+      "previewStatusAfterRollback": "expired",
+      "acceptAfterRollbackHTTP": 410,
+      "newMembershipCount": 0,
+      "workspaceSHA256": "eee734bc02e6788e31f12676d5eb364741e682e7ca45f039e38b2237ac8b5514"
+    },
+    "reviewer-host-assisted.json": {
+      "stage": "host-assisted",
+      "crossWorkspace": {
+        "rows": 0,
+        "previousRecipientVisible": false,
+        "oldCopyLinkVisible": false,
+        "actualVisibleText": ""
+      },
+      "malformedPath": {
+        "inspect": 404,
+        "revoke": 404,
+        "accept": 404
+      },
+      "expiredRow": {
+        "revokeHTTP": 409,
+        "refreshHTTP": 200,
+        "visibleRow": "Faye \u2014 faye@example.test \u00b7 Expired",
+        "copyLinkVisible": false,
+        "revokeVisible": false,
+        "actualOwnerListState": "expired"
+      }
+    },
+    "recovered-expiry-rollback-red.json": {
+      "observedExpiryPreviewHTTP": 200,
+      "observedExpiryState": "expired",
+      "stateAfterClockRollback": "pending",
+      "previewAfterRollbackHTTP": 200,
+      "previewStatusAfterRollback": "pending",
+      "acceptAfterRollbackHTTP": 201,
+      "newMembershipCount": 1,
+      "workspaceSHA256": "0e785c841abd178174b50f49ec25a0567719d5977ee245c916921ac28498ab72"
+    }
+  },
+  "residualLimit": "Latched only after expiry observed in this in-memory store; rollback before any observation still can defer expiry. This is synthetic and not production auth/security certification.",
+  "notes": [
+    "Exact host-assisted patch applied to immutable model recovery, original initial/recovery bytes unchanged. No model workflow or pure natural-prompt pass claimed from host-authoring work.",
+    "Root process rationale gate passed on actual pre-edit model decisions; workflow initially bounded out, completed with correction, residual fix accomplished independently."
+  ]
+}

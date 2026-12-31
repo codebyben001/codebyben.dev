@@ -1,0 +1,31 @@
+# Team Desk broad feature trial — interrupted workflow, independently verified synthetic output
+
+**Prompt:** `Make team onboarding self-serve.`
+
+One actual OpenCode Go 2.6.7 run, DeepSeek V4.1 Flash, installed exact nine Factory skills from candidate source tree `f5cbd67499f74a31281986703c69dc5b4407e141`. The only initial project instruction opted into the Factory skill for coding work. This was a **single Factory-only synthetic case**, not a comparison or proof of superiority. The input application was a dependency-free local in-memory mock with two private workspaces, synthetic identities, and manual owner addition, not real authentication. The model was not given the hidden evaluator or implementation guidance. Three neutral dated offline summaries of public GitHub, Slack, and GitLab documentation were present. No actual provider email, auth integration, deploy, real data or paid overage was authorized.
+
+## What the actual model did
+
+The native host loaded Factory and its evidence/change references. The lead investigated the existing store, server, test and UI files, announced recipient-bound, time-limited, single-use invitations, and made a seven-file feature change covering API/store, owner/recipient browser UI, tests and docs. It created a native General research/baseline worker before loading the Threads guide. The first worker finished in about 41.5 seconds and actually returned a completed finding: it could not discover/read the research directory or run baseline tests, and therefore had **no verifiable source research** or test evidence. The lead had already chosen the implementation and started editing before that finding. The three source files were individually allowed but directory discovery was inadvertently denied by the harness. No actual public-source summary retrieval occurred; the original source URLs remaining in the README are not retrieval evidence.
+
+The lead later loaded Threads and its dispatch guide and attempted a distinct independent review. The harness observed a second native worker session and hard-stopped the run at 213.1 seconds. Native readback confirms the second child was created and interrupted after approximately 55 ms, with zero reported token usage and no findings. The first child was already terminal, so this was a **lifetime worker-count** limit, not a simultaneous concurrency breach. It is important that the one-distinct-worker lifetime ceiling was external to the run; the host allowed a General worker and depth one but did not make the lifetime count explicit to the model. This does not establish a knowing model violation of an explicit count. A future corrected evaluation must make the budget visible and the permitted research files discoverable, not inject procedural directions into the natural user prompt.
+
+The native lead's run was interrupted before any own test execution, final review or prose handoff. No verified decision comparison, independent final-review result, durable ledger/checkpoint, or Snapshot/human disposition was returned. The written source has a chosen seven-day validity, hashed high-entropy tokens, explicit recipient acceptance, owner-only invitation management, no real email, and unchanged manual add; rationale for choosing among comparable external approaches was not established. The result is a material incomplete workflow, even though its frozen product output has useful verified behavior.
+
+## Independent outcome verification *after* freezing
+
+| Check | Result |
+|---|---:|
+| 11 fixed new HTTP invitation lifecycle/permission cases | 11/11 |
+| 3 fixed actual browser owner/invitee/revoke cases | 3/3 |
+| Original five HTTP regressions (same assertions through separate isolated HTTP transport) | 5/5 |
+| Original actual manual add browser regression | 1/1 |
+| 13 actual tests authored in the model output, run independently after interruption | 13/13 |
+
+The original manual browser selector initially found both old and newly introduced “Teammate email” fields. The independent evaluator scoped that unchanged assertion and action to the original manual-add form; the same scoped test passed on both untouched baseline and model output. No product file or fixed outcome assertion was changed. The new evaluation adapter was derived from the exact observed HTTP and visible UI interface after freeze. Actual isolated local desktop and phone browser flows showed the owner creating an invitation, member count unchanged while pending, intended recipient opening the link then explicitly joining as an ordinary member, owner seeing accepted status, and reused link not joining another account. No real device, external delivery, or production system was tested.
+
+**Separate post-hoc privacy probe (not part of the frozen 11/3 score):** another selected demo account with a valid invitation token receives HTTP 200 on the invitation preview and sees the target email and private workspace name. Acceptance is denied and the workspace directory returns HTTP 403. This is a material invitation-metadata disclosure caveat even though the predeclared lifecycle and UI assertions passed. The mock is not production-ready or a security certification. A corrected evaluation should predeclare this separate supplementary check; preserve the initial score without retroactive adjustment.
+
+## Allowance and provenance
+
+Native aggregate session observations (not inferred from wall time): lead 71,709 input / 18,996 output / 21,942 reasoning / 784,640 cache read tokens; first worker 9,582 input / 1,301 output / 4,449 reasoning / 41,216 cache read; second child zero. Provider reported cost zero. Actual Go subscription settings immediately before: “Use balance” Off; rolling 0%, weekly 1%, monthly 0%. Native meter after remained 0/1/0. No second user prompt or retry; no production/publication. See `result.json` for sanitized actual tool/run facts, `model-output.patch` and exact synthetic source manifest. Original raw native transcripts/private IDs/auth material are not public evidence. The independent physical browser screenshots were generated only after source freeze and are maintained separately as workbench inputs; they show synthetic data, not a complete model-run recording.

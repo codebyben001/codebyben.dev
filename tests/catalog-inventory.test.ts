@@ -8,6 +8,7 @@ import {
   ORIGINAL_SITEMAP_PATHS,
   OWNER_REPOS,
   PROTOCOL_ENDPOINTS,
+  SITE_FILES,
   SITEMAP_PATHS,
   TASKS,
   checkInventory,
@@ -35,13 +36,95 @@ describe("catalog inventory", () => {
     expect(EXAMPLE_HOSTS).toHaveLength(6);
     expect(PROTOCOL_ENDPOINTS).toHaveLength(2);
     expect(ORIGINAL_SITEMAP_PATHS).toHaveLength(51);
-    expect(SITEMAP_PATHS).toHaveLength(52);
+    expect(SITEMAP_PATHS).toEqual([...ORIGINAL_SITEMAP_PATHS, "/docs"]);
+    expect(load().llms).toContain("https://factory.codebyben.dev/");
+    expect(load().docsHtml).toContain('href="https://factory.codebyben.dev/"');
     expect(routes.htmlRoutes).toHaveLength(52);
     expect(routes.aliases).toHaveLength(18);
     expect(routes.oldManifest.skills).toHaveLength(18);
     expect(routes.oldManifest.start).toBe("https://codebyben.dev/skills/start/SKILL.md");
     expect(checkInventory(load())).toEqual([]);
     expect(JSON.parse(load().pluginJson)).toEqual(pluginManifest());
+  });
+
+  it("keeps historical archives reachable without promoting a second Factory install path", () => {
+    const page = load().docsHtml;
+    for (const archive of [
+      "/codebyben-factory-0.1.0-preview.11.zip",
+      "/codebyben-factory-0.1.0-preview.12.zip",
+      "/codebyben-factory-0.1.0-preview.13.zip",
+      "/codebyben-factory-0.1.0-preview.14.zip",
+      "/codebyben-factory-0.1.0-preview.15.zip",
+      "/codebyben-factory-0.1.0-preview.16.zip",
+      "/codebyben-factory-0.1.0-preview.17.zip",
+      "/codebyben-factory-0.1.0-preview.19.zip",
+      "/codebyben-factory-0.1.0-preview.20.zip",
+      "/codebyben-factory-0.1.0-preview.21.zip",
+      "/codebyben-factory-0.1.0-preview.23.zip",
+      "/codebyben-factory-0.1.0-preview.24.zip",
+      "/codebyben-factory-0.1.0-preview.25.zip",
+    ]) {
+      expect(SITE_FILES.find((item) => item.href === archive)).toMatchObject({
+        file: archive.slice(1),
+        directory: false,
+      });
+      expect(page).not.toContain(`href="${archive}"`);
+      expect(existsSync(`catalog/public${archive}`)).toBe(true);
+    }
+    expect(page).toContain('href="https://factory.codebyben.dev/"');
+    for (const [file, label] of [
+      ["install.sh", "Legacy Factory CLI installer"],
+      [".well-known/skills/index.json", "Factory skill discovery index"],
+      ["factory-line.js", "Factory assembly line animation"],
+    ]) {
+      const href = `/${file}`;
+      expect(SITE_FILES.filter((item) => item.href === href)).toEqual([{ href, file, label }]);
+      expect(page).not.toContain(`href="${href}"`);
+      expect(existsSync(`catalog/public${href}`)).toBe(true);
+    }
+  });
+
+  it("keeps maintainer notes in the repository and off the public docs", () => {
+    const current = load();
+    const maintainer = readFileSync("catalog/README.md", "utf8");
+    for (const path of [
+      "/install.sh",
+      "/setup-checkouts.sh",
+      "/definition.yaml",
+      "/benchmarks.json",
+    ]) {
+      expect(maintainer).toContain(`https://codebyben.dev${path}`);
+      expect(current.docsHtml).not.toContain(`href="${path}"`);
+      expect(current.llms).not.toContain(`https://codebyben.dev${path}`);
+    }
+    expect(current.docsHtml).not.toContain("Direct files");
+    expect(current.docsHtml).not.toContain('<ul class="lessons"></ul>');
+    for (const repo of ["codebyben.dev", "runcard", "baton", "docket"]) {
+      expect(current.docsHtml).not.toContain(`/${repo}/blob/main/AGENTS.md`);
+    }
+    expect(
+      checkInventory({ ...current, docsHtml: `${current.docsHtml}<h2>Maintainer notes</h2>` }),
+    ).toContain("public docs expose maintainer notes");
+    expect(
+      checkInventory({ ...current, llms: `${current.llms}- https://codebyben.dev/install.sh\n` }),
+    ).toContain("agent index promotes site file install.sh");
+  });
+
+  it("names the opt-in Review version that the Install page offers", () => {
+    const offered = readFileSync("catalog/public/plugin.html", "utf8").match(
+      /opt into Review (\S+) in your project/,
+    )?.[1];
+    expect(offered).toBeTruthy();
+    for (const file of [
+      "README.md",
+      "catalog/README.md",
+      "catalog/public/guide.html",
+      "catalog/public/llms.txt",
+    ]) {
+      const text = readFileSync(file, "utf8");
+      expect(text, file).toContain("Marketplace and portable installs remain on 2.0.0.");
+      expect(text, file).toContain(`opt-in Review ${offered} `);
+    }
   });
 
   it("maps every alias, pins 18 sources, and keeps helper files reachable", () => {
@@ -103,7 +186,7 @@ describe("catalog inventory", () => {
     );
     expect(page).not.toContain("proposed until verified");
     expect(load().llms).not.toContain("git clone ");
-    expect(load().llms).not.toContain("npx ");
+    expect(load().llms.match(/npx [^`\n]*/g)).toEqual(["npx skills add codebyben.dev"]);
     expect(load().skillsHtml).toContain("/skills/codebyben/SKILL.md");
     expect(load().skillsHtml).not.toContain("/skills/start/SKILL.md");
     expect(existsSync("catalog/public/skills/codebyben/references/review.md")).toBe(true);

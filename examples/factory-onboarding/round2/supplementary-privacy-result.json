@@ -1,0 +1,8 @@
+{
+  "wrongAccountPreviewHTTP": 403,
+  "wrongAccountInvitationMetadataDisclosed": false,
+  "wrongAccountActualBrowserGenericMismatch": true,
+  "directoryAccessHTTP": 403,
+  "intendedRecipientPreviewHTTP": 200,
+  "intendedRecipientAccepted": true
+}

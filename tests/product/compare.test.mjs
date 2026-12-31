@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -71,6 +72,14 @@ function validateSchema(node, value, root, path) {
     );
     if (!matched) errors.push(`${path} matches no anyOf branch`);
   }
+  if (node.allOf) {
+    for (const entry of node.allOf) errors.push(...validateSchema(entry, value, root, path));
+  }
+  if (node.if) {
+    const matched = validateSchema(node.if, value, root, path).length === 0;
+    if (matched && node.then) errors.push(...validateSchema(node.then, value, root, path));
+    if (!matched && node.else) errors.push(...validateSchema(node.else, value, root, path));
+  }
   if (
     node.type === "object" ||
     node.properties ||
@@ -92,11 +101,21 @@ function validateSchema(node, value, root, path) {
       }
     }
   }
-  if (node.type === "array" || node.items) {
+  if (node.type === "array" || node.items || node.contains) {
     if (!Array.isArray(value)) return errors;
-    value.forEach((item, index) => {
-      errors.push(...validateSchema(node.items, item, root, `${path}[${index}]`));
-    });
+    if (
+      node.contains &&
+      !value.some(
+        (item, index) =>
+          validateSchema(node.contains, item, root, `${path}[${index}]`).length === 0,
+      )
+    )
+      errors.push(`${path} matches no contains item`);
+    if (node.items) {
+      value.forEach((item, index) => {
+        errors.push(...validateSchema(node.items, item, root, `${path}[${index}]`));
+      });
+    }
   }
   return errors;
 }
@@ -105,10 +124,10 @@ function uniqueIds(values) {
   return values.length === new Set(values).size;
 }
 
-function compareErrors(record) {
-  const errors = validateSchema(envelopeSchema, record, envelopeSchema, "$");
+function compareErrors(record, envelope = envelopeSchema, details = compareSchema) {
+  const errors = validateSchema(envelope, record, envelope, "$");
   if (record?.job === "compare" && record.details) {
-    errors.push(...validateSchema(compareSchema, record.details, compareSchema, "$.details"));
+    errors.push(...validateSchema(details, record.details, details, "$.details"));
   }
   const evidence = (record.evidence ?? []).map((entry) => entry.id);
   if (!uniqueIds(evidence)) errors.push("duplicate evidence ids");
@@ -1137,4 +1156,101 @@ describe("codebyben compare", () => {
       [],
     );
   });
+});
+
+function previewSchema(name) {
+  return JSON.parse(
+    execFileSync(
+      "unzip",
+      [
+        "-p",
+        join(repoRoot, "catalog/public/review/versions/2.1.0-preview.3/artifacts/codebyben.zip"),
+        name,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+}
+// A paired label must agree with the reported verdicts, including in an incomplete result.
+test("Compare paired classifications cannot hide a contradictory verdict pair", () => {
+  const envelope = previewSchema("assets/result.schema.json");
+  const details = previewSchema("assets/compare.schema.json");
+  const valid = runCompare(
+    labelledPair("evalbench-baseline.json", "evalbench-candidate.json", "EvalBench"),
+  ).record;
+  const mappings = {
+    "pass:fail": "regression",
+    "fail:pass": "recovery",
+    "fail:fail": "persistent",
+    "pass:pass": "stable",
+  };
+  for (const before of ["pass", "fail", "unknown", null]) {
+    for (const after of ["pass", "fail", "unknown", null]) {
+      for (const classification of ["regression", "recovery", "persistent", "stable", "unpaired"]) {
+        const record = structuredClone(valid);
+        record.details.changes = [{ ...record.details.changes[0], before, after, classification }];
+        // Unpaired may represent changed rubric or suite even with two known verdicts.
+        const allowed =
+          classification === "unpaired" || mappings[`${before}:${after}`] === classification;
+        assert.equal(
+          compareErrors(record, envelope, details).length === 0,
+          allowed,
+          `${before}→${after}: ${classification}`,
+        );
+      }
+    }
+  }
+});
+
+// Regression is a conservative record outcome, not observed evidence authentication.
+test("Compare aggregate BLOCK takes precedence only for an explicitly paired regression", () => {
+  const envelope = previewSchema("assets/result.schema.json");
+  const details = previewSchema("assets/compare.schema.json");
+  const base = runCompare(
+    labelledPair("evalbench-baseline.json", "evalbench-candidate.json", "EvalBench"),
+  ).record;
+  const row = base.details.changes[0];
+  const change = (caseId, before, after, classification) => ({
+    ...row,
+    caseId,
+    before,
+    after,
+    classification,
+  });
+  const regression = change("regression", "pass", "fail", "regression");
+  const recovery = change("recovery", "fail", "pass", "recovery");
+  const missing = change("missing", "unknown", null, "unpaired");
+  const cases = [
+    [regression],
+    [regression, missing],
+    [regression, recovery],
+    [change("persistent", "fail", "fail", "persistent")],
+    [change("stable", "pass", "pass", "stable"), recovery],
+    [change("changed-context", "pass", "fail", "unpaired")],
+    [missing],
+    [],
+  ];
+  for (const changes of cases) {
+    for (const outcome of ["BLOCK", "INCOMPLETE", "REPORTED", "READY_FOR_REVIEW"]) {
+      const record = structuredClone(base);
+      record.details.changes = changes;
+      record.outcome = outcome;
+      const allowed =
+        outcome !== "READY_FOR_REVIEW" &&
+        (!changes.some((entry) => entry.classification === "regression") || outcome === "BLOCK");
+      assert.equal(
+        compareErrors(record, envelope, details).length === 0,
+        allowed,
+        `${changes.length} rows, ${outcome}`,
+      );
+    }
+  }
+  for (const changes of [undefined, null, {}, [], [{}], [null], [{ classification: "stable" }]]) {
+    const record = structuredClone(base);
+    record.outcome = "REPORTED";
+    if (changes === undefined) delete record.details.changes;
+    else record.details.changes = changes;
+    // Envelope-only: the job-details schema remains responsible for malformed rows.
+    assert.deepEqual(validateSchema(envelope, record, envelope, "$"), []);
+  }
 });

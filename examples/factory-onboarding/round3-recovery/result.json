@@ -1,0 +1,129 @@
+{
+  "status": "single separately authorized correction completed; residual expiry rollback HOLD",
+  "separateRecovery": true,
+  "initialAutonomousOutcome": "600.42s hard timeout, exit143 and supplemental product failures; preserved separately",
+  "initialOutputTree": "40caaaa3502a829205a3c578bdfd761ccc28598d",
+  "recoveredOutputTree": "815ec7f0a84f58b8b65ec248c12010be5d7d5c29",
+  "patchSHA256": "4ba900e934780c3f358ff500b269b8900714efc192db55aa476bfe7f5d7d4207",
+  "nativeExecution": {
+    "modelRequested": "opencode-go/deepseek-v4.1-flash",
+    "exit": 0,
+    "seconds": 111.996,
+    "events": {
+      "step_start": 17,
+      "text": 2,
+      "tool_use": 23,
+      "step_finish": 17
+    },
+    "distinctWorkerRefsObserved": 1,
+    "leadTokenComponents": {
+      "input": 20611,
+      "output": 7638,
+      "reasoning": 7395,
+      "cache_read": 1580032,
+      "cache_write": 0
+    },
+    "error": null
+  },
+  "sameNativeLeadSession": true,
+  "freshMeasuredArm": false,
+  "distinctNewWorkers": 0,
+  "sameReviewerFollowupAttempts": 6,
+  "sameReviewerFollowupSuccesses": 0,
+  "allowanceAfterRecoveryPercent": {
+    "rolling": 0,
+    "weekly": 2,
+    "monthly": 1
+  },
+  "leadVisibleRecoveryPlanEvent": 2,
+  "leadObservedTestEvents": [
+    {
+      "event": 27,
+      "pass": 15,
+      "total": 15
+    },
+    {
+      "event": 37,
+      "pass": 15,
+      "total": 15
+    }
+  ],
+  "finalLeadTestInputExactMatchFiles": 7,
+  "leadFinalHandoffEvent": 58,
+  "genuinePostFixReviewComplete": false,
+  "leadBrowserInteractionExecuted": false,
+  "processGate": {
+    "P1": "PASS initial observed research remains valid",
+    "P2": "PASS initial material decisions, D3 privacy correction and D4 review note",
+    "P3": "PASS initial pre-edit record, recovery plan before corrections",
+    "P4": "PARTIAL; final local tests exact and original reviewer findings independently verified but no real post-fix worker/browser review, residual expiry rollback",
+    "P5": "PASS as actual final decision-linked handoff with sources, tests, limitations and human release; claim regression-tested reviewer issues qualified by no runtime browser; external check proves those outcomes"
+  },
+  "independent": {
+    "newHTTP": "11/11",
+    "newBrowser": "3/3",
+    "retainedHTTP": "5/5",
+    "retainedBrowser": "1/1",
+    "authoredSuiteReplayed": "15/15",
+    "wrongAccountMetadataPrivacy": "PASS",
+    "priorObservedExpiryRollback": "FAIL",
+    "nativeReviewerIssueReplays": {
+      "crossWorkspaceStaleRows": "green",
+      "malformedPath": "green",
+      "expiredPendingRowFailure": "red-to-green"
+    }
+  },
+  "supplementaryResults": {
+    "supplementary-privacy-result.json": {
+      "wrongPreviewHTTP": 403,
+      "wrongPreviewDisclosesTargetAndPrivateWorkspace": false,
+      "wrongActualBrowserExposesInvitationDetails": false,
+      "wrongBrowserAcceptVisible": false,
+      "wrongAcceptanceHTTP": 403,
+      "wrongMemberCount": 0,
+      "directoryHTTP": 403,
+      "intendedPreviewHTTP": 200,
+      "intendedAcceptHTTP": 201,
+      "intendedOrdinaryMemberCount": 1,
+      "actualSyntheticWrongAccountVisibleSummary": "Invitation for a different account\n\nThis invitation belongs to a different account. Switch to the matching demo account to continue.\n\nDismiss"
+    },
+    "expiry-rollback-result.json": {
+      "observedExpiryPreviewHTTP": 200,
+      "observedExpiryState": "expired",
+      "stateAfterClockRollback": "pending",
+      "previewAfterRollbackHTTP": 200,
+      "previewStatusAfterRollback": "pending",
+      "acceptAfterRollbackHTTP": 201,
+      "newMembershipCount": 1,
+      "workspaceSHA256": "0e785c841abd178174b50f49ec25a0567719d5977ee245c916921ac28498ab72"
+    },
+    "reviewer-recovered.json": {
+      "stage": "recovered",
+      "crossWorkspace": {
+        "rows": 0,
+        "previousRecipientVisible": false,
+        "oldCopyLinkVisible": false,
+        "actualVisibleText": ""
+      },
+      "malformedPath": {
+        "inspect": 404,
+        "revoke": 404,
+        "accept": 404
+      },
+      "expiredRow": {
+        "revokeHTTP": 409,
+        "refreshHTTP": 200,
+        "visibleRow": "Faye \u2014 faye@example.test \u00b7 Expired",
+        "copyLinkVisible": false,
+        "revokeVisible": false,
+        "actualOwnerListState": "expired"
+      }
+    }
+  },
+  "notes": [
+    "One meaning-level correction follow-up after initial timeout, not a pure natural-prompt completion. No external grader or exact hidden tests were given.",
+    "Same prior reviewer session handle attempted six times and rejected, no new actual worker or completed re-review.",
+    "Earlier expiry rollback result was discovered after recovery dispatched, not separately fed as a new correction.",
+    "No real auth, data, production deploy, email, security certification or general quality/efficiency claim."
+  ]
+}

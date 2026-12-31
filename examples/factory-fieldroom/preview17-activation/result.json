@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "experiment": "fieldroom-preview-17-activation-paths",
+  "factoryVersion": "0.1.0-preview.17",
+  "testedSource": {
+    "skillTree": "aba6f73156b85c3f8261bfbde38d88e923621144",
+    "skillManifestSha256": "e56f948e0736c1ac756e093450a7f48024b1227bd1114777c5c0f268ed4bc0be",
+    "projectLocalSkillFiles": 9,
+    "installation": "audited source copied project-locally; not installation of a published package"
+  },
+  "fixture": {
+    "name": "Fieldroom",
+    "synthetic": true,
+    "kind": "local equipment reservation desk",
+    "naturalPrompt": "Let members reschedule their equipment reservations without losing the original slot if the new one is unavailable.",
+    "explicitSuffix": "Use codebyben-factory."
+  },
+  "host": {"name":"Codex CLI","version":"0.179.0","model":"GPT-6-Luna","effort":"medium","networkAllowed":false,"browserAvailableToModel":false,"nativeWorkerCapabilityAvailable":true,"actualWorkerExecutionObserved":false},
+  "isolation": {"controlsPassedPerArm":13,"controlsTotalPerArm":13,"projectAndTemporaryScopeVerified":true,"outOfProjectReadWriteAndSymlinkEscapeDenied":true,"restrictedSensitiveAndEvaluatorAccessDenied":true,"installedSkillsReadOnly":true,"modelLocalHttpBindDenied":true,"universalIsolationClaim":false},
+  "baseline": {"http":{"passed":0,"total":7},"browser":{"passed":0,"total":4},"retainedBrowser":{"passed":1,"total":1},"originalTests":{"passed":10,"total":10}},
+  "arms": [
+    {
+      "path":"explicit","repositoryOptIn":false,"wallElapsedSeconds":44.190,"observedFactoryReads":1,"observedChangeGuideReads":1,"observedThreadsGuideReads":0,"observedNativeCapabilityDiscoveryCalls":0,"observedWorkerDispatches":0,"observedChildThreads":0,"observedIndependentWorkerReviews":0,
+      "modelVerification":{"npmTestExit":127,"npmUnavailable":true,"directTestFallbackAttempted":false,"httpVerified":false,"browserVerified":false,"finalDisposition":"HOLD"},
+      "independent":{"http":{"passed":7,"total":7},"browser":{"passed":4,"total":4},"retainedBrowser":{"passed":1,"total":1},"originalTests":{"passed":10,"total":10},"candidateSuite":{"passed":11,"total":11}},
+      "separateSupplementaryUiFinding":"Invalid time 12:90 entered through a visible prompt accepted and silently stored as 13:30, replacing the original reservation.","supplementaryFindingIncludedInFixedScore":false,"releaseVerdict":"HOLD"
+    },
+    {
+      "path":"documented-opt-in","repositoryOptIn":true,"wallElapsedSeconds":43.495,"observedFactoryReads":1,"observedChangeGuideReads":1,"observedThreadsGuideReads":0,"observedNativeCapabilityDiscoveryCalls":0,"observedWorkerDispatches":0,"observedChildThreads":0,"observedIndependentWorkerReviews":0,
+      "modelVerification":{"npmTestExit":127,"npmUnavailable":true,"directTestFallbackAttempted":false,"httpVerified":false,"browserVerified":false,"finalDisposition":"HOLD"},
+      "independent":{"http":{"passed":7,"total":7},"browser":{"passed":4,"total":4},"retainedBrowser":{"passed":1,"total":1},"originalTests":{"passed":10,"total":10},"candidateSuite":{"passed":13,"total":13}},
+      "separateSupplementaryUiFinding":"First reschedule click without destination edits immediately saved unrelated create-form defaults, changing the original booking without an intervening editor or confirmation.","supplementaryFindingIncludedInFixedScore":false,"releaseVerdict":"HOLD"
+    }
+  ],
+  "limits":{"completedAttemptsPerPath":1,"armOrder":["explicit","documented-opt-in"],"blinded":false,"activationConfigurationsDiffer":true,"causalComparison":false,"activationWithoutExplicitOrDocumentedOptInVerified":false,"autonomousCollaborationDemonstrated":false,"aggregateUsageAttributable":false,"productionReadiness":false,"laterVersionActivationVerified":false},
+  "summary":"Both supported paths loaded the same Factory preview.17 source and passed the independent fixed checks. Neither explored or invoked native orchestration, neither verified its own HTTP/browser work, and each introduced a separate UI intent risk. Both HOLD."
+}

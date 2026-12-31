@@ -1,18 +1,26 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import {
+  MAX_TOOL_OUTPUT_BYTES,
+  PROFILES,
   classifyToolExit,
+  formatPublicFailure,
   isCliEntrypoint,
   isolatedToolEnv,
   parseToolJson,
-  resolveBinary,
+  publicErrorReason,
   resolveAgainstSnapshot,
   resolvePublicProse,
   resolveTestBinary,
+  sanitizeBriefOutput,
   summarizeReport,
 } from "./ai-slop-lint-lib.mjs";
-
-const PROFILES = new Set(["general", "agent", "readme", "blog", "email", "chat", "social"]);
+import { runFactGuard } from "./ai-slop-lint-fact-guard.mjs";
+import {
+  acquireSessionBinary,
+  releaseSessionBinary,
+  writeSessionInput,
+} from "./build-ai-slop-lint.mjs";
 
 function usage() {
   return `usage: node scripts/prose-check.mjs <brief|check> [options]
@@ -24,9 +32,12 @@ load packs, run init, or send prose over the network.
   brief [--profile readme]
   check <public.md> [--profile readme] [--against <public.md|snapshot.md>] [--json]
 
-Always passes --no-config and --limit 0. Missing binary: skip notice and exit 0.
+Always passes --no-config and --limit 0. Each run rebuilds a private binary in a
+fresh temporary directory and does not execute persistent .cache binaries.
+--against also runs a local advisory fact guard with its own counts.
 Tool failure (exit 2, crash, unexpected brief status, or malformed JSON): exit 2.
-Build: node scripts/build-ai-slop-lint.mjs
+Inputs larger than 256 KiB fail closed with no partial counts.
+JSON tool output larger than 4 MiB fails closed with no partial counts.
 `;
 }
 
@@ -34,7 +45,7 @@ function parseArgs(argv) {
   const [command, ...rest] = argv;
   if (!command || command === "-h" || command === "--help") return { help: true };
   if (command !== "brief" && command !== "check") {
-    throw new Error(`unknown command ${command}`);
+    throw new Error("unknown command");
   }
   const options = {
     command,
@@ -63,9 +74,9 @@ function parseArgs(argv) {
       arg.startsWith("--config") ||
       arg.startsWith("--pack")
     ) {
-      throw new Error("refused: wrapper always uses --no-config and never loads packs or init");
+      throw new Error("refused config pack or init");
     } else if (arg.startsWith("-")) {
-      throw new Error(`unknown option ${arg}`);
+      throw new Error("unknown option");
     } else if (!options.file) {
       options.file = arg;
     } else {
@@ -86,64 +97,99 @@ function skip(reason, json) {
 }
 
 function fail(reason, json) {
-  const payload = { failed: true, reason, advisory: false };
-  if (json) process.stdout.write(`${JSON.stringify(payload)}\n`);
-  else process.stderr.write(`prose-check failed: ${reason}\n`);
+  const text = formatPublicFailure(reason, json);
+  if (json) process.stdout.write(text);
+  else process.stderr.write(text);
   return 2;
 }
 
-export function runProseCheck(argv, { binary, testBinary } = {}) {
-  const options = parseArgs(argv);
+export function runProseCheck(argv, { binary, testBinary, root } = {}) {
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    return fail(error, argv.includes("--json"));
+  }
   if (options.help) {
     process.stdout.write(usage());
     return 0;
   }
-  const resolved =
-    binary !== undefined ? binary : testBinary ? resolveTestBinary(testBinary) : resolveBinary();
+  let resolved;
+  let session = null;
+  try {
+    if (binary !== undefined) {
+      resolved = binary;
+    } else if (testBinary) {
+      resolved = resolveTestBinary(testBinary);
+    } else {
+      session = acquireSessionBinary(root);
+      resolved = session.binaryPath;
+    }
+  } catch (error) {
+    return fail(error, options.json);
+  }
   if (!resolved) {
-    return skip(
-      "ai-slop-lint binary is missing; build with node scripts/build-ai-slop-lint.mjs",
-      options.json,
-    );
+    return skip("ai-slop-lint private build is unavailable", options.json);
   }
   const args = ["--no-config"];
   let displayPath = "brief";
   let expectedPath = null;
+  let source = null;
+  let againstSource = null;
   let mode = "check";
-  if (options.command === "brief") {
-    args.unshift("brief", "--profile", options.profile);
-  } else {
-    const file = resolvePublicProse(options.file);
-    displayPath = file.relative;
-    expectedPath = file.absolute;
-    args.unshift(
-      "check",
-      file.absolute,
-      "--profile",
-      options.profile,
-      "--fail-on",
-      "advise",
-      "--limit",
-      "0",
-      "--json",
-    );
-    if (options.against) {
-      const against = resolveAgainstSnapshot(options.against);
-      args.push("--against", against.absolute);
-      mode = "revision";
+  try {
+    if (options.command === "brief") {
+      args.unshift("brief", "--profile", options.profile);
+    } else {
+      const file = resolvePublicProse(options.file, root);
+      displayPath = file.relative;
+      source = file.bytes;
+      const checkedPath = session
+        ? writeSessionInput(session, "check.md", file.bytes)
+        : file.absolute;
+      expectedPath = checkedPath;
+      args.unshift(
+        "check",
+        checkedPath,
+        "--profile",
+        options.profile,
+        "--fail-on",
+        "advise",
+        "--limit",
+        "0",
+        "--json",
+      );
+      if (options.against) {
+        const against = resolveAgainstSnapshot(options.against, root);
+        againstSource = against.bytes;
+        const againstPath = session
+          ? writeSessionInput(session, "against.md", against.bytes)
+          : against.absolute;
+        args.push("--against", againstPath);
+        mode = "revision";
+      }
     }
+  } catch (error) {
+    return fail(error, options.json);
   }
   const ran = spawnSync(resolved, args, {
     encoding: "utf8",
     env: isolatedToolEnv(),
-    maxBuffer: 4 * 1024 * 1024,
+    maxBuffer: MAX_TOOL_OUTPUT_BYTES,
   });
-  if (ran.error) return fail("could not run ai-slop-lint", options.json);
+  if (ran.error) {
+    if (ran.error.code === "ENOBUFS") return fail("tool output exceeds size cap", options.json);
+    return fail("could not run ai-slop-lint", options.json);
+  }
   if (options.command === "brief") {
     if (ran.signal || ran.status !== 0) {
       return fail("ai-slop-lint brief failed", options.json);
     }
-    process.stdout.write(ran.stdout);
+    try {
+      process.stdout.write(sanitizeBriefOutput(ran.stdout));
+    } catch (error) {
+      return fail(error, options.json);
+    }
     return 0;
   }
   if (classifyToolExit(ran.status, ran.signal) === "failure") {
@@ -151,8 +197,17 @@ export function runProseCheck(argv, { binary, testBinary } = {}) {
   }
   let report;
   try {
-    report = parseToolJson(ran.stdout, { mode, expectedPath });
+    report = parseToolJson(ran.stdout, {
+      mode,
+      expectedPath,
+      expectedProfile: options.profile,
+      exitStatus: ran.status,
+      source,
+    });
     const summary = summarizeReport(report, displayPath);
+    const guard =
+      mode === "revision" ? runFactGuard(againstSource, source, report, displayPath) : null;
+    const lines = guard ? [...summary.lines, ...guard.lines] : summary.lines;
     if (options.json) {
       process.stdout.write(
         `${JSON.stringify({
@@ -160,14 +215,16 @@ export function runProseCheck(argv, { binary, testBinary } = {}) {
           file: displayPath,
           findingCount: summary.findingCount,
           droppedCount: summary.droppedCount,
-          lines: summary.lines,
+          changedCount: summary.changedCount,
+          ...(guard ? { factGuard: guard.summary } : {}),
+          lines,
         })}\n`,
       );
     } else {
-      process.stdout.write(`${summary.lines.join("\n")}\n`);
+      process.stdout.write(`${lines.join("\n")}\n`);
     }
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "malformed JSON", options.json);
+    return fail(error, options.json);
   }
   return 0;
 }
@@ -176,7 +233,9 @@ if (isCliEntrypoint(import.meta.url)) {
   try {
     process.exitCode = runProseCheck(process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(formatPublicFailure(publicErrorReason(error), false));
     process.exitCode = 2;
+  } finally {
+    releaseSessionBinary();
   }
 }

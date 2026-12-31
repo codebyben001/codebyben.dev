@@ -2,12 +2,19 @@
 // Runs the published offline samples and checks that they still agree on one release decision.
 // The samples are scripted. This command does not score a live model.
 
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { assertReleaseEvidence, definitionPath, loadDefinition } from "./check-definition.mjs";
+import {
+  createChildEnvironment,
+  runChild,
+  runTraceCanvasSample,
+  runCaseQuayFixture,
+} from "./release-env.mjs";
+
+import { verifyReleaseCheckouts } from "./release-preflight.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
@@ -16,6 +23,7 @@ const json = process.argv.includes("--json");
 
 const steps = [];
 const failures = [];
+let childEnv;
 
 function repo(name) {
   const path = join(repos, name);
@@ -28,20 +36,12 @@ function repo(name) {
 }
 
 function run(cwd, command, args, allowed = [0]) {
-  const result = spawnSync(command, args, {
-    cwd,
-    encoding: "utf8",
-    env: { ...process.env, NO_COLOR: "1" },
+  if (!childEnv) throw new Error("Child environment is not initialized");
+  return runChild(cwd, command, args, {
+    env: childEnv.env,
+    allowed,
     timeout: 180_000,
   });
-  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-  if (result.error) {
-    throw new Error(`${command} ${args.join(" ")} failed: ${result.error.message}`);
-  }
-  if (!allowed.includes(result.status ?? 1)) {
-    throw new Error(`${command} ${args.join(" ")} exited ${result.status}\n${output.slice(-2000)}`);
-  }
-  return { status: result.status ?? 1, output };
 }
 
 function need(output, snippet, label) {
@@ -54,7 +54,7 @@ function record(tool, job, evidence) {
   steps.push({ tool, job, evidence });
 }
 
-async function main() {
+async function runMain() {
   const ctxpack = run(repo("ctxpack"), "pnpm", [
     "--silent",
     "ctxpack",
@@ -83,8 +83,7 @@ async function main() {
   try {
     const rejected = join(repo("runcard"), "examples/checkpoint/rejected.json");
     const checkpoint = join(staleRoot, "checkpoint.json");
-    const copied = spawnSync("cp", [rejected, checkpoint]);
-    if (copied.status !== 0) throw new Error("Could not copy the stale checkpoint fixture");
+    copyFileSync(rejected, checkpoint);
     const runcard = run(
       repo("runcard"),
       "python3",
@@ -194,16 +193,15 @@ async function main() {
 
   const canvas = run(repo("tracecanvas"), "node", ["scripts/check.mjs"]);
   need(canvas.output, "tracecanvas check ok", "TraceCanvas");
-  const sampleUrl = pathToFileURL(join(repo("tracecanvas"), "site/sample.mjs")).href;
-  const { sample } = await import(sampleUrl);
+  const sample = runTraceCanvasSample(repo("tracecanvas"), childEnv.env);
   const sampleText = JSON.stringify(sample);
   if (!sampleText.includes("Request changes.")) {
     failures.push("TraceCanvas: sample does not request changes");
   }
   record("TraceCanvas", "Review the contract change", "sample requests changes; check ok");
 
-  const quay = run(repo("casequay"), "node", ["casequay.mjs", "fixture", "migration"]);
-  const quayReport = readFileSync(join(repo("casequay"), "out/report.md"), "utf8");
+  const quay = runCaseQuayFixture(repo("casequay"), childEnv);
+  const quayReport = quay.report;
   need(quay.output + quayReport, "stale-resume | review | fail | pass | improvement", "CaseQuay");
   need(quay.output + quayReport, "retry-guard | review | pass | fail | regression", "CaseQuay");
   need(quay.output + quayReport, "base-v1 · 5 passed / 6 measured", "CaseQuay");
@@ -217,7 +215,11 @@ async function main() {
   const hold = run(repo("hold"), "node", ["hold.mjs", "demo"]);
   need(hold.output, "catches 0 · misses 4 · false alarms 0", "Hold");
   need(hold.output, "catches 4 · misses 0 · false alarms 0", "Hold");
-  need(hold.output, "Do not treat the solo approval as a release.", "Hold");
+  need(
+    hold.output,
+    "The scripted panel catch is an advisory human gate in this sample. It is not release authority. A person decides production.",
+    "Hold",
+  );
   record("Hold", "Grade the patches with tests", "solo misses 4; panel catches 4");
 
   const bench = run(repo("evalbench"), "pnpm", ["--silent", "fixture"]);
@@ -284,10 +286,25 @@ async function main() {
     }
   }
 
-  process.exit(failures.length === 0 ? 0 : 1);
+  return failures.length === 0 ? 0 : 1;
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+async function main() {
+  verifyReleaseCheckouts(repos, { phase: "run" });
+  childEnv = createChildEnvironment({ offline: true });
+  try {
+    return await runMain();
+  } finally {
+    childEnv.dispose();
+    childEnv = null;
+  }
+}
+
+main()
+  .then((code) => {
+    process.exit(code);
+  })
+  .catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });

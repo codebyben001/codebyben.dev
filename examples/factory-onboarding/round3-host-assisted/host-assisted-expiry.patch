@@ -1,0 +1,85 @@
+diff --git a/README.md b/README.md
+index 630cdea..0289b72 100644
+--- a/README.md
++++ b/README.md
+@@ -21,7 +21,7 @@ Ava owns Orchard; Blair is a member. Clio owns Studio; Drew is a member. Eli, Fa
+ 2. Preparing the same email again while an invitation is still pending returns that same pending invitation and token. Only one pending invitation is kept per workspace and coworker. An owner can see all prepared invitations, copy a pending link, or choose **Revoke** to withdraw an unused invitation.
+ 3. The recipient opens the link, or pastes either the full link or the token into **Join with an invite**. For the matching demo account, the page displays the workspace name, invited account, role and expiry. Any other account gets only a generic different-account message that reveals no recipient, workspace or invitation-status details. The recipient must be using the matching demo account and explicitly choose **Join**; viewing the invitation never adds membership.
+ 4. Acceptance adds only an ordinary `member` role to that one workspace and marks the invitation `accepted`. Retrying acceptance with the same account returns success without creating another member. Revoked and expired links are refused. Manually adding a coworker also withdraws their pending invitation.
+-5. Invitations expire **7 days** after creation, evaluated with the store's injected `now()`: at `now >= expiresAt` the status is `expired` and acceptance is refused. Expired, revoked and accepted links are never reusable. State is in memory and resets when the server restarts.
++5. Invitations expire **7 days** after creation, evaluated with the store's injected `now()`: at `now >= expiresAt` the first check records terminal status `expired` and acceptance is refused. An observed expiry stays expired if the clock moves backward. This in-memory check cannot detect a clock rollback before any expiry is observed. Expired, revoked and accepted links are never reusable. State is in memory and resets when the server restarts.
+ 
+ ## Existing interface
+ 
+@@ -54,7 +54,7 @@ All routes below return JSON. Every `/api/*` route except `GET /api/demo/users`
+ }
+ ```
+ 
+-`status` is `pending`, `accepted`, `revoked`, or `expired` (derived on each read). `acceptedAt` and `revokedAt` appear once applicable. `token` is omitted from non-pending views and from the recipient inspect response. Tokens are random 192-bit URL-safe strings and are only usable with the invited account.
++`status` is `pending`, `accepted`, `revoked`, or `expired` (expiry recorded when first observed). `acceptedAt` and `revokedAt` appear once applicable. `token` is omitted from non-pending views and from the recipient inspect response. Tokens are random 192-bit URL-safe strings and are only usable with the invited account.
+ 
+ | Method | Path | Access | Purpose and responses |
+ | --- | --- | --- | --- |
+diff --git a/workspace.mjs b/workspace.mjs
+index 230261c..5023171 100644
+--- a/workspace.mjs
++++ b/workspace.mjs
+@@ -43,7 +43,7 @@ export function createWorkspaceStore({ now = Date.now } = {}) {
+     return [...(membership.get(workspaceId)?.values() ?? [])].map(row => ({ ...person(row.userId), role: row.role }))
+   }
+   function invitationStatus(invitation) {
+-    if (invitation.status === 'pending' && now() >= invitation.expiresAt) return 'expired'
++    if (invitation.status === 'pending' && now() >= invitation.expiresAt) invitation.status = 'expired'
+     return invitation.status
+   }
+   function invitationView(invitation, { includeToken = false, actorId } = {}) {
+diff --git a/workspace.test.mjs b/workspace.test.mjs
+index 9347b01..d97b87b 100644
+--- a/workspace.test.mjs
++++ b/workspace.test.mjs
+@@ -182,6 +182,45 @@ test('invitations expire after seven days using injected time', async t => {
+   assert.equal((await request('eli', `/api/invitations/${renewed.data.invitation.token}/accept`, {})).status, 201)
+   assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 3)
+ })
++test('an observed expired invitation cannot revive if the clock rolls back', async t => {
++  let clock = Date.UTC(2026, 0, 1)
++  const request = await fixture(t, { now: () => clock })
++  const invitations = '/api/workspaces/orchard/invitations'
++  const created = await request('ava', invitations, { email: 'eli@example.test' })
++  assert.equal(created.status, 201)
++  const { id, token } = created.data.invitation
++  const preview = `/api/invitations/${token}`
++  clock = Date.UTC(2026, 0, 8)
++  const observed = await request('eli', preview)
++  assert.equal(observed.status, 200)
++  assert.equal(observed.data.invitation.status, 'expired')
++  assert.equal(observed.data.invitation.canAccept, false)
++
++  clock = Date.UTC(2026, 0, 4)
++  const listed = await request('ava', invitations)
++  assert.equal(listed.status, 200)
++  assert.equal(listed.data.invitations[0].status, 'expired')
++  assert.equal(listed.data.invitations[0].token, undefined)
++  const rolledBack = await request('eli', preview)
++  assert.equal(rolledBack.status, 200)
++  assert.equal(rolledBack.data.invitation.status, 'expired')
++  assert.equal(rolledBack.data.invitation.canAccept, false)
++  const wrongAccount = await request('faye', preview)
++  assert.equal(wrongAccount.status, 403)
++  assert.deepEqual(Object.keys(wrongAccount.data), ['error'])
++  assert.equal((await request('eli', `${preview}/accept`, {})).status, 410)
++  assert.equal((await request('ava', `${invitations}/${id}`, undefined, 'DELETE')).status, 409)
++  assert.deepEqual((await request('eli', '/api/workspaces')).data.workspaces, [])
++  assert.equal((await request('ava', '/api/workspaces/orchard/members')).data.members.length, 2)
++
++  const renewed = await request('ava', invitations, { email: 'eli@example.test' })
++  assert.equal(renewed.status, 201)
++  assert.notEqual(renewed.data.invitation.id, id)
++  assert.notEqual(renewed.data.invitation.token, token)
++  assert.equal(renewed.data.invitation.expiresAt, '2026-01-11T00:00:00.000Z')
++  assert.equal((await request('eli', `${preview}/accept`, {})).status, 410)
++  assert.equal((await request('eli', `/api/invitations/${renewed.data.invitation.token}/accept`, {})).status, 201)
++})
+ test('manual add still works and withdraws a pending invitation', async t => {
+   const request = await fixture(t)
+   const created = await request('ava', '/api/workspaces/orchard/invitations', { email: 'eli@example.test' })

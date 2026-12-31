@@ -1,0 +1,24 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; background: #e9eee8; color: #182b26; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { display: flex; justify-content: space-between; align-items: end; gap: 1rem; background: #223f35; color: #fff; padding: 1.5rem max(1rem, calc((100% - 65rem)/2)); }
+h1, h2, p { margin: 0; } h1 { font-size: 2rem; } h2 { font-size: 1.3rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .13em; text-transform: uppercase; margin-bottom: .3rem; }
+main { max-width: 67rem; display: grid; gap: 1rem; margin: 1rem auto; padding: 0 1rem; }
+.card { background: #fff; border: 1px solid #c9d6cb; border-radius: .75rem; padding: 1.3rem; }
+form { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+label { font-size: .85rem; display: flex; flex-direction: column; gap: .35rem; }
+input, select, button { font: inherit; border-radius: .4rem; border: 1px solid #7d9786; padding: .65rem .8rem; min-height: 2.5rem; color: #182b26; background: #fff; }
+button { cursor: pointer; background: #2b5945; color: #fff; border-color: #2b5945; font-weight: 650; }
+button.secondary { background: #fff; color: #2b5945; }
+:focus-visible { outline: 3px solid #bd6505; outline-offset: 3px; }
+#status { margin-top: .75rem; min-height: 1.5rem; color: #275541; }
+#status.error { color: #9c2a22; }
+#schedule-hint { color: #52665a; margin: .6rem 0 1rem; }
+ul { list-style: none; padding: 0; margin: 0; }
+.reservation { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-top: 1px solid #dae3da; padding: .9rem 0; gap: .75rem; }
+.reservation p { color: #52665a; margin-top: .3rem; font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.badge { background: #dcece1; color: #24583d; border-radius: 2rem; padding: .35rem .7rem; font-size: .8rem; }
+footer { text-align: center; color: #52665a; padding: 1rem; font-size: .8rem; }
+@media (max-width: 540px) { header { align-items: center; } form { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } form label:first-child, form button { grid-column: 1/-1; } .reservation { align-items: start; flex-direction: column; } .card { padding: 1rem; } }

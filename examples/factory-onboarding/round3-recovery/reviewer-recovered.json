@@ -1,0 +1,22 @@
+{
+  "stage": "recovered",
+  "crossWorkspace": {
+    "rows": 0,
+    "previousRecipientVisible": false,
+    "oldCopyLinkVisible": false,
+    "actualVisibleText": ""
+  },
+  "malformedPath": {
+    "inspect": 404,
+    "revoke": 404,
+    "accept": 404
+  },
+  "expiredRow": {
+    "revokeHTTP": 409,
+    "refreshHTTP": 200,
+    "visibleRow": "Faye — faye@example.test · Expired",
+    "copyLinkVisible": false,
+    "revokeVisible": false,
+    "actualOwnerListState": "expired"
+  }
+}

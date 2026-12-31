@@ -2,9 +2,9 @@
 
 > Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-## Current skill
+## CodeByBen review skill
 
-The current machine index lists one skill. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+The review skill index at /skills/plugin.json lists one skill with six jobs. Marketplace and portable installs remain on 2.0.0. Choose one install method at /plugin, including the opt-in Review 2.1.0-preview.3 skills CLI option and earlier pinned versions such as 2.0.1. The bare-domain skills command installs Factory instead. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.
 
 - https://codebyben.dev/skills/codebyben/SKILL.md
 - https://codebyben.dev/skills/plugin.json
@@ -26,6 +26,15 @@ Use /docs for jobs, examples, repositories and demo limits. Use /guide after ins
 
 - https://codebyben.dev/docs
 - https://codebyben.dev/llms.txt
+
+## CodeByBen Factory preview
+
+Factory is the separate implementation workflow with three Markdown skills for making a change, requesting an independent review and handing off work. The bare-domain skills install selects the default 0.1.0-preview.19 through skills discovery (V2 preferred, V1 fallback). See the Factory installation guide for explicit versioned scopes; the default does not automatically upgrade.
+
+Install the default from your project directory with Node.js 22.20.0 or newer: `npx skills add codebyben.dev`
+
+- https://factory.codebyben.dev/
+- https://factory.codebyben.dev/#install
 
 ## Samples
 
@@ -89,7 +98,7 @@ These 18 paths stay reachable as legacy migration pointers. They are outside act
 - https://codebyben.dev/skills/setup/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/setup/SKILL.md
 - https://codebyben.dev/skills/next/SKILL.md — historical alias for entry and permissions. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/next/SKILL.md
 - https://codebyben.dev/skills/release-path/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/release-path/SKILL.md
-- https://codebyben.dev/skills/factory/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/factory/SKILL.md
+- https://codebyben.dev/skills/factory/SKILL.md — historical alias for Verify. The separate Factory kit is at https://factory.codebyben.dev/. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/factory/SKILL.md
 - https://codebyben.dev/skills/ctxpack/SKILL.md — historical alias for Review. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/ctxpack/SKILL.md
 - https://codebyben.dev/skills/runcard/SKILL.md — historical alias for Verify. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/runcard/SKILL.md
 - https://codebyben.dev/skills/baton/SKILL.md — historical alias for Resume. Source: https://github.com/codebyben001/codebyben.dev/blob/73f99ee434c1bdf6bde5506ccbfb8d07912fc276/skills/baton/SKILL.md
@@ -172,12 +181,3 @@ Both endpoints below return HTTP 405 for GET and expect POST.
 ## Rule
 
 The published samples are invented and scripted. No live model was scored. A person makes the release decision. Do not merge or deploy.
-
-## Maintainer notes
-
-Historical helpers stay available for maintainers. They are not part of active discovery.
-
-- https://codebyben.dev/install.sh
-- https://codebyben.dev/setup-checkouts.sh
-- https://codebyben.dev/definition.yaml
-- https://codebyben.dev/benchmarks.json

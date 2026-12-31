@@ -47,7 +47,11 @@ describe("catalog release path", () => {
   it("names every tool and the blocked decision", () => {
     const page = readFileSync("catalog/public/path.html", "utf8");
     expect(page).toContain("Decision: block");
-    expect(page).toContain("No live model was scored.");
+    expect(page).toContain(
+      "The checkpoint is stale. The migration stays blocked until a person reviews fresh evidence.",
+    );
+    expect(page).toContain("Compare saved baseline and candidate results for the same tasks.");
+    expect(page).toContain("The migration stopped at the gate, so staging QA was skipped.");
     expect(page).toContain("Did the checkpoint actually finish?");
     expect(page).toContain("Migration approval");
     expect(page).toContain("Continue when");
@@ -66,11 +70,13 @@ describe("catalog release path", () => {
     expect(home).toContain(
       "Use CodeByBen to review this change visually. Show me what could break.",
     );
-    expect(home).toContain("Invented example");
+    expect(home).toContain("Example · Migration handoff");
     expect(home).toContain(
       "+  return Boolean(event.id) &amp;&amp; (event.schemaVersion === 1 || event.schemaVersion === 2)",
     );
-    expect(home).toContain("A person decides production.");
+    expect(home).toContain(
+      "A person reviews the evidence and decides whether to release the change.",
+    );
     expect(home).toContain('href="/plugin"');
     expect(home).toContain("json-pointer");
     expect(home).toContain("semver-compare");
@@ -78,8 +84,9 @@ describe("catalog release path", () => {
     expect(home).toContain("force_write");
     expect(home).toContain("tsc is unavailable");
     expect(home).toContain(
-      "Expand is still running. Backfill stopped because the checkpoint missed a late write. Keep the migration blocked until a person reviews fresh evidence.",
+      "Expand is still running. Backfill stopped because the checkpoint missed a late write.",
     );
+    expect(home).toContain("The migration stays blocked because its checkpoint is stale.");
     expect(home).not.toContain("blocks backfill");
     expect(home).not.toContain("git clone --depth 1 https://github.com/codebyben001/factory.git");
     expect(home).not.toContain("runcard@codebyben-runcard");
@@ -110,8 +117,48 @@ describe("catalog release path", () => {
     expect(yaml).toContain("gate: human");
     expect(yaml).toContain("No live model was scored.");
     expect(learnings).toContain("https://x.com/BHolmesDev/status/2134333098964004961");
-    expect(learnings).toContain("does not score a live model");
-    expect(learnings).toContain("not a hosted software factory");
+    expect(learnings).toContain("Comparing saved results against a baseline reveals regressions.");
+    expect(learnings).toContain("informed this offline checklist.");
+    expect(learnings).toContain(
+      "The migration stops at the human gate because the checkpoint missed a late write.",
+    );
+  });
+
+  it("keeps editorial pages concise while preserving the original definition and benchmark evidence", () => {
+    for (const page of [
+      "index",
+      "plugin",
+      "skills/index",
+      "guide",
+      "path",
+      "steps",
+      "learnings",
+      "alternatives",
+      "benchmarks",
+      "docs/index",
+      "definition",
+    ]) {
+      const html = readFileSync(`catalog/public/${page}.html`, "utf8");
+      const prose = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, "");
+      expect(prose, page).not.toMatch(
+        /scripted|sample only|invented|test data|no live model was scored|do(?:es)? not install a CLI|cannot merge/i,
+      );
+    }
+    const results = JSON.parse(readFileSync("catalog/public/benchmarks.json", "utf8"));
+    expect(results).toMatchObject({ invented: true, liveModelScored: false, decision: "BLOCK" });
+    const page = readFileSync("catalog/public/benchmarks.html", "utf8");
+    expect(page).toContain(
+      `caught ${results.pathStoppedFailures} of ${results.failureCases} and let all ${results.controlsHeld} of ${results.controlCases} controls through`,
+    );
+    expect(page.match(/excludes live model evaluation/g)).toHaveLength(1);
+    const yaml = readFileSync("catalog/public/definition.yaml", "utf8");
+    expect(readFileSync("catalog/public/definition.html", "utf8")).toContain(
+      yaml
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;"),
+    );
   });
 
   it("publishes the element list, the skills stack, and the TraceCanvas app", () => {
@@ -122,6 +169,11 @@ describe("catalog release path", () => {
     expect(elements).toContain("definition");
     expect(elements).toContain("stage");
     expect(elements).toContain("rail");
+    expect(elements).toContain("The agent instructions for the six CodeByBen jobs.");
+    expect(elements).toContain(
+      "The installable package that adds one CodeByBen skill with six jobs.",
+    );
+    expect(elements).not.toContain("release-path skill");
     expect(skill).toContain("Job: Verify");
     expect(plugin).toContain("codebyben-skills");
     expect(plugin).toContain("/skills/codebyben/SKILL.md");
@@ -150,7 +202,27 @@ describe("catalog release path", () => {
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
     expect(pluginPage).toContain("2.0.0");
     expect(pluginPage).toContain(
-      "New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.",
+      "With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:",
+    );
+    expect(pluginPage).toContain(
+      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
+    );
+    expect(pluginPage).toContain(
+      "Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
+    );
+    expect(pluginPage).toContain(
+      '<details class="more"><summary>Earlier pinned installs</summary>',
+    );
+    for (const version of ["2.0.1", "2.1.0-preview.1", "2.1.0-preview.2"]) {
+      expect(pluginPage).toContain(
+        `npx skills add https://codebyben.dev/review/versions/${version} --skill codebyben`,
+      );
+    }
+    expect(pluginPage).toContain('href="https://factory.codebyben.dev/"');
+    expect(pluginPage).not.toContain("npx skills add codebyben.dev");
+    expect(pluginPage).not.toContain("New installs use CodeByBen 2.0.0.");
+    expect(pluginPage).toContain(
+      "Marketplace and portable installs remain on 2.0.0. Start a fresh session with one enabled Review skill; save local edits before disabling an older copy.",
     );
     expect(pluginPage).toContain("Paste a diff only when workspace reads are denied.");
     expect(pluginPage).not.toContain("still install the live remote");
@@ -277,7 +349,7 @@ describe("catalog release path", () => {
       "npx skills@latest add codebyben001/factory",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain("git clone ");
-    expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain(
+    expect(readFileSync("catalog/public/llms.txt", "utf8")).not.toContain(
       "https://codebyben.dev/definition.yaml",
     );
     expect(readFileSync("catalog/public/llms.txt", "utf8")).toContain("No live model was scored.");
@@ -345,7 +417,7 @@ describe("catalog release path", () => {
     expect(evalbench).toContain('href="/comparison"');
     expect(runcard).toContain("--attempt 2");
     expect(runcard).toContain("examples/checkpoint");
-    expect(runcard).toContain("Labelled example");
+    expect(runcard).toContain('<p class="kicker">Example</p>');
     expect(runcardSkill).toContain("Job: Verify");
     expect(runcardSkill).not.toContain("git clone");
     expect(readFileSync("catalog/public/skills/agentscope/SKILL.md", "utf8")).toContain(
@@ -369,7 +441,7 @@ describe("catalog release path", () => {
       "offline/TraceCanvas.html",
     );
     expect(readFileSync("catalog/public/docs/tracecanvas.html", "utf8")).toContain(
-      "Labelled example",
+      '<p class="kicker">Example</p>',
     );
     expect(readFileSync("catalog/public/skills/casequay/SKILL.md", "utf8")).toContain(
       "Job: Compare",
@@ -394,10 +466,15 @@ describe("catalog release path", () => {
       const agent = readFileSync(`catalog/public/agents/${id}.html`, "utf8");
       expect(pointer).toContain("Legacy migration pointer");
       expect(agent).toContain("Routing note");
+      expect(agent).toContain("Do not merge or deploy.");
+      expect(agent).toContain("A person decides production.");
+      expect(agent).not.toContain("No live model was scored.");
       expect(agent).not.toContain("git clone");
     }
     expect(batonSkill).toContain("A person decides production.");
-    expect(benchmarks).toContain("No live model was scored.");
+    expect(benchmarks).toContain(
+      "This offline benchmark measures how the release rules handle fixed examples.",
+    );
     expect(benchmarks).toContain("11 of 11");
     expect(readFileSync(".claude-plugin/marketplace.json", "utf8")).toContain("codebyben-skills");
     expect(canvas).toContain("/tracecanvas-assets/app.mjs");

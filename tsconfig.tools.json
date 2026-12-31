@@ -18,6 +18,7 @@
     "scripts/**/*.tsx",
     "src/lib/**/*.ts",
     "src/data/**/*.ts",
-    "catalog/worker/hosts.ts"
+    "catalog/worker/hosts.ts",
+    "worker-configuration.d.ts"
   ]
 }

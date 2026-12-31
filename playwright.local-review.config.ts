@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "local-review.spec.ts",
+  testMatch: ["local-review.spec.ts", "review-preview-lineage.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: 0,

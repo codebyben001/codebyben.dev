@@ -1,0 +1,167 @@
+diff --git a/public/app.js b/public/app.js
+index 105b465..51e3135 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -3,6 +3,50 @@ const member = $('member');
+ let members = [];
+ let equipment = [];
+ let reservations = [];
++let draft = null;
++let actorGeneration = 0;
++const editor = $('reschedule-editor');
++function editStatus(message) { $('edit-status').textContent = message; }
++function closeEditor() {
++  draft = null;
++  editor.hidden = true;
++  $('edit-label').textContent = '';
++  editStatus('');
++}
++function openEditor(reservation) {
++  draft = { id: reservation.id, actor: member.value, generation: actorGeneration,
++    expected: { equipmentId: reservation.equipmentId, day: reservation.day, start: reservation.start, end: reservation.end } };
++  $('edit-label').textContent = equipment.find(item => item.id === reservation.equipmentId)?.name ?? reservation.equipmentId;
++  $('edit-equipment').value = reservation.equipmentId;
++  $('edit-day').value = reservation.day;
++  $('edit-start').value = timeLabel(reservation.start);
++  $('edit-end').value = timeLabel(reservation.end);
++  editStatus('');
++  editor.hidden = false;
++  $('edit-start').focus();
++}
++function parseTime(value) {
++  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error('Enter a valid HH:MM time.');
++  const [hours, minutes] = value.split(':').map(Number);
++  return hours * 60 + minutes;
++}
++$('cancel-edit').addEventListener('click', closeEditor);
++editor.addEventListener('submit', async event => {
++  event.preventDefault();
++  const editing = draft;
++  if (!editing || editing.actor !== member.value || editing.generation !== actorGeneration) return;
++  try {
++    const slot = { equipmentId: $('edit-equipment').value, day: $('edit-day').value,
++      start: parseTime($('edit-start').value), end: parseTime($('edit-end').value) };
++    await api(`/api/reservations/${editing.id}`, { method: 'PATCH',
++      headers: { 'Content-Type': 'application/json', 'X-Demo-Member': editing.actor },
++      body: JSON.stringify({ expected: editing.expected, slot }) });
++    if (draft === editing) { closeEditor(); editStatus('Reservation updated.'); }
++    await refresh();
++  } catch (error) {
++    if (draft === editing) editStatus(error.message);
++  }
++});
+
+ async function api(path, options = {}) {
+   const headers = { 'X-Demo-Member': member.value, ...options.headers };
+@@ -30,13 +74,20 @@ function render() {
+     if (reservation.memberId === member.value) {
+       const actions = document.createElement('div'); actions.className = 'actions';
+       const badge = text(document.createElement('span'), 'Yours'); badge.className = 'badge';
++      const edit = text(document.createElement('button'), 'Reschedule'); edit.className = 'secondary';
++      edit.addEventListener('click', () => openEditor(reservation));
+       const cancel = text(document.createElement('button'), 'Cancel reservation'); cancel.className = 'secondary';
+       cancel.addEventListener('click', async () => {
++        const actor = member.value, generation = actorGeneration;
+         if (!window.confirm('Cancel this reservation?')) return;
+-        try { await api(`/api/reservations/${reservation.id}`, { method: 'DELETE' }); await refresh(); status('Reservation cancelled.'); }
+-        catch (error) { status(error.message, true); }
++        try {
++          await api(`/api/reservations/${reservation.id}`, { method: 'DELETE', headers: { 'X-Demo-Member': actor } });
++          if (draft?.id === reservation.id && draft.actor === actor) closeEditor();
++          await refresh();
++          if (generation === actorGeneration) status('Reservation cancelled.');
++        } catch (error) { if (generation === actorGeneration) status(error.message, true); }
+       });
+-      actions.append(badge, cancel); item.append(actions);
++      actions.append(badge, edit, cancel); item.append(actions);
+     }
+     list.append(item);
+   }
+@@ -52,12 +103,13 @@ $('reserve-form').addEventListener('submit', async event => {
+     await refresh(); status('Reservation created.');
+   } catch (error) { status(error.message, true); }
+ });
+-member.addEventListener('change', () => { status(''); render(); });
++member.addEventListener('change', () => { actorGeneration++; closeEditor(); status(''); render(); });
+
+ try {
+   [members, equipment] = await Promise.all([api('/api/members'), api('/api/equipment')]);
+   member.replaceChildren(...members.map(item => option(item.id, item.name)));
+   $('equipment').replaceChildren(...equipment.map(item => option(item.id, item.name)));
++  $('edit-equipment').replaceChildren(...equipment.map(item => option(item.id, item.name)));
+   for (let minutes = 480; minutes <= 1080; minutes += 30) {
+     $('start').add(option(String(minutes), timeLabel(minutes)));
+     $('end').add(option(String(minutes), timeLabel(minutes)));
+diff --git a/public/index.html b/public/index.html
+index 5908430..e7ba9f9 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -26,6 +26,16 @@
+     </section>
+     <section class="card" aria-labelledby="schedule-heading">
+       <h2 id="schedule-heading">Studio schedule</h2>
++      <form id="reschedule-editor" hidden>
++        <h3>Reschedule <span id="edit-label"></span></h3>
++        <label>New equipment <select id="edit-equipment" required></select></label>
++        <label>New day <input id="edit-day" type="date" required></label>
++        <label>New start (HH:MM) <input id="edit-start" inputmode="numeric" required></label>
++        <label>New end (HH:MM) <input id="edit-end" inputmode="numeric" required></label>
++        <button type="submit">Save changes</button>
++        <button type="button" class="secondary" id="cancel-edit">Discard changes</button>
++      </form>
++      <p id="edit-status" role="status" aria-live="polite"></p>
+       <p id="schedule-hint">All bookings. Your reservations have a “Yours” badge.</p>
+       <ul id="reservations" aria-describedby="schedule-hint"></ul>
+     </section>
+diff --git a/public/style.css b/public/style.css
+index 8b327a0..9918b88 100644
+--- a/public/style.css
++++ b/public/style.css
+@@ -22,3 +22,5 @@ ul { list-style: none; padding: 0; margin: 0; }
+ .badge { background: #dcece1; color: #24583d; border-radius: 2rem; padding: .35rem .7rem; font-size: .8rem; }
+ footer { text-align: center; color: #52665a; padding: 1rem; font-size: .8rem; }
+ @media (max-width: 540px) { header { align-items: center; } form { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } form label:first-child, form button { grid-column: 1/-1; } .reservation { align-items: start; flex-direction: column; } .card { padding: 1rem; } }
++
++#reschedule-editor[hidden] { display: none; }
+diff --git a/schedule.mjs b/schedule.mjs
+index ed639dd..c2f9afc 100644
+--- a/schedule.mjs
++++ b/schedule.mjs
+@@ -49,6 +49,23 @@ export function createSchedule() {
+       records.set(record.id, record);
+       return { ...record };
+     },
++    reschedule(memberId, id, input) {
++      ensureMember(memberId);
++      const record = records.get(id);
++      if (!record) throw new ScheduleError(404, 'Reservation not found.');
++      if (record.memberId !== memberId) throw new ScheduleError(403, 'You can only reschedule your own reservation.');
++      const expected = checkedSlot(input?.expected);
++      const slot = checkedSlot(input?.slot);
++      if (Object.entries(expected).some(([field, value]) => record[field] !== value)) {
++        throw new ScheduleError(409, 'Reservation changed. Open the current reservation again.');
++      }
++      if ([...records.values()].some(other => other.id !== id && other.equipmentId === slot.equipmentId && other.day === slot.day && slot.start < other.end && other.start < slot.end)) {
++        throw new ScheduleError(409, 'That equipment is already reserved during this time.');
++      }
++      const updated = { ...record, ...slot };
++      records.set(id, updated);
++      return { ...updated };
++    },
+     cancel(memberId, id) {
+       ensureMember(memberId);
+       const record = records.get(id);
+diff --git a/server.mjs b/server.mjs
+index e8ec2fb..b9a6675 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -45,6 +45,9 @@ export function createFieldroomServer() {
+         return json(res, 201, schedule.reserve(memberId, await readJson(req)));
+       }
+       const idMatch = path.match(/^\/api\/reservations\/([a-z0-9-]+)$/);
++      if (req.method === 'PATCH' && idMatch) {
++        return json(res, 200, schedule.reschedule(req.headers['x-demo-member'], idMatch[1], await readJson(req)));
++      }
+       if (req.method === 'DELETE' && idMatch) {
+         return json(res, 200, schedule.cancel(req.headers['x-demo-member'], idMatch[1]));
+       }

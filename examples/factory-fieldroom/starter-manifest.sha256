@@ -1,0 +1,8 @@
+48f8d10ea857739df6de406d487582229eaea2a545ef2f13f2ade58c10e332b5  ./starter/README.md
+9cf83e1276b6eda3d05dcf6d91862b19ccc57fd4c95e6882582285564ace3b2f  ./starter/package.json
+bd88e3ca3bacd06dccc8ecf54a8201330314f6119c4f55a5ddefac53ed505ff8  ./starter/public/app.js
+8ddac99f9d268352de7c14b15e5658b03b5bb93209c73b9d6c22eed9849d008d  ./starter/public/index.html
+57f98cb03adfa81a265231c2eb35d8d97f0d691e29418e794c6178dc099a0332  ./starter/public/style.css
+15ebf82432f97fe15acb82095841e6685341599e5c54dd1bd1079b1bc98e479e  ./starter/schedule.mjs
+b899e47ddff5306e2a6df99eeea7cdbf31f158fa16eea4d9964871287bdd3c87  ./starter/schedule.test.mjs
+2ff86a2d6e9ecd867c58d8228ea220e47995b62378ded9f210be222f9cbf06eb  ./starter/server.mjs

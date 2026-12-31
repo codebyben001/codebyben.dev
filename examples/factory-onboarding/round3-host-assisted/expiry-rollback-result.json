@@ -1,0 +1,10 @@
+{
+  "observedExpiryPreviewHTTP": 200,
+  "observedExpiryState": "expired",
+  "stateAfterClockRollback": "expired",
+  "previewAfterRollbackHTTP": 200,
+  "previewStatusAfterRollback": "expired",
+  "acceptAfterRollbackHTTP": 410,
+  "newMembershipCount": 0,
+  "workspaceSHA256": "eee734bc02e6788e31f12676d5eb364741e682e7ca45f039e38b2237ac8b5514"
+}
