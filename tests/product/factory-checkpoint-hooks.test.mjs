@@ -136,7 +136,7 @@ function addAcl(path) {
     assert.equal(execFileSync("getfacl", ["-c", "-s", "--", path], { encoding: "utf8" }), detail);
 }
 
-function linuxMetadata(p, response, target = "g1.json") {
+function linuxMetadata(p, response, target = "g1.json", implementation = "gnu") {
   // Exercise the Linux-specific command path without pretending it is a real ACL filesystem.
   const bin = join(p.root, "linux-metadata-bin");
   fs.mkdirSync(bin);
@@ -150,11 +150,11 @@ function linuxMetadata(p, response, target = "g1.json") {
     "ls",
     `
     const fs = require("node:fs"), args = process.argv.slice(2);
-    if (args[0] === "--version") { console.log(${JSON.stringify(response === "unknown-ls" ? "unrecognized" : "ls (GNU coreutils) 9.5")}); process.exit(); }
+    if (args[0] === "--version") { console.log(${JSON.stringify(response === "unknown-ls" ? "unrecognized" : implementation === "uutils" ? "ls (uutils coreutils) 0.10.0" : "ls (GNU coreutils) 9.5")}); process.exit(); }
     if (args[0] !== "-ldn") process.exit(1);
     const st = fs.lstatSync(args[1]);
     const suffix = args[1].endsWith(${JSON.stringify(target)}) ? ${JSON.stringify(response === "unknown-mode" ? "?" : response === "acl-mode" ? "+" : response === "context" ? "." : "")} : "";
-    const mode = (st.isDirectory() ? "d" : "-") + (st.mode & 0o700 ? (st.mode & 0o100 ? "rwx" : "rw-") : "---") + "------";
+    const mode = (st.isDirectory() ? "d" : "-") + [0o400,0o200,0o100,0o40,0o20,0o10,0o4,0o2,0o1].map((bit,i)=> st.mode & bit ? "rwx"[i % 3] : "-").join("");
     console.log(mode + suffix + " " + st.nlink + " " + st.uid + " 0 fixture");
   `,
   );
@@ -405,6 +405,25 @@ for (const host of ["claude", "codex"]) {
     });
   }
 
+  for (const response of [
+    "clean",
+    "context",
+    "acl",
+    "default-acl",
+    "unknown-mode",
+    "warning",
+    "missing",
+  ]) {
+    test(host + ": Ubuntu uutils listing with " + response + " ACL metadata", (t) => {
+      const p = project(t, host);
+      p.save();
+      const spy = linuxMetadata(p, response, "g1.json", "uutils");
+      const valid = response === "clean" || response === "context";
+      assert.deepEqual(p.gates(spy.env), valid ? allowed : refused);
+      assert.equal(fs.existsSync(spy.marker), valid);
+    });
+  }
+
   test(host + ": unsafe later group is found before any earlier valid ledger is parsed", (t) => {
     const p = project(t, host);
     p.save();
@@ -583,6 +602,29 @@ for (const response of [
     assert.equal(fs.statSync(parent).mode, mode);
     assert.equal(fs.existsSync(join(parent, "factory")), false);
     assert.equal(fs.existsSync(p.ignore), false);
+  });
+}
+
+for (const response of ["clean", "acl", "default-acl", "unknown-mode"]) {
+  test("setup with Ubuntu uutils listing and " + response + " ACL metadata", (t) => {
+    const p = bare(t);
+    const parent = join(p.root, ".codebyben");
+    fs.mkdirSync(parent, { mode: 0o755 });
+    const mode = fs.statSync(parent).mode;
+    const spy = linuxMetadata(p, response, ".codebyben", "uutils");
+    const result = p.run(spy.env);
+    if (response === "clean") {
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /storage is ready/);
+      assert.equal(fs.statSync(parent).mode & 0o777, 0o700);
+      assert.equal(fs.readFileSync(p.ignore, "utf8"), "*\n");
+    } else {
+      assert.equal(result.status, 1);
+      assert.doesNotMatch(result.stdout, /storage is ready/);
+      assert.equal(fs.statSync(parent).mode, mode);
+      assert.equal(fs.existsSync(join(parent, "factory")), false);
+      assert.equal(fs.existsSync(p.ignore), false);
+    }
   });
 }
 
