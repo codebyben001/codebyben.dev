@@ -3,12 +3,12 @@ name: codebyben-threads
 description: Launch, group or reconnect independent agent threads for a scoped task. Use for subagent delegation, parallel research, a separate reviewer or checking worker capabilities. Skip for ordinary solo edits.
 license: MIT
 metadata:
-  version: "0.1.0-preview.26"
+  version: "0.1.0-preview.27"
 ---
 
 # Independent threads
 
-Factory 0.1.0-preview.26
+Factory 0.1.0-preview.27
 
 **Worker identity.** Copy the complete opaque handle returned by the host verbatim into the private ledger. Before a follow-up, resume or stop, require an exact match to the verified matching worker. If the handle is incomplete or does not match, make no call. After invalid-handle or not-found rejection, leave the follow-up pending until the dispatch guide verifies a correction.
 

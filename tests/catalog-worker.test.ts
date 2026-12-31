@@ -102,6 +102,7 @@ describe("Factory well-known discovery", () => {
       "/codebyben-factory-0.1.0-preview.24.zip",
       "/codebyben-factory-0.1.0-preview.25.zip",
       "/codebyben-factory-0.1.0-preview.26.zip",
+      "/codebyben-factory-0.1.0-preview.27.zip",
       "/.well-known/other-provider.json",
     ]) {
       const response = await request(path);
@@ -202,6 +203,7 @@ describe("dedicated Factory hostname", () => {
       "/codebyben-factory-0.1.0-preview.24.zip",
       "/codebyben-factory-0.1.0-preview.25.zip",
       "/codebyben-factory-0.1.0-preview.26.zip",
+      "/codebyben-factory-0.1.0-preview.27.zip",
     ]) {
       for (const method of ["GET", "HEAD"]) {
         const r = await request(factory + path, method);
@@ -261,6 +263,10 @@ describe("immutable Factory V2 and preferred descriptor", () => {
   const handoffIndex = JSON.parse(
     readFileSync("catalog/public" + handoffScope + preferredPath, "utf8"),
   );
+  const onboardingScope = "/versions/0.1.0-preview.27";
+  const onboardingIndex = JSON.parse(
+    readFileSync("catalog/public" + onboardingScope + preferredPath, "utf8"),
+  );
   const exact = [
     indexPath,
     ...index.skills.map((entry: { url: string }) => entry.url),
@@ -276,6 +282,8 @@ describe("immutable Factory V2 and preferred descriptor", () => {
     ...candidateIndex.skills.map((entry: { url: string }) => entry.url),
     handoffScope + preferredPath,
     ...handoffIndex.skills.map((entry: { url: string }) => entry.url),
+    onboardingScope + preferredPath,
+    ...onboardingIndex.skills.map((entry: { url: string }) => entry.url),
   ];
   it("serves exact scoped immutable paths and an uncached preferred descriptor", async () => {
     const calls: string[] = [];

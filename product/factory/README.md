@@ -10,13 +10,15 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.26 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.26`. Existing versioned preview.20, preview.21, preview.23, preview.24 and preview.25 projects can keep their exact source.
+The short command installs preview.19. To install this preview.27 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.27`. Existing versioned preview.20, preview.21, preview.23, preview.24, preview.25 and preview.26 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
 Installation alone does not guarantee activation. If you want Factory by default, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):
 
 > For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.
+
+If your project already has this instruction, send the goal alone. Otherwise, select the installed Factory skill using your host’s skill selector, then send the goal. Check the host’s skill or tool event when available; the agent’s own claim alone is not proof.
 
 In the Team Desk project, ask in your own words:
 
@@ -34,7 +36,7 @@ In a [preview.16 Team Desk observation](https://github.com/codebyben001/codebybe
 
 A later [preview.17 Fieldroom observation](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-fieldroom/preview17-activation) actually loaded Factory and its change guide on both documented paths (explicit request and natural prompt with project opt-in). Both passed the independent fixed checks, but neither discovered native coordination or verified its own work; separate UI intent risks left both on HOLD. The [pristine reservation app](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-fieldroom/starter) is available as another example. These are isolated observations, not proof of automatic activation, collaboration or production readiness. Try the [model-free intent controls](https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-intent-controls) to see how actual HTTP and browser checks catch invalid input, stale access, unintended writes and stale editors. Those controls use host-authored reference patches, not model outputs.
 
-If your host doesn't pick up Factory, select the local `$codebyben-factory` in Codex CLI, `/codebyben-factory` in Claude Code or `@codebyben-factory` in OpenCode. In T3 Code, skill access depends on the connected agent. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in this kit or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Keep the adjacent skills and references accessible. Tool availability and model behavior vary.
+For explicit selection, use the local `$codebyben-factory` in Codex CLI, `/codebyben-factory` in Claude Code or `@codebyben-factory` in OpenCode. In T3 Code, skill access depends on the connected agent. For a host without skill discovery, open `skills/codebyben-factory/SKILL.md` in this kit or `.agents/skills/codebyben-factory/SKILL.md` in the installed project. Keep the adjacent skills and references accessible. Tool availability and model behavior vary.
 
 Check the decisions and their evidence, how the combined result was tested, which checks still need a run, and whether a separate reviewer actually returned findings. A release decision is yours.
 

@@ -64,6 +64,7 @@ describe("catalog inventory", () => {
       "/codebyben-factory-0.1.0-preview.24.zip",
       "/codebyben-factory-0.1.0-preview.25.zip",
       "/codebyben-factory-0.1.0-preview.26.zip",
+      "/codebyben-factory-0.1.0-preview.27.zip",
     ]) {
       expect(SITE_FILES.find((item) => item.href === archive)).toMatchObject({
         file: archive.slice(1),
