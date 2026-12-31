@@ -197,9 +197,9 @@ test.describe("catalog layout", () => {
       },
       {
         option: install.locator("details.install-option"),
-        version: "23",
-        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23",
-        revision: "8aff45506d71d93130fa30d1f2f925f244a57adb",
+        version: "24",
+        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24",
+        revision: "cbde3ee75f267d667a635a727773513e244847ee",
       },
     ];
   }
@@ -209,7 +209,7 @@ test.describe("catalog layout", () => {
     await expect(primary.option.locator(".install-command")).toBeInViewport();
     await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
     const summary = optional.option.locator("summary");
-    await expect(summary).toHaveText("Opt in to 0.1.0-preview.23");
+    await expect(summary).toHaveText("Opt in to 0.1.0-preview.24");
     await expect(summary).toBeVisible();
     await expect(optional.option.locator(".install-command")).toBeHidden();
     await documentFits(page);
@@ -481,7 +481,7 @@ test.describe("catalog layout", () => {
       await expect(page.getByText(/Checkpoint integrity remains on HOLD, and/)).toBeVisible();
       await setup.getByRole("link", { name: "opt-in preview" }).click();
       await expect(
-        page.getByRole("button", { name: "Copy preview.23 install command" }),
+        page.getByRole("button", { name: "Copy preview.24 install command" }),
       ).toBeInViewport();
     }
   });

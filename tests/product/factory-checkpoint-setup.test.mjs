@@ -109,13 +109,13 @@ test("first-run links open the matching setup help", () => {
   );
 });
 
-test("the preview.23 note matches the published storage rules", () => {
+test("the preview.24 note matches the published storage rules", () => {
   const note = setup.match(/class="checkpoint-note">([\s\S]*?)<\/div>\s*<\/div>/)[1];
   const storage = execFileSync(
     "unzip",
     [
       "-p",
-      "catalog/public/versions/0.1.0-preview.23/artifacts/codebyben-checkpoint.zip",
+      "catalog/public/versions/0.1.0-preview.24/artifacts/codebyben-checkpoint.zip",
       "references/storage.md",
     ],
     { encoding: "utf8" },
@@ -144,5 +144,5 @@ test("the preview.23 note matches the published storage rules", () => {
   }
   assert.match(storage, /said yes to the offer below.*: save, and create storage if it is missing/);
   assert.ok(note.includes('href="#factory-optin"'));
-  assert.match(page, /Opt in to 0\.1\.0-preview\.23<\/summary>\s*<p id="factory-optin">/);
+  assert.match(page, /Opt in to 0\.1\.0-preview\.24<\/summary>\s*<p id="factory-optin">/);
 });

@@ -269,13 +269,13 @@
               <div role="status"></div>
             </div>
             <details class="install-option">
-              <summary>Opt in to 0.1.0-preview.23</summary>
+              <summary>Opt in to 0.1.0-preview.24</summary>
               <p id="factory-optin">The short command stays on preview.19 so you can restore projects from the frozen locks we tested. There’s no automatic upgrade.</p>
-              <pre class="install-command"><code>npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23</code></pre>
+              <pre class="install-command"><code>npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24</code></pre>
               <div class="install-tools">
-                <button type="button" aria-label="Copy preview.23 install command" hidden>Copy</button>
-                <a href="https://github.com/codebyben001/codebyben.dev/tree/8aff45506d71d93130fa30d1f2f925f244a57adb/product/factory/skills" aria-label="Skill source for preview.23">Skill source</a>
-                <a href="https://github.com/codebyben001/codebyben.dev/blob/8aff45506d71d93130fa30d1f2f925f244a57adb/examples/factory-onboarding/source-preview23-manifest.sha256" aria-label="Nine-file manifest for preview.23">Nine-file manifest</a>
+                <button type="button" aria-label="Copy preview.24 install command" hidden>Copy</button>
+                <a href="https://github.com/codebyben001/codebyben.dev/tree/cbde3ee75f267d667a635a727773513e244847ee/product/factory/skills" aria-label="Skill source for preview.24">Skill source</a>
+                <a href="https://github.com/codebyben001/codebyben.dev/blob/cbde3ee75f267d667a635a727773513e244847ee/examples/factory-onboarding/source-preview24-manifest.sha256" aria-label="Nine-file manifest for preview.24">Nine-file manifest</a>
               </div>
               <div role="status"></div>
             </details>
@@ -332,7 +332,7 @@
           <div>
             <h2 id="checkpoints-title">Save a checkpoint.</h2>
             <p>In preview.19 through preview.21, Factory keeps its record of the work in chat unless you ask it to save. To return to the same work in a later session, prepare your repository once, then ask for a save.</p>
-            <p>These steps are optional. Skip them if a handoff in chat is enough. <a href="#preview23-checkpoints">See how preview.23 differs.</a></p>
+            <p>These steps are optional. Skip them if a handoff in chat is enough. <a href="#preview24-checkpoints">See how preview.24 differs.</a></p>
           </div>
           <ol class="checkpoint-steps" role="list">
             <li>
@@ -367,8 +367,8 @@
               <p>To continue in a new session, open the same project and ask Factory to resume that group from its saved checkpoint.</p>
             </li>
           </ol>
-          <div id="preview23-checkpoints" class="checkpoint-note">
-            <h3>On preview.23</h3>
+          <div id="preview24-checkpoints" class="checkpoint-note">
+            <h3>On preview.24</h3>
             <div>
               <p>For multi-step changes, the <a href="#factory-optin">opt-in preview</a> tells the agent to save by default when private, Git-ignored storage already exists. If <code>.codebyben</code> is missing, it should ask once and create that storage only if you say yes.</p>
               <p>The agent may add an ignore file inside <code>.codebyben</code> and leaves your root <code>.gitignore</code> alone. The instructions also rule out saving when you say “chat only” or “plan only”.</p>
