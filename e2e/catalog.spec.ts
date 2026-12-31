@@ -355,13 +355,13 @@ test.describe("catalog layout", () => {
           page.getByText(/Factory took 211.4 seconds and used more tokens/),
         ).not.toBeVisible();
         await page.getByRole("link", { name: "Install", exact: true }).click();
-        const help = install.getByText("Can’t find the skill?", { exact: true });
+        const help = install.getByText("Select Factory for this request", { exact: true });
         await help.focus();
         await page.keyboard.press("Enter");
         await expect(
           install
             .locator("details")
-            .filter({ hasText: "Can’t find the skill?" })
+            .filter({ hasText: "Select Factory for this request" })
             .getByText(/project skills/),
         ).toBeVisible();
         await page.locator(".ending").getByRole("link", { name: "Install Factory" }).click();
@@ -431,8 +431,8 @@ test.describe("catalog layout", () => {
       const example = page.locator("#example");
       const setup = page.getByRole("region", { name: "Save a checkpoint." });
       for (const [name, id] of [
-        ["Use Factory by default", "factory-default"],
-        ["select the local Factory skill", "factory-select"],
+        ["the Factory instruction", "factory-default"],
+        ["select the installed Factory skill", "factory-select"],
       ]) {
         const target = page.locator(`#${id}`);
         await expect(target).toBeHidden();
@@ -505,7 +505,7 @@ test.describe("catalog layout", () => {
       await expect(page.locator("[data-copy] button:visible")).toHaveCount(0);
       await commandsStayIntact(page);
       await documentFits(page);
-      await page.locator("#example").getByRole("link", { name: "Use Factory by default" }).click();
+      await page.locator("#example").getByRole("link", { name: "the Factory instruction" }).click();
       await expect(page.locator("#factory-default")).toBeVisible();
     } finally {
       await context.close();

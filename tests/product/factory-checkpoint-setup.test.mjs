@@ -94,7 +94,7 @@ test("first-run links open the matching setup help", () => {
   const install = section("install");
   for (const [id, summary] of [
     ["factory-activation", "Use Factory by default"],
-    ["factory-select", "Can’t find the skill?"],
+    ["factory-select", "Select Factory for this request"],
   ]) {
     assert.ok(example.includes(`href="#${id}"`));
     const help = install.match(

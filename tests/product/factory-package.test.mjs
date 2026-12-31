@@ -504,7 +504,11 @@ test("continuation reuses reconciled state, preserves the active owner and holds
   );
   assert.equal(next("held", "current", "partial", "missing"), "Keep pending");
   assert.match(guide, /active or paused worker.*lead edits held.*ownership/);
-  assert.match(body, /record the selected action in step 7.*resume `codebyben-factory` once/);
+  assert.match(
+    body,
+    /record the selected action in step 7.*load `codebyben-factory` from the selected installation and re-enter its change loop once at that action with the reconciled state/,
+  );
+  assert.match(body, /This is not a worker or prior-session resume/);
   assert.match(factory, /unless already reconciled for this continuation.*Status is read-only/);
   assert.match(factory, /Next action.*first ready task.*reuse reconciled state/i);
 });
