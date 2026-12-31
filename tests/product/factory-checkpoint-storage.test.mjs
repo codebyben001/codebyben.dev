@@ -84,6 +84,98 @@ test("publication appends and never replaces a generation", (t) => {
   assert.deepEqual(p.list(), ["g1.json", "g2.json"]);
 });
 
+function outside(t) {
+  const other = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "checkpoint outside ")));
+  t.after(() => fs.rmSync(other, { recursive: true, force: true }));
+  return other;
+}
+
+function ready(t) {
+  const p = project(t);
+  p.ok(create);
+  p.ok(group);
+  return p;
+}
+
+const before = (script, step, action) => {
+  assert.ok(script.includes(step));
+  return script.replace(step, () => `${action} && ${step}`);
+};
+
+test("an existing folder at the generation path stops the save", (t) => {
+  const p = ready(t);
+  fs.mkdirSync(p.at(`${dir}/g1.json`), { mode: 0o700 });
+  p.fails(p.publish());
+  assert.deepEqual(p.list(), ["g1.json"]);
+  assert.deepEqual(fs.readdirSync(p.at(`${dir}/g1.json`)), []);
+});
+
+test("a link at the generation path stops the save", (t) => {
+  const p = ready(t);
+  const other = outside(t);
+  for (const target of [other, join(other, "missing")]) {
+    fs.symlinkSync(target, p.at(`${dir}/g1.json`));
+    p.fails(p.publish());
+    assert.equal(fs.readlinkSync(p.at(`${dir}/g1.json`)), target);
+    assert.deepEqual(p.list(), ["g1.json"]);
+    assert.deepEqual(fs.readdirSync(other), []);
+    fs.unlinkSync(p.at(`${dir}/g1.json`));
+  }
+});
+
+test("a path taken after the check is refused without nesting", (t) => {
+  const p = ready(t);
+  const other = outside(t);
+  const step = 'link "$t" "$g"';
+  p.fails(before(p.publish(), step, 'mkdir -m 700 "$g"'));
+  assert.deepEqual(p.list(), ["g1.json"]);
+  assert.deepEqual(fs.readdirSync(p.at(`${dir}/g1.json`)), []);
+  fs.rmdirSync(p.at(`${dir}/g1.json`));
+  p.fails(before(p.publish(), step, `ln -s '${other}' "$g"`));
+  assert.deepEqual(fs.readdirSync(other), []);
+  fs.unlinkSync(p.at(`${dir}/g1.json`));
+  p.fails(before(p.publish(), step, `echo first > "$g"`));
+  assert.equal(p.open(), "first\n");
+  assert.deepEqual(p.list(), ["g1.json"]);
+});
+
+for (const swapped of [".codebyben", ".codebyben/factory", dir]) {
+  test(`a symlink swapped in at ${swapped} before cd stops the save`, (t) => {
+    const p = ready(t);
+    const other = outside(t);
+    p.ok(check);
+    const moved = join(other, "moved");
+    const swap = `mv '${p.at(swapped)}' '${moved}' && ln -s '${moved}' '${p.at(swapped)}'`;
+    p.fails(before(p.publish(), 'cd -P "./$d"', swap));
+    assert.ok(fs.lstatSync(p.at(swapped)).isSymbolicLink());
+    assert.deepEqual(p.list(), []);
+    p.fails(p.publish());
+    assert.deepEqual(p.list(), []);
+  });
+}
+
+test("a group folder moved before publication stops the save", (t) => {
+  const p = ready(t);
+  const moved = join(outside(t), "moved");
+  p.fails(before(p.publish(), 'cat > "$t"', `mv '${p.at(dir)}' '${moved}'`));
+  assert.deepEqual(fs.readdirSync(moved), []);
+});
+
+test("a project reached through a symlinked parent still saves", (t) => {
+  const p = ready(t);
+  const alias = join(outside(t), "alias");
+  fs.symlinkSync(p.at("."), alias);
+  p.ok(`cd '${alias}' && ${p.publish()}`);
+  assert.deepEqual(p.list(), ["g1.json"]);
+});
+
+test("the guide states the limits of its checks", () => {
+  assert.doesNotMatch(storage, /`ln` fails if the generation exists|without overwriting/);
+  assert.match(storage, /file, folder or link, already has the generation name/);
+  assert.match(storage, /Keep `link`/);
+  assert.match(storage, /can still move the folder between a check and a write/);
+});
+
 test("an existing project ignore rule satisfies the check", (t) => {
   const p = project(t);
   fs.writeFileSync(p.at(".gitignore"), ".codebyben/\n");
@@ -108,7 +200,7 @@ test("both guides document the same working setup and the manual step", (t) => {
     const text = read(file);
     assert.match(text, /preview\.19, preview\.20 and preview\.21 need the manual setup/);
     assert.ok(
-      text.includes("npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23"),
+      text.includes("npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24"),
     );
     assert.match(text, /^> I request that you save Factory checkpoints for change work/m);
     return blocks(text).find((block) => block.includes("mkdir .codebyben"));
@@ -138,7 +230,7 @@ test("the save rule, cadence and failure report are explicit and brief", () => {
   assert.match(storage, /Ignore a trailing `@`.*treat `\+` as unsafe/);
   assert.match(storage, /leftover `\.tmp\.\*` draft unread/);
   assert.match(storage, /`group` and `generation` match the path/);
-  assert.match(save, /cd \.\/\.codebyben\//);
+  assert.match(save, /cd -P "\.\/\$d"/);
   assert.doesNotMatch(storage, /Leave ignore rules untouched|directory handle/);
   assert.match(storage, /Reuse private storage the user/);
   assert.match(
@@ -157,7 +249,7 @@ test("the save rule, cadence and failure report are explicit and brief", () => {
   assert.match(factory, /^1\. .*after a yes to the checkpoint offer/m);
   assert.match(storage, /macOS and Linux\. On Windows without a POSIX shell.*chat/);
   for (const text of [storage, main, factory]) assert.match(text, /`Checkpoint save failed:`/);
-  assert.ok(storage.length < 5000, `storage guide is ${storage.length} characters`);
+  assert.ok(storage.length < 6000, `storage guide is ${storage.length} characters`);
 });
 
 test("every installed skill carries the exporter version", () => {

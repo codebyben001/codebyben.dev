@@ -56,19 +56,23 @@ Validate the draft with the ledger format and its Evidence gate. Include at leas
 
 For a new group run `mkdir -m 700 .codebyben/factory/orders-1` and start at `g1.json`. If that name is taken, reconcile the group or pick the next unused counter. For your existing group, read the latest generation, confirm it is the one you started from and use the next number.
 
-Write a temporary file in the same folder and publish it without overwriting:
+Write a temporary file in the same folder and publish it only under a free name. Change `d` and `g` to your group and generation:
 
 ```sh
-(cd ./.codebyben/factory/orders-1 && t=$(mktemp ./.tmp.XXXXXX) && trap 'rm -f "$t"' EXIT &&
-  cat > "$t" && ln "$t" g1.json) <<'EOF'
+(r=$(/bin/pwd -P) && d=.codebyben/factory/orders-1 && g=g1.json &&
+  cd -P "./$d" && [ "$(/bin/pwd -P)" = "$r/$d" ] && [ ! -e "$g" ] && [ ! -L "$g" ] &&
+  t=$(mktemp ./.tmp.XXXXXX) && trap 'rm -f "$t"' EXIT && cat > "$t" &&
+  [ "$(/bin/pwd -P)" = "$r/$d" ] && link "$t" "$g") <<'EOF'
 <ledger JSON>
 EOF
 ```
 
-`ln` fails if the generation exists. Never overwrite, edit or delete a saved generation. Read the new file back and confirm it matches; comparing by eye or with `cmp` is fine. Only then report it as verified, with its relative path.
+The command stops before writing if a folder on that path is a symlink to another place or if anything, such as a file, folder or link, already has the generation name. It checks the folder's real path again before publishing. Keep `link`, which fails on any taken name; `ln` would write inside a folder. Never overwrite, edit or delete a saved generation. Read the new file back and confirm it matches; comparing by eye or with `cmp` is fine. Only then report it as verified, with its relative path.
+
+These checks catch mistakes and a path swapped before the save starts. A process running as you can still move the folder between a check and a write. Setup, group creation and reads also check paths at a single moment.
 
 To correct a saved mistake, preserve its bytes and publish a corrected next generation. In it, identify the superseded generation, unsupported claim and correction, and carry any unresolved required proof into gaps.
 
 ## If saving fails
 
-On a conflict, reread and reconcile. If storage is unsafe, access is denied or a command fails, stop dependent dispatch and keep the last confirmed generation. Continue in chat, marked unsaved, and say `Checkpoint save failed:` with the reason (in `gaps` for JSON). Do not switch to a host note or another path.
+If another saved generation took that name, reread and reconcile. If storage is unsafe, access is denied or a command fails, stop dependent dispatch and keep the last confirmed generation. Continue in chat, marked unsaved, and say `Checkpoint save failed:` with the reason (in `gaps` for JSON). Do not switch to a host note or another path.

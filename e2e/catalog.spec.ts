@@ -270,6 +270,7 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
       "/codebyben-factory-0.1.0-preview.23.zip",
+      "/codebyben-factory-0.1.0-preview.24.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -1824,6 +1825,7 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
       "/codebyben-factory-0.1.0-preview.23.zip",
+      "/codebyben-factory-0.1.0-preview.24.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);

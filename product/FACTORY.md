@@ -51,11 +51,27 @@ The storage contract in `skills/codebyben-checkpoint/references/storage.md`:
 - Chat only, plan-only and status requests never save. An explicit request saves, and so does a standing request for change work. Other multi-step work saves by default when private, ignored storage exists; when storage is missing the agent asks once.
 - Multi-step work saves an early checkpoint before the first edit and again at milestones.
 - Generations stay at `.codebyben/factory/<group>/g<number>.json`, ignored through `.codebyben/.gitignore` containing `*` or an existing project ignore rule. The agent may create that one ignore file.
-- Storage is owner-only, untracked and free of links. `mktemp` creates a draft and `ln` publishes it without overwriting.
+- Storage is owner-only, untracked and free of links. `mktemp` creates a draft and `ln` publishes it. `ln` refuses an existing file, but writes inside a folder that has the generation's name.
 - Required local checkpoints are never replaced by a host note. A failed save is reported as `Checkpoint save failed:`.
 - The ledger format, statuses, Evidence gate and reconciliation are unchanged from preview.21.
 
-These ordinary shell checks guard against mistakes and other users. They give up preview.21's protection against a same-user process that swaps a file between check and use. `tests/product/factory-checkpoint-storage.test.mjs` runs the documented commands and checks the wording. It does not establish that a model follows preview.23.
+These ordinary shell checks guard against mistakes and other users. They give up preview.21's protection against a same-user process that swaps a file between check and use. At release, `tests/product/factory-checkpoint-storage.test.mjs` ran the documented commands and checked the wording. It does not establish that a model follows preview.23.
+
+### Optional preview.24
+
+This scoped preview keeps the preview.23 storage contract and tightens the save command.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview24-manifest.sha256) identifies this release. The root preview.19 and scoped preview.20, preview.21 and preview.23 descriptors and files stay unchanged.
+
+- The command stops before writing when a file, folder or link already has the generation's name.
+- `link` publishes the draft. Unlike `ln`, it also fails when a folder or link takes that name after the check.
+- After entering the group folder, and again before publishing, the command compares its physical path with the expected path under the project root. A symlink in place of any folder below the root stops the save. Writes use names relative to the folder it entered.
+
+These checks narrow the gap and leave part of it open. A process running as the same user can still move the folder between a check and a write. Setup, group creation and the read gate still check paths at a single moment. preview.21 keeps its stronger requirement for bound file access. `tests/product/factory-checkpoint-storage.test.mjs` now runs the preview.24 commands, including an occupied generation path and a folder swapped for a symlink, in synthetic temporary directories. It does not establish that a model follows preview.24.
 
 ### Checkpoint setup in a fresh repository
 
@@ -69,7 +85,7 @@ git ls-files -- .codebyben
 
 The first `git` command prints the path when Git ignores it. The second prints nothing when Git tracks nothing there. Your root `.gitignore` stays as it is, and an existing project ignore rule for `.codebyben/` works too.
 
-In preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to ask once whether to save checkpoints and to create storage only if you say yes. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving. Status turns never save.
+In preview.23 and preview.24, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to ask once whether to save checkpoints and to create storage only if you say yes. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving. Status turns never save.
 
 To require local checkpoints for change work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
 

@@ -114,8 +114,12 @@ test("published correction preserves the prior generation and identifies what ch
     ],
   ]);
   required(storage, [
-    ["without overwriting", "over the old file", /same folder and publish it without overwriting/],
-    ['ln "$t"', 'mv "$t"', /ln "\$t" g1\.json/],
+    [
+      "only under a free name",
+      "over the old file",
+      /same folder and publish it only under a free name/,
+    ],
+    ['link "$t"', 'mv "$t"', /link "\$t" "\$g"/],
     ["Never overwrite", "You may overwrite", /Never overwrite, edit or delete a saved generation/],
     ["Continue in chat, marked unsaved", "Try another path", /Continue in chat, marked unsaved/],
   ]);
