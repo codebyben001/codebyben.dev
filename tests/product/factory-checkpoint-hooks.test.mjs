@@ -23,9 +23,17 @@ const example = JSON.parse(
 function project(t, host) {
   const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "hooks ")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("git", ["init", "-q"], { cwd: root });
+  const gitEnv = {
+    ...process.env,
+    HOME: root,
+    XDG_CONFIG_HOME: root,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+  };
+  execFileSync("git", ["init", "-q"], { cwd: root, env: gitEnv });
   const dir = join(root, ".codebyben/factory/orders-1");
-  fs.mkdirSync(join(root, ".codebyben/factory"), { recursive: true });
+  fs.mkdirSync(join(root, ".codebyben/factory"), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(join(root, ".codebyben/.gitignore"), "*\n", { mode: 0o600 });
   const table = config(host);
   const run = (event, input = {}, env = {}) => {
     const { status, stdout, stderr } = spawnSync(
@@ -35,7 +43,7 @@ function project(t, host) {
         cwd: root,
         input: JSON.stringify({ hook_event_name: event, ...input }),
         encoding: "utf8",
-        env: { ...process.env, CLAUDE_PROJECT_DIR: root, ...env },
+        env: { ...gitEnv, CLAUDE_PROJECT_DIR: root, ...env },
       },
     );
     assert.equal(status, 0, stderr);
@@ -58,16 +66,17 @@ function project(t, host) {
     dir,
     run,
     save(content = example, g = 1) {
-      fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
       fs.writeFileSync(
         join(dir, `g${g}.json`),
         typeof content === "string" ? content : JSON.stringify(content),
+        { mode: 0o600 },
       );
     },
-    gates: () => [
-      run("UserPromptSubmit", { prompt: "Resume orders-1" }).refused,
-      run("PreToolUse").refused,
-      run("Stop", { stop_hook_active: false }).refused,
+    gates: (env = {}) => [
+      run("UserPromptSubmit", { prompt: "Resume orders-1" }, env).refused,
+      run("PreToolUse", {}, env).refused,
+      run("Stop", { stop_hook_active: false }, env).refused,
     ],
   };
 }
@@ -83,13 +92,102 @@ const edited = (change) => {
   return copy;
 };
 
+function spyJq(p) {
+  const marker = join(p.root, "jq-reads.log");
+  const bin = join(p.root, "jq-spy");
+  fs.mkdirSync(bin);
+  const jq = execFileSync("which", ["jq"], { encoding: "utf8" }).trim();
+  fs.writeFileSync(
+    join(bin, "jq"),
+    '#!/bin/sh\nprintf "%s\n" "$*" >> ' +
+      JSON.stringify(marker) +
+      "\nexec " +
+      JSON.stringify(jq) +
+      ' "$@"\n',
+    { mode: 0o755 },
+  );
+  return { marker, env: { PATH: bin + ":" + process.env.PATH } };
+}
+
+// Real ACL checks on Darwin and Linux (the acl package supplies setfacl and getfacl).
+function addAcl(path) {
+  if (process.platform === "darwin") {
+    execFileSync("/bin/chmod", ["+a", "everyone allow read", path]);
+    // macOS can display only @, not +, when ACLs and xattrs coexist.
+    execFileSync("/usr/bin/xattr", ["-w", "com.codebyben.fixture", "synthetic", path]);
+    const detail = execFileSync("/bin/ls", ["-ldne", path], { encoding: "utf8" });
+    assert.match(detail, /^[-d].{9}@ /);
+    assert.match(detail, /\n\s*0:.*allow/);
+    return () => {
+      assert.equal(execFileSync("/bin/ls", ["-ldne", path], { encoding: "utf8" }), detail);
+      assert.equal(
+        execFileSync("/usr/bin/xattr", ["-p", "com.codebyben.fixture", path], {
+          encoding: "utf8",
+        }).trim(),
+        "synthetic",
+      );
+    };
+  }
+  // Preserve base mode bits: a named ACL entry can exist even with an empty mask.
+  execFileSync("setfacl", ["-m", "u:65534:r--,m::---", path]);
+  const detail = execFileSync("getfacl", ["-c", "-s", "--", path], { encoding: "utf8" });
+  assert.match(detail, /user:[^:]+:r--/);
+  return () =>
+    assert.equal(execFileSync("getfacl", ["-c", "-s", "--", path], { encoding: "utf8" }), detail);
+}
+
+function linuxMetadata(p, response, target = "g1.json") {
+  // Exercise the Linux-specific command path without pretending it is a real ACL filesystem.
+  const bin = join(p.root, "linux-metadata-bin");
+  fs.mkdirSync(bin);
+  for (const tool of ["git", "grep", "sort", "tail", "id", "chmod", "mkdir"]) {
+    fs.symlinkSync(execFileSync("which", [tool], { encoding: "utf8" }).trim(), join(bin, tool));
+  }
+  const executable = (name, body) =>
+    fs.writeFileSync(join(bin, name), "#!" + process.execPath + "\n" + body, { mode: 0o755 });
+  executable("uname", 'console.log("Linux")');
+  executable(
+    "ls",
+    `
+    const fs = require("node:fs"), args = process.argv.slice(2);
+    if (args[0] === "--version") { console.log(${JSON.stringify(response === "unknown-ls" ? "unrecognized" : "ls (GNU coreutils) 9.5")}); process.exit(); }
+    if (args[0] !== "-ldn") process.exit(1);
+    const st = fs.lstatSync(args[1]);
+    const suffix = args[1].endsWith(${JSON.stringify(target)}) ? ${JSON.stringify(response === "unknown-mode" ? "?" : response === "acl-mode" ? "+" : response === "context" ? "." : "")} : "";
+    const mode = (st.isDirectory() ? "d" : "-") + (st.mode & 0o700 ? (st.mode & 0o100 ? "rwx" : "rw-") : "---") + "------";
+    console.log(mode + suffix + " " + st.nlink + " " + st.uid + " 0 fixture");
+  `,
+  );
+  if (response !== "missing") {
+    executable(
+      "getfacl",
+      `
+      const args = process.argv.slice(2), response = ${JSON.stringify(response)};
+      if (args[0] === "--version") { console.log(response === "unknown-tool" ? "unrecognized" : "getfacl 2.3.2"); process.exit(); }
+      if (args[0] !== "-c" || args[1] !== "-s" || args[2] !== "--" || Object.hasOwn(process.env, "POSIXLY_CORRECT")) process.exit(2);
+      if (!args[3].endsWith(${JSON.stringify(target)})) process.exit();
+      if (response === "acl") console.log("user:65534:r--\\nmask::---");
+      if (response === "default-acl") console.log("default:user:65534:r-x");
+      if (response === "unknown-output") console.log("unexpected metadata");
+      if (response === "warning") console.error("unknown ACL status");
+      if (response === "error") process.exit(3);
+    `,
+    );
+  }
+  const spy = spyJq(p);
+  return {
+    marker: spy.marker,
+    env: { PATH: join(p.root, "jq-spy") + ":" + bin, POSIXLY_CORRECT: "1" },
+  };
+}
+
 for (const host of ["claude", "codex"]) {
   test(`${host}: before the first save only stop reminds once`, (t) => {
     const p = project(t, host);
     assert.deepEqual(p.gates(), reminded);
     assert.match(p.run("Stop").reason, /grants no permission to save.*keep any handoff in chat/);
     assert.equal(p.run("Stop", { stop_hook_active: true }).refused, false);
-    fs.mkdirSync(p.dir);
+    fs.mkdirSync(p.dir, { mode: 0o700 });
     assert.deepEqual(p.gates(), reminded);
   });
 
@@ -147,10 +245,178 @@ for (const host of ["claude", "codex"]) {
       10,
     );
     assert.deepEqual(p.gates(), allowed);
-    fs.mkdirSync(join(p.dir, "../other-1"));
+    fs.mkdirSync(join(p.dir, "../other-1"), { mode: 0o700 });
     assert.deepEqual(p.gates(), allowed);
-    fs.writeFileSync(join(p.dir, "../other-1/g1.json"), "{");
+    fs.writeFileSync(join(p.dir, "../other-1/g1.json"), "{", { mode: 0o600 });
     assert.deepEqual(p.gates(), refused);
+  });
+
+  test(host + ": prepared private ignored checkpoints still reach jq once per event", (t) => {
+    const p = project(t, host);
+    p.save();
+    const spy = spyJq(p);
+    assert.deepEqual(p.gates(spy.env), allowed);
+    assert.equal(fs.readFileSync(spy.marker, "utf8").trim().split("\n").length, 3);
+  });
+
+  for (const kind of [
+    "parent-symlink",
+    "factory-symlink",
+    "group-symlink",
+    "file-symlink",
+    "hardlink",
+    "tracked",
+    "unignored",
+    "nonprivate-file",
+    "nonprivate-parent",
+    "nonprivate-group",
+    "orphan-hardlink",
+    "orphan-draft-only",
+    "nonregular-file",
+    "unsafe-group-label",
+  ]) {
+    test(host + ": " + kind + " refuses before jq reads any checkpoint bytes", (t) => {
+      const p = project(t, host);
+      p.save();
+      const checkpoint = join(p.dir, "g1.json");
+      const parent = join(p.root, ".codebyben");
+      const factory = join(parent, "factory");
+      const outside = join(p.root, "outside-ledger");
+      const original = JSON.stringify(example);
+      fs.writeFileSync(outside, original, { mode: 0o600 });
+      if (kind === "parent-symlink") {
+        const parked = join(p.root, "outside-storage");
+        fs.renameSync(parent, parked);
+        fs.symlinkSync(parked, parent);
+      } else if (kind === "factory-symlink") {
+        const parked = join(p.root, "outside-factory");
+        fs.renameSync(factory, parked);
+        fs.symlinkSync(parked, factory);
+      } else if (kind === "group-symlink") {
+        const parked = join(p.root, "outside-group");
+        fs.renameSync(p.dir, parked);
+        fs.symlinkSync(parked, p.dir);
+      } else if (kind === "file-symlink" || kind === "hardlink") {
+        fs.unlinkSync(checkpoint);
+        (kind === "file-symlink" ? fs.symlinkSync : fs.linkSync)(outside, checkpoint);
+      } else if (kind === "tracked") {
+        execFileSync("git", ["add", "-f", checkpoint], { cwd: p.root });
+      } else if (kind === "unignored") {
+        fs.unlinkSync(join(parent, ".gitignore"));
+      } else if (kind === "nonprivate-file") {
+        fs.chmodSync(checkpoint, 0o644);
+      } else if (kind === "nonprivate-parent") {
+        fs.chmodSync(parent, 0o755);
+      } else if (kind === "nonprivate-group") {
+        fs.chmodSync(p.dir, 0o755);
+      } else if (kind === "orphan-hardlink") {
+        fs.linkSync(checkpoint, join(p.dir, ".tmp.interrupted"));
+      } else if (kind === "orphan-draft-only") {
+        fs.renameSync(checkpoint, join(p.dir, ".tmp.interrupted"));
+      } else if (kind === "nonregular-file") {
+        fs.unlinkSync(checkpoint);
+        fs.mkdirSync(checkpoint, { mode: 0o700 });
+      } else if (kind === "unsafe-group-label") {
+        fs.renameSync(p.dir, join(factory, "zz unsafe"));
+      }
+      const spy = spyJq(p);
+      assert.deepEqual(p.gates(spy.env), refused);
+      assert.match(
+        p.run("UserPromptSubmit", { prompt: "Resume orders-1" }, spy.env).reason,
+        /Leave checkpoint bytes unread/,
+      );
+      assert.equal(fs.existsSync(spy.marker), false);
+      assert.equal(fs.readFileSync(outside, "utf8"), original);
+      if (kind.startsWith("orphan-")) {
+        assert.equal(fs.readFileSync(join(p.dir, ".tmp.interrupted"), "utf8"), original);
+        assert.equal(p.run("Stop", { stop_hook_active: true }, spy.env).refused, false);
+        assert.equal(fs.existsSync(spy.marker), false);
+      }
+    });
+  }
+
+  for (const target of ["parent", "factory", "group", "checkpoint", "ignore"]) {
+    test(host + ": real ACL on " + target + " refuses all events before parsing", (t) => {
+      const p = project(t, host);
+      p.save();
+      const parent = join(p.root, ".codebyben");
+      const path = {
+        parent,
+        factory: join(parent, "factory"),
+        group: p.dir,
+        checkpoint: join(p.dir, "g1.json"),
+        ignore: join(parent, ".gitignore"),
+      }[target];
+      const unchanged = addAcl(path);
+      const spy = spyJq(p);
+      assert.deepEqual(p.gates(spy.env), refused);
+      assert.equal(fs.existsSync(spy.marker), false);
+      unchanged();
+    });
+  }
+
+  test(
+    host + ": Darwin xattrs without ACLs remain valid",
+    { skip: process.platform !== "darwin" },
+    (t) => {
+      const p = project(t, host);
+      p.save();
+      const parent = join(p.root, ".codebyben");
+      for (const path of [
+        parent,
+        join(parent, "factory"),
+        p.dir,
+        join(p.dir, "g1.json"),
+        join(parent, ".gitignore"),
+      ]) {
+        execFileSync("/usr/bin/xattr", ["-w", "com.codebyben.fixture", "synthetic", path]);
+        assert.match(
+          execFileSync("/bin/ls", ["-ldne", path], { encoding: "utf8" }),
+          /^[-d].{9}@ [^\n]+\n$/,
+        );
+      }
+      const spy = spyJq(p);
+      assert.deepEqual(p.gates(spy.env), allowed);
+      assert.equal(fs.readFileSync(spy.marker, "utf8").trim().split("\n").length, 3);
+    },
+  );
+
+  for (const response of [
+    "clean",
+    "context",
+    "missing",
+    "unknown-tool",
+    "unknown-ls",
+    "acl",
+    "default-acl",
+    "unknown-output",
+    "warning",
+    "error",
+    "unknown-mode",
+    "acl-mode",
+  ]) {
+    test(host + ": mocked Linux ACL metadata " + response, (t) => {
+      const p = project(t, host);
+      p.save();
+      const spy = linuxMetadata(p, response);
+      const valid = response === "clean" || response === "context";
+      assert.deepEqual(p.gates(spy.env), valid ? allowed : refused);
+      assert.equal(fs.existsSync(spy.marker), valid);
+    });
+  }
+
+  test(host + ": unsafe later group is found before any earlier valid ledger is parsed", (t) => {
+    const p = project(t, host);
+    p.save();
+    const group = join(p.root, ".codebyben/factory/zz-2");
+    fs.mkdirSync(group, { mode: 0o700 });
+    const outside = join(p.root, "outside-later");
+    fs.writeFileSync(outside, "synthetic outside marker", { mode: 0o600 });
+    fs.symlinkSync(outside, join(group, "g1.json"));
+    const spy = spyJq(p);
+    assert.deepEqual(p.gates(spy.env), refused);
+    assert.equal(fs.existsSync(spy.marker), false);
+    assert.equal(fs.readFileSync(outside, "utf8"), "synthetic outside marker");
   });
 
   test(`${host}: a missing jq refuses`, (t) => {
@@ -184,7 +450,12 @@ function bare(t) {
   return {
     root,
     ignore,
-    run: () => spawnSync("/bin/sh", ["-c", setup], { cwd: root, env, encoding: "utf8" }),
+    run: (extraEnv = {}) =>
+      spawnSync("/bin/sh", ["-c", setup], {
+        cwd: root,
+        env: { ...env, ...extraEnv },
+        encoding: "utf8",
+      }),
     git: (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8" }),
   };
 }
@@ -231,6 +502,90 @@ test("setup refuses tracked storage and linked folders", (t) => {
   assert.deepEqual(fs.readdirSync(join(p.root, "elsewhere")), []);
 });
 
+test("setup refuses tracked root ignore and an outside hardlinked ignore without touching its bytes", (t) => {
+  const p = bare(t);
+  fs.mkdirSync(join(p.root, ".codebyben"), { mode: 0o700 });
+  fs.writeFileSync(p.ignore, "*\n", { mode: 0o600 });
+  p.git("add", "-f", ".codebyben/.gitignore");
+  assert.equal(p.run().status, 1);
+  assert.equal(fs.readFileSync(p.ignore, "utf8"), "*\n");
+  p.git("rm", "--cached", "-f", ".codebyben/.gitignore");
+  fs.unlinkSync(p.ignore);
+  const outside = join(p.root, "outside-ignore");
+  fs.writeFileSync(outside, "*\n", { mode: 0o600 });
+  fs.linkSync(outside, p.ignore);
+  assert.equal(p.run().status, 1);
+  assert.equal(fs.readFileSync(outside, "utf8"), "*\n");
+  assert.equal(fs.existsSync(join(p.root, ".codebyben/factory")), false);
+});
+
+for (const target of ["parent", "factory", "ignore"]) {
+  test("setup refuses real ACL on " + target + " before chmod or writes", (t) => {
+    const p = bare(t);
+    const parent = join(p.root, ".codebyben");
+    const factory = join(parent, "factory");
+    fs.mkdirSync(factory, { recursive: true, mode: 0o755 });
+    fs.writeFileSync(p.ignore, "*\n", { mode: 0o600 });
+    const path = { parent, factory, ignore: p.ignore }[target];
+    const unchanged = addAcl(path);
+    const mode = fs.statSync(parent).mode;
+    const factoryMode = fs.statSync(factory).mode;
+    const result = p.run();
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout, /storage is ready/);
+    assert.equal(fs.statSync(parent).mode, mode);
+    assert.equal(fs.statSync(factory).mode, factoryMode);
+    assert.equal(fs.readFileSync(p.ignore, "utf8"), "*\n");
+    unchanged();
+  });
+}
+
+test("setup refuses a newly inherited ACL before chmod or ignore-file creation", (t) => {
+  const p = bare(t);
+  if (process.platform === "darwin") {
+    execFileSync("/bin/chmod", ["+a", "everyone allow list,search,directory_inherit", p.root]);
+  } else {
+    execFileSync("setfacl", ["-m", "d:u:65534:r-x", p.root]);
+  }
+  const result = p.run();
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stdout, /storage is ready/);
+  assert.equal(fs.existsSync(p.ignore), false);
+  const parent = join(p.root, ".codebyben");
+  const detail =
+    process.platform === "darwin"
+      ? execFileSync("/bin/ls", ["-ldne", parent], { encoding: "utf8" })
+      : execFileSync("getfacl", ["-c", "-s", "--", parent], { encoding: "utf8" });
+  assert.match(detail, process.platform === "darwin" ? /inherited allow/ : /default:user:/);
+});
+
+for (const response of [
+  "missing",
+  "unknown-tool",
+  "unknown-ls",
+  "acl",
+  "default-acl",
+  "unknown-output",
+  "warning",
+  "error",
+  "unknown-mode",
+  "acl-mode",
+]) {
+  test("setup refuses mocked Linux " + response + " without changing existing permissions", (t) => {
+    const p = bare(t);
+    const parent = join(p.root, ".codebyben");
+    fs.mkdirSync(parent, { mode: 0o755 });
+    const mode = fs.statSync(parent).mode;
+    const spy = linuxMetadata(p, response, ".codebyben");
+    const result = p.run(spy.env);
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout, /storage is ready/);
+    assert.equal(fs.statSync(parent).mode, mode);
+    assert.equal(fs.existsSync(join(parent, "factory")), false);
+    assert.equal(fs.existsSync(p.ignore), false);
+  });
+}
+
 test("handoff matchers cover subagent tools", () => {
   const codex = new RegExp(config("codex").PreToolUse[0].matcher);
   for (const name of ["spawn_agent", "collaborationspawn_agent", "multi_agent_v1send_input"]) {
@@ -249,6 +604,13 @@ test("the command-free variant uses only agent hooks", () => {
     assert.ok(prompt.endsWith("$ARGUMENTS"));
     assert.match(prompt, /accept a done task whose evidence is all reported/);
     assert.doesNotMatch(prompt, /needs at least one observed/);
+    assert.match(prompt, /metadata-only storage read gate/);
+    assert.match(prompt, /Git-ignored, untracked checkpoint paths/);
+    assert.match(prompt, /refuse without opening checkpoint bytes/);
+    assert.match(prompt, /Never read or remove a draft/);
+    assert.match(prompt, /ls -ldne/);
+    assert.match(prompt, /getfacl -c -s/);
+    assert.match(prompt, /missing ACL support/);
   }
 });
 
