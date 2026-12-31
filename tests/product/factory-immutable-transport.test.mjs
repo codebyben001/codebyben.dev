@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.24";
+const version = "0.1.0-preview.25";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -37,18 +37,18 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "f9b978fc84ec725954db6cb8e702e53a4dbcf07e0dcdde7b3294034e2066443a",
+    "bc83eff6411a01c3ce6b6510bd1fb83d73093c49f521b0caffdc91bc9732d93f",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "3611735861b06a65f3e3d18d364e8cdf93250635b7072d63630212b0c99d14c1",
+    "8b5eee55fff696af8f3545deb039362c920a8435db1e851e330644cdd73c5bfd",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:fdbaa8e28a3acfaf7394720d70761da8fafa9c57533a5313f5162f18dc3267c7",
-      "sha256:a8fa6c988ce8afc9b1539c3022287051bc971d3b6c55ea35f26b49acae7b123d",
-      "sha256:139245be322a4a9ecbf36ed7408ba5799d14ad0e9bd41cdfed0e6d8a8de464b9",
+      "sha256:838f30d17c6482fa4e68d413298be56e0cf7a3051f3c383e31a7e688659f61cd",
+      "sha256:ee5bda33ed98985bba53d4d4d9692f83f6dad6a3c3e77b89e5b5c9c817ffd70c",
+      "sha256:48cd9aff3bf1e9ae2cd2a31745c95ed02bf215f0ec9ad75e744d05b068740ea5",
     ],
   );
   assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
@@ -324,6 +324,30 @@ test("preview.23 immutable descriptor and archives remain unchanged", () => {
   }
 });
 
+test("preview.24 immutable descriptor and archives remain unchanged", () => {
+  const historical = "versions/0.1.0-preview.24";
+  assert.equal(
+    sha(read("codebyben-factory-0.1.0-preview.24.zip")),
+    "f9b978fc84ec725954db6cb8e702e53a4dbcf07e0dcdde7b3294034e2066443a",
+  );
+  const descriptor = read(`${historical}/${indexPath}`);
+  assert.equal(sha(descriptor), "3611735861b06a65f3e3d18d364e8cdf93250635b7072d63630212b0c99d14c1");
+  const entries = JSON.parse(descriptor).skills;
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map(({ digest }) => digest),
+    [
+      "sha256:fdbaa8e28a3acfaf7394720d70761da8fafa9c57533a5313f5162f18dc3267c7",
+      "sha256:a8fa6c988ce8afc9b1539c3022287051bc971d3b6c55ea35f26b49acae7b123d",
+      "sha256:139245be322a4a9ecbf36ed7408ba5799d14ad0e9bd41cdfed0e6d8a8de464b9",
+    ],
+  );
+  for (const entry of entries) {
+    assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
+    assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
+  }
+});
+
 test("catalog rebuild verifies stable and all immutable transports without any repair", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-catalog-verifier-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
@@ -332,7 +356,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
       (file) =>
         file.startsWith("versions/") ||
         file.startsWith(".well-known/agent-skills/") ||
-        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24)\.zip$/.test(file),
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24|25)\.zip$/.test(file),
     )
     .concat([
       ".well-known/skills/index.json",
@@ -358,11 +382,13 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     "codebyben-factory-0.1.0-preview.20.zip",
     "codebyben-factory-0.1.0-preview.21.zip",
     "codebyben-factory-0.1.0-preview.23.zip",
+    "codebyben-factory-0.1.0-preview.24.zip",
     indexPath,
     ".well-known/skills/codebyben-checkpoint/references/storage.md",
     "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.21/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.23/artifacts/codebyben-checkpoint.zip",
+    "versions/0.1.0-preview.24/artifacts/codebyben-checkpoint.zip",
     `${scope}/artifacts/codebyben-checkpoint.zip`,
   ]) {
     const location = join(out, file);

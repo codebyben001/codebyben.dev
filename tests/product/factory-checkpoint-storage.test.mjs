@@ -196,11 +196,18 @@ test("a later ignore file is private and CDPATH cannot redirect a save", (t) => 
 });
 
 test("both guides document the same working setup and the manual step", (t) => {
-  const documented = ["product/factory/README.md", "product/FACTORY.md"].map((file) => {
+  // The opt-in package proposes the next immutable scope; the public guide still
+  // advertises its reviewed preview.24. Both must document the same setup.
+  const documented = [
+    ["product/factory/README.md", "25"],
+    ["product/FACTORY.md", "24"],
+  ].map(([file, preview]) => {
     const text = read(file);
     assert.match(text, /preview\.19, preview\.20 and preview\.21 need the manual setup/);
     assert.ok(
-      text.includes("npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24"),
+      text.includes(
+        `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.${preview}`,
+      ),
     );
     assert.match(text, /^> I request that you save Factory checkpoints for change work/m);
     return blocks(text).find((block) => block.includes("mkdir .codebyben"));

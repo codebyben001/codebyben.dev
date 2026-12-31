@@ -10,7 +10,7 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.24 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24`. Existing versioned preview.20, preview.21 and preview.23 projects can keep their exact source.
+The short command installs preview.19. To install this preview.25 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.25`. Existing versioned preview.20, preview.21, preview.23 and preview.24 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
@@ -61,7 +61,7 @@ git ls-files -- .codebyben
 
 The first `git` command prints the path when Git ignores it. The second prints nothing when Git tracks nothing there. Your root `.gitignore` stays as it is, and an existing project ignore rule for `.codebyben/` works too.
 
-In preview.23 and preview.24, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to ask once whether to save checkpoints and to create storage only if you say yes. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving. Status turns never save.
+Since preview.23, the instructions tell the agent to save multi-step work by default once this storage exists. If it is missing, the agent is told to ask once whether to save checkpoints and to create storage only if you say yes. It should save before the first edit, at milestones and before stopping. Say “chat only” or “plan only” to skip saving. Status turns never save.
 
 To require local checkpoints for change work in a project, for example when host hooks check them, add this to `AGENTS.md` or `CLAUDE.md`:
 
@@ -69,7 +69,7 @@ To require local checkpoints for change work in a project, for example when host
 
 **preview.19, preview.20 and preview.21 need the manual setup above.** Those versions tell the agent to leave ignore rules alone. Run the commands yourself, then ask for a save in your prompt and approve that folder. preview.21 also asks for file access that ordinary agent tools may lack, so it may still keep the handoff in chat.
 
-In preview.24, the save command stops if anything already has the new generation's name or if a folder on its path was replaced by a symlink. A process running as you can still move that folder between a check and a write.
+Since preview.24, the save command stops if anything already has the new generation's name or if a folder on its path was replaced by a symlink. A process running as you can still move that folder between a check and a write.
 
 Check that the file exists at the reported path before you rely on it.
 
