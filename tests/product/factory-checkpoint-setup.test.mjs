@@ -108,3 +108,41 @@ test("first-run links open the matching setup help", () => {
     /Installed previews · preview\.20 and \.21<\/summary>\s*<p id="later-observations">/,
   );
 });
+
+test("the preview.23 note matches the published storage rules", () => {
+  const note = setup.match(/class="checkpoint-note">([\s\S]*?)<\/div>\s*<\/div>/)[1];
+  const storage = execFileSync(
+    "unzip",
+    [
+      "-p",
+      "catalog/public/versions/0.1.0-preview.23/artifacts/codebyben-checkpoint.zip",
+      "references/storage.md",
+    ],
+    { encoding: "utf8" },
+  );
+  for (const [copy, rule] of [
+    [
+      /save by default when private, Git-ignored storage/,
+      /private, ignored storage already in place: save by default/,
+    ],
+    [
+      /ask once and create that storage only if you say yes/,
+      /if `\.codebyben` is missing, you must ask once/,
+    ],
+    [
+      /add an ignore file inside <code>\.codebyben<\/code>/,
+      /you may create it with .*\.codebyben\/\.gitignore/,
+    ],
+    [/leaves your root <code>\.gitignore<\/code> alone/, /never edit the root `\.gitignore`/],
+    [
+      /“chat only” or “plan only”/,
+      /chat only or declined, or asked for plan-only or status: do not save/,
+    ],
+  ]) {
+    assert.match(note, copy);
+    assert.match(storage, rule);
+  }
+  assert.match(storage, /said yes to the offer below.*: save, and create storage if it is missing/);
+  assert.ok(note.includes('href="#factory-optin"'));
+  assert.match(page, /Opt in to 0\.1\.0-preview\.23<\/summary>\s*<p id="factory-optin">/);
+});

@@ -197,9 +197,9 @@ test.describe("catalog layout", () => {
       },
       {
         option: install.locator("details.install-option"),
-        version: "21",
-        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.21",
-        revision: "7fbbe4861bbc9a589ce70cdf4de4f08456e1477a",
+        version: "23",
+        command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.23",
+        revision: "8aff45506d71d93130fa30d1f2f925f244a57adb",
       },
     ];
   }
@@ -209,7 +209,7 @@ test.describe("catalog layout", () => {
     await expect(primary.option.locator(".install-command")).toBeInViewport();
     await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
     const summary = optional.option.locator("summary");
-    await expect(summary).toHaveText("Opt in to 0.1.0-preview.21");
+    await expect(summary).toHaveText("Opt in to 0.1.0-preview.23");
     await expect(summary).toBeVisible();
     await expect(optional.option.locator(".install-command")).toBeHidden();
     await documentFits(page);
@@ -269,6 +269,7 @@ test.describe("catalog layout", () => {
       "/codebyben-factory-0.1.0-preview.19.zip",
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
+      "/codebyben-factory-0.1.0-preview.23.zip",
       "/codebyben.zip",
     ]) {
       const response = await request.get(archive);
@@ -443,7 +444,7 @@ test.describe("catalog layout", () => {
       await page.getByRole("link", { name: "Set up checkpoints" }).click();
       await expect(page).toHaveURL(/#checkpoints$/);
       await expect(setup.getByRole("heading", { level: 2 })).toBeInViewport();
-      await expect(setup.getByRole("heading", { level: 3 })).toHaveText([
+      await expect(setup.getByRole("list").getByRole("heading", { level: 3 })).toHaveText([
         "Keep checkpoints out of Git",
         "Ask for a save",
         "Check the saved file",
@@ -477,6 +478,10 @@ test.describe("catalog layout", () => {
       expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(".codebyben/");
       await setup.getByRole("link", { name: "later observations" }).click();
       await expect(page.getByText(/Checkpoint integrity remains on HOLD, and/)).toBeVisible();
+      await setup.getByRole("link", { name: "opt-in preview" }).click();
+      await expect(
+        page.getByRole("button", { name: "Copy preview.23 install command" }),
+      ).toBeInViewport();
     }
   });
 
@@ -1818,6 +1823,7 @@ test.describe("factory landing", () => {
       "/codebyben-factory-0.1.0-preview.19.zip",
       "/codebyben-factory-0.1.0-preview.20.zip",
       "/codebyben-factory-0.1.0-preview.21.zip",
+      "/codebyben-factory-0.1.0-preview.23.zip",
     ]) {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);

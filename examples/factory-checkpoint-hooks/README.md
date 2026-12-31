@@ -16,6 +16,7 @@ The hooks read the version 1 ledger at `.codebyben/factory/<group>/g<number>.jso
 
 - **0.1.0-preview.19 and preview.20** ask for private, link-safe file operations and an atomic save that never replaces a file. These are the previews the examples are written for.
 - **preview.21** also requires reads and writes bound to directory handles, or an equivalent, and owner-only file permissions. Use the hooks with it only if your agent has that kind of file access. Otherwise an agent that follows the guide keeps the handoff in chat, and the hooks have nothing to check.
+- **preview.23** keeps the same ledger format and path. Its guide uses ordinary shell commands on macOS and Linux: `ls` and `git` to check private, ignored storage, `mktemp` for a draft and `ln` to publish it without replacing a file. It tells the agent to reuse storage prepared below and to save multi-step work before the first edit, at milestones, before dispatching a worker and before stopping. This fit is based on the written guide.
 
 ## What happens
 
@@ -60,11 +61,11 @@ It works when `.codebyben` already exists and makes both folders private to you.
 
 ### 2. Ask for saves in your own instructions
 
-The checkpoint skill saves only on request, and the hooks never make that request for you. Add a standing request to your project instructions: `CLAUDE.md` for Claude Code, `AGENTS.md` for Codex.
+In preview.19 to preview.21 the checkpoint skill saves only on request. Preview.23 also tells the agent to save multi-step work by default when private, ignored storage exists, and it counts a standing request in your own project instructions for change work, including small fixes. The hooks never make that request for you. Add a standing request to your project instructions: `CLAUDE.md` for Claude Code, `AGENTS.md` for Codex.
 
 > I request that you save Factory checkpoints for change work in this project. I approve `.codebyben/factory/<group>/g<number>.json` at the project root as local storage. I have made that folder private and ignored by Git. Save a generation before you hand work to another agent and before you finish. If the checkpoint skill does not allow a safe save, keep the handoff in chat and say why.
 
-Preview.19 to preview.21 say only that a save needs a request. If your installed skill or agent does not take this standing request as one, repeat it in your prompt.
+Preview.19 to preview.21 say only that a save needs a request. If your installed skill or agent does not take this standing request as one, repeat it in your prompt. On preview.23, add “Local checkpoints are required.” to the request so the agent is told to use only this path and no host note.
 
 ### 3. Install and trust the hooks
 

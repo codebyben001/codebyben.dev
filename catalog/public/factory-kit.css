@@ -367,8 +367,22 @@ footer .wrap { padding-block: 1.75rem }
   font-size: 1rem;
 }
 .skill-link span { color: var(--accent) }
-#factory-activation, #factory-select, #later-observations { scroll-margin-top: 6rem }
-.first-run h3, .checkpoint-steps h3 {
+#factory-optin, #factory-activation, #factory-select, #later-observations { scroll-margin-top: 6rem }
+.checkpoint-note {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: inherit;
+  column-gap: inherit;
+  row-gap: .6rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--rule);
+}
+#checkpoints .columns { row-gap: 2.6rem }
+.checkpoint-note > div { min-width: 0; padding-left: 3.4rem }
+.checkpoint-note p { font-size: 1rem }
+.checkpoint-note p + p { margin-top: .75em }
+.checkpoint-note code { color: var(--ink); font-size: .9em }
+.first-run h3, .checkpoint-steps h3, .checkpoint-note h3 {
   margin: 0 0 .45rem;
   font: 650 1.2rem/1.3 "Instrument Sans", system-ui, sans-serif;
   letter-spacing: -.012em;
@@ -475,6 +489,9 @@ footer .wrap { padding-block: 1.75rem }
 }
 @media (max-width: 46rem) {
   .first-run h3 { margin-top: 2rem }
+  #checkpoints .columns { row-gap: 1.85rem }
+  .checkpoint-note { padding-top: 1.3rem; row-gap: .2rem }
+  .checkpoint-note > div { padding-left: 0 }
   .first-run-checks div { grid-template-columns: minmax(0, 1fr) }
   .goal .copy-tools:has(button:not([hidden])) { padding-left: calc(1rem + .2rem) }
   .copyable pre { padding-inline: .75rem }
