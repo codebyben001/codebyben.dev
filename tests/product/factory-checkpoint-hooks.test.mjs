@@ -251,3 +251,24 @@ test("the command-free variant uses only agent hooks", () => {
     assert.doesNotMatch(prompt, /needs at least one observed/);
   }
 });
+
+test("macOS hook evidence distinguishes tested host modes from unverified behavior", () => {
+  const guide = fs.readFileSync(join(repo, "examples/factory-checkpoint-hooks/README.md"), "utf8");
+  assert.doesNotMatch(guide, /They have not been run on macOS/);
+  const mac = guide.match(
+    /On 31 December 2026, the 22-case command and setup suite[\s\S]*?Sources, read 31 December 2026:/,
+  )?.[0];
+  assert.ok(mac);
+  assert.match(mac, /macOS 27\.3\.1 \(arm64\) using `\/bin\/sh`/);
+  assert.match(
+    mac,
+    /Codex CLI 0\.180\.0 in `--no-daemon` mode presented the interactive folder trust and hook review screens/,
+  );
+  assert.match(mac, /fresh `codex exec --no-daemon` used that saved trust/);
+  assert.match(mac, /blocked before any scripted request/);
+  assert.match(mac, /Stop` blocked once and then completed after the second scripted request/);
+  assert.match(mac, /Claude Code 2\.1\.357 in `claude -p` mode/);
+  assert.match(mac, /interactive startup did not reach the trust screen/);
+  assert.match(mac, /native tool dispatch was not exercised on macOS/);
+  assert.match(mac, /fixed scripted responses, not live inference; T3 Code was not run/);
+});

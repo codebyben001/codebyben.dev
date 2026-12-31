@@ -150,12 +150,16 @@ Anthropic marks agent hooks experimental. Each prompt, handoff and stop costs ex
 - Neither host holds a stop indefinitely. Interrupts, API errors and crashes skip `Stop`.
 - Handoff covers the built-in subagent tools named in each `matcher`. Delegation through MCP tools or an embedding app, shell commands, copied text and other hosts are outside it.
 - The hooks guard against mistakes. They offer no protection against deliberate tampering and grant no release authority.
-- The commands use standard POSIX tools and were run under `sh`, `bash` and `zsh` on Linux. They have not been run on macOS.
+- The commands use standard POSIX tools. They were run under `sh`, `bash` and `zsh` on Linux and under `/bin/sh` on macOS.
 
 ## How this was checked
 
 `tests/product/factory-checkpoint-hooks.test.mjs` runs both command configurations and the setup command.
 
 On 31 December 2026, Claude Code 2.1.358 and Codex CLI 0.180.0 ran these configurations on Linux against a local scripted model endpoint. Trust was granted through each host's interactive screens, with no flag that bypasses it. The same saved trust then took effect in `codex exec` and `codex app-server`. The agent hooks loaded, could read an ignored checkpoint and applied scripted verdicts. Outside Claude Code, a model applied the agent-hook rules to four synthetic cases and gave the expected verdict each time. No live model ran these hooks inside either host, and T3 Code itself was not run.
+
+On 31 December 2026, the 22-case command and setup suite also passed on macOS 27.3.1 (arm64) using `/bin/sh`. In separate temporary homes with no real credentials and a scripted loopback endpoint, Codex CLI 0.180.0 in `--no-daemon` mode presented the interactive folder trust and hook review screens. All three hooks became active, and a fresh `codex exec --no-daemon` used that saved trust. The check prompt and an invalid checkpoint blocked before any scripted request; a valid checkpoint and an appended correction made one request each. With no checkpoint, `Stop` blocked once and then completed after the second scripted request.
+
+Claude Code 2.1.357 in `claude -p` mode showed the same request counts and refused the check prompt and an invalid checkpoint. Its interactive startup did not reach the trust screen because a first-party connectivity check failed in the offline test. The command suite covered `PreToolUse`, but native tool dispatch was not exercised on macOS. These were fixed scripted responses, not live inference; T3 Code was not run in this macOS test.
 
 Sources, read 31 December 2026: [Claude Code hooks](https://code.claude.com/docs/en/hooks), [Claude Code workspace trust](https://code.claude.com/docs/en/permissions#project-allow-rules-and-workspace-trust), [Codex hooks](https://learn.chatgpt.com/docs/hooks), [T3 Code Codex setup](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-codex.md).
