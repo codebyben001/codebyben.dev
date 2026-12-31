@@ -10,9 +10,18 @@ test("onboarding distinguishes project opt-in from explicit selection, not autom
   const page = plain(read("catalog/public/factory-kit.html"));
   for (const doc of [readme, page]) {
     assert.match(doc, /Installation alone does not guarantee activation\./);
-    assert.match(doc, /If your project already has (?:this|the Factory) instruction, send the goal alone\./);
-    assert.match(doc, /Otherwise, select the installed Factory skill (?:using your host’s skill selector|for this request), then send the goal\./);
-    assert.match(doc, /Check the host’s skill or tool event when available; the agent’s own claim alone is not proof/);
+    assert.match(
+      doc,
+      /If your project already has (?:this|the Factory) instruction, send the goal alone\./,
+    );
+    assert.match(
+      doc,
+      /Otherwise, select the installed Factory skill (?:using your host’s skill selector|for this request), then send the goal\./,
+    );
+    assert.match(
+      doc,
+      /Check the host’s skill or tool event when available; the agent’s own claim alone is not proof/,
+    );
   }
   assert.match(page, /<summary>Select Factory for this request<\/summary>/);
   assert.match(page, /In T3 Code, skill access depends on the connected agent/);
@@ -23,6 +32,9 @@ test("checkpoint change continuation re-enters the Factory workflow, never impli
   const step = checkpoint.match(/^6\. \*\*Reconcile\.\*\*.*$/m)?.[0];
   assert.ok(step);
   assert.match(step, /For a requested worker reconnection alone use `codebyben-threads`/);
-  assert.match(step, /load `codebyben-factory` from the selected installation and re-enter its change loop once at that action with the reconciled state/);
+  assert.match(
+    step,
+    /load `codebyben-factory` from the selected installation and re-enter its change loop once at that action with the reconciled state/,
+  );
   assert.match(step, /This is not a worker or prior-session resume\./);
 });
