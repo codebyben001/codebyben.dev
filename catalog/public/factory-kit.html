@@ -279,15 +279,15 @@
               </div>
               <div role="status"></div>
             </details>
-            <p>Select all three skills, your agent host and project scope. Confirm the install paths, then reopen your project. <a href="#example">Try the example.</a></p>
+            <p>Select all three skills, your agent host and project scope. Confirm the install paths, then reopen your project. Installation alone does not guarantee activation. <a href="#example">Try it.</a></p>
             <details>
               <summary>Use Factory by default</summary>
-              <p id="factory-activation">Installation alone does not guarantee activation. If you want this default, add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
+              <p id="factory-activation">Add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
               <pre id="factory-default"><code>For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.</code></pre>
             </details>
             <details>
               <summary>Select Factory for this request</summary>
-              <p id="factory-select">If you haven’t added the project instruction, select the installed Factory skill using your host’s skill selector:</p>
+              <p id="factory-select">Choose your host’s skill selector:</p>
               <dl>
                 <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
                 <div><dt>Claude Code</dt><dd><code>/codebyben-factory</code></dd></div>
@@ -305,7 +305,7 @@
           <p class="label">Try it</p>
           <h2>Start with a goal.</h2>
           <p>A local team app. Owners can add members manually.</p>
-          <p>Open a copy of the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter">Team Desk starter</a> as a fresh project before installing Factory. The example includes synthetic data and dated source summaries. <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding#try-it">Follow the guide to include the source index.</a></p>
+          <p>Copy the <a href="https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter">Team Desk starter</a> into a fresh project before installing Factory. It uses synthetic data and dated offline source summaries. To match the trial, copy its <a href="https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/round2/evaluation-research-index.md">source index</a> to <code>research/INDEX.md</code>.</p>
         </div>
         <div class="first-run">
           <p>If your project already has <a href="#factory-activation">the Factory instruction</a>, send the goal alone. Otherwise, <a href="#factory-select">select the installed Factory skill</a> for this request, then send the goal. Check the host’s skill or tool event when available; the agent’s own claim alone is not proof.</p>

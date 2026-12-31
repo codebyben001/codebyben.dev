@@ -27,6 +27,32 @@ test("onboarding distinguishes project opt-in from explicit selection, not autom
   assert.match(page, /In T3 Code, skill access depends on the connected agent/);
 });
 
+test("the first-run page gives both starter inputs directly and names the exact source-index destination", () => {
+  const page = read("catalog/public/factory-kit.html");
+  const example = page.match(/<section id="example"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(example);
+  assert.match(
+    example,
+    /href="https:\/\/github\.com\/codebyben001\/codebyben\.dev\/tree\/main\/examples\/factory-onboarding\/round2\/synthetic-starter"/,
+  );
+  assert.match(
+    example,
+    /href="https:\/\/github\.com\/codebyben001\/codebyben\.dev\/blob\/main\/examples\/factory-onboarding\/round2\/evaluation-research-index\.md"/,
+  );
+  assert.match(example, /<code>research\/INDEX\.md<\/code>/);
+  assert.match(example, /before installing Factory/);
+  assert.match(example, /dated offline/);
+  assert.doesNotMatch(example, /#try-it/);
+  assert.match(example, /<blockquote>Make team onboarding self-serve\.<\/blockquote>/);
+  const starterGuide = read("examples/factory-onboarding/README.md");
+  assert.match(starterGuide, /evaluation-research-index\.md\)[^\n]+`research\/INDEX\.md`/);
+  const install = page.match(/<section id="install"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(install);
+  const activationBeforeOptions = install.split("<summary>Use Factory by default</summary>")[0];
+  assert.match(activationBeforeOptions, /Installation alone does not guarantee activation\./);
+  assert.doesNotMatch(install, /If you haven’t added the project instruction/);
+});
+
 test("checkpoint change continuation re-enters the Factory workflow, never implicitly reconnects a worker", () => {
   const checkpoint = read("product/factory/skills/codebyben-checkpoint/SKILL.md");
   const step = checkpoint.match(/^6\. \*\*Reconcile\.\*\*.*$/m)?.[0];
