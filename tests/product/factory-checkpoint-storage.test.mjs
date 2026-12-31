@@ -199,7 +199,7 @@ test("both guides document the same working setup and the manual step", (t) => {
   // The opt-in package proposes the next immutable scope; the public guide still
   // advertises its reviewed preview.24. Both must document the same setup.
   const documented = [
-    ["product/factory/README.md", "25"],
+    ["product/factory/README.md", "26"],
     ["product/FACTORY.md", "24"],
   ].map(([file, preview]) => {
     const text = read(file);

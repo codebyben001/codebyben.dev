@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.25";
+const version = "0.1.0-preview.26";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -37,18 +37,18 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "bc83eff6411a01c3ce6b6510bd1fb83d73093c49f521b0caffdc91bc9732d93f",
+    "5567aedfb186a84d300402c09cfc1f9f5f54ae13cde9cf58c6b1f824531adeaa",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "8b5eee55fff696af8f3545deb039362c920a8435db1e851e330644cdd73c5bfd",
+    "6b607e281a1c872f42de7f0dadf4bbdc9a0800bdedd7118d2c550409afd00af5",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:838f30d17c6482fa4e68d413298be56e0cf7a3051f3c383e31a7e688659f61cd",
-      "sha256:ee5bda33ed98985bba53d4d4d9692f83f6dad6a3c3e77b89e5b5c9c817ffd70c",
-      "sha256:48cd9aff3bf1e9ae2cd2a31745c95ed02bf215f0ec9ad75e744d05b068740ea5",
+      "sha256:6f28d71c423cad2f46bf3fa82d30038c0bf9f2e4caebfd148b35b759bca56e8f",
+      "sha256:7b5057973a5d10f7934e76b1bfe4c50332dc8761df2bfd169b161a9b895853a6",
+      "sha256:4a5899ee6f0dc43b5f65e60e92c857ba63b5ae7a116b533bc56040647d7ff6fb",
     ],
   );
   assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
@@ -348,6 +348,30 @@ test("preview.24 immutable descriptor and archives remain unchanged", () => {
   }
 });
 
+test("preview.25 immutable descriptor and archives remain unchanged", () => {
+  const historical = "versions/0.1.0-preview.25";
+  assert.equal(
+    sha(read("codebyben-factory-0.1.0-preview.25.zip")),
+    "bc83eff6411a01c3ce6b6510bd1fb83d73093c49f521b0caffdc91bc9732d93f",
+  );
+  const descriptor = read(`${historical}/${indexPath}`);
+  assert.equal(sha(descriptor), "8b5eee55fff696af8f3545deb039362c920a8435db1e851e330644cdd73c5bfd");
+  const entries = JSON.parse(descriptor).skills;
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map(({ digest }) => digest),
+    [
+      "sha256:838f30d17c6482fa4e68d413298be56e0cf7a3051f3c383e31a7e688659f61cd",
+      "sha256:ee5bda33ed98985bba53d4d4d9692f83f6dad6a3c3e77b89e5b5c9c817ffd70c",
+      "sha256:48cd9aff3bf1e9ae2cd2a31745c95ed02bf215f0ec9ad75e744d05b068740ea5",
+    ],
+  );
+  for (const entry of entries) {
+    assert.equal(entry.url, `/${historical}/artifacts/${entry.name}.zip`);
+    assert.equal("sha256:" + sha(read(entry.url.slice(1))), entry.digest);
+  }
+});
+
 test("catalog rebuild verifies stable and all immutable transports without any repair", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-catalog-verifier-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
@@ -356,7 +380,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
       (file) =>
         file.startsWith("versions/") ||
         file.startsWith(".well-known/agent-skills/") ||
-        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24|25)\.zip$/.test(file),
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24|25|26)\.zip$/.test(file),
     )
     .concat([
       ".well-known/skills/index.json",
@@ -383,12 +407,14 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     "codebyben-factory-0.1.0-preview.21.zip",
     "codebyben-factory-0.1.0-preview.23.zip",
     "codebyben-factory-0.1.0-preview.24.zip",
+    "codebyben-factory-0.1.0-preview.25.zip",
     indexPath,
     ".well-known/skills/codebyben-checkpoint/references/storage.md",
     "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.21/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.23/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.24/artifacts/codebyben-checkpoint.zip",
+    "versions/0.1.0-preview.25/artifacts/codebyben-checkpoint.zip",
     `${scope}/artifacts/codebyben-checkpoint.zip`,
   ]) {
     const location = join(out, file);

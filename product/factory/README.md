@@ -10,7 +10,7 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.25 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.25`. Existing versioned preview.20, preview.21, preview.23 and preview.24 projects can keep their exact source.
+The short command installs preview.19. To install this preview.26 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.26`. Existing versioned preview.20, preview.21, preview.23, preview.24 and preview.25 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 

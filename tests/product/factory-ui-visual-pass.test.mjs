@@ -42,6 +42,19 @@ test("Factory routes changed UI through a required baseline and final visual pas
   assert.match(visual, /affected flow.*design system.*information and behavior to preserve/);
 });
 
+test("plan-only handoff carries applicable visual proof and the human release gate before stopping", () => {
+  const plan = step(main, 3);
+  assert.match(plan, /Plan-only ends here after listing required proof still pending/);
+  assert.match(
+    plan,
+    /For a UI plan, carry applicable Visual pass rows into acceptance \(actual before-and-after screenshots to capture and inspect\)/,
+  );
+  assert.match(
+    plan,
+    /If required proof is missing, mark it unverified and use Release HOLD; a human decides release/,
+  );
+});
+
 test("visual proof requires actual rendered pixels, proportionate states and preservation", () => {
   const visual = visualSection();
   assert.match(visual, /real .*entry point.*authorized safe data/);
