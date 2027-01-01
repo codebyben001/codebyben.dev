@@ -185,7 +185,7 @@ test("optional project activation covers vague changes without claiming universa
   );
   assert.match(
     page,
-    /If you want this default, add this line once to your existing project instructions/,
+    /<summary>Use Factory by default<\/summary>\s*<p id="factory-activation">Add this line once to your existing project instructions/,
   );
   for (const body of [guide, page]) {
     assert.ok(body.includes(preference));

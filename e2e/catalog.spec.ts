@@ -295,6 +295,9 @@ test.describe("catalog layout", () => {
           "href",
           "/.well-known/skills/index.json",
         );
+        await expect(
+          install.getByText("Installation alone does not guarantee activation.", { exact: false }),
+        ).toBeVisible();
         const defaults = install.getByText("Use Factory by default", { exact: true });
         await defaults.focus();
         await page.keyboard.press("Enter");
@@ -304,7 +307,7 @@ test.describe("catalog layout", () => {
         );
         await documentFits(page);
         await commandsStayIntact(page);
-        await install.getByRole("link", { name: "Try the example." }).click();
+        await install.getByRole("link", { name: "Try it.", exact: true }).click();
         await expect(page).toHaveURL(/#example$/);
         await expect(page.locator("#example blockquote")).toHaveText(
           "Make team onboarding self-serve.",
@@ -315,6 +318,15 @@ test.describe("catalog layout", () => {
           "href",
           "https://github.com/codebyben001/codebyben.dev/tree/main/examples/factory-onboarding/round2/synthetic-starter",
         );
+        await expect(
+          page.locator("#example").getByRole("link", { name: "source index", exact: true }),
+        ).toHaveAttribute(
+          "href",
+          "https://github.com/codebyben001/codebyben.dev/blob/main/examples/factory-onboarding/round2/evaluation-research-index.md",
+        );
+        await expect(
+          page.locator("#example").getByText("research/INDEX.md", { exact: true }),
+        ).toBeVisible();
         await expect(page.locator("#evidence .label")).toHaveText(
           "Earlier guided trials · 25 Dec 2026",
         );
