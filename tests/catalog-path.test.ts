@@ -200,10 +200,17 @@ describe("catalog release path", () => {
     expect(pluginPage).toContain("codex plugin add codebyben-skills@codebyben");
     expect(pluginPage).toContain('href="/codebyben.zip"');
     expect(readFileSync("catalog/public/codebyben.zip").subarray(0, 2).toString()).toBe("PK");
-    expect(pluginPage).toContain("2.0.0");
+    expect(pluginPage).toContain("With Node.js 22.20+, install Review 2.0.0 in your project:");
+    const stableInstall =
+      "npx skills add https://codebyben.dev/review/versions/2.0.0 --skill codebyben";
+    const previewInstall =
+      "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben";
+    expect(pluginPage).toContain(stableInstall);
     expect(pluginPage).toContain(
-      "With Node.js 22.20+, opt into Review 2.1.0-preview.3 in your project:",
+      "Use the full Review URL. The bare domain installs Factory instead.",
     );
+    expect(pluginPage).toContain("Or opt into Review 2.1.0-preview.3 in your project:");
+    expect(pluginPage.indexOf(stableInstall)).toBeLessThan(pluginPage.indexOf(previewInstall));
     expect(pluginPage).toContain(
       "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
     );

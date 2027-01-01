@@ -1097,8 +1097,12 @@ test.describe("catalog layout", () => {
         await expect(
           page.locator("#other").getByRole("link", { name: "Download portable 2.0.0" }),
         ).toHaveAttribute("href", "/codebyben.zip");
-        await expect(page.locator("#other > pre > code")).toHaveText(
+        await expect(page.locator("#other > pre > code")).toHaveText([
+          "npx skills add https://codebyben.dev/review/versions/2.0.0 --skill codebyben",
           "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
+        ]);
+        await expect(page.locator("#other")).toContainText(
+          "Use the full Review URL. The bare domain installs Factory instead.",
         );
         await expect(page.locator("#other")).toContainText(
           "Each Inspect event must cite evidence. Verify passes require linked evidence; Compare labels must match paired verdicts, and regressions must block. Older records may need correction.",
@@ -1821,8 +1825,12 @@ test.describe("factory landing", () => {
     await expect(page.locator("#other")).toContainText(
       "folder using your host’s local skill instructions.",
     );
-    await expect(page.locator("#other > pre > code")).toHaveText(
+    await expect(page.locator("#other > pre > code")).toHaveText([
+      "npx skills add https://codebyben.dev/review/versions/2.0.0 --skill codebyben",
       "npx skills add https://codebyben.dev/review/versions/2.1.0-preview.3 --skill codebyben",
+    ]);
+    await expect(page.locator("#other")).toContainText(
+      "Use the full Review URL. The bare domain installs Factory instead.",
     );
     for (const file of [
       "/codebyben.zip",
