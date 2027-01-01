@@ -811,6 +811,10 @@ label[for="directory-search"] {
   background: var(--panel);
   font: inherit;
 }
+#directory-search-status:not(:empty) {
+  display: block;
+  margin-top: 10px;
+}
 /* Keep the newline for copying, and give each command its own row so a
    wrapped repository or package name stays with the command it belongs to. */
 .host .install-commands {

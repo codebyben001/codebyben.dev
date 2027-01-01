@@ -571,7 +571,7 @@ function linkList(items) {
   return `<ul class="lessons">${items
     .map(
       (item) =>
-        `<li><a href="${item.href}">${esc(item.label)}</a>${item.note ? ` — ${esc(item.note)}` : ""}</li>`,
+        `<li data-directory-item><a href="${item.href}">${esc(item.label)}</a>${item.note ? ` — ${esc(item.note)}` : ""}</li>`,
     )
     .join("")}</ul>`;
 }
@@ -621,7 +621,7 @@ function directoryPage() {
     (item) =>
       `<li data-directory-item><a href="${item.path}">${esc(item.name)}/SKILL.md</a> — ${esc(item.job)}. ${item.name === "factory" ? 'Current kit: <a href="https://factory.codebyben.dev/">Factory for implementing changes</a>. ' : ""}<a href="${item.github}">Pinned source</a></li>`,
   ).join("");
-  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"></p></header><section class="story" id="jobs"><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples"><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></section><section class="story" id="aliases"><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories"><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts"><h2>Example hosts</h2>${linkList(EXAMPLE_HOSTS)}<h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</section>`;
+  return `<header class="hero-block"><p class="kicker">Directory</p><h1>Find a job, example or repository.</h1><p>For reviewing, <a href="/plugin">install the CodeByBen review skill</a>. For implementing, <a href="https://factory.codebyben.dev/">open Factory</a>.</p><p>Start with the <a href="/guide">guide</a> or browse <a href="/skills">all six jobs</a>.</p><p id="directory-search-controls" hidden><label for="directory-search">Search the directory</label> <input id="directory-search" type="search" name="q" autocomplete="off"><span id="directory-search-status" role="status"></span></p></header><section class="story" id="jobs" data-directory-group><h2>Jobs</h2><p>One current skill: <a href="${activeSkillHref()}">codebyben/SKILL.md</a>. Start, setup and next map to entry and permissions: ${esc(entry)}.</p>${jobs}</section><section class="story" id="examples" data-directory-group><h2 id="limits">Examples and limits</h2><p>Open a walkthrough to follow a decision, a board to see the evidence or a routing note to find the matching job. The example migration stays blocked because its checkpoint is stale.</p>${samples}<div data-directory-group><h3>Catalog pages</h3><ul class="lessons">${pages}<li data-directory-item><a href="https://factory.codebyben.dev/">Factory skills</a></li></ul></div></section><section class="story" id="aliases" data-directory-group><h2>Historical aliases</h2><p>These 18 raw paths stay reachable as legacy migration pointers. They are outside active discovery.</p><ul class="lessons">${aliases}</ul></section><section class="story" id="repositories" data-directory-group><h2>Source repositories</h2><p>Historical GitHub skill sources use commit ${esc(V1_SKILL_PIN)}. Other repository files stay on main.</p>${repos}</section><section class="story" id="hosts" data-directory-group><h2>Example hosts</h2><div data-directory-group>${linkList(EXAMPLE_HOSTS)}</div><div data-directory-group><h3>Protocol endpoints</h3><p>GET returns 405. Use POST for these endpoints.</p>${linkList(PROTOCOL_ENDPOINTS)}</div></section>`;
 }
 
 function toolHref(tool) {
@@ -1120,13 +1120,30 @@ write(
 write(
   "docs-search.js",
   `const input = document.getElementById("directory-search");
+const controls = document.getElementById("directory-search-controls");
+const status = document.getElementById("directory-search-status");
 const items = [...document.querySelectorAll("[data-directory-item]")];
-input?.addEventListener("input", () => {
-  const query = input.value.trim().toLowerCase();
-  for (const item of items) {
-    item.hidden = query !== "" && !item.textContent.toLowerCase().includes(query);
-  }
-});
+const groups = [...document.querySelectorAll("[data-directory-group]")];
+if (input && controls && status) {
+  const filter = () => {
+    const query = input.value.trim().toLowerCase();
+    let matches = 0;
+    for (const item of items) {
+      item.hidden = query !== "" && !item.textContent.toLowerCase().includes(query);
+      if (!item.hidden) matches++;
+    }
+    for (const group of groups) {
+      group.hidden = query !== "" && !group.querySelector("[data-directory-item]:not([hidden])");
+    }
+    if (!query) status.textContent = "";
+    else if (!matches) status.textContent = "No matching entries. Try a tool or job name.";
+    else status.textContent = matches + (matches === 1 ? " matching entry." : " matching entries.");
+  };
+  input.addEventListener("input", filter);
+  window.addEventListener("pageshow", filter);
+  filter();
+  controls.hidden = false;
+}
 `,
 );
 

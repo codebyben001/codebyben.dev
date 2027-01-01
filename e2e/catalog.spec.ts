@@ -907,6 +907,75 @@ test.describe("catalog layout", () => {
     }
   });
 
+  test("Directory search filters hosts and reports empty results on desktop and phones", async ({
+    page,
+  }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/docs");
+      const field = page.getByRole("searchbox", { name: "Search the directory" });
+      const status = page.getByRole("status");
+      await expect(field).toBeVisible();
+      await field.fill("  EVALBENCH  ");
+      await expect(page.locator("#tool-evalbench")).toBeVisible();
+      await expect(page.getByRole("link", { name: "EvalBench demo" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "CtxPack demo", exact: true })).toBeHidden();
+      await expect(page.locator("#tool-foundry")).toBeHidden();
+      await expect(status).toHaveText(/\d+ matching entries?\./);
+      await field.fill("CtxPack pack endpoint");
+      await expect(page.getByRole("link", { name: "CtxPack pack endpoint" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Redline demo", exact: true })).toBeHidden();
+      await expect(status).toHaveText("1 matching entry.");
+      await field.fill("no-directory-matches-please");
+      await expect(status).toHaveText("No matching entries. Try a tool or job name.");
+      const fieldBox = (await field.boundingBox())!;
+      expect((await status.boundingBox())!.y - fieldBox.y - fieldBox.height).toBeGreaterThanOrEqual(
+        8,
+      );
+      await expect(page.locator("[data-directory-group]:visible")).toHaveCount(0);
+      await expect(page.locator("[data-directory-item]:visible")).toHaveCount(0);
+      await expect(field).toBeFocused();
+      await field.clear();
+      await expect(status).toBeEmpty();
+      await expect(page.locator("#tool-foundry")).toBeVisible();
+      await expect(page.getByRole("link", { name: "CtxPack demo", exact: true })).toBeVisible();
+      await documentFits(page);
+    }
+  });
+
+  test("Directory stays browsable until search enhancement loads and without JavaScript", async ({
+    browser,
+    page,
+  }) => {
+    let releaseScript: () => void = () => {};
+    const scriptGate = new Promise<void>((resolve) => {
+      releaseScript = resolve;
+    });
+    await page.route("**/docs-search.js", async (route) => {
+      await scriptGate;
+      await route.continue();
+    });
+    try {
+      await page.goto("/docs", { waitUntil: "commit" });
+      await expect(page.locator("#directory-search-controls")).toBeAttached();
+      await expect(page.locator("#directory-search-controls")).toBeHidden();
+      await expect(page.locator("#tool-foundry")).toBeVisible();
+    } finally {
+      releaseScript();
+    }
+    await expect(page.getByRole("searchbox", { name: "Search the directory" })).toBeVisible();
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const basic = await context.newPage();
+      await basic.goto("/docs");
+      await expect(basic.locator("#directory-search-controls")).toBeHidden();
+      await expect(basic.locator("#tool-foundry")).toBeVisible();
+      await expect(basic.getByRole("link", { name: "CtxPack demo", exact: true })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("expanded Hitch stays at 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/hitch");
