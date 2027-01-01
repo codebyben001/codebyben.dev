@@ -15,8 +15,8 @@ from zipfile import ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-preview.27"
-CURRENT_ARCHIVE_DIGEST = "c2eca9d6471c98d2a7846d8a4a9390cfc59d5e5a5a8a587b4029c6be439c295b"
+VERSION = "0.1.0-preview.28"
+CURRENT_ARCHIVE_DIGEST = "78e7b253a17ceb0c3e5c2a66d466d296207b33a567fcb43a3b97d0b6d721a9da"
 STABLE_VERSION = "0.1.0-preview.19"
 HISTORIC_ARCHIVES = {
     STABLE_VERSION: "0bfd507bc3538b6d268d5f4606db167c76299655f1b1300fb51dc3085668843b",
@@ -26,6 +26,7 @@ HISTORIC_ARCHIVES = {
     "0.1.0-preview.24": "f9b978fc84ec725954db6cb8e702e53a4dbcf07e0dcdde7b3294034e2066443a",
     "0.1.0-preview.25": "bc83eff6411a01c3ce6b6510bd1fb83d73093c49f521b0caffdc91bc9732d93f",
     "0.1.0-preview.26": "5567aedfb186a84d300402c09cfc1f9f5f54ae13cde9cf58c6b1f824531adeaa",
+    "0.1.0-preview.27": "c2eca9d6471c98d2a7846d8a4a9390cfc59d5e5a5a8a587b4029c6be439c295b",
 }
 ARCHIVE = f"codebyben-factory-{VERSION}.zip"
 SKILLS = {

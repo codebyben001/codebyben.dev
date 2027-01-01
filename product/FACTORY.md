@@ -73,6 +73,16 @@ The [nine-file manifest](../examples/factory-onboarding/source-preview24-manifes
 
 These checks narrow the gap and leave part of it open. A process running as the same user can still move the folder between a check and a write. Setup, group creation and the read gate still check paths at a single moment. preview.21 keeps its stronger requirement for bound file access. `tests/product/factory-checkpoint-storage.test.mjs` now runs the preview.24 commands, including an occupied generation path and a folder swapped for a symlink, in synthetic temporary directories. It does not establish that a model follows preview.24.
 
+### Optional preview.28
+
+This scoped preview makes collaboration route selection and evidence explicit without changing the default or the advertised preview.24 installation.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.28
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview28-manifest.sha256) identifies this release. The agent checks authorized route selectors and effective project scope, distinguishes agent-selected cross-harness dispatch from same-harness delegation, host auto-routing and operator handoffs, and keeps unverified required collaboration predicates on HOLD. A verified review on a different effective harness can satisfy that requirement without demonstrating agent-selected dispatch. Source and transport checks verify the instructions and immutable files, not actual skill activation, live collaboration, sandbox enforcement or model performance. Earlier immutable releases stay unchanged.
+
 ### Checkpoint setup in a fresh repository
 
 Checkpoints live at `.codebyben/factory/<group>/g<number>.json` in the project root, one new file per save. To prepare private, ignored storage in a fresh Git repository on macOS or Linux, run this once from the repository root:
