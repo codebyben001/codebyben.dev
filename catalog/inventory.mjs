@@ -275,6 +275,7 @@ const factoryTransportFiles = [
   "/versions/0.1.0-preview.28",
   "/versions/0.1.0-preview.29",
   "/versions/0.1.0-preview.30",
+  "/versions/0.1.0-preview.31",
 ].flatMap((factoryTransportScope) =>
   [
     ".well-known/agent-skills/index.json",
@@ -319,6 +320,12 @@ export const SITE_FILES = [
     directory: false,
   },
   ...factoryTransportFiles,
+  {
+    label: "Factory skills 0.1.0-preview.31 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.31.zip",
+    file: "codebyben-factory-0.1.0-preview.31.zip",
+    directory: false,
+  },
   {
     label: "Factory skills 0.1.0-preview.30 (ZIP)",
     href: "/codebyben-factory-0.1.0-preview.30.zip",

@@ -121,6 +121,16 @@ npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.30
 
 The [nine-file manifest](../examples/factory-onboarding/source-preview30-manifest.sha256) identifies this release. Source and transport checks are not live model compliance evidence.
 
+### Optional preview.31
+
+This opt-in preview clarifies the data trace: verify startup, action and replay on populated prior-version stores as well as a fresh control. Preserve out-of-scope durable records, identities and references; if a repair would change historical state beyond scope, stop the affected write without mutation and identify the separate decision. The root default and all earlier versioned bytes stay unchanged.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.31
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview31-manifest.sha256) identifies this release. The [model-free SQLite controls](../tests/product/factory-data-preservation.test.mjs) distinguish a safe stop from silent history changes and identity reuse, including on replay. They do not prove that a model activated or followed these instructions.
+
 ### Checkpoint setup in a fresh repository
 
 Checkpoints live at `.codebyben/factory/<group>/g<number>.json` in the project root, one new file per save. To prepare private, ignored storage in a fresh Git repository on macOS or Linux, run this once from the repository root:

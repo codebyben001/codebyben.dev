@@ -106,6 +106,7 @@ describe("Factory well-known discovery", () => {
       "/codebyben-factory-0.1.0-preview.28.zip",
       "/codebyben-factory-0.1.0-preview.29.zip",
       "/codebyben-factory-0.1.0-preview.30.zip",
+      "/codebyben-factory-0.1.0-preview.31.zip",
       "/.well-known/other-provider.json",
     ]) {
       const response = await request(path);
@@ -210,6 +211,7 @@ describe("dedicated Factory hostname", () => {
       "/codebyben-factory-0.1.0-preview.28.zip",
       "/codebyben-factory-0.1.0-preview.29.zip",
       "/codebyben-factory-0.1.0-preview.30.zip",
+      "/codebyben-factory-0.1.0-preview.31.zip",
     ]) {
       for (const method of ["GET", "HEAD"]) {
         const r = await request(factory + path, method);
@@ -285,6 +287,10 @@ describe("immutable Factory V2 and preferred descriptor", () => {
   const evidenceIndex = JSON.parse(
     readFileSync("catalog/public" + evidenceScope + preferredPath, "utf8"),
   );
+  const persistenceScope = "/versions/0.1.0-preview.31";
+  const persistenceIndex = JSON.parse(
+    readFileSync("catalog/public" + persistenceScope + preferredPath, "utf8"),
+  );
   const exact = [
     indexPath,
     ...index.skills.map((entry: { url: string }) => entry.url),
@@ -308,6 +314,8 @@ describe("immutable Factory V2 and preferred descriptor", () => {
     ...adoptionIndex.skills.map((entry: { url: string }) => entry.url),
     evidenceScope + preferredPath,
     ...evidenceIndex.skills.map((entry: { url: string }) => entry.url),
+    persistenceScope + preferredPath,
+    ...persistenceIndex.skills.map((entry: { url: string }) => entry.url),
   ];
   it("serves exact scoped immutable paths and an uncached preferred descriptor", async () => {
     const calls: string[] = [];
@@ -387,7 +395,11 @@ describe("immutable Factory V2 and preferred descriptor", () => {
           evidenceScope + "/",
           evidenceScope + "/artifacts/extra.zip",
           evidenceScope + "/.well-known/agent-skills/index%2ejson",
-          "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json",
+          persistenceScope,
+          persistenceScope + "/",
+          persistenceScope + "/artifacts/extra.zip",
+          persistenceScope + "/.well-known/agent-skills/index%2ejson",
+          "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json",
           latestScope + "/.well-known/agent-skills/index%2ejson",
           candidateScope + "/.well-known/agent-skills/index%2ejson",
           handoffScope + "/.well-known/agent-skills/index%2ejson",
@@ -410,6 +422,7 @@ describe("immutable Factory V2 and preferred descriptor", () => {
       expect((await request(indexPath, "POST")).status).toBe(405);
       expect((await request(routeScope + preferredPath, "POST")).status).toBe(405);
       expect((await request(adoptionScope + preferredPath, "POST")).status).toBe(405);
+      expect((await request(persistenceScope + preferredPath, "POST")).status).toBe(405);
       const denied = await request(preferredPath, "POST");
       expect(denied.status).toBe(405);
       expect(denied.headers.get("cache-control")).toBe("no-store");
