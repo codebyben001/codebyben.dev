@@ -273,6 +273,8 @@ const factoryTransportFiles = [
   "/versions/0.1.0-preview.26",
   "/versions/0.1.0-preview.27",
   "/versions/0.1.0-preview.28",
+  "/versions/0.1.0-preview.29",
+  "/versions/0.1.0-preview.30",
 ].flatMap((factoryTransportScope) =>
   [
     ".well-known/agent-skills/index.json",
@@ -293,6 +295,7 @@ const reviewTransportFiles = [
   "/review/versions/2.1.0-preview.1",
   "/review/versions/2.1.0-preview.2",
   "/review/versions/2.1.0-preview.3",
+  "/review/versions/2.1.0-preview.4",
 ].flatMap((scope) =>
   [
     ".well-known/agent-skills/index.json",
@@ -316,6 +319,18 @@ export const SITE_FILES = [
     directory: false,
   },
   ...factoryTransportFiles,
+  {
+    label: "Factory skills 0.1.0-preview.30 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.30.zip",
+    file: "codebyben-factory-0.1.0-preview.30.zip",
+    directory: false,
+  },
+  {
+    label: "Factory skills 0.1.0-preview.29 (ZIP)",
+    href: "/codebyben-factory-0.1.0-preview.29.zip",
+    file: "codebyben-factory-0.1.0-preview.29.zip",
+    directory: false,
+  },
   {
     label: "Factory skills 0.1.0-preview.28 (ZIP)",
     href: "/codebyben-factory-0.1.0-preview.28.zip",

@@ -23,4 +23,6 @@ For an inline answer without that skill, use the relevant rows below. Keep obser
 
 An observed stop, required failure or stale required checkpoint is `BLOCK`. Missing, stale or reported-only proof is `INCOMPLETE`. Otherwise describe the observed result. Reserve `READY_FOR_REVIEW` for the installed Verify job with complete current evidence. If a requested formal record or visual is unavailable, state that gap and give the inline evidence.
 
+An outer exit zero, worker complete or aggregate recorded score does not prove an attempt completed. For each required attempt, inspect completion, truncation, timeout or unresolved error and compare expected and observed case identities on the current snapshot. Attribute recorded scores to the cases actually observed; incomplete attempts are not comparable as complete results. Mark affected required proof unverified and use Release HOLD for that gap; name the recheck needed. An unrelated optional error does not block independently completed proof.
+
 The published migration example is invented and scripted. Its stale checkpoint keeps the decision `BLOCK` even if the checker passes. No live model was scored on that sample.

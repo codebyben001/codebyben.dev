@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "codebyben",
+      "description": "Use when reviewing a change visually, planning a spec, verifying readiness, comparing results, inspecting agent actions, or resuming blocked work. Start from the active workspace or a supplied artifact.",
+      "type": "archive",
+      "url": "/review/versions/2.1.0-preview.4/artifacts/codebyben.zip",
+      "digest": "sha256:c757bfd3f7353aae1f55e80b459e1a9e9db8afd31611d4d3d668c3d610234517"
+    }
+  ]
+}

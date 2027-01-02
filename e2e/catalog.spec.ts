@@ -303,7 +303,7 @@ test.describe("catalog layout", () => {
         await page.keyboard.press("Enter");
         await expect(page.locator("#factory-default")).toBeVisible();
         await expect(page.locator("#factory-default")).toHaveText(
-          "For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.",
+          "For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.",
         );
         await documentFits(page);
         await commandsStayIntact(page);

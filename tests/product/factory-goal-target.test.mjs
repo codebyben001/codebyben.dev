@@ -178,7 +178,7 @@ test("optional project activation covers vague changes without claiming universa
   const guide = read("product/factory/README.md");
   const page = read("catalog/public/factory-kit.html");
   const preference =
-    "For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.";
+    "For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.";
   assert.match(
     guide,
     /If you want Factory by default, add this line once to your existing project instructions/,
@@ -187,6 +187,8 @@ test("optional project activation covers vague changes without claiming universa
     page,
     /<summary>Use Factory by default<\/summary>\s*<p id="factory-activation">Add this line once to your existing project instructions/,
   );
+  assert.match(factory, /Skip informational questions and trivial mechanical edits/);
+  assert.match(preference, /unless the task is a trivial mechanical edit/);
   for (const body of [guide, page]) {
     assert.ok(body.includes(preference));
     assert.match(body, /Installation alone does not guarantee activation/);

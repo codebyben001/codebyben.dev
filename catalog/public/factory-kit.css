@@ -636,10 +636,16 @@ footer .wrap { padding-block: 1.75rem }
   .line-chapter { padding: clamp(2.5rem, 8vh, 4rem) clamp(1.45rem, 7vw, 3rem) }
   .factory-line[data-motion="full"] .line-chapter { min-height: clamp(15rem, 40vh, 24rem) }
   .factory-line[data-motion="full"] .line-opening { min-height: clamp(24rem, 60vh, 34rem) }
+  .line-opening { padding-block-start: 1.5rem }
   .line-opening h1 { font-size: min(21vw, 8.5rem); margin-block: .14em .27em }
-  .line-opening .install-command { margin-top: 1.2rem }
-  .line-opening .actions { margin-block: .95rem .6rem }
+  .line-opening .install-command { margin-top: .75rem }
+  .line-opening .actions { margin-block: .55rem .6rem }
   .line-chapter:not(.line-opening) h2 { font-size: clamp(3rem, 12vw, 4.4rem) }
+}
+@media (max-width: 22rem) {
+  .line-opening { padding-block-start: 1rem }
+  .line-opening .install-command { margin-top: .5rem }
+  .line-opening .actions { margin-block-start: .35rem }
 }
 @media (max-height: 450px) {
   /* No fixed art obscuring the text in a short landscape viewport. */

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SITE_FILES } from "../../catalog/inventory.mjs";
 
-const version = "0.1.0-preview.28";
+const version = "0.1.0-preview.30";
 const activeVersion = "0.1.0-preview.19";
 const activeScope = `versions/${activeVersion}`;
 const scope = `versions/${version}`;
@@ -37,18 +37,18 @@ test("scoped V2 consists of exactly three immutable archives with exact staged c
   );
   assert.equal(
     sha(read(archive)),
-    "78e7b253a17ceb0c3e5c2a66d466d296207b33a567fcb43a3b97d0b6d721a9da",
+    "6211cc6a8aeaa10ceff93360a3318bdfe34987e4a4d6350971d2bf1b88917e32",
   );
   assert.equal(
     sha(read(`${scope}/${indexPath}`)),
-    "0a741d15efe1da00cd1ddc60d38c841da59ebefbdbbaab22dd9438a13feb61b5",
+    "d7f67ba5432f9c00df58d2f4daa7de6617e208cf7815eb060bdb81d1893bba82",
   );
   assert.deepEqual(
     index.skills.map(({ digest }) => digest),
     [
-      "sha256:4b06af4dc5cd5a98d12fb9186b0b490be1f8231c238069fdff4b0592c2a384c3",
-      "sha256:3a13725dcf6fb127f01e8ebcb9174afc94c7a65183539892027cca6a23b11591",
-      "sha256:43252500a034720cfad8a1b37081b89eb7f5b8f1b9f84e2412383bd86fc2f138",
+      "sha256:46b57500b8478c1d75b09e7d769076c3a2ea23da1bbab165f48d1fac0e3d29c5",
+      "sha256:bf0c9271a65c5484088c0bf6df3c3979c3f380ba2c8f8e65e54db85d7490e404",
+      "sha256:562aa6d4b0bc866531911f28c743f47f5ee6f39ceda9ef8ab5b2701bcfbd2a3f",
     ],
   );
   assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
@@ -428,7 +428,7 @@ test("catalog rebuild verifies stable and all immutable transports without any r
       (file) =>
         file.startsWith("versions/") ||
         file.startsWith(".well-known/agent-skills/") ||
-        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24|25|26|27|28)\.zip$/.test(file),
+        /^codebyben-factory-0\.1\.0-preview\.(19|20|21|23|24|25|26|27|28|29|30)\.zip$/.test(file),
     )
     .concat([
       ".well-known/skills/index.json",
@@ -458,6 +458,8 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     "codebyben-factory-0.1.0-preview.25.zip",
     "codebyben-factory-0.1.0-preview.26.zip",
     "codebyben-factory-0.1.0-preview.27.zip",
+    "codebyben-factory-0.1.0-preview.28.zip",
+    "codebyben-factory-0.1.0-preview.29.zip",
     indexPath,
     ".well-known/skills/codebyben-checkpoint/references/storage.md",
     "versions/0.1.0-preview.20/artifacts/codebyben-checkpoint.zip",
@@ -467,6 +469,8 @@ test("catalog rebuild verifies stable and all immutable transports without any r
     "versions/0.1.0-preview.25/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.26/artifacts/codebyben-checkpoint.zip",
     "versions/0.1.0-preview.27/artifacts/codebyben-checkpoint.zip",
+    "versions/0.1.0-preview.28/artifacts/codebyben-checkpoint.zip",
+    "versions/0.1.0-preview.29/artifacts/codebyben-checkpoint.zip",
     `${scope}/artifacts/codebyben-checkpoint.zip`,
   ]) {
     const location = join(out, file);

@@ -38,9 +38,9 @@ const second = JSON.stringify(makeReview("same-revision", "second"));
 const third = JSON.stringify(makeReview("different-revision", "second"));
 const raws = [first, second, third, "\uFEFF" + first, first + "\n"];
 
-async function prepare(page: Page) {
+async function prepare(page: Page, scopePath = scope) {
   const dir = mkdtempSync(join(tmpdir(), "review-preview-lineage-"));
-  execFileSync("unzip", ["-q", join(process.cwd(), scope, "codebyben.zip"), "-d", dir]);
+  execFileSync("unzip", ["-q", join(process.cwd(), scopePath, "codebyben.zip"), "-d", dir]);
   const requests: string[] = [];
   await page.context().route(/^https?:/, async (route) => {
     requests.push(route.request().url());
@@ -49,7 +49,7 @@ async function prepare(page: Page) {
   const html = join(dir, "codebyben", "assets", "review.html");
   await page.goto(pathToFileURL(html).href);
   const manifest = JSON.parse(
-    readFileSync(join(process.cwd(), scope, "manifest.json"), "utf8"),
+    readFileSync(join(process.cwd(), scopePath, "manifest.json"), "utf8"),
   ) as {
     files: Record<string, string>;
   };
@@ -228,3 +228,72 @@ test("preview rejects failed crypto and stale read/hash without changing the pri
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+const provenanceScope = "catalog/public/review/versions/2.1.0-preview.4";
+for (const viewport of [
+  { width: 360, height: 800 },
+  { width: 1280, height: 800 },
+]) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`preview.4 declares source without verifying it at ${viewport.width} ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const { dir, requests } = await prepare(page, provenanceScope);
+      try {
+        const labels = [
+          ["workspace", "Workspace"],
+          ["supplied", "Supplied input"],
+          ["example", "Example (not your workspace)"],
+        ] as const;
+        const summaries: string[] = [];
+        const record = makeReview("same-revision", "same-content");
+        for (const [source, label] of labels) {
+          const selected = {
+            ...record,
+            source,
+            details: { ...record.details, theme },
+          };
+          const path = join(dir, source + ".json");
+          writeFileSync(path, JSON.stringify(selected));
+          await page.locator("#picker").setInputFiles(path);
+          await expect(page.locator("#summary")).toContainText(
+            "Source (declared, not verified): " + label,
+          );
+          await expect(page.locator("#summary")).toContainText("Review revision: same-revision");
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          summaries.push(await page.locator("#summary").innerText());
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          ).toBe(true);
+        }
+        expect(new Set(summaries).size).toBe(3);
+        await page.locator("#note").fill("source-bound note");
+        const invalid = join(dir, "invalid-source.json");
+        writeFileSync(invalid, JSON.stringify({ ...record, source: "verified" }));
+        await page.locator("#picker").setInputFiles(invalid);
+        await expect(page.locator("#error")).toContainText("Unknown schema");
+        await expect(page.locator("#summary")).toContainText(
+          "Source (declared, not verified): Example (not your workspace)",
+        );
+        await expect(page.locator("#note")).toHaveValue("source-bound note");
+        const waiting = page.waitForEvent("download");
+        await page.locator("#export").click();
+        const notes = join(dir, "source-bound-notes.json");
+        await (await waiting).saveAs(notes);
+        expect(JSON.parse(readFileSync(notes, "utf8"))).toMatchObject({
+          version: 2,
+          revision: "same-revision",
+          scope: "synthetic",
+          base: "same-base",
+          head: "same-head",
+          reviewSha256: hash(readFileSync(join(dir, "example.json"))),
+          notes: [{ path: "a.ts", hunk: "h1", header: "@@ -1 +1 @@", text: "source-bound note" }],
+        });
+        expect(requests).toEqual([]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  }
+}

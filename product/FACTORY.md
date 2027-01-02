@@ -14,6 +14,24 @@ npx skills add codebyben.dev
 
 Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. No Factory runtime is installed.
 
+### Select Factory for a task
+
+The landing page lists the following documented host choices when a goal alone does not select Factory. Check the actual installed project path and keep the three folders and references together.
+
+- [Codex CLI](https://learn.chatgpt.com/docs/build-skills): use `$codebyben-factory` or `/skills`. Starting in 0.176.0 the initial list defaults to names and locations without descriptions, so an explicit name can help when a vague goal is missed. Project skills live under `.agents/skills/`.
+- [Claude Code](https://code.claude.com/docs/en/skills): use `/codebyben-factory` from `.claude/skills/`. For project instructions, [the default AGENTS.md fallback](https://code.claude.com/docs/en/memory) is available in supported sessions on 2.1.277 or later when there is no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it. If direct loading is unavailable, an `@AGENTS.md` import in an existing `CLAUDE.md` beside it keeps one shared file; `/context all` checks loaded instruction files.
+- [OpenCode V2](https://opencode.ai/docs/skills/): use `@codebyben-factory`, the folder-derived ID. The agent’s `skill` tool takes `{ id: "codebyben-factory" }`. In [OpenCode V1](https://opencode.ai/v1/docs/skills/), ask the agent to load Factory by name using `skill({ name: "codebyben-factory" })`. Both versions support project `.agents/skills/` and `.opencode/skills/` for permitted skills.
+- [Antigravity App and CLI](https://antigravity.google/docs/skills/): use `/codebyben-factory` from `.agents/skills/`. Its [customization discovery](https://antigravity.google/docs/customization-discovery/) also reads `AGENTS.md` along the workspace-to-repository-root path.
+- [T3 Code](https://t3.codes/docs/composer): type `$` for available skills, or `:codebyben-factory` if the skill is available for inserting editable local instructions. Text insertion is not native activation; check the selected connected agent and its actual load evidence.
+
+These are documented selection routes, not verified Factory activations. With no selector, ask the agent to read the installed `codebyben-factory/SKILL.md` directly and retain native activation as unverified. A host skill or tool event is stronger evidence than a claimed load. Preserve existing project instructions and permissions.
+
+### Repair an interrupted installation
+
+Keep the original `skills-lock.json` and local modifications. Frozen restore protects the lock, not edited skill files. In a disposable copy-mode project using skills CLI 1.13.1 on Node 24.9.0, a preview.24 lock with a preview.19 Factory folder, a missing Checkpoint folder and an edited Threads file was restored to all nine preview.24 files. The ordinary frozen restore replaced a synthetic local edit even without `--force`, while leaving the lock byte-identical. `--dry-run` left the mixed files unchanged; restoring into a fresh scratch project produced all nine expected files and left the copied lock intact. These are local loopback fixtures, not an atomic rollback or a guarantee for other hosts or lock versions.
+
+If the original lock contains only known, trusted sources, copy only that lock into a fresh scratch project and use `npx skills install --frozen-lockfile` there. For local-path locks, keep trusted source files at the recorded paths in scratch. In an offline local-path test of skills CLI 1.13.1, explicit Claude Code copy install with `skills add <local-path> --agent claude-code --copy` wrote only `.claude/skills/`; frozen restore with `skills install --agent claude-code --copy --frozen-lockfile` wrote copies there and in `.agents/skills/`, leaving the copy-mode lock unchanged. Compare the three skill directories and all their references at every restored path with the matching release source manifest. Preserve and review differences in your original project before any replacement. If the original source or version is unclear, a frozen restore fails, or the loaded copy is ambiguous, keep Factory-managed changes paused. Do not silently force an upgrade or disable frozen checks; older version-1 locks may not restore even when their source is unchanged.
+
 ### Optional preview.20
 
 The bare-host install still serves preview.19 so its existing frozen locks remain restorable. To opt in to preview.20 from its immutable versioned scope, use:
@@ -82,6 +100,26 @@ npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.28
 ```
 
 The [nine-file manifest](../examples/factory-onboarding/source-preview28-manifest.sha256) identifies this release. The agent checks authorized route selectors and effective project scope, distinguishes agent-selected cross-harness dispatch from same-harness delegation, host auto-routing and operator handoffs, and keeps unverified required collaboration predicates on HOLD. A verified review on a different effective harness can satisfy that requirement without demonstrating agent-selected dispatch. Source and transport checks verify the instructions and immutable files, not actual skill activation, live collaboration, sandbox enforcement or model performance. Earlier immutable releases stay unchanged.
+
+### Optional preview.29
+
+This opt-in preview aligns the project-level default activation instruction with the existing exception for trivial mechanical edits. It also makes reporting explicit: a stale, contradictory, mismatched or unverified return does not upgrade a verified cross-harness dispatch to completed collaboration, even on HOLD. Installation is not evidence that the host activated the skill. The root default and previously published scopes stay unchanged.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.29
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview29-manifest.sha256) identifies this release. These source and transport checks do not prove native activation or cross-harness collaboration.
+
+### Optional preview.30
+
+This opt-in preview clarifies that a successful wrapper or a terminal worker state is not complete evaluation evidence. Inspect required attempts and case coverage; attribute partial scores only to recorded cases and keep affected required proof on HOLD. The root default and all earlier versioned bytes stay unchanged.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.30
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview30-manifest.sha256) identifies this release. Source and transport checks are not live model compliance evidence.
 
 ### Checkpoint setup in a fresh repository
 

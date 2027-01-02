@@ -10,13 +10,13 @@ Open your project first, or copy the [Team Desk starter](https://github.com/code
 npx skills add codebyben.dev
 ```
 
-The short command installs preview.19. To install this preview.28 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.28`. Existing versioned preview.20, preview.21, preview.23, preview.24, preview.25, preview.26 and preview.27 projects can keep their exact source.
+The short command installs preview.19. To install this preview.30 kit explicitly, use `npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.30`. Existing versioned preview.20, preview.21, preview.23, preview.24, preview.25, preview.26, preview.27, preview.28 and preview.29 projects can keep their exact source.
 
 Select all three skills, your supported host and project scope. Confirm the local copies before reopening the project. Compare existing skill copies before replacing them.
 
 Installation alone does not guarantee activation. If you want Factory by default, add this line once to your existing project instructions (`AGENTS.md` in Codex or OpenCode, `CLAUDE.md` in Claude Code):
 
-> For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.
+> For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.
 
 If your project already has this instruction, send the goal alone. Otherwise, select the installed Factory skill using your host’s skill selector, then send the goal. Check the host’s skill or tool event when available; the agent’s own claim alone is not proof.
 

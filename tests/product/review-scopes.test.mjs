@@ -47,7 +47,7 @@ function fixture(t) {
 test("immutable scoped source/transport and stable active files verify without a write", () => {
   assert.match(check(root), /Review scopes and stable distribution verified/);
   const items = SITE_FILES.filter((item) => item.file.startsWith("review/versions/"));
-  assert.equal(items.length, 20);
+  assert.equal(items.length, 24);
   assert.ok(items.every((item) => item.directory === false));
 });
 
@@ -223,5 +223,31 @@ test("Verify and Compare preview changes only approved schemas and guides, with 
   writeFileSync(flat, Buffer.concat([bytes, Buffer.from("changed")]));
   assert.throws(() => check(temp), /Review flat archive mismatch/);
   writeFileSync(flat, bytes);
+  assert.match(check(temp), /verified/);
+});
+
+test("Review provenance preview adds only the declared-source viewer and guide, with pinned transport", (t) => {
+  const temp = fixture(t);
+  const prior = join(scope, "2.1.0-preview.3");
+  const preview = join(scope, "2.1.0-preview.4");
+  const old = JSON.parse(readFileSync(join(root, prior, "manifest.json")));
+  const fresh = JSON.parse(readFileSync(join(root, preview, "manifest.json")));
+  assert.deepEqual(Object.keys(fresh.files), Object.keys(old.files));
+  assert.deepEqual(
+    Object.keys(fresh.files)
+      .filter((name) => fresh.files[name] !== old.files[name])
+      .sort(),
+    ["assets/review.html", "references/visual.md"],
+  );
+  const flat = join(temp, preview, "artifacts/codebyben.zip");
+  const bytes = readFileSync(flat);
+  writeFileSync(flat, Buffer.concat([bytes, Buffer.from("changed")]));
+  assert.throws(() => check(temp), /Review flat archive mismatch/);
+  writeFileSync(flat, bytes);
+  const manifest = join(temp, preview, "manifest.json");
+  const manifestBytes = readFileSync(manifest);
+  writeFileSync(manifest, Buffer.concat([manifestBytes, Buffer.from("\n")]));
+  assert.throws(() => check(temp), /immutable Review manifest mismatch/);
+  writeFileSync(manifest, manifestBytes);
   assert.match(check(temp), /verified/);
 });

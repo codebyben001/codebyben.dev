@@ -66,6 +66,11 @@ function checkRouteContract(threads, reference, main, userGuide) {
     reference,
     /Claim agent-selected cross-harness collaboration only after matched invocation.*distinct execution.*actual selected target.*scoped returned evidence.*without the return, report dispatch only/,
   );
+  const verifiedReturn = reference.split("## Verify the return")[1];
+  assert.match(
+    verifiedReturn,
+    /Claim agent-selected cross-harness collaboration[^\n]*without the return, report dispatch only\. A mismatched, stale, contradictory or unverified returned snapshot or artifact is no verified return: report dispatch only, not completed collaboration, even when release is already on HOLD\. Match the returned scope and snapshot before integration\./,
+  );
   assert.match(
     reference,
     /Record the intended route separately from the effective route, selection actor, actual lead and worker harnesses, provider and model when observed, operation, nonsecret target selector and transport.*existing evidence fields/,
@@ -168,6 +173,14 @@ test("contract rejects mode conflation, unchecked scope and missing handoff evid
       "Missing effective harness identity means unknown, not same or different",
     ],
     ["premature collaboration claim", "without the return, report dispatch only"],
+    [
+      "unverified returned evidence falsely upgrades the collaboration claim on HOLD",
+      "A mismatched, stale, contradictory or unverified returned snapshot or artifact is no verified return: report dispatch only, not completed collaboration, even when release is already on HOLD.",
+    ],
+    [
+      "missing return scope and snapshot match",
+      "Match the returned scope and snapshot before integration.",
+    ],
     [
       "missing operator reconciliation",
       "For a returned operator handoff, use checkpoint reconciliation",

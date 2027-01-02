@@ -54,8 +54,9 @@ A saved `inspection.json` is plain JSON in the v1 envelope. It carries no host o
 | `2.1.0-preview.1` | Accepted          | Accepted                          | Accepted  |
 | `2.1.0-preview.2` | Accepted          | Rejected                          | Accepted  |
 | `2.1.0-preview.3` | Accepted          | Rejected                          | Accepted  |
+| `2.1.0-preview.4` | Accepted          | Rejected                          | Accepted  |
 
-From `2.1.0-preview.2`, each event needs at least one evidence id, including events whose effect is `unknown`. An Inspect record that passes `2.1.0-preview.2` or `2.1.0-preview.3` also passes the earlier schemas, because that minimum is the only Inspect schema change. The envelope change in `2.1.0-preview.3` applies only to Compare. The marketplace plugin and the portable `codebyben.zip` use the `2.0.0` schemas.
+From `2.1.0-preview.2`, each event needs at least one evidence id, including events whose effect is `unknown`. An Inspect record that passes `2.1.0-preview.2`, `2.1.0-preview.3` or `2.1.0-preview.4` also passes the earlier schemas, because that minimum is the only Inspect schema change. The envelope change in `2.1.0-preview.3` applies only to Compare and is unchanged in `2.1.0-preview.4`. The marketplace plugin and the portable `codebyben.zip` use the `2.0.0` schemas.
 
 ### Carry an older record forward
 

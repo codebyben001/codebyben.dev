@@ -187,7 +187,7 @@
             <article id="line-request" class="line-chapter line-opening" data-factory-stage="request">
               <p class="label edition">Software factory for coding agents</p>
               <h1 id="name">Factory.</h1>
-              <p class="lead">Give your agent a goal. Factory helps it compare options before coding, build the change and test it end to end. You decide what ships.</p>
+              <p class="lead">One goal. Research, build, review with other agents when allowed, and verify the result. You decide what ships.</p>
               <pre class="install-command"><code>npx skills add codebyben.dev</code></pre>
               <p class="actions">
                 <a class="button" href="#install">Install Factory <span aria-hidden="true">↓</span></a>
@@ -255,6 +255,7 @@
           <div>
             <h2>Install Factory</h2>
             <p>Run Vercel’s skills CLI from your project directory with Node.js 22.20.0 or newer.</p>
+            <p id="factory-existing-install">Already installed Factory? Compare existing skill copies before replacing them; keep your local edits and <code>skills-lock.json</code>.</p>
             <p><a href="/.well-known/skills/index.json">Skill discovery index</a></p>
           </div>
           <div class="instructions">
@@ -279,22 +280,33 @@
               </div>
               <div role="status"></div>
             </details>
-            <p>Select all three skills, your agent host and project scope. Confirm the install paths, then reopen your project. Installation alone does not guarantee activation. <a href="#example">Try it.</a></p>
-            <details>
-              <summary>Use Factory by default</summary>
-              <p id="factory-activation">Add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex or OpenCode, <code>CLAUDE.md</code> in Claude Code):</p>
-              <pre id="factory-default"><code>For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.</code></pre>
-            </details>
+            <p id="factory-install-selection">Select all three skills: <code>codebyben-factory</code>, <code>codebyben-threads</code> and <code>codebyben-checkpoint</code>. Choose your agent host and project scope. Confirm the install paths, then reopen your project. Installation alone does not guarantee activation. <a href="#example">Try it.</a></p>
             <details>
               <summary>Select Factory for this request</summary>
               <p id="factory-select">Choose your host’s skill selector:</p>
               <dl>
-                <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code></dd></div>
+                <div><dt>Codex CLI</dt><dd><code>$codebyben-factory</code> or <code>/skills</code></dd></div>
                 <div><dt>Claude Code</dt><dd><code>/codebyben-factory</code></dd></div>
-                <div><dt>OpenCode</dt><dd><code>@codebyben-factory</code></dd></div>
+                <div><dt>OpenCode V2</dt><dd><code>@codebyben-factory</code></dd></div>
+                <div><dt>Antigravity App / CLI</dt><dd><code>/codebyben-factory</code></dd></div>
               </dl>
-              <p>In T3 Code, skill access depends on the connected agent. Check that your host allows project skills. If it uses <code>.agents/skills/</code>, check that all three skill folders and their references are there.</p>
+              <p>Codex CLI 0.176.0 and later omit skill descriptions from the model’s initial list by default. Name Factory explicitly if a vague goal misses it. In OpenCode V1, ask the agent to load <code>codebyben-factory</code> by name with its <code>skill</code> tool.</p>
+              <p>In T3 Code, skill access depends on the connected agent. Type <code>$</code> to pick an available skill. For a local skill, <code>:codebyben-factory</code> inserts editable instructions, not a native skill load.</p>
+              <p id="factory-project-locations">Check the installer’s actual project paths. Codex and Antigravity: <code>.agents/skills/</code>. Claude Code: <code>.claude/skills/</code>. OpenCode: <code>.agents/skills/</code> or <code>.opencode/skills/</code>.</p>
+              <p>Check that your host allows project skills and that the installed paths contain all three folders and references. No selector? Ask the agent to read the installed <code>codebyben-factory/SKILL.md</code>. A file read is a fallback, not proof of native activation.</p>
               <p>Install from one of the addresses above. Pointing the skills CLI at the GitHub repository <code>codebyben001/factory</code> finds only two legacy guides.</p>
+            </details>
+            <details>
+              <summary>Use Factory by default</summary>
+              <p id="factory-activation">Add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex, OpenCode or Antigravity, <code>CLAUDE.md</code> in Claude Code):</p>
+              <pre id="factory-default"><code>For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.</code></pre>
+              <p>If Claude Code does not read your shared <code>AGENTS.md</code> directly, add <code>@AGENTS.md</code> in <code>CLAUDE.md</code> beside it without replacing existing instructions.</p>
+            </details>
+            <details>
+              <summary>Repair an interrupted install</summary>
+              <p>Keep your original <code>skills-lock.json</code> and local edits. Frozen restore protects the lock, not edited skill files: skills CLI 1.13.1 replaced an edit even without <code>--force</code>.</p>
+              <p>If the original lock contains only known, trusted sources, copy only that lock into a fresh scratch project and run <code>npx skills install --frozen-lockfile</code> there. For local-path locks, keep trusted source files at the recorded paths in scratch. In an offline local-path test of skills CLI 1.13.1, explicit Claude Code copy install wrote only <code>.claude/skills/</code>; frozen restore wrote copies there and in <code>.agents/skills/</code>. Compare all three skill folders and references at every restored path with the matching release manifest before deciding what to replace in your project.</p>
+              <p>Keep Factory-managed edits paused until all three match the intended source and version. If the lock, source or loaded copy is unclear, stop rather than forcing an upgrade.</p>
             </details>
           </div>
         </div>

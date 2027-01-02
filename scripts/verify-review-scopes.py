@@ -9,6 +9,7 @@ import sys
 import zipfile
 
 PINS = {
+    "2.1.0-preview.4": "3d8728a243305bc5b61e4db0a411413ce783acca7760fb0d6b3371569fa20ef7",
     "2.1.0-preview.3": "5d4c3c5cfdfe1c488889bb601f091edc0ee19d0746f49e6eee1b4baaeb91d750",
     "2.1.0-preview.2": "221e6569ee4989d6efd905807bbe55e951b9c84eaaf7b6b0445d4dcccbf7501c",
     "2.1.0-preview.1": "d959f955e94e3d4e4a14082df6698cb21a5c6a1c9302275c729bbca2223ca0e3",
@@ -145,7 +146,7 @@ def verify(root):
         manifest = json.loads(raw)
         files = manifest["files"]
         require(manifest["product"] == "codebyben-review" and manifest["version"] == version, "Review scope mismatch")
-        expected_files = FILES | ({"assets/notes-v2.schema.json"} if version in {"2.1.0-preview.1", "2.1.0-preview.2", "2.1.0-preview.3"} else set())
+        expected_files = FILES | ({"assets/notes-v2.schema.json"} if version in {"2.1.0-preview.1", "2.1.0-preview.2", "2.1.0-preview.3", "2.1.0-preview.4"} else set())
         require(set(files) == expected_files, "Review payload member set mismatch")
         require(sha(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()) == manifest["payloadTreeSha256"], "Review payload tree mismatch")
         portable = read(root, scope + "codebyben.zip")

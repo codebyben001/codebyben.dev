@@ -212,19 +212,23 @@
 })();
 
 // Keep both commands selectable even when clipboard access is unavailable.
+// An older clipboard promise must not replace the reader’s latest feedback or selection.
+let latestCopy = 0;
 for (const option of document.querySelectorAll("#install .install-option, [data-copy]")) {
   const command = option.querySelector(".install-command code, pre code, blockquote");
   const button = option.querySelector("button");
   const status = option.querySelector('[role="status"]');
   const noun = option.dataset.copy ?? "Command";
   button.addEventListener("click", async () => {
+    const attempt = ++latestCopy;
     for (const message of document.querySelectorAll('#install [role="status"], [data-copy] [role="status"]')) {
       message.textContent = "";
     }
     try {
       await navigator.clipboard.writeText(command.textContent);
-      status.textContent = "Copied.";
+      if (attempt === latestCopy) status.textContent = "Copied.";
     } catch {
+      if (attempt !== latestCopy) return;
       const selection = window.getSelection();
       selection?.selectAllChildren(command);
       status.textContent = selection?.toString() === command.textContent
@@ -242,7 +246,11 @@ function revealDisclosure(hash) {
   return disclosure;
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
-  link.addEventListener("click", () => revealDisclosure(link.hash));
+  link.addEventListener("click", (event) => {
+    // Let alternate navigation leave this page's disclosure state untouched.
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    revealDisclosure(link.hash);
+  });
 }
 window.addEventListener("hashchange", () => revealDisclosure(location.hash));
 revealDisclosure(location.hash);

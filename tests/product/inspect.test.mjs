@@ -1164,7 +1164,7 @@ test("Scoped Inspect preview events require a cited evidence row, including unkn
 describe("Inspect record portability", () => {
   const scopes = join(repoRoot, "catalog/public/review/versions");
   const versions = readdirSync(scopes).sort();
-  const strict = ["2.1.0-preview.2", "2.1.0-preview.3"];
+  const strict = ["2.1.0-preview.2", "2.1.0-preview.3", "2.1.0-preview.4"];
   const member = (archive, name) =>
     execFileSync("unzip", ["-p", archive, name], { encoding: "utf8" });
   const scoped = (version, name) => member(join(scopes, version, "artifacts/codebyben.zip"), name);
@@ -1234,8 +1234,14 @@ describe("Inspect record portability", () => {
       join(repoRoot, "tests/product/workspaces/compare-equal-total/compare.json"),
     );
     compare.outcome = "REPORTED";
-    const latest = releases.find((release) => release.version === "2.1.0-preview.3").envelope;
-    assert.notDeepEqual(validateSchema(latest, compare, latest, "$"), []);
+    for (const version of ["2.1.0-preview.3", "2.1.0-preview.4"]) {
+      const scopedEnvelope = releases.find((release) => release.version === version).envelope;
+      assert.notDeepEqual(
+        validateSchema(scopedEnvelope, compare, scopedEnvelope, "$"),
+        [],
+        version,
+      );
+    }
     assert.deepEqual(validateSchema(envelopeSchema, compare, envelopeSchema, "$"), []);
   });
 

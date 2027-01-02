@@ -19,9 +19,13 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.28.zip";
+const archive = "codebyben-factory-0.1.0-preview.30.zip";
 const activeArchive = "codebyben-factory-0.1.0-preview.19.zip";
 const historicalArchives = {
+  "codebyben-factory-0.1.0-preview.29.zip":
+    "1e95c81ad4a0ec10468d962f37edac5bba6326e11a6078a656c093ea4d2c0fe5",
+  "codebyben-factory-0.1.0-preview.28.zip":
+    "78e7b253a17ceb0c3e5c2a66d466d296207b33a567fcb43a3b97d0b6d721a9da",
   "codebyben-factory-0.1.0-preview.27.zip":
     "c2eca9d6471c98d2a7846d8a4a9390cfc59d5e5a5a8a587b4029c6be439c295b",
   "codebyben-factory-0.1.0-preview.26.zip":
@@ -54,7 +58,7 @@ const historicalArchives = {
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "78e7b253a17ceb0c3e5c2a66d466d296207b33a567fcb43a3b97d0b6d721a9da";
+const digest = "6211cc6a8aeaa10ceff93360a3318bdfe34987e4a4d6350971d2bf1b88917e32";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -75,13 +79,19 @@ test("the public Factory archive stays the audited export, separate from CodeByB
       archive,
       ...Object.keys(historicalArchives),
       "codebyben.zip",
-      ...["2.0.0", "2.0.1", "2.1.0-preview.1", "2.1.0-preview.2", "2.1.0-preview.3"].flatMap(
-        (version) =>
-          ["codebyben.zip", "artifacts/codebyben.zip"].map(
-            (name) => `review/versions/${version}/${name}`,
-          ),
+      ...[
+        "2.0.0",
+        "2.0.1",
+        "2.1.0-preview.1",
+        "2.1.0-preview.2",
+        "2.1.0-preview.3",
+        "2.1.0-preview.4",
+      ].flatMap((version) =>
+        ["codebyben.zip", "artifacts/codebyben.zip"].map(
+          (name) => `review/versions/${version}/${name}`,
+        ),
       ),
-      ...["19", "20", "21", "23", "24", "25", "26", "27", "28"].flatMap((version) =>
+      ...["19", "20", "21", "23", "24", "25", "26", "27", "28", "29", "30"].flatMap((version) =>
         ["checkpoint", "factory", "threads"].map(
           (name) => `versions/0.1.0-preview.${version}/artifacts/codebyben-${name}.zip`,
         ),
@@ -117,9 +127,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.28 manifest pins the nine canonical and staged archived skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview28-manifest.sha256");
-  assert.equal(sha(manifest), "fea8baf180dcc7c23ec770ef9641073a5bc18ee3dd72322103263c34e28f9124");
+test("preview.30 manifest pins the nine canonical and staged archived skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview30-manifest.sha256");
+  assert.equal(sha(manifest), "dd5813b0d109d894aea1f3eb1c1a9c544255e04af1f9f53c99ae67bab58ccdbe");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -158,6 +168,8 @@ for (const [version, digest] of [
   ["25", "349e760e8cdbf8ae885989ee432a065bca80628f1bed42bcc6438401622280b9"],
   ["26", "b8db8adacc84feb449960aea9d8afe42efe095816d190c11983b055680532991"],
   ["27", "884bdfd2d15913dcc0086b269d0fd84dc5ee0cb3b2b0190342737313c5ff5302"],
+  ["28", "fea8baf180dcc7c23ec770ef9641073a5bc18ee3dd72322103263c34e28f9124"],
+  ["29", "58951d7a63cf45abfa56ca6a548abc985e18c71ea0015af3086221362f2b7257"],
 ]) {
   test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
     const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);
@@ -447,7 +459,7 @@ test("the static kit page retains hosted installation, request links and trial e
   assert.match(page, /not evidence that Factory is faster or produces better code/);
   assert.match(page, /examples\/factory-orders\/natural-prompt-pair/);
   const defaultInstruction =
-    "For any software change or vague improvement goal, load and follow codebyben-factory first unless I ask otherwise.";
+    "For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.";
   assert.ok(readme.includes(defaultInstruction));
   assert.ok(page.includes(defaultInstruction));
   for (const token of ["$codebyben-factory", "@codebyben-factory", ".agents/skills/"]) {
