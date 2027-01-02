@@ -201,26 +201,42 @@ test.describe("catalog layout", () => {
         command: "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24",
         revision: "cbde3ee75f267d667a635a727773513e244847ee",
       },
+      {
+        option: install.locator("#factory-latest-optin"),
+        version: "31",
+        command: `npx skills add ${new URL(page.url()).origin}/versions/0.1.0-preview.31`,
+        revision: null,
+      },
     ];
   }
 
   async function checkFactoryInstalls(page: Page) {
-    const [primary, optional] = factoryInstalls(page);
+    const [primary, optional, latest] = factoryInstalls(page);
     await expect(primary.option.locator(".install-command")).toBeInViewport();
     await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
     const summary = optional.option.locator("summary");
-    await expect(summary).toHaveText("Opt in to 0.1.0-preview.24");
+    await expect(summary).toHaveText("Try an opt-in preview");
     await expect(summary).toBeVisible();
-    await expect(optional.option.locator(".install-command")).toBeHidden();
+    await expect(optional.option.locator(":scope > .install-command")).toBeHidden();
+    await expect(latest.option).toBeHidden();
     await documentFits(page);
     await summary.press("Enter");
     await expect(summary).toBeFocused();
     await expect(optional.option.getByText(/frozen locks we tested/)).toBeVisible();
     const repository = "https://github.com/codebyben001/codebyben.dev";
-    for (const { option, version, command, revision } of [primary, optional]) {
-      const code = option.locator(".install-command code");
+    for (const { option, version, command, revision } of [primary, optional, latest]) {
+      const code = option.locator(":scope > .install-command code");
       await expect(code).toBeVisible();
       expect(await code.textContent()).toBe(command);
+      if (revision === null) {
+        await expect(option.getByText("Latest experimental preview (.31)")).toBeVisible();
+        await expect(option.getByText(/Hosted CLI installation hasn’t been verified/)).toBeVisible();
+        await expect(option.getByRole("link", { name: "Versioned skill index" })).toHaveAttribute(
+          "href",
+          "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json",
+        );
+        continue;
+      }
       const source = option.getByRole("link", { name: `Skill source for preview.${version}` });
       const manifest = option.getByRole("link", {
         name: `Nine-file manifest for preview.${version}`,
@@ -246,6 +262,10 @@ test.describe("catalog layout", () => {
     const index = await request.get(prefix + "index.json");
     expect(index.ok()).toBe(true);
     expect(await index.body()).toEqual(readFileSync("catalog/public" + prefix + "index.json"));
+    const latestIndexPath = "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json";
+    const latestIndex = await request.get(latestIndexPath);
+    expect(latestIndex.ok()).toBe(true);
+    expect(await latestIndex.body()).toEqual(readFileSync("catalog/public" + latestIndexPath));
     const entries = (await index.json()).skills as { name: string; files: string[] }[];
     expect(entries).toHaveLength(3);
     const paths = entries.flatMap((entry) =>
@@ -412,7 +432,7 @@ test.describe("catalog layout", () => {
         await button.focus();
         await expect(button).toBeFocused();
         await page.keyboard.press("Enter");
-        const status = option.getByRole("status");
+        const status = option.locator(":scope > [role=status]");
         if (mode === "success") {
           await expect(status).toHaveText("Copied.");
         } else {
@@ -519,6 +539,13 @@ test.describe("catalog layout", () => {
       await documentFits(page);
       await page.locator("#example").getByRole("link", { name: "the Factory instruction" }).click();
       await expect(page.locator("#factory-default")).toBeVisible();
+      await page.getByText("Try an opt-in preview", { exact: true }).click();
+      const latest = page.locator("#factory-latest-optin");
+      await expect(latest.getByText(/Use this page’s origin/)).toBeVisible();
+      await expect(latest.locator(".install-command")).toBeHidden();
+      await expect(latest.getByRole("button")).toHaveCount(0);
+      await expect(latest.getByRole("link", { name: "Versioned skill index" })).toBeVisible();
+      await documentFits(page);
     } finally {
       await context.close();
     }

@@ -352,7 +352,7 @@ test("Factory allows only the deferred assembly enhancer and rejects alternate s
   );
 });
 
-test("Factory keeps preview.19 as the default and pins both installs to their own sources", () => {
+test("Factory keeps preview.19 as the default and pins existing installs and exposes the latest opt-in", () => {
   const hero = page.match(/<article id="line-request"[\s\S]*?<\/article>/)?.[0];
   const section = page.match(/<section id="install"[\s\S]*?<\/section>/)?.[0];
   assert.ok(hero && section);
@@ -368,8 +368,14 @@ test("Factory keeps preview.19 as the default and pins both installs to their ow
   assert.deepEqual(commands(page), [install, install, scoped]);
   assert.match(primary, /0\.1\.0-preview\.19.*default/);
   assert.doesNotMatch(primary, /preview\.24/);
-  assert.match(optional, /<summary>Opt in to 0\.1\.0-preview\.24<\/summary>/);
+  assert.match(optional, /<summary>Try an opt-in preview<\/summary>/);
   assert.match(optional, /preview\.19.*frozen locks we tested.*no automatic upgrade/);
+  assert.match(optional, /Latest experimental preview \(.31\)/);
+  assert.match(optional, /Hosted CLI installation hasn’t been verified/);
+  assert.match(optional, /data-versioned-install="\/versions\/0\.1\.0-preview\.31"/);
+  assert.match(optional, /href="\/versions\/0\.1\.0-preview\.31\/\.well-known\/agent-skills\/index\.json"/);
+  assert.match(optional, /<pre class="install-command" hidden><code><\/code><\/pre>/);
+  assert.match(optional, /<noscript>[\s\S]*?this page’s origin[\s\S]*?<\/noscript>/);
   assert.doesNotMatch(section, /\/(?:tree|blob)\/main\//);
   assert.ok(primary.includes(`href="/${discovery}/index.json"`));
   const repository = "https://github.com/codebyben001/codebyben.dev";

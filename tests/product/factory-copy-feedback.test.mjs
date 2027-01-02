@@ -8,7 +8,7 @@ const script = readFileSync(
   "utf8",
 );
 
-function mount({ clipboard = true, selection = true } = {}) {
+function mount({ clipboard = true, selection = true, versionedOrigin } = {}) {
   // Execute the real browser enhancement with a small deterministic DOM
   // interface. Promise ordering is controlled independently of the OS clipboard.
   const calls = [];
@@ -19,8 +19,10 @@ function mount({ clipboard = true, selection = true } = {}) {
     ["Make team onboarding self-serve.", "Request"],
     [".codebyben/", "Line"],
     ["Use codebyben-checkpoint to save a local checkpoint.", "Request"],
-  ].map(([textContent, copy]) => {
+    ...(versionedOrigin ? [["", "Command", "/versions/0.1.0-preview.31"]] : []),
+  ].map(([textContent, copy, versionedInstall]) => {
     const command = { textContent };
+    const pre = { hidden: true };
     const status = { textContent: "" };
     const button = {
       hidden: true,
@@ -33,8 +35,10 @@ function mount({ clipboard = true, selection = true } = {}) {
       command,
       status,
       button,
-      dataset: { copy },
+      pre,
+      dataset: { copy, versionedInstall },
       querySelector(selector) {
+        if (selector === ".install-command") return pre;
         if (selector === "button") return button;
         if (selector === '[role="status"]') return status;
         assert.equal(selector, ".install-command code, pre code, blockquote");
@@ -74,7 +78,7 @@ function mount({ clipboard = true, selection = true } = {}) {
       addEventListener() {},
     },
     navigator: clipboard ? { clipboard: clipboardApi } : {},
-    location: { hash: "" },
+    location: { hash: "", origin: versionedOrigin },
   });
   assert.ok(options.every(({ button }) => !button.hidden));
   return {
@@ -82,6 +86,7 @@ function mount({ clipboard = true, selection = true } = {}) {
     statuses: () => options.map(({ status }) => status.textContent),
     calls,
     selected,
+    latest: options.at(-1),
   };
 }
 
@@ -152,4 +157,25 @@ test("unavailable clipboard keeps the command selectable and the manual instruct
     "",
     "",
   ]);
+});
+
+
+test("the latest preview command uses the current origin; default and historical commands stay unchanged", async () => {
+  for (const origin of ["https://factory.codebyben.dev", "https://preview.example.workers.dev"]) {
+    const ui = mount({ versionedOrigin: origin });
+    const expected = `npx skills add ${origin}/versions/0.1.0-preview.31`;
+    assert.equal(ui.latest.command.textContent, expected);
+    assert.equal(ui.latest.pre.hidden, false);
+    for (const index of [0, 1, 5]) {
+      const attempt = ui.click(index);
+      ui.calls.at(-1).resolve();
+      await attempt;
+    }
+    assert.deepEqual(ui.calls.map(({ text }) => text), [
+      "npx skills add codebyben.dev",
+      "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24",
+      expected,
+    ]);
+    assert.equal(ui.statuses().at(-1), "Copied.");
+  }
 });

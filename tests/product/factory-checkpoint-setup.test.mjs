@@ -144,5 +144,5 @@ test("the preview.24 note matches the published storage rules", () => {
   }
   assert.match(storage, /said yes to the offer below.*: save, and create storage if it is missing/);
   assert.ok(note.includes('href="#factory-optin"'));
-  assert.match(page, /Opt in to 0\.1\.0-preview\.24<\/summary>\s*<p id="factory-optin">/);
+  assert.match(page, /Try an opt-in preview<\/summary>\s*<p id="factory-optin">/);
 });

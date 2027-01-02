@@ -270,8 +270,9 @@
               <div role="status"></div>
             </div>
             <details class="install-option">
-              <summary>Opt in to 0.1.0-preview.24</summary>
+              <summary>Try an opt-in preview</summary>
               <p id="factory-optin">The short command stays on preview.19 so you can restore projects from the frozen locks we tested. There’s no automatic upgrade.</p>
+              <p><strong>Earlier preview (.24)</strong></p>
               <pre class="install-command"><code>npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24</code></pre>
               <div class="install-tools">
                 <button type="button" aria-label="Copy preview.24 install command" hidden>Copy</button>
@@ -279,6 +280,17 @@
                 <a href="https://github.com/codebyben001/codebyben.dev/blob/cbde3ee75f267d667a635a727773513e244847ee/examples/factory-onboarding/source-preview24-manifest.sha256" aria-label="Nine-file manifest for preview.24">Nine-file manifest</a>
               </div>
               <div role="status"></div>
+              <div id="factory-latest-optin" data-copy="Command" data-versioned-install="/versions/0.1.0-preview.31">
+                <p><strong>Latest experimental preview (.31)</strong></p>
+                <p>Hosted CLI installation hasn’t been verified for this version.</p>
+                <pre class="install-command" hidden><code></code></pre>
+                <div class="install-tools">
+                  <button type="button" aria-label="Copy preview.31 install command" hidden>Copy</button>
+                  <a href="/versions/0.1.0-preview.31/.well-known/agent-skills/index.json">Versioned skill index</a>
+                </div>
+                <noscript><p>Use this page’s origin and <code>/versions/0.1.0-preview.31</code> as the address after <code>npx skills add</code>.</p></noscript>
+                <div role="status"></div>
+              </div>
             </details>
             <p id="factory-install-selection">Select all three skills: <code>codebyben-factory</code>, <code>codebyben-threads</code> and <code>codebyben-checkpoint</code>. Choose your agent host and project scope. Confirm the install paths, then reopen your project. Installation alone does not guarantee activation. <a href="#example">Try it.</a></p>
             <details>

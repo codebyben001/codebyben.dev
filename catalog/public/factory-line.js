@@ -211,7 +211,7 @@
   document.fonts?.ready.then(schedule);
 })();
 
-// Keep both commands selectable even when clipboard access is unavailable.
+// Keep commands selectable even when clipboard access is unavailable.
 // An older clipboard promise must not replace the reader’s latest feedback or selection.
 let latestCopy = 0;
 for (const option of document.querySelectorAll("#install .install-option, [data-copy]")) {
@@ -219,6 +219,10 @@ for (const option of document.querySelectorAll("#install .install-option, [data-
   const button = option.querySelector("button");
   const status = option.querySelector('[role="status"]');
   const noun = option.dataset.copy ?? "Command";
+  if (option.dataset.versionedInstall) {
+    command.textContent = `npx skills add ${location.origin}${option.dataset.versionedInstall}`;
+    option.querySelector(".install-command").hidden = false;
+  }
   button.addEventListener("click", async () => {
     const attempt = ++latestCopy;
     for (const message of document.querySelectorAll('#install [role="status"], [data-copy] [role="status"]')) {
