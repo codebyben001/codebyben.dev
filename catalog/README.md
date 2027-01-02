@@ -28,6 +28,8 @@ npx skills add codebyben.dev
 
 This command installs the default 0.1.0-preview.19. The Factory site lists the opt-in version. Select all three Factory skills, your supported host and project scope. Review the selected local copies before reopening your project. No Factory runtime is installed.
 
+Root discovery at `/.well-known/agent-skills/index.json` and https://codebyben.dev/.well-known/skills/index.json stays on 0.1.0-preview.19. The latest staged opt-in scope in this checkout is `0.1.0-preview.32`, with index `/versions/0.1.0-preview.32/.well-known/agent-skills/index.json`. Local archive and transport checks do not verify hosted skills CLI installation or host skill activation, and project instructions cannot force host activation.
+
 ## Maintainer
 
 Catalog generation verifies committed versioned Review source archives and the pinned active distribution before and after writing pages. It does not rebuild or promote the active plugin, portable ZIP or Review scopes. The portable ZIP is the complete versioned source; the separate flat ZIP is the one-skill discovery transport. A separately reviewed distribution release updates payloads and pins. The explicit plugin builder remains available for that work.
@@ -46,7 +48,6 @@ These files stay reachable at their public addresses. `/docs` and `/llms.txt` do
 - https://codebyben.dev/setup-checkouts.sh: checkout script
 - https://codebyben.dev/definition.yaml: shared definition
 - https://codebyben.dev/benchmarks.json: benchmark results
-- https://codebyben.dev/.well-known/skills/index.json: Factory skill discovery index
 - https://codebyben.dev/factory-line.js: Factory assembly line animation
 - https://codebyben.dev/llms.txt: agent index
 - https://codebyben.dev/elements.txt: element names

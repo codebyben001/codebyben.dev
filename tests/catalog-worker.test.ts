@@ -107,6 +107,7 @@ describe("Factory well-known discovery", () => {
       "/codebyben-factory-0.1.0-preview.29.zip",
       "/codebyben-factory-0.1.0-preview.30.zip",
       "/codebyben-factory-0.1.0-preview.31.zip",
+      "/codebyben-factory-0.1.0-preview.32.zip",
       "/.well-known/other-provider.json",
     ]) {
       const response = await request(path);
@@ -212,6 +213,7 @@ describe("dedicated Factory hostname", () => {
       "/codebyben-factory-0.1.0-preview.29.zip",
       "/codebyben-factory-0.1.0-preview.30.zip",
       "/codebyben-factory-0.1.0-preview.31.zip",
+      "/codebyben-factory-0.1.0-preview.32.zip",
     ]) {
       for (const method of ["GET", "HEAD"]) {
         const r = await request(factory + path, method);
@@ -291,6 +293,10 @@ describe("immutable Factory V2 and preferred descriptor", () => {
   const persistenceIndex = JSON.parse(
     readFileSync("catalog/public" + persistenceScope + preferredPath, "utf8"),
   );
+  const equivalenceScope = "/versions/0.1.0-preview.32";
+  const equivalenceIndex = JSON.parse(
+    readFileSync("catalog/public" + equivalenceScope + preferredPath, "utf8"),
+  );
   const exact = [
     indexPath,
     ...index.skills.map((entry: { url: string }) => entry.url),
@@ -316,8 +322,18 @@ describe("immutable Factory V2 and preferred descriptor", () => {
     ...evidenceIndex.skills.map((entry: { url: string }) => entry.url),
     persistenceScope + preferredPath,
     ...persistenceIndex.skills.map((entry: { url: string }) => entry.url),
+    equivalenceScope + preferredPath,
+    ...equivalenceIndex.skills.map((entry: { url: string }) => entry.url),
   ];
   it("serves exact scoped immutable paths and an uncached preferred descriptor", async () => {
+    expect(index.skills.every((entry: { url: string }) => entry.url.startsWith(scope + "/"))).toBe(
+      true,
+    );
+    expect(
+      equivalenceIndex.skills.every((entry: { url: string }) =>
+        entry.url.startsWith(equivalenceScope + "/"),
+      ),
+    ).toBe(true);
     const calls: string[] = [];
     let status = 200;
     const env = {
@@ -399,7 +415,11 @@ describe("immutable Factory V2 and preferred descriptor", () => {
           persistenceScope + "/",
           persistenceScope + "/artifacts/extra.zip",
           persistenceScope + "/.well-known/agent-skills/index%2ejson",
-          "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json",
+          equivalenceScope,
+          equivalenceScope + "/",
+          equivalenceScope + "/artifacts/extra.zip",
+          equivalenceScope + "/.well-known/agent-skills/index%2ejson",
+          "/versions/0.1.0-preview.33/.well-known/agent-skills/index.json",
           latestScope + "/.well-known/agent-skills/index%2ejson",
           candidateScope + "/.well-known/agent-skills/index%2ejson",
           handoffScope + "/.well-known/agent-skills/index%2ejson",

@@ -203,8 +203,8 @@ test.describe("catalog layout", () => {
       },
       {
         option: install.locator("#factory-latest-optin"),
-        version: "31",
-        command: `npx skills add ${new URL(page.url()).origin}/versions/0.1.0-preview.31`,
+        version: "32",
+        command: `npx skills add ${new URL(page.url()).origin}/versions/0.1.0-preview.32`,
         revision: null,
       },
     ];
@@ -229,11 +229,13 @@ test.describe("catalog layout", () => {
       await expect(code).toBeVisible();
       expect(await code.textContent()).toBe(command);
       if (revision === null) {
-        await expect(option.getByText("Latest experimental preview (.31)")).toBeVisible();
-        await expect(option.getByText(/Hosted CLI installation hasn’t been verified/)).toBeVisible();
+        await expect(option.getByText("Latest experimental preview (.32)")).toBeVisible();
+        await expect(
+          option.getByText(/Hosted CLI installation hasn’t been verified/),
+        ).toBeVisible();
         await expect(option.getByRole("link", { name: "Versioned skill index" })).toHaveAttribute(
           "href",
-          "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json",
+          "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json",
         );
         continue;
       }
@@ -262,7 +264,7 @@ test.describe("catalog layout", () => {
     const index = await request.get(prefix + "index.json");
     expect(index.ok()).toBe(true);
     expect(await index.body()).toEqual(readFileSync("catalog/public" + prefix + "index.json"));
-    const latestIndexPath = "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json";
+    const latestIndexPath = "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json";
     const latestIndex = await request.get(latestIndexPath);
     expect(latestIndex.ok()).toBe(true);
     expect(await latestIndex.body()).toEqual(readFileSync("catalog/public" + latestIndexPath));
