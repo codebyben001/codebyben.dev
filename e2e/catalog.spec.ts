@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -203,14 +204,53 @@ test.describe("catalog layout", () => {
       },
       {
         option: install.locator("#factory-latest-optin"),
-        version: "31",
-        command: `npx skills add ${new URL(page.url()).origin}/versions/0.1.0-preview.31`,
+        version: "32",
+        command: `npx skills add ${new URL(page.url()).origin}/versions/0.1.0-preview.32`,
         revision: null,
       },
     ];
   }
 
-  async function checkFactoryInstalls(page: Page) {
+  async function checkCurrentOriginOptinTransport(page: Page) {
+    // Exercise the exact current-origin address the no-script instruction gives.
+    const origin = new URL(page.url()).origin;
+    const scope = "/versions/0.1.0-preview.32";
+    const indexResponse = await page.request.get(
+      `${origin}${scope}/.well-known/agent-skills/index.json`,
+    );
+    expect(indexResponse.ok()).toBe(true);
+    const descriptor = (await indexResponse.json()) as {
+      skills: Array<{ name: string; type: string; url: string; digest: string }>;
+    };
+    expect(descriptor.skills.map(({ name }) => name)).toEqual([
+      "codebyben-checkpoint",
+      "codebyben-factory",
+      "codebyben-threads",
+    ]);
+    for (const entry of descriptor.skills) {
+      expect(entry.type).toBe("archive");
+      expect(entry.url).toBe(`${scope}/artifacts/${entry.name}.zip`);
+      const artifact = await page.request.get(`${origin}${entry.url}`);
+      expect(artifact.ok()).toBe(true);
+      const hash = createHash("sha256")
+        .update(await artifact.body())
+        .digest("hex");
+      expect(entry.digest).toBe(`sha256:${hash}`);
+    }
+    // Root discovery on the same origin stays on the preview.19 default.
+    const defaultIndex = await page.request.get(`${origin}/.well-known/agent-skills/index.json`);
+    expect(defaultIndex.ok()).toBe(true);
+    const defaults = (await defaultIndex.json()) as { skills: Array<{ url: string }> };
+    expect(defaults.skills.length).toBeGreaterThan(0);
+    for (const entry of defaults.skills) {
+      expect(entry.url.startsWith("/versions/0.1.0-preview.19/")).toBe(true);
+    }
+  }
+
+  async function checkFactoryInstalls(
+    page: Page,
+    { javaScript = true }: { javaScript?: boolean } = {},
+  ) {
     const [primary, optional, latest] = factoryInstalls(page);
     await expect(primary.option.locator(".install-command")).toBeInViewport();
     await expect(primary.option.getByText("0.1.0-preview.19 is the default.")).toBeVisible();
@@ -226,17 +266,38 @@ test.describe("catalog layout", () => {
     const repository = "https://github.com/codebyben001/codebyben.dev";
     for (const { option, version, command, revision } of [primary, optional, latest]) {
       const code = option.locator(":scope > .install-command code");
-      await expect(code).toBeVisible();
-      expect(await code.textContent()).toBe(command);
       if (revision === null) {
-        await expect(option.getByText("Latest experimental preview (.31)")).toBeVisible();
-        await expect(option.getByText(/Hosted CLI installation hasn’t been verified/)).toBeVisible();
+        await expect(option.getByText("Latest experimental preview (.32)")).toBeVisible();
+        await expect(
+          option.getByText(/Hosted CLI installation hasn’t been verified/),
+        ).toBeVisible();
         await expect(option.getByRole("link", { name: "Versioned skill index" })).toHaveAttribute(
           "href",
-          "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json",
+          "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json",
         );
+        if (javaScript) {
+          await expect(code).toBeVisible();
+          expect(await code.textContent()).toBe(command);
+        } else {
+          // Without JS the origin-specific command is disclosed as text so a
+          // preview origin never shows a misleading production URL or an empty box.
+          await expect(option.locator(":scope > .install-command")).toBeHidden();
+          expect(await code.textContent()).toBe("");
+          const fallback = option.locator("noscript");
+          await expect(option.getByText(/Use this page’s origin/)).toBeVisible();
+          const codes = fallback.locator("code");
+          expect(await codes.allTextContents()).toEqual([
+            "/versions/0.1.0-preview.32",
+            "npx skills add",
+          ]);
+          for (const part of await codes.all()) await expect(part).toBeVisible();
+          await expect(option.getByRole("button")).toHaveCount(0);
+        }
+        await checkCurrentOriginOptinTransport(page);
         continue;
       }
+      await expect(code).toBeVisible();
+      expect(await code.textContent()).toBe(command);
       const source = option.getByRole("link", { name: `Skill source for preview.${version}` });
       const manifest = option.getByRole("link", {
         name: `Nine-file manifest for preview.${version}`,
@@ -262,7 +323,7 @@ test.describe("catalog layout", () => {
     const index = await request.get(prefix + "index.json");
     expect(index.ok()).toBe(true);
     expect(await index.body()).toEqual(readFileSync("catalog/public" + prefix + "index.json"));
-    const latestIndexPath = "/versions/0.1.0-preview.31/.well-known/agent-skills/index.json";
+    const latestIndexPath = "/versions/0.1.0-preview.32/.well-known/agent-skills/index.json";
     const latestIndex = await request.get(latestIndexPath);
     expect(latestIndex.ok()).toBe(true);
     expect(await latestIndex.body()).toEqual(readFileSync("catalog/public" + latestIndexPath));
@@ -866,7 +927,7 @@ test.describe("catalog layout", () => {
       await expect(page).toHaveURL(/#line-decision$/);
       await expect(page.locator("#line-decision")).toBeInViewport();
       await page.locator("#line-decision").getByRole("link", { name: "Install Factory" }).click();
-      await checkFactoryInstalls(page);
+      await checkFactoryInstalls(page, { javaScript: false });
       await expect(page.locator("#install button:visible")).toHaveCount(0);
     } finally {
       await context.close();

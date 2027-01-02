@@ -15,10 +15,11 @@ from zipfile import ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-preview.31"
-CURRENT_ARCHIVE_DIGEST = "f9c83eca9f43241f611d810e3fbd6b11555b809e0d8b7223e662c7e262d4ef8c"
+VERSION = "0.1.0-preview.32"
+CURRENT_ARCHIVE_DIGEST = "7a7aaf5403224591ee85da4bb79f0f90083aad8b616bcd160169df949bdb7e4a"
 STABLE_VERSION = "0.1.0-preview.19"
 HISTORIC_ARCHIVES = {
+    "0.1.0-preview.31": "f9c83eca9f43241f611d810e3fbd6b11555b809e0d8b7223e662c7e262d4ef8c",
     "0.1.0-preview.30": "6211cc6a8aeaa10ceff93360a3318bdfe34987e4a4d6350971d2bf1b88917e32",
     "0.1.0-preview.29": "1e95c81ad4a0ec10468d962f37edac5bba6326e11a6078a656c093ea4d2c0fe5",
     "0.1.0-preview.28": "78e7b253a17ceb0c3e5c2a66d466d296207b33a567fcb43a3b97d0b6d721a9da",

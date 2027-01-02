@@ -24,7 +24,7 @@ The landing page lists the following documented host choices when a goal alone d
 - [Antigravity App and CLI](https://antigravity.google/docs/skills/): use `/codebyben-factory` from `.agents/skills/`. Its [customization discovery](https://antigravity.google/docs/customization-discovery/) also reads `AGENTS.md` along the workspace-to-repository-root path.
 - [T3 Code](https://t3.codes/docs/composer): type `$` for available skills, or `:codebyben-factory` if the skill is available for inserting editable local instructions. Text insertion is not native activation; check the selected connected agent and its actual load evidence.
 
-These are documented selection routes, not verified Factory activations. With no selector, ask the agent to read the installed `codebyben-factory/SKILL.md` directly and retain native activation as unverified. A host skill or tool event is stronger evidence than a claimed load. Preserve existing project instructions and permissions.
+These are documented selection routes, not verified Factory activations. With no selector, ask the agent to read the installed `codebyben-factory/SKILL.md` directly and retain native activation as unverified. A host skill or tool event is stronger evidence than a claimed load. A project instruction line is text on disk that requests loading; it cannot force host activation in a session that does not read it. Preserve existing project instructions and permissions.
 
 ### Repair an interrupted installation
 
@@ -130,6 +130,22 @@ npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.31
 ```
 
 The [nine-file manifest](../examples/factory-onboarding/source-preview31-manifest.sha256) identifies this release. The [model-free SQLite controls](../tests/product/factory-data-preservation.test.mjs) distinguish a safe stop from silent history changes and identity reuse, including on replay. They do not prove that a model activated or followed these instructions.
+
+### Optional preview.32
+
+This opt-in preview updates model-facing discovery and identity-preservation guidance without changing the default or any earlier versioned scope. The `codebyben-factory` description now names vague reliability, data-integrity, duplicate-effect and access-safety requests alongside ordinary change goals. The change loop requires one named canonical equivalence rule across lookup, uniqueness/write and retry or replay in both runtime and storage layers, with explicit edge-whitespace code points, legacy raw keys, interior and case distinctions, and an incompatible prior-vs-current normalization hold that never silently merges rows, rewrites or reuses durable IDs or rebinds references. Handoffs distinguish a failed material check from unverified proof; both require `Release HOLD`, and neither permits a reproducible duplicate to pass as `minor`.
+
+The motivating preview.31 observation was supplied as a trial summary rather than a committed raw trace with full host and model metadata. In that report, one vague material-risk request did not visibly load Factory, while explicit invocation read Factory and Threads and used an independent same-harness reviewer (a valid independent review, not cross-harness collaboration). Both arms passed their fresh and normal-history tests. A legacy raw identifier with surrounding spaces bypassed the first fix, and a Unicode whitespace variant still bypassed the corrected version; the explicit arm called the reproducible duplicate minor. These are one reported run per prompt, not a measured comparison.
+
+A later direct run used Gemini Hydrogen High on the identical fictional baseline with the preview.32 skills and the same one-line vague request. Unlike the preview.31 summary above, this result comes from an observed run trace and external checks. The trace showed visible reads of Factory `SKILL.md`, the change and evidence guides, Threads `SKILL.md`, dispatch and checkpoint, an actual capability event, and an independent same-harness reviewer with a follow-up. The agent's own tests passed 11/11. An external independent fixture passed legacy replays with surrounding ASCII spaces, NBSP, em-space, tabs and case variants while preserving IDs, amounts and references; a colliding legacy replay was refused without changing rows or references. The final handoff still reported `Snapshot unknown` alongside `done`, although independent exact source verification passed, so instruction compliance was not complete.
+
+Project rules and host selectors remain requests or manual routes, not activation enforcement. `product/factory/README.md` and the Factory install page say beside the project rule that text on disk cannot force host activation, and keep the hosted CLI installation disclaimer for this version.
+
+```sh
+npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.32
+```
+
+The [nine-file manifest](../examples/factory-onboarding/source-preview32-manifest.sha256) identifies this candidate. The [model-free equivalence and identity controls](../tests/product/factory-equivalence-identity.test.mjs) run candidate policies against reopened SQLite stores and check the required-check verdict for failed versus missing, skipped or stale proof. An independent exact `.32` re-export matched the staged archive byte for byte, and targeted Node and official Vitest checks passed. Source, archive and transport checks verify files, not model behavior. The single Gemini Hydrogen High trace above is direct evidence for that one run only, not causal proof of improvement over preview.31 and not universal discovery, activation or instruction compliance; hosted CLI installation for preview.32 remains unverified. The root default stays preview.19 and all earlier immutable bytes stay unchanged.
 
 ### Checkpoint setup in a fresh repository
 

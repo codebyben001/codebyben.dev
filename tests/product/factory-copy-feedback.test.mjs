@@ -19,7 +19,7 @@ function mount({ clipboard = true, selection = true, versionedOrigin } = {}) {
     ["Make team onboarding self-serve.", "Request"],
     [".codebyben/", "Line"],
     ["Use codebyben-checkpoint to save a local checkpoint.", "Request"],
-    ...(versionedOrigin ? [["", "Command", "/versions/0.1.0-preview.31"]] : []),
+    ...(versionedOrigin ? [["", "Command", "/versions/0.1.0-preview.32"]] : []),
   ].map(([textContent, copy, versionedInstall]) => {
     const command = { textContent };
     const pre = { hidden: true };
@@ -159,11 +159,10 @@ test("unavailable clipboard keeps the command selectable and the manual instruct
   ]);
 });
 
-
 test("the latest preview command uses the current origin; default and historical commands stay unchanged", async () => {
   for (const origin of ["https://factory.codebyben.dev", "https://preview.example.workers.dev"]) {
     const ui = mount({ versionedOrigin: origin });
-    const expected = `npx skills add ${origin}/versions/0.1.0-preview.31`;
+    const expected = `npx skills add ${origin}/versions/0.1.0-preview.32`;
     assert.equal(ui.latest.command.textContent, expected);
     assert.equal(ui.latest.pre.hidden, false);
     for (const index of [0, 1, 5]) {
@@ -171,11 +170,14 @@ test("the latest preview command uses the current origin; default and historical
       ui.calls.at(-1).resolve();
       await attempt;
     }
-    assert.deepEqual(ui.calls.map(({ text }) => text), [
-      "npx skills add codebyben.dev",
-      "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24",
-      expected,
-    ]);
+    assert.deepEqual(
+      ui.calls.map(({ text }) => text),
+      [
+        "npx skills add codebyben.dev",
+        "npx skills add https://factory.codebyben.dev/versions/0.1.0-preview.24",
+        expected,
+      ],
+    );
     assert.equal(ui.statuses().at(-1), "Copied.");
   }
 });

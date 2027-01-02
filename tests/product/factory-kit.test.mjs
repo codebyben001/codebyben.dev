@@ -19,9 +19,11 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const page = read("catalog/public/factory-kit.html").toString();
-const archive = "codebyben-factory-0.1.0-preview.31.zip";
+const archive = "codebyben-factory-0.1.0-preview.32.zip";
 const activeArchive = "codebyben-factory-0.1.0-preview.19.zip";
 const historicalArchives = {
+  "codebyben-factory-0.1.0-preview.31.zip":
+    "f9c83eca9f43241f611d810e3fbd6b11555b809e0d8b7223e662c7e262d4ef8c",
   "codebyben-factory-0.1.0-preview.30.zip":
     "6211cc6a8aeaa10ceff93360a3318bdfe34987e4a4d6350971d2bf1b88917e32",
   "codebyben-factory-0.1.0-preview.29.zip":
@@ -60,7 +62,7 @@ const historicalArchives = {
 };
 const discovery = ".well-known/skills";
 const install = "npx skills add codebyben.dev";
-const digest = "f9c83eca9f43241f611d810e3fbd6b11555b809e0d8b7223e662c7e262d4ef8c";
+const digest = "7a7aaf5403224591ee85da4bb79f0f90083aad8b616bcd160169df949bdb7e4a";
 
 test("the public Factory archive stays the audited export, separate from CodeByBen 2.0.0", (t) => {
   const out = mkdtempSync(join(tmpdir(), "factory-download-"));
@@ -93,7 +95,7 @@ test("the public Factory archive stays the audited export, separate from CodeByB
           (name) => `review/versions/${version}/${name}`,
         ),
       ),
-      ...["19", "20", "21", "23", "24", "25", "26", "27", "28", "29", "30", "31"].flatMap(
+      ...["19", "20", "21", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"].flatMap(
         (version) =>
           ["checkpoint", "factory", "threads"].map(
             (name) => `versions/0.1.0-preview.${version}/artifacts/codebyben-${name}.zip`,
@@ -130,9 +132,9 @@ test("the public Factory archive stays the audited export, separate from CodeByB
   assert.match(read("catalog/public/skills/factory/SKILL.md").toString(), /Job: Verify/);
 });
 
-test("preview.31 manifest pins the nine canonical and staged archived skill members", () => {
-  const manifest = read("examples/factory-onboarding/source-preview31-manifest.sha256");
-  assert.equal(sha(manifest), "1b5d24ec2a5d79b24365d345e212017a36a34092d701f89f0411f4b9af1cb891");
+test("preview.32 manifest pins the nine canonical and staged archived skill members", () => {
+  const manifest = read("examples/factory-onboarding/source-preview32-manifest.sha256");
+  assert.equal(sha(manifest), "6c5f1e2dcce9a7fe229abe4c983fd236bae3091951531ba5a26f9c9128d26452");
   const zip = join(root, "catalog/public", archive);
   const members = manifest
     .toString("utf8")
@@ -174,6 +176,7 @@ for (const [version, digest] of [
   ["28", "fea8baf180dcc7c23ec770ef9641073a5bc18ee3dd72322103263c34e28f9124"],
   ["29", "58951d7a63cf45abfa56ca6a548abc985e18c71ea0015af3086221362f2b7257"],
   ["30", "dd5813b0d109d894aea1f3eb1c1a9c544255e04af1f9f53c99ae67bab58ccdbe"],
+  ["31", "1b5d24ec2a5d79b24365d345e212017a36a34092d701f89f0411f4b9af1cb891"],
 ]) {
   test(`preview.${version} manifest retains the exact nine historic archived skill members`, () => {
     const manifest = read(`examples/factory-onboarding/source-preview${version}-manifest.sha256`);
@@ -266,21 +269,43 @@ test("discovery generator replaces only reviewed files and refuses drift or unli
       cwd: root,
       stdio: "pipe",
     });
+  // --well-known-public writes current source to its target; the public default
+  // V1 index stays preview.19 (pinned by digest above) and must not be used as
+  // the expected bytes once current descriptions diverge from the default.
+  const expectedIndexBytes = Buffer.from(
+    JSON.stringify(
+      {
+        skills: ["codebyben-checkpoint", "codebyben-factory", "codebyben-threads"].map((name) => ({
+          name,
+          description: read(`product/factory/skills/${name}/SKILL.md`)
+            .toString("utf8")
+            .split("\n")[2]
+            .slice("description: ".length),
+          files: [
+            "SKILL.md",
+            ...readdirSync(join(root, `product/factory/skills/${name}/references`)).map(
+              (file) => `references/${file}`,
+            ),
+          ].sort(),
+        })),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  const expectedMember = (file) =>
+    file === "index.json" ? expectedIndexBytes : read(`product/factory/skills/${file}`);
   writeFileSync(versioned, zip);
   command();
   assert.deepEqual(discoveryFiles(out), discoveryFiles(join(root, "catalog/public")));
   for (const file of discoveryFiles(out)) {
-    assert.deepEqual(
-      readFileSync(join(out, discovery, file)),
-      file === "index.json"
-        ? read(`catalog/public/${discovery}/${file}`)
-        : read(`product/factory/skills/${file}`),
-    );
+    assert.deepEqual(readFileSync(join(out, discovery, file)), expectedMember(file), file);
   }
   writeFileSync(index, original);
   command();
   const expected = readFileSync(index);
-  assert.deepEqual(expected, read(`catalog/public/${discovery}/index.json`));
+  assert.deepEqual(expected, expectedIndexBytes);
+  assert.equal(sha(expected), sha(expectedIndexBytes));
   writeFileSync(versioned, original);
   assert.throws(command, /versioned Factory archive does not match discovery inputs/);
   assert.deepEqual(readFileSync(index), expected);
@@ -370,10 +395,13 @@ test("Factory keeps preview.19 as the default and pins existing installs and exp
   assert.doesNotMatch(primary, /preview\.24/);
   assert.match(optional, /<summary>Try an opt-in preview<\/summary>/);
   assert.match(optional, /preview\.19.*frozen locks we tested.*no automatic upgrade/);
-  assert.match(optional, /Latest experimental preview \(.31\)/);
+  assert.match(optional, /Latest experimental preview \(.32\)/);
   assert.match(optional, /Hosted CLI installation hasn’t been verified/);
-  assert.match(optional, /data-versioned-install="\/versions\/0\.1\.0-preview\.31"/);
-  assert.match(optional, /href="\/versions\/0\.1\.0-preview\.31\/\.well-known\/agent-skills\/index\.json"/);
+  assert.match(optional, /data-versioned-install="\/versions\/0\.1\.0-preview\.32"/);
+  assert.match(
+    optional,
+    /href="\/versions\/0\.1\.0-preview\.32\/\.well-known\/agent-skills\/index\.json"/,
+  );
   assert.match(optional, /<pre class="install-command" hidden><code><\/code><\/pre>/);
   assert.match(optional, /<noscript>[\s\S]*?this page’s origin[\s\S]*?<\/noscript>/);
   assert.doesNotMatch(section, /\/(?:tree|blob)\/main\//);

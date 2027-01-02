@@ -155,12 +155,24 @@ test("interrupted installation recovery keeps the original lock and local edits 
   assert.match(guide, /CLI 1\.13\.1/);
   assert.match(guide, /not an atomic rollback/);
   assert.match(recovery, /local-path locks, keep trusted source files at the recorded paths/);
-  assert.match(recovery, /explicit Claude Code copy install wrote only <code>\.claude\/skills\/<\/code>/);
-  assert.match(recovery, /frozen restore wrote copies there and in <code>\.agents\/skills\/<\/code>/);
+  assert.match(
+    recovery,
+    /explicit Claude Code copy install wrote only <code>\.claude\/skills\/<\/code>/,
+  );
+  assert.match(
+    recovery,
+    /frozen restore wrote copies there and in <code>\.agents\/skills\/<\/code>/,
+  );
   assert.match(recovery, /at every restored path/);
   assert.match(guide, /offline local-path test of skills CLI 1\.13\.1/);
-  assert.match(guide, /explicit Claude Code copy install with `skills add <local-path> --agent claude-code --copy` wrote only `\.claude\/skills\/`/);
-  assert.match(guide, /frozen restore with `skills install --agent claude-code --copy --frozen-lockfile` wrote copies there and in `\.agents\/skills\/`/);
+  assert.match(
+    guide,
+    /explicit Claude Code copy install with `skills add <local-path> --agent claude-code --copy` wrote only `\.claude\/skills\/`/,
+  );
+  assert.match(
+    guide,
+    /frozen restore with `skills install --agent claude-code --copy --frozen-lockfile` wrote copies there and in `\.agents\/skills\/`/,
+  );
   assert.match(guide, /at every restored path/);
 });
 

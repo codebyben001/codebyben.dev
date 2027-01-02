@@ -280,15 +280,15 @@
                 <a href="https://github.com/codebyben001/codebyben.dev/blob/cbde3ee75f267d667a635a727773513e244847ee/examples/factory-onboarding/source-preview24-manifest.sha256" aria-label="Nine-file manifest for preview.24">Nine-file manifest</a>
               </div>
               <div role="status"></div>
-              <div id="factory-latest-optin" data-copy="Command" data-versioned-install="/versions/0.1.0-preview.31">
-                <p><strong>Latest experimental preview (.31)</strong></p>
-                <p>Hosted CLI installation hasn’t been verified for this version.</p>
+              <div id="factory-latest-optin" data-copy="Command" data-versioned-install="/versions/0.1.0-preview.32">
+                <p><strong>Latest experimental preview (.32)</strong></p>
+                <p>Local package and discovery checks passed. Hosted CLI installation hasn’t been verified for this version, and installation does not prove activation.</p>
                 <pre class="install-command" hidden><code></code></pre>
                 <div class="install-tools">
-                  <button type="button" aria-label="Copy preview.31 install command" hidden>Copy</button>
-                  <a href="/versions/0.1.0-preview.31/.well-known/agent-skills/index.json">Versioned skill index</a>
+                  <button type="button" aria-label="Copy preview.32 install command" hidden>Copy</button>
+                  <a href="/versions/0.1.0-preview.32/.well-known/agent-skills/index.json">Versioned skill index</a>
                 </div>
-                <noscript><p>Use this page’s origin and <code>/versions/0.1.0-preview.31</code> as the address after <code>npx skills add</code>.</p></noscript>
+                <noscript><p>Use this page’s origin and <code>/versions/0.1.0-preview.32</code> as the address after <code>npx skills add</code>.</p></noscript>
                 <div role="status"></div>
               </div>
             </details>
@@ -312,6 +312,7 @@
               <summary>Use Factory by default</summary>
               <p id="factory-activation">Add this line once to your existing project instructions (<code>AGENTS.md</code> in Codex, OpenCode or Antigravity, <code>CLAUDE.md</code> in Claude Code):</p>
               <pre id="factory-default"><code>For software changes or vague improvement goals, load and follow codebyben-factory first unless the task is a trivial mechanical edit or I ask otherwise.</code></pre>
+              <p>That line is text on disk that asks the agent to load Factory; it cannot force host activation. A session that does not read the file or omits skill descriptions may still skip it. Confirm a skill-load event, or select Factory explicitly in a fresh session.</p>
               <p>If Claude Code does not read your shared <code>AGENTS.md</code> directly, add <code>@AGENTS.md</code> in <code>CLAUDE.md</code> beside it without replacing existing instructions.</p>
             </details>
             <details>
